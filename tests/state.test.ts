@@ -152,6 +152,7 @@ test('validation: inventory entries are numeric ids with LB 0..4 or null; every 
   assert.equal(parseSetting('winThreshold', '0.7'), 0.7);
   assert.equal(parseSetting('winThreshold', '1.5'), undefined);
   assert.equal(parseSetting('winThreshold', 'abc'), undefined);
+  for (const blank of ['', '  ']) assert.equal(parseSetting('hintBase', blank), undefined, 'a cleared number field is not zero');
   assert.deepEqual(parseSetting('chainRatesSSR', '0.5, 0.3 0.1'), [0.5, 0.3, 0.1]);
   assert.equal(parseSetting('chainRatesSSR', '0.5, 0.3'), undefined, 'wrong length');
   assert.equal(parseSetting('totalTurnsOverride', ''), null);

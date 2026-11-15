@@ -166,7 +166,7 @@ export function parseSetting(key: keyof Settings, raw: string): Settings[keyof S
   switch (spec.kind) {
     case 'enum': value = spec.values.find((v) => String(v) === raw); break; // the spec's own value, so a numeric enum parses to a number
     case 'number-or-null': value = raw === '' ? null : Number(raw); break;
-    case 'number': value = Number(raw); break;
+    case 'number': value = raw.trim() === '' ? NaN : Number(raw); break;
     case 'list': value = raw.split(/[,\s]+/).filter(Boolean).map(Number); break;
     case 'inventory-overrides': return undefined; // each rarity has its own select
   }
@@ -223,9 +223,9 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string>> = {
   totalTurnsOverride: `Total career turns used to scale card stats and SP by races run, as (T - races) / (T - ${RACES_REFERENCE}). Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`,
 };
 
-export interface SettingField { key: keyof Settings; label: string; kind: 'number' | 'list' | 'inventory-overrides'; step?: number }
+export interface SettingField { key: keyof Settings; label: string; kind: 'number' | 'list' | 'inventory-overrides' }
 export interface SettingGroup { title: string; fields: SettingField[] }
-const n = (key: keyof Settings, label: string, step = 0.01): SettingField => ({ key, label, kind: 'number', step });
+const n = (key: keyof Settings, label: string): SettingField => ({ key, label, kind: 'number' });
 const list = (key: keyof Settings, label: string): SettingField => ({ key, label, kind: 'list' });
 /**
  * The advanced settings, grouped by the part of the model they feed. Every setting that is not on the main page
@@ -233,15 +233,15 @@ const list = (key: keyof Settings, label: string): SettingField => ({ key, label
  */
 export const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Card inventory', fields: [{ key: 'inventoryOverrides', label: 'Rarity overrides', kind: 'inventory-overrides' }] },
-  { title: 'Deck search', fields: [n('goalTieTolerance', 'Required-goal tie tolerance (relative)', 0.001)] },
-  { title: 'Lineage', fields: [n('affinity', 'Affinity per uma', 1), list('whiteSparkInheritRates', 'White spark hint rate, 1/2/3★'), list('pinkInspirationRates', 'Pink activation rate, 1/2/3★'), n('lineageSparkMultiplier', 'Spark chance × per lineage copy'), list('blueInspirationGainMean', 'Blue spark mean roll, 1/2/3★')] },
+  { title: 'Deck search', fields: [n('goalTieTolerance', 'Required-goal tie tolerance (relative)')] },
+  { title: 'Lineage', fields: [n('affinity', 'Affinity per uma'), list('whiteSparkInheritRates', 'White spark hint rate, 1/2/3★'), list('pinkInspirationRates', 'Pink activation rate, 1/2/3★'), n('lineageSparkMultiplier', 'Spark chance × per lineage copy'), list('blueInspirationGainMean', 'Blue spark mean roll, 1/2/3★')] },
   { title: 'Hints', fields: [n('hintBase', 'Hint chance per card-turn'), n('hintScale', 'Hint model scale'), n('hintTurnsShare', 'Turns a card is on its facility')] },
-  { title: 'Card events', fields: [list('chainRatesSSR', 'SSR chain reaches 1/2/3'), list('chainRatesSR', 'SR chain reaches 1/2'), n('randomEventRate', 'Random event fires'), n('palChainRate', 'Pal date chain completes'), n('groupOutingRate', 'Group member outing happens'), n('groupFinaleRate', 'Group finale happens'), n('specialEventRate', 'Unlock and New Year events'), n('goldRollStat', 'Stat at the gold-or-white roll', 10)] },
+  { title: 'Card events', fields: [list('chainRatesSSR', 'SSR chain reaches 1/2/3'), list('chainRatesSR', 'SR chain reaches 1/2'), n('randomEventRate', 'Random event fires'), n('palChainRate', 'Pal date chain completes'), n('groupOutingRate', 'Group member outing happens'), n('groupFinaleRate', 'Group finale happens'), n('specialEventRate', 'Unlock and New Year events'), n('goldRollStat', 'Stat at the gold-or-white roll')] },
   { title: 'Trainee events', fields: [n('charStoryEventRate', 'Story and choice events play'), n('charOutingRate', 'Outing event happens'), n('charUndecodedEventRate', 'Undecoded event skill obtained'), n('charConditionFallbackRate', 'Event condition not scorable')] },
   { title: 'Scenario', fields: [n('scenarioPickRate', 'Skill event option taken'), n('scenarioSongsRate', '18 or more songs learned'), n('concertGreatSuccessRate', 'Concert great success'), n('uniqueAprilBondRate', 'April bond check passes')] },
   { title: 'Spark chance at run end', fields: [n('goldSparkRate', 'Gold skill owned'), n('circleSparkRate', '◎ form owned'), n('whiteSparkRate', 'White skill owned'), list('whiteStarsBelowB', 'White stars below B, 1/2/3★'), list('whiteStarsUE', 'White stars at UE+, 1/2/3★')] },
-  { title: 'Rank score', fields: [n('skillScoreSd', 'Skill score spread', 10)] },
-  { title: 'Stat model', fields: [n('lossPenalty', 'Stat lost per expected race loss', 1), n('totalTurnsOverride', 'Total career turns', 1)] },
+  { title: 'Rank score', fields: [n('skillScoreSd', 'Skill score spread')] },
+  { title: 'Stat model', fields: [n('lossPenalty', 'Stat lost per expected race loss'), n('totalTurnsOverride', 'Total career turns')] },
 ];
 
 /** Measured middle bands plus the tunable community estimates at either end. */
