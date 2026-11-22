@@ -1426,10 +1426,12 @@
    "dir",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [],
   "desc": "Moderately increase velocity when dueling. If it's a dirt race, chomp on fiercely to also increase acceleration."
  },
@@ -7870,7 +7872,8 @@
    104601,
    101002,
    108701,
-   102102
+   102102,
+   104301
   ],
   "eventChars": [
    101402,
@@ -13982,7 +13985,8 @@
    101001,
    102202,
    107801,
-   106501
+   106501,
+   104301
   ],
   "eventChars": [
    106901,
@@ -14129,6 +14133,7 @@
    105202,
    104201,
    110001,
+   104301,
    106101
   ],
   "eventChars": [
@@ -17864,7 +17869,8 @@
    102001,
    103901,
    102002,
-   109901
+   109901,
+   104301
   ],
   "desc": "Slightly improve running on an uphill."
  },
@@ -18431,7 +18437,8 @@
    104601,
    109801,
    104602,
-   101902
+   101902,
+   104301
   ],
   "desc": "Slightly increase velocity when engaged in a challenge mid-race. (Dirt)"
  },
@@ -18492,7 +18499,8 @@
    103401,
    109801,
    103402,
-   109901
+   109901,
+   104301
   ],
   "desc": "Moderately prepare to aim for the front late-race. (Dirt)"
  },
@@ -20290,7 +20298,9 @@
   "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [],
   "desc": "Increase velocity when positioned toward the front in the last spurt. (Dirt)"
  },
@@ -20316,7 +20326,9 @@
   "eventCards": [
    30117
   ],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [
    104602,
    102901,
@@ -20613,7 +20625,9 @@
   "eventCards": [
    30117
   ],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [],
   "desc": "Increase performance on soft and heavy ground, increasing Speed and Power. (Dirt)"
  },
@@ -20661,7 +20675,9 @@
    30117
   ],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [
    110001
   ],
@@ -21358,7 +21374,9 @@
   "innateChars": [
    101602
   ],
-  "eventChars": [],
+  "eventChars": [
+   104301
+  ],
   "desc": "Slightly increase velocity when trying to pass another runner in the second half of the race. (Pace/Late)"
  },
  {
@@ -39000,7 +39018,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [],
   "desc": "Greatly increase velocity when positioned toward the front during the last spurt. (Dirt)"
  },
@@ -39019,7 +39039,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [],
   "desc": "Increase performance on soft and heavy ground, greatly increasing Speed and Power. (Dirt)"
  },
@@ -39038,7 +39060,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   104301
+  ],
   "eventChars": [],
   "desc": "Dirt・Your Speed and Power stats are increased by 40; in races with Heavy or Bad track condition, you will get an additional 20 points to all base stats"
  },

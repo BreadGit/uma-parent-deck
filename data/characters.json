@@ -117745,6 +117745,1241 @@
   ]
  },
  {
+  "cardId": 104301,
+  "charId": 1043,
+  "name": "Shinko Windy",
+  "title": "[Wicked Punk]",
+  "rarity": 3,
+  "releaseEn": "2026-11-21",
+  "aptitudes": {
+   "turf": "F",
+   "dirt": "A",
+   "sprint": "C",
+   "mile": "A",
+   "medium": "B",
+   "long": "G",
+   "front": "G",
+   "pace": "A",
+   "late": "B",
+   "end": "F"
+  },
+  "growth": [
+   10,
+   0,
+   10,
+   10,
+   0
+  ],
+  "baseStats": [
+   99,
+   76,
+   107,
+   81,
+   87
+  ],
+  "twoStarStats": null,
+  "threeStarStats": null,
+  "fourStarStats": [
+   110,
+   85,
+   119,
+   90,
+   96
+  ],
+  "fiveStarStats": [
+   121,
+   93,
+   131,
+   98,
+   107
+  ],
+  "innateSkills": [
+   202343,
+   200162,
+   202282
+  ],
+  "awakeningSkills": [
+   201052,
+   202281,
+   201072,
+   202341
+  ],
+  "eventSkills": [
+   202472,
+   201672,
+   201682,
+   201581
+  ],
+  "uniqueSkills": [
+   100431
+  ],
+  "events": [
+   {
+    "kind": "story",
+    "index": 1,
+    "name": "Happy Dirt Friends",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 2,
+    "name": "A Big Chance from the Blue",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 3,
+    "name": "The Big Incident",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 4,
+    "name": "Darkness Switch",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 5,
+    "name": "The Big Prank",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 1,
+    "name": "Dirt Mile G1s: Conquered!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+20"
+        },
+        {
+         "t": "po",
+         "v": "+20"
+        },
+        {
+         "t": "pt",
+         "v": "+30"
+        },
+        {
+         "t": "sk",
+         "v": "+2",
+         "d": 201672
+        }
+       ]
+      ]
+     }
+    ],
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1108
+       }
+      ]
+     },
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1110
+       }
+      ]
+     },
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1001
+       }
+      ]
+     },
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1109
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 2,
+    "name": "The Academy Is Ours!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+15"
+        },
+        {
+         "t": "sp",
+         "v": "+10"
+        },
+        {
+         "t": "po",
+         "v": "+10"
+        },
+        {
+         "t": "sk",
+         "v": "+2",
+         "d": 201682
+        }
+       ],
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        },
+        {
+         "t": "po",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ],
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "ev",
+       501043524
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 6,
+    "name": "Master Trainer",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        },
+        {
+         "t": "se",
+         "d": 10,
+         "r": true
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 7,
+    "name": "Good Little Lackey",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "5s",
+         "v": "+5"
+        },
+        {
+         "t": "pt",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 8,
+    "name": "That's Bananas!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "mo",
+         "v": "-1"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 9,
+    "name": "Dental Denial",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "mo",
+         "v": "-1"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 10,
+    "name": "What I Normally Chews",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "mo",
+         "v": "-1"
+        },
+        {
+         "t": "gu",
+         "v": "-5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 11,
+    "name": "Prank Paradise?!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "5s",
+         "v": "+5"
+        },
+        {
+         "t": "pt",
+         "v": "+30"
+        },
+        {
+         "t": "mo",
+         "v": "+2"
+        },
+        {
+         "t": "se",
+         "d": 7,
+         "r": true
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 12,
+    "name": "Pranks Galore!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+15"
+        },
+        {
+         "t": "mo",
+         "v": "-1"
+        },
+        {
+         "t": "gu",
+         "v": "-5"
+        }
+       ],
+       [
+        {
+         "t": "en",
+         "v": "+15"
+        },
+        {
+         "t": "gu",
+         "v": "-5"
+        },
+        {
+         "t": "se",
+         "d": 2
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 1,
+    "name": "Could It Be?!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "st",
+         "v": "+20"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "sp",
+         "v": "+10"
+        },
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 2,
+    "name": "Meet My Disciple!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 3,
+    "name": "Brush Those Teeth!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+10"
+        },
+        {
+         "t": "mo",
+         "v": "+1"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 202472
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 4,
+    "name": "Let's Take over the Academy!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "pt",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 5,
+    "name": "Windy Devours All!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+10"
+        },
+        {
+         "t": "pt",
+         "v": "+5"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [],
+       [
+        {
+         "t": "en",
+         "v": "+30"
+        },
+        {
+         "t": "pt",
+         "v": "+10"
+        }
+       ],
+       [
+        {
+         "t": "en",
+         "v": "+30"
+        },
+        {
+         "t": "pt",
+         "v": "+10"
+        },
+        {
+         "t": "sp",
+         "v": "-5"
+        },
+        {
+         "t": "po",
+         "v": "+5"
+        },
+        {
+         "t": "se",
+         "d": 4
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 1,
+    "name": "Wicked Windy Goes Where She Pleases",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 2,
+    "name": "Wicked Windy Learns a Lesson",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 3,
+    "name": "Wicked Windy on Top",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 4,
+    "name": "It's Showtime!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 5,
+    "name": "Big Bad Wolf",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 3,
+    "name": "After the Debut: Look at Me!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          null
+         ],
+         "d": "goal_debut"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "obj_participate",
+       "debut"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 4,
+    "name": "Goal Achieved: Ambition",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "d": "goal_non_race"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "clear_objective",
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 5,
+    "name": "After the Unicorn S.: Windfall",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          5
+         ],
+         "d": "goal_g23"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 3033
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 6,
+    "name": "After the Japan Dirt Derby: A Race Well Run",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          5
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1102
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 7,
+    "name": "After the Tokai S.: No More Mistakes",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          3
+         ],
+         "d": "goal_g23"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 2002
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 8,
+    "name": "After the February S.: Howl at the Moon",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 201581
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1001
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 9,
+    "name": "After the Teio Sho: Rising Sun",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          3
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1101
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 10,
+    "name": "After the Champions C.: Biggest Bad",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1020,
+        "year": 3
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 6,
+    "name": "I’ll Show You Evil!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+20"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 7,
+    "name": "Windy's Show of Villainy!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+20"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 8,
+    "name": "Hayahide, Surprise!",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+20"
+        },
+        {
+         "t": "se",
+         "d": 7,
+         "r": true
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+20"
+        },
+        {
+         "t": "se",
+         "d": 7,
+         "r": true
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "goals": [
+   {
+    "slot": 11,
+    "required": 0,
+    "races": [
+     {
+      "raceId": 9248,
+      "name": "Junior Make Debut",
+      "distance": 1600,
+      "surface": "dirt",
+      "grade": 900,
+      "fansNeeded": 0,
+      "fansGain": 700
+     }
+    ]
+   },
+   {
+    "slot": 35,
+    "required": 5,
+    "races": [
+     {
+      "raceId": 3033,
+      "name": "Unicorn Stakes",
+      "distance": 1600,
+      "surface": "dirt",
+      "grade": 300,
+      "fansNeeded": 750,
+      "fansGain": 3500
+     }
+    ]
+   },
+   {
+    "slot": 36,
+    "required": 5,
+    "races": [
+     {
+      "raceId": 1102,
+      "name": "Japan Dirt Derby",
+      "distance": 2000,
+      "surface": "dirt",
+      "grade": 100,
+      "fansNeeded": 4000,
+      "fansGain": 4500
+     }
+    ]
+   },
+   {
+    "slot": 49,
+    "required": 3,
+    "races": [
+     {
+      "raceId": 2002,
+      "name": "Tokai Stakes",
+      "distance": 1800,
+      "surface": "dirt",
+      "grade": 200,
+      "fansNeeded": 1800,
+      "fansGain": 5500
+     }
+    ]
+   },
+   {
+    "slot": 51,
+    "required": 1,
+    "races": [
+     {
+      "raceId": 1001,
+      "name": "February Stakes",
+      "distance": 1600,
+      "surface": "dirt",
+      "grade": 100,
+      "fansNeeded": 12000,
+      "fansGain": 10000
+     }
+    ]
+   },
+   {
+    "slot": 59,
+    "required": 3,
+    "races": [
+     {
+      "raceId": 1101,
+      "name": "Teio Sho",
+      "distance": 2000,
+      "surface": "dirt",
+      "grade": 100,
+      "fansNeeded": 12000,
+      "fansGain": 6000
+     }
+    ]
+   },
+   {
+    "slot": 70,
+    "required": 1,
+    "races": [
+     {
+      "raceId": 1020,
+      "name": "Champions Cup",
+      "distance": 1800,
+      "surface": "dirt",
+      "grade": 100,
+      "fansNeeded": 12000,
+      "fansGain": 10000
+     }
+    ]
+   }
+  ]
+ },
+ {
   "cardId": 104401,
   "charId": 1044,
   "name": "Sweep Tosho",
