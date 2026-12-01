@@ -32502,7 +32502,7 @@
  "1026": {
   "wchoice": [
    {
-    "i": 4409,
+    "i": 4443,
     "n": "Operation: Execute Orders",
     "c": [
      {
@@ -32526,7 +32526,7 @@
     ]
    },
    {
-    "i": 4410,
+    "i": 4444,
     "n": "Operation: Extra Classes",
     "c": [
      {
@@ -32554,7 +32554,7 @@
     ]
    },
    {
-    "i": 4411,
+    "i": 4445,
     "n": "Operation: Excursion Trouble",
     "c": [
      {
@@ -32583,7 +32583,7 @@
     ]
    },
    {
-    "i": 4412,
+    "i": 4446,
     "n": "Brutal Training",
     "c": [
      {
@@ -32676,7 +32676,7 @@
   ],
   "nochoice": [
    {
-    "i": 4404,
+    "i": 4438,
     "n": "Mission / Specification",
     "c": [
      {
@@ -32692,7 +32692,7 @@
     "turn": 13
    },
    {
-    "i": 4405,
+    "i": 4439,
     "n": "Error / Disarray",
     "c": [
      {
@@ -32708,7 +32708,7 @@
     "turn": 45
    },
    {
-    "i": 4406,
+    "i": 4440,
     "n": "Solution / Winning Drive",
     "c": [
      {
@@ -32724,7 +32724,7 @@
     "turn": 46
    },
    {
-    "i": 4407,
+    "i": 4441,
     "n": "Record / Courage",
     "c": [
      {
@@ -32740,7 +32740,7 @@
     "turn": 57
    },
    {
-    "i": 4408,
+    "i": 4442,
     "n": "Request / Strength",
     "c": [
      {
@@ -32959,7 +32959,7 @@
   ],
   "version": [
    {
-    "i": 4432,
+    "i": 4466,
     "n": "Trail of Light",
     "c": [
      {
@@ -32983,7 +32983,7 @@
     ]
    },
    {
-    "i": 4433,
+    "i": 4467,
     "n": "Smiles Are Contagious",
     "c": [
      {
@@ -33007,7 +33007,7 @@
     ]
    },
    {
-    "i": 4434,
+    "i": 4468,
     "n": "Who to Count On",
     "c": [
      {
@@ -33045,7 +33045,7 @@
   ],
   "outings": [
    {
-    "i": 4413,
+    "i": 4447,
     "n": "Let's Make Memories",
     "c": [
      {
@@ -33069,7 +33069,7 @@
     ]
    },
    {
-    "i": 4414,
+    "i": 4448,
     "n": "Bourbon's Challenge?",
     "c": [
      {
@@ -33093,7 +33093,7 @@
     ]
    },
    {
-    "i": 4415,
+    "i": 4449,
     "n": "You're Irreplaceable to Me",
     "c": [
      {
@@ -33126,7 +33126,7 @@
     ]
    },
    {
-    "i": 4416,
+    "i": 4450,
     "n": "Operation: Dance Fever",
     "c": [
      {
@@ -33158,7 +33158,7 @@
     ]
    },
    {
-    "i": 4417,
+    "i": 4451,
     "n": "Operation: Festival Fun",
     "c": [
      {
@@ -33188,7 +33188,7 @@
   ],
   "race": [
    {
-    "i": 4418,
+    "i": 4452,
     "n": "After the Debut: A Promising New Racer",
     "c": [
      {
@@ -33214,7 +33214,7 @@
     "turn": 12
    },
    {
-    "i": 4419,
+    "i": 4453,
     "n": "After the Asahi Hai F.S.: Acceptance",
     "c": [
      {
@@ -33244,7 +33244,7 @@
     "turn": 23
    },
    {
-    "i": 4420,
+    "i": 4454,
     "n": "After the Spring S.: Toward the Classic Triple Crown",
     "c": [
      {
@@ -33274,7 +33274,7 @@
     "turn": 30
    },
    {
-    "i": 4421,
+    "i": 4455,
     "n": "After the Satsuki Sho: The First Crown",
     "c": [
      {
@@ -33299,7 +33299,7 @@
     "turn": 31
    },
    {
-    "i": 4422,
+    "i": 4456,
     "n": "After the Satsuki Sho: Together Till the End",
     "c": [
      {
@@ -33329,7 +33329,7 @@
     "turn": 31
    },
    {
-    "i": 4423,
+    "i": 4457,
     "n": "After the Japanese Derby: The Second Crown",
     "c": [
      {
@@ -33364,7 +33364,7 @@
     "secret": 5
    },
    {
-    "i": 4424,
+    "i": 4458,
     "n": "After the Japanese Derby: Contradictory Feelings",
     "c": [
      {
@@ -33421,7 +33421,7 @@
     "secret": 5
    },
    {
-    "i": 4425,
+    "i": 4459,
     "n": "After the Kikuka Sho: Triple Crown Champion",
     "c": [
      {
@@ -33455,7 +33455,7 @@
      {
       "period": "pre_2nd_anni",
       "data": {
-       "i": 4425,
+       "i": 4459,
        "n": "After the Kikuka Sho: Triple Crown Champion",
        "c": [
         {
@@ -33490,7 +33490,7 @@
      {
       "period": "pre_first_anni",
       "data": {
-       "i": 4425,
+       "i": 4459,
        "n": "After the Kikuka Sho: Triple Crown Champion",
        "c": [
         {
@@ -33518,7 +33518,7 @@
     "secret": 1
    },
    {
-    "i": 4426,
+    "i": 4460,
     "n": "After the Kikuka Sho: A Big Change",
     "c": [
      {
@@ -33551,7 +33551,7 @@
     "turn": 44
    },
    {
-    "i": 4427,
+    "i": 4461,
     "n": "After the Tenno Sho (Spring): Joy",
     "c": [
      {
@@ -33591,7 +33591,7 @@
     "turn": 56
    },
    {
-    "i": 4428,
+    "i": 4462,
     "n": "After the Tenno Sho (Spring): Frustration",
     "c": [
      {
@@ -33634,7 +33634,7 @@
     "turn": 56
    },
    {
-    "i": 4429,
+    "i": 4463,
     "n": "After the Japan Cup: Bestow Courage",
     "c": [
      {
@@ -33669,7 +33669,7 @@
     "turn": 70
    },
    {
-    "i": 4430,
+    "i": 4464,
     "n": "After the Japan Cup: What I Gained",
     "c": [
      {
@@ -33702,7 +33702,7 @@
     "turn": 70
    },
    {
-    "i": 4431,
+    "i": 4465,
     "n": "After the Arima Kinen: The Strongest",
     "c": [
      {

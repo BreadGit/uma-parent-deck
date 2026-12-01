@@ -5510,6 +5510,26 @@
   "desc": "Leader・Your speed will increase greatly during a last spurt; the effect is stronger in Medium races"
  },
  {
+  "id": 111111,
+  "name": "A Ribbon to Bind the Night Sky",
+  "altName": "A Ribbon to Bind the Night Sky",
+  "nameJp": "夜空結ぶribbon",
+  "rarity": 5,
+  "cost": null,
+  "iconId": 20013,
+  "versions": [],
+  "tags": [
+   "nac",
+   "med"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "If you're not in the front during the Middle Leg and someone overtakes you, then in the second half of the race, you will get a slight speed boost; (Medium only) then, if you overtake someone during the Final Leg or later, you will get a great speed boost"
+ },
+ {
   "id": 111131,
   "name": "Beachside Venus Time♡",
   "altName": "Beachside Venus Time♡",
@@ -5568,6 +5588,28 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "If you're in the second half of the pack with 1000 m remaining, you will get a speed boost; (Long only) then, if you overtook someone on any Final Leg corner, then during the Final Straight, your speed will increase"
+ },
+ {
+  "id": 111211,
+  "name": "Hear the Angels' Applause",
+  "altName": "Hear the Angels' Applause",
+  "nameJp": "届くは天使のオベーション",
+  "rarity": 5,
+  "cost": null,
+  "iconId": 20013,
+  "versions": [],
+  "tags": [
+   "cha",
+   "tur",
+   "sho",
+   "mil"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・Turf・If you're not in the front during the second half of the race, you will get a speed boost; (Short/Mile only) then, if you're trying to overtake someone, you will use a little extra stamina to get another speed boost"
  },
  {
   "id": 111241,
@@ -20923,7 +20965,9 @@
   "eventCards": [
    30112
   ],
-  "innateChars": [],
+  "innateChars": [
+   102601
+  ],
   "eventChars": [],
   "desc": "Greatly expend endurance and greatly increase velocity in the early part of mid-race. (Front Runner)"
  },
@@ -28621,6 +28665,7 @@
    100201,
    100301,
    101301,
+   102601,
    104901,
    101401
   ],
@@ -30276,6 +30321,52 @@
   "desc": "Betweener・At a random point during the Middle Leg, your speed will slightly increase"
  },
  {
+  "id": 204781,
+  "name": "Optimal Solution",
+  "altName": "Optimal Solution",
+  "nameJp": "最適解",
+  "rarity": 2,
+  "cost": 170,
+  "iconId": 20012,
+  "versions": [
+   204782
+  ],
+  "tags": [
+   "l_1",
+   "btw",
+   "lng"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・Long・If you're not in the front at a random point during the Middle Leg, your speed will increase"
+ },
+ {
+  "id": 204782,
+  "name": "Clue to Victory",
+  "altName": "Clue to Victory",
+  "nameJp": "勝利の糸口",
+  "rarity": 1,
+  "cost": 170,
+  "iconId": 20011,
+  "versions": [
+   204781
+  ],
+  "tags": [
+   "l_1",
+   "btw",
+   "lng"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・Long・If you're not in the front at a random point during the Middle Leg, your speed will slightly increase"
+ },
+ {
   "id": 204792,
   "name": "Playful Spirit",
   "altName": "Playful Spirit",
@@ -30384,6 +30475,50 @@
   "desc": "At a random point on a random corner, your speed will slightly increase"
  },
  {
+  "id": 204821,
+  "name": "Virtuous Cycle",
+  "altName": "Virtuous Cycle",
+  "nameJp": "好循環",
+  "rarity": 2,
+  "cost": 180,
+  "iconId": 20012,
+  "versions": [
+   204822
+  ],
+  "tags": [
+   "ldr",
+   "cor"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Leader・If you're in the first half of the pack at a random point on a random corner, you will get a speed boost"
+ },
+ {
+  "id": 204822,
+  "name": "On the Right Track",
+  "altName": "On the Right Track",
+  "nameJp": "軌道に乗って",
+  "rarity": 1,
+  "cost": 180,
+  "iconId": 20011,
+  "versions": [
+   204821
+  ],
+  "tags": [
+   "ldr",
+   "cor"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Leader・If you're in the first half of the pack at a random point on a random corner, you will get a slight speed boost"
+ },
+ {
   "id": 204892,
   "name": "Frankness",
   "altName": "Frankness",
@@ -30446,6 +30581,118 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Betweener・If you're not in the front at a random point during the second half of the Middle Leg, your speed will marginally increase"
+ },
+ {
+  "id": 204921,
+  "name": "Nine Years of Patience",
+  "altName": "Nine Years of Patience",
+  "nameJp": "面壁九年",
+  "rarity": 2,
+  "cost": 180,
+  "iconId": 20012,
+  "versions": [
+   204922
+  ],
+  "tags": [
+   "btw"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・At a random point during the second half of the race, you will get a speed boost"
+ },
+ {
+  "id": 204922,
+  "name": "Sincere Step",
+  "altName": "Sincere Step",
+  "nameJp": "誠実な一歩",
+  "rarity": 1,
+  "cost": 180,
+  "iconId": 20011,
+  "versions": [
+   204921
+  ],
+  "tags": [
+   "btw"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・At a random point during the second half of the race, you will get a slight speed boost"
+ },
+ {
+  "id": 204941,
+  "name": "Fiery Kick: Finale",
+  "altName": "Fiery Kick: Finale",
+  "nameJp": "閃脚気鋭・急",
+  "rarity": 2,
+  "cost": 150,
+  "iconId": 20042,
+  "versions": [
+   204942,
+   204943
+  ],
+  "tags": [
+   "btw",
+   "med"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・Medium・During your last spurt, your acceleration will slightly increase"
+ },
+ {
+  "id": 204942,
+  "name": "Fiery Kick: Crescendo",
+  "altName": "Fiery Kick: Crescendo",
+  "nameJp": "閃脚気鋭・破",
+  "rarity": 1,
+  "cost": 110,
+  "iconId": 20041,
+  "versions": [
+   204941,
+   204943
+  ],
+  "tags": [
+   "btw",
+   "med"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・Medium・At a random point during the first quarter of the Final Leg, your acceleration will slightly increase"
+ },
+ {
+  "id": 204943,
+  "name": "Fiery Kick: Prelude",
+  "altName": "Fiery Kick: Prelude",
+  "nameJp": "閃脚気鋭・序",
+  "rarity": 1,
+  "cost": 100,
+  "iconId": 20041,
+  "versions": [
+   204941,
+   204942
+  ],
+  "tags": [
+   "btw",
+   "med",
+   "l_2"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・Medium・At a random point during the first half of the Final Leg, your acceleration will slightly increase"
  },
  {
   "id": 210011,
@@ -36990,6 +37237,29 @@
   ],
   "eventChars": [],
   "desc": "Recover endurance and slightly increase velocity when positioned toward the front mid-race. (Medium)"
+ },
+ {
+  "id": 102601311,
+  "name": "Defy Common Sense",
+  "altName": "Defy Common Sense",
+  "nameJp": "“常識”を超えて",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "l_1",
+   "run",
+   "l_2"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [
+   102601
+  ],
+  "eventChars": [],
+  "desc": "Runner・At a random point during the first half of the Middle Leg, you will use a little extra stamina to greatly increase your speed; (2400 m Tokyo races only) then, during the Final Leg, your acceleration will slightly increase"
  },
  {
   "id": 102602111,
@@ -45508,6 +45778,46 @@
   "desc": "Betweener・If you're not in the front at a random point during the first half of the Middle Leg, your speed will increase; then, on any downhill during the second half of the race, your speed will slightly increase"
  },
  {
+  "id": 111102111,
+  "name": "One Step, Honed a Hundred Times",
+  "altName": "One Step, Honed a Hundred Times",
+  "nameJp": "百研一踏",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "btw"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・At a random point during the second half of the race, you will get a great speed boost"
+ },
+ {
+  "id": 111102211,
+  "name": "Sparkling Steps",
+  "altName": "Sparkling Steps",
+  "nameJp": "Sparkling Steps",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20046,
+  "versions": [],
+  "tags": [
+   "btw",
+   "med",
+   "tur"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Betweener・Medium・During your last spurt, your acceleration will slightly increase; in Turf races, you will also get a speed boost"
+ },
+ {
   "id": 111201111,
   "name": "Rush to Catch Me!",
   "altName": "Rush to Catch Me!",
@@ -45958,6 +46268,25 @@
   "desc": "Your Speed and Power stats are increased by 80 on clockwise tracks"
  },
  {
+  "id": 111901121,
+  "name": "Glory Etched at Year's End",
+  "altName": "Glory Etched at Year's End",
+  "nameJp": "暮れに刻む誉れ",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 10016,
+  "versions": [],
+  "tags": [
+   "cha"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・In 2500 m Nakayama races, your Speed and Power stats are increased by 60; then, if you stayed in the second half of the pack until 1000 m remaining, then during your last spurt, your acceleration will slightly increase"
+ },
+ {
   "id": 111901211,
   "name": "Trance",
   "altName": "Trance",
@@ -46127,6 +46456,49 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Short/Mile・If you're about to overtake someone during the Final Leg, your acceleration will increase; if you're currently on the Final Corner, it will increase greatly"
+ },
+ {
+  "id": 112102111,
+  "name": "Lame à l'éclat doré",
+  "altName": "Lame à l'éclat doré",
+  "nameJp": "エクラドレの剣閃",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20046,
+  "versions": [],
+  "tags": [
+   "sho",
+   "mil",
+   "l_2"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Short/Mile・At a random point during the Final Leg, your acceleration will greatly increase; if your Zenkai Spurt starts before this activates, you will get a speed boost instead"
+ },
+ {
+  "id": 112102211,
+  "name": "Sabrage de Noël",
+  "altName": "Sabrage de Noël",
+  "nameJp": "聖なるサーベラージュ",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20046,
+  "versions": [],
+  "tags": [
+   "sho",
+   "mil",
+   "l_2",
+   "l_3"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Short/Mile・If you're trying to overtake someone during the Final Leg or later, your acceleration will greatly increase; if your Zenkai Spurt starts before this activates, you will get a speed boost instead"
  },
  {
   "id": 112401111,
