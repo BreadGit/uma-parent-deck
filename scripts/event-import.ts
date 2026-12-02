@@ -2,17 +2,18 @@ import { isPlainObject, type EventCondition, type RaceRef } from '../src/types.t
 import { OUR_GRAND_CONCERT, SLOTS_PER_YEAR } from '../src/model/rules.ts';
 import { raceWinKey } from '../src/model/races.ts';
 
-// Global currently uses the content period after NAR and before the second anniversary.
-// Later snapshots describe the older rewards still applicable to Global.
+// Global's event rewards match JP's between its second and third anniversaries
+// (docs/umamusume/refs/global-content-period.md). Later snapshots describe the older rewards still applicable to Global.
 const PERIODS = ['pre_2021_12_27', 'pre_first_anni', 'pre_nar', 'pre_2nd_anni', 'pre_3rd_anni', 'pre_2024_wedding', 'pre_tracen_ken'];
-const GLOBAL_INDEX = PERIODS.indexOf('pre_2nd_anni');
+const GLOBAL_INDEX = PERIODS.indexOf('pre_3rd_anni');
 
 /** Source-backed release canaries make the assumed Global period an explicit update boundary. */
 export function validateGlobalPeriod(scenarios: { id: number; start_en?: number }[], skills: { id: number; unreleased?: string[] }[]): void {
   const concert = scenarios.find((scenario) => scenario.id === OUR_GRAND_CONCERT);
   const masters = scenarios.find((scenario) => scenario.id === 5);
+  const larc = scenarios.find((scenario) => scenario.id === 6);
   const straightCourse = skills.find((skill) => skill.id === 202992);
-  if (!concert?.start_en || !masters || masters.start_en || !straightCourse?.unreleased?.includes('en')) {
+  if (!concert?.start_en || !masters?.start_en || !larc || larc.start_en || !straightCourse?.unreleased?.includes('en')) {
     throw new Error('Global content-period canary changed. Review event history selection against the updated scenario/skill releases before importing.');
   }
 }

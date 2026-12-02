@@ -77,5 +77,18 @@
    }
   ],
   "startEn": 1784757600
+ },
+ {
+  "id": 5,
+  "name": "Grandmasters",
+  "fullName": "Grandmasters Legacies Immortal",
+  "urlName": "grand-masters",
+  "linkedChars": [
+   {
+    "charId": 9040,
+    "name": "Darley Arabian"
+   }
+  ],
+  "startEn": 1796162400
  }
 ]

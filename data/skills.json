@@ -430,10 +430,12 @@
    "nac",
    "l_3"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106601
+  ],
   "eventChars": [],
   "desc": "Very slightly increase velocity continuously for an extremely long duration when leading by a fair margin halfway through mid-race, but very slightly lose steam at the end of late-race."
  },
@@ -1742,10 +1744,12 @@
    "sho",
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   105701
+  ],
   "eventChars": [],
   "desc": "Moderately increase velocity continuously when toward the back sometime upon approaching late-race. Effect increases if far from the lead and the race is medium or long."
  },
@@ -1943,10 +1947,12 @@
    "nac",
    "l_3"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106601
+  ],
   "eventChars": [],
   "desc": "Slightly increase velocity continuously for an extremely long duration when leading by a fair margin halfway through mid-race, but very slightly lose steam at the end of late-race."
  },
@@ -6479,13 +6485,16 @@
    30123,
    20037,
    20053,
+   20057,
+   20059,
    10028,
    10072,
    10076
   ],
   "eventCards": [
    30065,
-   20016
+   20016,
+   20058
   ],
   "innateChars": [
    105602,
@@ -6706,8 +6715,10 @@
   "hintCards": [
    30005,
    30104,
+   30135,
    20039,
-   10007
+   10007,
+   10091
   ],
   "eventCards": [],
   "innateChars": [
@@ -6815,6 +6826,7 @@
    30070,
    30105,
    20011,
+   20059,
    10009,
    10034,
    10054
@@ -6838,7 +6850,8 @@
    102101,
    100103,
    102102,
-   104101
+   104101,
+   106601
   ],
   "desc": "Moderately increase performance at Nakayama Racecourse."
  },
@@ -7014,6 +7027,7 @@
   "eventCards": [
    30100,
    20032,
+   20057,
    10068
   ],
   "innateChars": [
@@ -7329,7 +7343,9 @@
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
-  "eventChars": [],
+  "eventChars": [
+   106601
+  ],
   "desc": "Moderately increase performance at Fukushima Racecourse."
  },
  {
@@ -7638,6 +7654,7 @@
    20017,
    20053,
    20054,
+   20057,
    10030,
    10045,
    10077
@@ -8473,6 +8490,7 @@
    30125,
    30133,
    20018,
+   20060,
    10011,
    10046,
    10056,
@@ -8554,6 +8572,7 @@
   "eventCards": [
    30074,
    30118,
+   30136,
    10082
   ],
   "innateChars": [
@@ -8621,6 +8640,7 @@
    30085,
    30090,
    20005,
+   20058,
    10013,
    10026
   ],
@@ -8628,6 +8648,7 @@
    102601,
    102501,
    104002,
+   105701,
    102701
   ],
   "eventChars": [
@@ -9268,6 +9289,7 @@
   ],
   "eventCards": [
    30010,
+   30137,
    20037,
    10028
   ],
@@ -9366,6 +9388,7 @@
    20019,
    20026,
    20048,
+   20060,
    10005,
    10047,
    10078,
@@ -9480,7 +9503,8 @@
   "eventCards": [
    30081,
    30097,
-   20009
+   20009,
+   20058
   ],
   "innateChars": [
    100302,
@@ -9581,6 +9605,7 @@
    30072,
    30074,
    30089,
+   30134,
    20007,
    20015,
    20028,
@@ -9590,12 +9615,14 @@
    10030,
    10043,
    10059,
-   10065
+   10065,
+   10088
   ],
   "eventCards": [
    30018,
    30028,
    30072,
+   30137,
    20007,
    20027,
    10030
@@ -9889,9 +9916,11 @@
    30076,
    30107,
    30121,
+   30134,
    10002,
    10005,
-   10055
+   10055,
+   10088
   ],
   "eventCards": [
    30002,
@@ -9914,7 +9943,8 @@
    102602,
    106801,
    101303,
-   103102
+   103102,
+   106601
   ],
   "eventChars": [],
   "desc": "Slightly decrease time lost to slow starts."
@@ -10159,6 +10189,7 @@
    30036,
    30054,
    30103,
+   30137,
    20019,
    20026,
    20035,
@@ -10183,7 +10214,8 @@
    107201,
    102202,
    103401,
-   103402
+   103402,
+   105701
   ],
   "desc": "Slightly increase velocity when passing another runner mid-race."
  },
@@ -10679,7 +10711,8 @@
    102601,
    106801,
    108701,
-   106802
+   106802,
+   106601
   ],
   "eventChars": [],
   "desc": "Increase ability to go to the front early-race. (Front Runner)"
@@ -10739,7 +10772,8 @@
    102002,
    106401,
    108701,
-   106802
+   106802,
+   106601
   ],
   "eventChars": [
    100201,
@@ -10805,10 +10839,12 @@
    30062,
    30076,
    30112,
+   30135,
    20050,
    10002,
    10051,
-   10054
+   10054,
+   10091
   ],
   "eventCards": [
    30008,
@@ -10832,7 +10868,8 @@
    102002,
    103101,
    104602,
-   103102
+   103102,
+   106601
   ],
   "desc": "Slightly increase ability to go to the front mid-race. (Front Runner)"
  },
@@ -10890,6 +10927,7 @@
   ],
   "eventCards": [
    30017,
+   30135,
    20030,
    20045,
    10039
@@ -11629,7 +11667,8 @@
   "eventCards": [],
   "innateChars": [
    105001,
-   103402
+   103402,
+   105701
   ],
   "eventChars": [],
   "desc": "Increase acceleration on a straight in the last spurt. (End Closer)"
@@ -11664,14 +11703,16 @@
   ],
   "eventCards": [
    30013,
-   30045
+   30045,
+   20056
   ],
   "innateChars": [
    105001,
    102101,
    103401,
    104401,
-   103402
+   103402,
+   105701
   ],
   "eventChars": [
    102402,
@@ -11733,6 +11774,7 @@
    20029,
    20042,
    20044,
+   20060,
    10018,
    10061,
    10073
@@ -11741,6 +11783,7 @@
    30040,
    30114,
    30133,
+   20060,
    10064
   ],
   "innateChars": [
@@ -11903,7 +11946,9 @@
    10008,
    10042
   ],
-  "eventCards": [],
+  "eventCards": [
+   30137
+  ],
   "innateChars": [
    100402,
    101001,
@@ -12140,7 +12185,8 @@
    106802
   ],
   "eventChars": [
-   108701
+   108701,
+   106601
   ],
   "desc": "Slightly decrease fatigue when positioned toward the front mid-race. (Medium)"
  },
@@ -12213,6 +12259,7 @@
    20040,
    20052,
    20054,
+   20059,
    10005,
    10011,
    10012,
@@ -12253,7 +12300,8 @@
    108701,
    102102,
    102702,
-   101101
+   101101,
+   106601
   ],
   "desc": "Slightly increase positioning ability when positioned toward the front mid-race. (Medium)"
  },
@@ -12278,7 +12326,8 @@
   "eventCards": [
    30013,
    30048,
-   30096
+   30096,
+   30135
   ],
   "innateChars": [
    101201,
@@ -12315,6 +12364,7 @@
    30043,
    30070,
    30108,
+   30135,
    20011,
    20018,
    20030,
@@ -12325,7 +12375,8 @@
    10046,
    10057,
    10062,
-   10067
+   10067,
+   10091
   ],
   "eventCards": [
    30039,
@@ -12417,6 +12468,7 @@
    30016,
    30022,
    30087,
+   30137,
    10019,
    10076
   ],
@@ -12437,7 +12489,8 @@
    106701,
    102002,
    106702,
-   106201
+   106201,
+   106601
   ],
   "desc": "Take a breather and slightly decrease fatigue mid-race. (Long)"
  },
@@ -12826,6 +12879,7 @@
   "hintCards": [
    30090,
    30114,
+   20058,
    10013,
    10079
   ],
@@ -12933,6 +12987,7 @@
    30023,
    30034,
    30090,
+   20058,
    10013,
    10015
   ],
@@ -13041,6 +13096,7 @@
   "unreleasedEn": false,
   "hintCards": [
    30090,
+   20058,
    10013
   ],
   "eventCards": [
@@ -13138,6 +13194,7 @@
   "unreleasedEn": false,
   "hintCards": [
    30090,
+   20058,
    10013
   ],
   "eventCards": [
@@ -13340,6 +13397,7 @@
    30020,
    30132,
    20051,
+   20060,
    10042
   ],
   "innateChars": [
@@ -13424,11 +13482,13 @@
    30133,
    20042,
    20051,
+   20060,
    10018,
    10064,
    10080
   ],
   "eventCards": [
+   30137,
    20044
   ],
   "innateChars": [
@@ -13568,12 +13628,14 @@
    30133,
    20042,
    20051,
+   20060,
    10018,
    10064,
    10080
   ],
   "eventCards": [
    30018,
+   30137,
    20055
   ],
   "innateChars": [
@@ -13632,6 +13694,7 @@
    30068,
    30133,
    20044,
+   20060,
    10042,
    10064,
    10073
@@ -13817,12 +13880,14 @@
    30085,
    30094,
    30109,
+   30134,
    20005,
    20039,
    10007,
    10008,
    10026,
-   10065
+   10065,
+   10088
   ],
   "eventCards": [],
   "innateChars": [
@@ -13905,15 +13970,18 @@
    30071,
    30116,
    30126,
+   30134,
    20001,
    20024,
    10004,
    10049,
    10052,
-   10086
+   10086,
+   10088
   ],
   "eventCards": [
    30053,
+   30137,
    20039
   ],
   "innateChars": [
@@ -14007,6 +14075,7 @@
    30109,
    30116,
    30126,
+   30134,
    20002,
    20024,
    10004,
@@ -14014,7 +14083,8 @@
    10023,
    10052,
    10062,
-   10086
+   10086,
+   10088
   ],
   "eventCards": [
    30082,
@@ -14162,8 +14232,10 @@
   "eventCards": [
    30041,
    30117,
+   30134,
    20018,
    20031,
+   20057,
    10046,
    10066
   ],
@@ -14362,6 +14434,8 @@
    30090,
    30101,
    30120,
+   30134,
+   30135,
    20004,
    20005,
    20010,
@@ -14369,6 +14443,7 @@
    20035,
    20039,
    20040,
+   20059,
    10007,
    10011,
    10025,
@@ -14376,7 +14451,9 @@
    10033,
    10036,
    10070,
-   10072
+   10072,
+   10088,
+   10091
   ],
   "eventCards": [
    30038,
@@ -14493,11 +14570,13 @@
    30104,
    30120,
    30126,
+   30136,
    20011,
    20012,
    20022,
    20035,
    20038,
+   20057,
    10027,
    10034,
    10036,
@@ -14514,8 +14593,11 @@
    30067,
    30079,
    30120,
+   30134,
+   30137,
    20047,
-   10058
+   10058,
+   10088
   ],
   "innateChars": [
    103701,
@@ -14619,7 +14701,9 @@
    10053,
    10084
   ],
-  "eventCards": [],
+  "eventCards": [
+   30136
+  ],
   "innateChars": [
    101401
   ],
@@ -14672,6 +14756,7 @@
    30064,
    20022,
    20047,
+   20057,
    10003,
    10027
   ],
@@ -14754,6 +14839,7 @@
    100302,
    105901,
    107101,
+   105701,
    106101
   ],
   "eventChars": [
@@ -14820,6 +14906,8 @@
    30114,
    20012,
    20041,
+   20057,
+   20059,
    10009,
    10013,
    10036,
@@ -14965,13 +15053,15 @@
    30123,
    30131,
    20008,
+   20058,
    10031,
    10072,
    10077,
    10082
   ],
   "eventCards": [
-   30057
+   30057,
+   30137
   ],
   "innateChars": [
    103002,
@@ -15059,6 +15149,7 @@
    30125,
    30129,
    20054,
+   20058,
    10010,
    10012,
    10055,
@@ -15510,7 +15601,8 @@
    102001,
    102002,
    103101,
-   103102
+   103102,
+   106601
   ],
   "desc": "Slightly increase velocity on a straight. (Front Runner)"
  },
@@ -15584,9 +15676,11 @@
    30076,
    30107,
    30121,
+   30135,
    20009,
    10002,
-   10032
+   10032,
+   10091
   ],
   "eventCards": [
    30115
@@ -15594,7 +15688,8 @@
   "innateChars": [
    102601,
    104602,
-   103102
+   103102,
+   106601
   ],
   "eventChars": [
    103101,
@@ -15739,8 +15834,10 @@
    30107,
    30112,
    30121,
+   30135,
    10002,
-   10051
+   10051,
+   10091
   ],
   "eventCards": [
    30026,
@@ -15756,7 +15853,8 @@
    104601,
    102002,
    104602,
-   106802
+   106802,
+   106601
   ],
   "desc": "Slightly increase ability to pass or challenge another runner early-race or mid-race. (Front Runner)"
  },
@@ -15823,7 +15921,8 @@
   "innateChars": [
    100402,
    103101,
-   100902
+   100902,
+   106601
   ],
   "eventChars": [
    106801,
@@ -16629,11 +16728,14 @@
    30118,
    30122,
    30132,
+   30136,
    20013,
    20016,
+   20056,
    10038,
    10044,
-   10082
+   10082,
+   10089
   ],
   "eventCards": [
    30012,
@@ -16797,6 +16899,7 @@
    30009,
    30064,
    30118,
+   30136,
    20022,
    10027,
    10082
@@ -17162,7 +17265,9 @@
    30092,
    20014,
    20046,
-   10040
+   20056,
+   10040,
+   10089
   ],
   "eventCards": [],
   "innateChars": [
@@ -17171,7 +17276,8 @@
   ],
   "eventChars": [
    103301,
-   104401
+   104401,
+   105701
   ],
   "desc": "Slightly increase velocity on a corner. (End Closer)"
  },
@@ -17314,7 +17420,8 @@
    100701
   ],
   "eventChars": [
-   103402
+   103402,
+   105701
   ],
   "desc": "Slightly reduce fatigue on a downhill. (End Closer)"
  },
@@ -17617,6 +17724,7 @@
    20028,
    20034,
    20051,
+   20059,
    10013,
    10024,
    10059,
@@ -17705,6 +17813,7 @@
    30091,
    30101,
    20012,
+   20059,
    10036
   ],
   "innateChars": [
@@ -17862,6 +17971,7 @@
   ],
   "eventCards": [
    30046,
+   30137,
    30146
   ],
   "innateChars": [
@@ -17966,6 +18076,7 @@
    30080,
    30085,
    30095,
+   30137,
    20029,
    10061,
    10074
@@ -17973,6 +18084,7 @@
   "innateChars": [
    101901,
    101902,
+   105701,
    100701
   ],
   "eventChars": [
@@ -18036,7 +18148,9 @@
   ],
   "eventCards": [
    30017,
-   30083
+   30083,
+   30135,
+   10091
   ],
   "innateChars": [
    102602,
@@ -18122,7 +18236,8 @@
    105301,
    102102,
    103402,
-   104701
+   104701,
+   105701
   ],
   "desc": "Slightly increase velocity after activating many skills mid-race."
  },
@@ -18667,13 +18782,17 @@
    30108,
    30127,
    30131,
+   30134,
+   30136,
    30146,
    10067,
-   10077
+   10077,
+   10088
   ],
   "eventCards": [
    30029,
-   30043
+   30043,
+   30137
   ],
   "innateChars": [
    104801,
@@ -18775,7 +18894,8 @@
    30113,
    30146,
    20033,
-   20054
+   20054,
+   20059
   ],
   "eventCards": [
    30072,
@@ -18905,7 +19025,8 @@
   "hintCards": [
    30100,
    30127,
-   20054
+   20054,
+   20058
   ],
   "eventCards": [
    30093,
@@ -18964,7 +19085,10 @@
    "l_1"
   ],
   "unreleasedEn": false,
-  "hintCards": [],
+  "hintCards": [
+   20056,
+   10089
+  ],
   "eventCards": [
    30004,
    30087,
@@ -19022,6 +19146,7 @@
   "hintCards": [
    30108,
    20052,
+   20059,
    10081
   ],
   "eventCards": [
@@ -19029,6 +19154,7 @@
    30080,
    30081,
    30108,
+   20059,
    10074
   ],
   "innateChars": [
@@ -19120,7 +19246,8 @@
   "eventChars": [
    100201,
    106401,
-   106501
+   106501,
+   106601
   ],
   "desc": "Attempt to gain an especially large lead and keep it until the finish. (Front Runner)"
  },
@@ -19250,7 +19377,10 @@
    30122,
    30131,
    30145,
-   10084
+   20056,
+   20057,
+   10084,
+   10089
   ],
   "eventCards": [
    30091,
@@ -19285,7 +19415,8 @@
   "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [
-   30090
+   30090,
+   30136
   ],
   "innateChars": [],
   "eventChars": [],
@@ -19309,11 +19440,13 @@
   "unreleasedEn": false,
   "hintCards": [
    30127,
+   30136,
    20052,
    10081
   ],
   "eventCards": [
-   30067
+   30067,
+   30134
   ],
   "innateChars": [
    107201
@@ -19372,7 +19505,8 @@
    10084
   ],
   "eventCards": [
-   30092
+   30092,
+   20056
   ],
   "innateChars": [
    103601,
@@ -19490,9 +19624,12 @@
    30118,
    30124,
    30132,
+   30136,
    20048,
+   20056,
    10079,
-   10082
+   10082,
+   10089
   ],
   "eventCards": [
    30106
@@ -20886,6 +21023,7 @@
    30101,
    30130,
    20051,
+   20059,
    10080
   ],
   "eventCards": [],
@@ -20942,7 +21080,9 @@
   "innateChars": [
    105002
   ],
-  "eventChars": [],
+  "eventChars": [
+   105701
+  ],
   "desc": "Slightly increase velocity and slightly increase navigation when positioned around the very back mid-race. (End Closer)"
  },
  {
@@ -20966,7 +21106,8 @@
    30112
   ],
   "innateChars": [
-   102601
+   102601,
+   106601
   ],
   "eventChars": [],
   "desc": "Greatly expend endurance and greatly increase velocity in the early part of mid-race. (Front Runner)"
@@ -20994,7 +21135,9 @@
   "eventCards": [
    20055
   ],
-  "innateChars": [],
+  "innateChars": [
+   106601
+  ],
   "eventChars": [],
   "desc": "Greatly expend endurance and moderately increase velocity in the early part of mid-race. (Front Runner)"
  },
@@ -21094,7 +21237,10 @@
   "unreleasedEn": false,
   "hintCards": [
    30126,
-   10086
+   30135,
+   20060,
+   10086,
+   10091
   ],
   "eventCards": [
    30126,
@@ -21154,10 +21300,14 @@
    30118,
    30125,
    30131,
+   20058,
    10082,
    10085
   ],
-  "eventCards": [],
+  "eventCards": [
+   20056,
+   10089
+  ],
   "innateChars": [
    106702
   ],
@@ -21208,7 +21358,11 @@
   "unreleasedEn": false,
   "hintCards": [
    30123,
-   30146
+   30134,
+   30135,
+   30146,
+   10088,
+   10091
   ],
   "eventCards": [],
   "innateChars": [],
@@ -21303,7 +21457,10 @@
    "str"
   ],
   "unreleasedEn": false,
-  "hintCards": [],
+  "hintCards": [
+   20056,
+   10089
+  ],
   "eventCards": [],
   "innateChars": [
    100802,
@@ -21357,7 +21514,10 @@
    "str"
   ],
   "unreleasedEn": false,
-  "hintCards": [],
+  "hintCards": [
+   30135,
+   10091
+  ],
   "eventCards": [],
   "innateChars": [
    100902
@@ -21521,7 +21681,9 @@
   ],
   "unreleasedEn": false,
   "hintCards": [
-   30128
+   30128,
+   20056,
+   10089
   ],
   "eventCards": [],
   "innateChars": [],
@@ -21616,10 +21778,12 @@
    "cor",
    "lng"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   105701
+  ],
   "eventChars": [],
   "desc": "Surge ahead when positioned toward the back on a third corner just before the final corner. (Medium/Long)"
  },
@@ -21639,10 +21803,12 @@
    "cor",
    "lng"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   105701
+  ],
   "eventChars": [],
   "desc": "Slightly surge ahead when positioned toward the back on a third corner just before the final corner. (Medium/Long)"
  },
@@ -21662,9 +21828,11 @@
    "l_1",
    "med"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
-  "eventCards": [],
+  "eventCards": [
+   30134
+  ],
   "innateChars": [],
   "eventChars": [],
   "desc": "Increase velocity mid-race. (Mile/Medium)"
@@ -21685,8 +21853,11 @@
    "l_1",
    "med"
   ],
-  "unreleasedEn": true,
-  "hintCards": [],
+  "unreleasedEn": false,
+  "hintCards": [
+   30134,
+   10088
+  ],
   "eventCards": [],
   "innateChars": [],
   "eventChars": [],
@@ -21752,9 +21923,11 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
-  "eventCards": [],
+  "eventCards": [
+   30137
+  ],
   "innateChars": [],
   "eventChars": [],
   "desc": "Surge ahead and slightly recover endurance sometime during the second half of the race."
@@ -21773,9 +21946,11 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
-  "eventCards": [],
+  "eventCards": [
+   30137
+  ],
   "innateChars": [],
   "eventChars": [],
   "desc": "Slightly surge ahead and minimally recover endurance sometime during the second half of the race."
@@ -31174,7 +31349,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -31196,7 +31371,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -31218,7 +31393,7 @@
    "l_0",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -31240,7 +31415,7 @@
    "l_0",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -31262,7 +31437,7 @@
    "l_2",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -31284,7 +31459,7 @@
    "l_2",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -33660,11 +33835,10 @@
   "iconId": 20026,
   "versions": [],
   "tags": [
-   "l_1",
    "ldr",
-   "btw"
+   "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33686,7 +33860,7 @@
    "l_3",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33731,7 +33905,7 @@
    "btw",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33753,7 +33927,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33775,7 +33949,7 @@
    "lng",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33797,7 +33971,7 @@
    "lng",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33818,7 +33992,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33840,7 +34014,7 @@
    "run",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33941,7 +34115,7 @@
   "tags": [
    "ldr"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -33963,7 +34137,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34007,7 +34181,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34028,7 +34202,7 @@
   "tags": [
    "med"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34110,7 +34284,7 @@
    "mil",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34131,7 +34305,7 @@
   "tags": [
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34176,7 +34350,7 @@
    "run",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34221,7 +34395,7 @@
    "mil",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34282,7 +34456,7 @@
   "tags": [
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34304,7 +34478,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34349,7 +34523,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34393,7 +34567,7 @@
    "ldr",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34459,7 +34633,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34503,7 +34677,7 @@
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34525,7 +34699,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34548,7 +34722,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34632,7 +34806,7 @@
   "tags": [
    "cha"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34654,7 +34828,7 @@
    "cha",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34677,7 +34851,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34699,7 +34873,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34783,7 +34957,7 @@
    "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34805,7 +34979,7 @@
    "mil",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34826,7 +35000,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34845,9 +35019,11 @@
   "iconId": 20016,
   "versions": [],
   "tags": [
-   "btw"
+   "btw",
+   "f_s",
+   "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34869,7 +35045,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34891,7 +35067,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34913,7 +35089,7 @@
    "run",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -34955,9 +35131,11 @@
   "iconId": 20016,
   "versions": [],
   "tags": [
-   "run"
+   "run",
+   "f_s",
+   "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35021,7 +35199,7 @@
    "mil",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35043,7 +35221,7 @@
    "mil",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35065,7 +35243,7 @@
    "mil",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35087,7 +35265,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35149,7 +35327,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35171,7 +35349,7 @@
    "btw",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35193,7 +35371,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35215,7 +35393,7 @@
    "btw",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35282,7 +35460,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35325,7 +35503,7 @@
    "cha",
    "l_3"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35409,7 +35587,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35431,7 +35609,7 @@
    "ldr",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35476,7 +35654,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35498,7 +35676,7 @@
    "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35520,7 +35698,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35543,7 +35721,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35565,7 +35743,7 @@
    "med",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35587,7 +35765,7 @@
    "ldr",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35635,7 +35813,7 @@
    "mil",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35680,7 +35858,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35702,7 +35880,7 @@
    "ldr",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35724,7 +35902,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35743,11 +35921,10 @@
   "iconId": 20026,
   "versions": [],
   "tags": [
-   "l_1",
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35792,7 +35969,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35814,7 +35991,7 @@
    "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35836,7 +36013,7 @@
    "l_3",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35858,7 +36035,7 @@
    "ldr",
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35881,7 +36058,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35903,7 +36080,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35947,7 +36124,7 @@
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35969,7 +36146,7 @@
    "ldr",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -35990,7 +36167,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36056,7 +36233,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36078,7 +36255,7 @@
    "l_2",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36099,7 +36276,7 @@
   "tags": [
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36121,7 +36298,7 @@
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36205,7 +36382,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36227,7 +36404,7 @@
    "dir",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36273,7 +36450,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36317,7 +36494,7 @@
    "dir",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36339,7 +36516,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36383,7 +36560,7 @@
    "run",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36405,7 +36582,7 @@
    "run",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36450,7 +36627,7 @@
    "l_0",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36516,7 +36693,7 @@
    "btw",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36559,7 +36736,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36581,7 +36758,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36603,7 +36780,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36647,7 +36824,7 @@
    "ldr",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36692,7 +36869,7 @@
    "ldr",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36714,7 +36891,7 @@
    "mil",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36736,7 +36913,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36821,7 +36998,7 @@
    "ldr",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36843,7 +37020,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36864,7 +37041,7 @@
   "tags": [
    "lng"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36886,7 +37063,7 @@
    "l_3",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36950,7 +37127,7 @@
    "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36971,7 +37148,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -36994,7 +37171,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37013,11 +37190,10 @@
   "iconId": 20026,
   "versions": [],
   "tags": [
-   "l_1",
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37080,7 +37256,7 @@
    "btw",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37103,7 +37279,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37205,9 +37381,10 @@
   "iconId": 20046,
   "versions": [],
   "tags": [
-   "run"
+   "run",
+   "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37229,7 +37406,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37274,7 +37451,7 @@
    "run",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37317,7 +37494,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37339,7 +37516,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37362,7 +37539,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37384,7 +37561,7 @@
    "ldr",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37406,7 +37583,7 @@
    "slo",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37450,7 +37627,7 @@
    "sho",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37472,7 +37649,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37559,7 +37736,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37581,7 +37758,7 @@
    "ldr",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37726,7 +37903,7 @@
    "ldr",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37748,7 +37925,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37770,7 +37947,7 @@
    "ldr",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37793,7 +37970,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37853,7 +38030,7 @@
    "run",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37876,7 +38053,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37897,7 +38074,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37919,7 +38096,7 @@
    "run",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -37980,7 +38157,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38002,7 +38179,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38103,7 +38280,7 @@
   "tags": [
    "cha"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38125,7 +38302,7 @@
    "cha",
    "l_3"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38187,7 +38364,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38209,7 +38386,7 @@
    "dir",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38254,7 +38431,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38276,7 +38453,7 @@
    "cha",
    "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38322,7 +38499,7 @@
   "tags": [
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38344,7 +38521,7 @@
    "btw",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38366,7 +38543,7 @@
    "btw",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38386,10 +38563,9 @@
   "versions": [],
   "tags": [
    "med",
-   "l_2",
-   "l_3"
+   "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38451,7 +38627,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38473,7 +38649,7 @@
    "cha",
    "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38558,7 +38734,7 @@
    "l_2",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38580,7 +38756,7 @@
    "l_3",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38602,7 +38778,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38646,7 +38822,7 @@
    "med",
    "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38708,7 +38884,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38731,7 +38907,7 @@
    "sho",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38754,7 +38930,7 @@
    "sho",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38798,7 +38974,7 @@
    "sho",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38819,7 +38995,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38830,8 +39006,8 @@
  },
  {
   "id": 103901211,
-  "name": "Rising Road Rage",
-  "altName": "Raging Dragon",
+  "name": "Raging Dragon",
+  "altName": null,
   "nameJp": "暴れ龍",
   "rarity": 6,
   "cost": null,
@@ -38842,7 +39018,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38925,7 +39101,7 @@
    "mil",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38947,7 +39123,7 @@
    "btw",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -38992,7 +39168,7 @@
    "mil",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39014,7 +39190,7 @@
    "btw",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39076,7 +39252,7 @@
    "sho",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39098,7 +39274,7 @@
    "sho",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39199,7 +39375,7 @@
    "str",
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39221,7 +39397,7 @@
    "mil",
    "sho"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39285,7 +39461,7 @@
    "dir",
    "l_3"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39306,7 +39482,7 @@
   "tags": [
    "dir"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39388,7 +39564,7 @@
    "cha",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39411,7 +39587,7 @@
    "cha",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39517,7 +39693,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39536,11 +39712,10 @@
   "iconId": 20026,
   "versions": [],
   "tags": [
-   "l_1",
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39562,7 +39737,7 @@
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39585,7 +39760,7 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39668,7 +39843,7 @@
    "l_0",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39712,7 +39887,7 @@
    "dir",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39734,7 +39909,7 @@
    "dir",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39778,7 +39953,7 @@
    "dir",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39842,7 +40017,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39887,7 +40062,7 @@
    "cor",
    "lng"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39948,7 +40123,7 @@
    "l_2",
    "ldr"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -39971,7 +40146,7 @@
    "l_1",
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40099,7 +40274,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40120,7 +40295,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40205,7 +40380,7 @@
    "cha",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40227,7 +40402,7 @@
    "cha",
    "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40249,7 +40424,7 @@
    "l_1",
    "cha"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40271,7 +40446,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40353,7 +40528,7 @@
    "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40397,7 +40572,7 @@
    "ldr",
    "slo"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40481,7 +40656,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40503,7 +40678,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40525,7 +40700,7 @@
    "l_0",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40568,7 +40743,7 @@
   "tags": [
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40591,7 +40766,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40637,7 +40812,7 @@
    "mil",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40837,7 +41012,7 @@
    "lng",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40858,7 +41033,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40880,7 +41055,7 @@
    "lng",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40925,7 +41100,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -40948,10 +41123,12 @@
    "cor",
    "lng"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   105701
+  ],
   "eventChars": [],
   "desc": "Greatly surge ahead when positioned toward the back on a third corner just before the final corner. (Medium/Long)"
  },
@@ -40968,10 +41145,12 @@
    "cha",
    "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   105701
+  ],
   "eventChars": [],
   "desc": "Increase acceleration and slightly widen field of view on a straight during the last spurt. (End Closer)"
  },
@@ -40992,7 +41171,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   105701
+  ],
   "eventChars": [],
   "desc": "Chaser・Medium・At a random point during the first quarter of the Final Leg, your acceleration will increase; if the Final Leg starts on a straight, it will activate immediately"
  },
@@ -41050,7 +41231,7 @@
    "ldr",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41072,7 +41253,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41094,7 +41275,7 @@
    "ldr",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41135,11 +41316,10 @@
   "iconId": 20026,
   "versions": [],
   "tags": [
-   "l_1",
    "cor",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41162,7 +41342,7 @@
    "btw",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41205,7 +41385,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41226,7 +41406,7 @@
   "tags": [
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41269,7 +41449,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41292,7 +41472,7 @@
    "l_2",
    "l_3"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41314,7 +41494,7 @@
    "btw",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41336,7 +41516,7 @@
    "med",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41357,7 +41537,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41439,7 +41619,7 @@
    "sho",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41461,7 +41641,7 @@
    "btw",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41484,7 +41664,7 @@
    "f_c",
    "cor"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41505,7 +41685,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41589,7 +41769,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41611,7 +41791,7 @@
    "lng",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41773,7 +41953,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41795,7 +41975,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41879,7 +42059,7 @@
    "mil",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41901,7 +42081,7 @@
    "mil",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -41962,10 +42142,12 @@
    "l_1",
    "run"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106601
+  ],
   "eventChars": [],
   "desc": "Greatly expend endurance to massively increase velocity in the early part of mid-race. (Front Runner)"
  },
@@ -41979,12 +42161,15 @@
   "iconId": 20046,
   "versions": [],
   "tags": [
-   "run"
+   "run",
+   "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106601
+  ],
   "eventChars": [],
   "desc": "Greatly increase acceleration in the start dash. (Front Runner)"
  },
@@ -42001,7 +42186,7 @@
    "btw",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42044,7 +42229,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42066,7 +42251,7 @@
    "lng",
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42089,7 +42274,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42148,9 +42333,10 @@
   "iconId": 20046,
   "versions": [],
   "tags": [
-   "run"
+   "run",
+   "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42172,7 +42358,7 @@
    "lng",
    "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42216,7 +42402,7 @@
    "run",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42235,9 +42421,10 @@
   "iconId": 20046,
   "versions": [],
   "tags": [
-   "run"
+   "run",
+   "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42301,7 +42488,7 @@
    "ldr",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42344,7 +42531,7 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42544,7 +42731,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42564,10 +42751,9 @@
   "versions": [],
   "tags": [
    "med",
-   "l_2",
-   "l_3"
+   "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42651,7 +42837,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42674,7 +42860,7 @@
    "f_s",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42805,7 +42991,7 @@
    "l_1",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -42827,7 +43013,7 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -43198,7 +43384,7 @@
    "mil",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -43220,7 +43406,7 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -43899,9 +44085,10 @@
   "iconId": 20046,
   "versions": [],
   "tags": [
-   "run"
+   "run",
+   "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -43923,7 +44110,7 @@
    "sho",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -44658,7 +44845,7 @@
    "dir",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -44679,7 +44866,7 @@
   "tags": [
    "dir"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -44760,7 +44947,7 @@
    "ldr",
    "l_0"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -44782,7 +44969,7 @@
    "dir",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -44869,7 +45056,7 @@
   "tags": [
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
@@ -44911,7 +45098,7 @@
   "tags": [
    "dir"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [

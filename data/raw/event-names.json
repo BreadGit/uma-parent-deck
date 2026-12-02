@@ -872,6 +872,33 @@
   "special": [],
   "dates": []
  },
+ "10088": {
+  "chain": [],
+  "random": [
+   "A Single Glance",
+   "To Best Serve"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "10089": {
+  "chain": [],
+  "random": [
+   "Tokyo Hell-Raiser",
+   "Just Like Magic"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "10091": {
+  "chain": [],
+  "random": [
+   "Ace vs. Speech",
+   "Ace vs. Bellyacher"
+  ],
+  "special": [],
+  "dates": []
+ },
  "20001": {
   "chain": [
    "Abracadabra",
@@ -1531,6 +1558,66 @@
   "random": [
    "At Your Side, Always Watching You",
    "In Your Photos, Always Watching You"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "20056": {
+  "chain": [
+   "Spirited Racing",
+   "To Chase and Be Chased"
+  ],
+  "random": [
+   "Tokyo Hell-Raiser",
+   "Just Like Magic"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "20057": {
+  "chain": [
+   "A Reliable Upperclassman",
+   "Together With Dober"
+  ],
+  "random": [
+   "Give It a Try",
+   "Hope She'll Like It..."
+  ],
+  "special": [],
+  "dates": []
+ },
+ "20058": {
+  "chain": [
+   "Keeping with the Trends",
+   "The Emperor's Little Friend"
+  ],
+  "random": [
+   "The Emperor's Encouragement",
+   "The Student Council President's Thoughtfulness"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "20059": {
+  "chain": [
+   "Case Study: Does a Researcher Need Caretakers?",
+   "Conclusion: Sweet-Talking Tachyon"
+  ],
+  "random": [
+   "The Correlation between Sleep and Efficiency",
+   "Happenstance Introduced Through Intervention"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "20060": {
+  "chain": [
+   "Pro Wrestling Gets a New Fan",
+   "Buono Gratitude"
+  ],
+  "random": [
+   "Eat Up ♪",
+   "Leave It to Me ♪"
   ],
   "special": [],
   "dates": []
@@ -3235,6 +3322,72 @@
    "Leave It to Me ♪"
   ],
   "special": [],
+  "dates": []
+ },
+ "30134": {
+  "chain": [
+   "Eyes of Tanzanite",
+   "Through the Crystalline Glass",
+   "Diamond-Adorned Turf"
+  ],
+  "random": [
+   "A Single Glance",
+   "To Best Serve"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "30135": {
+  "chain": [
+   "By the People",
+   "No Way Home",
+   "Kindred Connection"
+  ],
+  "random": [
+   "Ace vs. Speech",
+   "Ace vs. Bellyacher"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "30136": {
+  "chain": [
+   "A Strange Day at Tracen Academy",
+   "An Unexpected Day at Tracen Academy",
+   "Welcome to Tracen Academy"
+  ],
+  "random": [
+   "A Professional's Feelings",
+   "A Professional's Creed"
+  ],
+  "special": [],
+  "dates": []
+ },
+ "30137": {
+  "chain": [
+   "The Goddesses Rest",
+   "A Change of Pace with the Goddesses",
+   "An Endless Story",
+   "To You Buds Yet to Bloom",
+   "The Goddesses' Day Off"
+  ],
+  "random": [
+   "Running with Mother Nature",
+   "Mother Nature's Teachings",
+   "A Goddess's Love, Vast as the Sea",
+   "A Goddess's Love, Deep Yet Stern",
+   "Watch Closely, Rookie",
+   "Chin Up, Rookie",
+   "Goddess See, Goddess Do",
+   "The Two I Trust"
+  ],
+  "special": [
+   "The Goddesses Rest",
+   "A Change of Pace with the Goddesses",
+   "An Endless Story",
+   "To You Buds Yet to Bloom",
+   "The Goddesses' Day Off"
+  ],
   "dates": []
  },
  "30145": {

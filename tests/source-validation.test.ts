@@ -58,9 +58,12 @@ test('successful HTTP responses must contain the expected JSON shape before cach
 test('Global historical rewards exclude future hints and preserve the applicable earlier snapshot', () => {
   const current = [1, [[2, [100]]], 3, [9, [['pre_first_anni', [1, [[2, [101]]], 3]], ['pre_2024_wedding', [1, [[2, [102]]], 3]]]]];
   assert.deepEqual(staticEventOnGlobal(current), [1, [[2, [102]]], 3]);
-  const event = { c: [{ r: [{ t: 'sk', d: 2 }] }], history: [{ period: 'pre_2nd_anni', data: { c: [{ r: [{ t: 'sk', d: 1 }] }] } }] };
-  assert.equal(eventOnGlobal(event)!.c[0]!.r[0]!.d, 1);
-  assert.equal(eventOnGlobal({ did_not_exist: 'pre_2nd_anni' }), null);
+  const event = { c: [{ r: [{ t: 'sk', d: 2 }] }], history: [{ period: 'pre_3rd_anni', data: { c: [{ r: [{ t: 'sk', d: 1 }] }] } }] };
+  assert.equal(eventOnGlobal(event)!.c[0]!.r[0]!.d, 1, 'Global does not have the third-anniversary changes yet');
+  assert.equal(eventOnGlobal({ did_not_exist: 'pre_3rd_anni' }), null);
+  const anniversary = { c: [{ r: [{ t: 'sk', d: 2 }] }], history: [{ period: 'pre_2nd_anni', data: { c: [{ r: [{ t: 'sk', d: 1 }] }] } }] };
+  assert.equal(eventOnGlobal(anniversary)!.c[0]!.r[0]!.d, 2, 'Global has the second-anniversary changes');
+  assert.ok(eventOnGlobal({ did_not_exist: 'pre_2nd_anni' }));
   assert.throws(() => eventOnGlobal({ did_not_exist: 'pre_unknown_update' }), /Unknown event history period/);
   const older = { c: [{ r: [{ t: 'sk', d: 2 }] }], history: [{ period: 'pre_2021_12_27', data: { c: [{ r: [{ t: 'sk', d: 1 }] }] } }] };
   assert.equal(eventOnGlobal(older)!.c[0]!.r[0]!.d, 2, 'Global already has changes made before the first anniversary');
@@ -71,6 +74,10 @@ test('Global historical rewards exclude future hints and preserve the applicable
     assert.ok(!card.eventSkills.includes(202992), `card ${id} lists the future hint`);
     assert.ok(!JSON.stringify(card.randomEvents).includes('202992'), `card ${id} random events reward the future hint`);
   }
+  const specialWeek = must(normalized.characters.find((character) => character.cardId === 100101));
+  const rivals = must(specialWeek.events.find((event: { name: string }) => event.name === 'Rivals in Arms'));
+  assert.deepEqual(rivals.choices[0].outcomes[0].filter((reward: { t: string }) => ['sp', 'po', 'gu'].includes(reward.t)),
+    [{ t: 'sp', v: '+40' }, { t: 'po', v: '+40' }, { t: 'gu', v: '+15' }], 'secret events carry the second-anniversary rewards');
 });
 
 test('page conditions resolve objective, placing and date forms against G1s and the trainee\'s own goals', () => {
@@ -119,10 +126,11 @@ test('event rewards split into outcomes at either break marker, and a skill bran
 });
 
 test('Global release boundary changes force review of the historical-period assumption', () => {
-  const scenarios = [{ id: 3, start_en: 1 }, { id: 5 }];
+  const scenarios = [{ id: 3, start_en: 1 }, { id: 5, start_en: 2 }, { id: 6 }];
   const skills = [{ id: 202992, unreleased: ['en'] }];
   assert.doesNotThrow(() => validateGlobalPeriod(scenarios, skills));
-  assert.throws(() => validateGlobalPeriod([{ id: 3, start_en: 1 }, { id: 5, start_en: 2 }], skills), /content-period canary changed/);
+  assert.throws(() => validateGlobalPeriod([{ id: 3, start_en: 1 }, { id: 5 }, { id: 6 }], skills), /content-period canary changed/);
+  assert.throws(() => validateGlobalPeriod([{ id: 3, start_en: 1 }, { id: 5, start_en: 2 }, { id: 6, start_en: 3 }], skills), /content-period canary changed/);
   assert.throws(() => validateGlobalPeriod(scenarios, [{ id: 202992, unreleased: [] }]), /content-period canary changed/);
 });
 

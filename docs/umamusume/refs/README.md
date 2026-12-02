@@ -71,7 +71,8 @@ Support-chain measurements are in `../loopacord-independent-training-research.xl
 "Chain Finish Rate Data".
 
 [Official in-game notices](official-notices.md) records the Global notice feed and the daily
-22:00 UTC release slot.
+22:00 UTC release slot. [Global content period](global-content-period.md) is the evidence for which
+JP version of each training event Global runs.
 
 GameTora's [scenario guide](gametora-our-grand-concert.md) and the [JP research memo](umasim-grand-live-memo.md)
 omit manual skill-event timing and final-concert unlock instructions that this independent-training
