@@ -14,7 +14,7 @@ export function validateGlobalPeriod(scenarios: { id: number; start_en?: number 
   const larc = scenarios.find((scenario) => scenario.id === 6);
   const straightCourse = skills.find((skill) => skill.id === 202992);
   if (!concert?.start_en || !masters?.start_en || !larc || larc.start_en || !straightCourse?.unreleased?.includes('en')) {
-    throw new Error('Global content-period canary changed. Review event history selection against the updated scenario/skill releases before importing.');
+    throw new Error('Global content-period canary changed. Review event history selection against the updated scenario/skill releases before importing. An importer change reaches the live site only with a new release (docs/deployment.md).');
   }
 }
 
