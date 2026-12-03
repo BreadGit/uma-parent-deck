@@ -35,10 +35,13 @@ needs no imports. A script elsewhere cannot import `playwright` itself; do not c
 the tree to work around that. Take field ids and `data-*` attributes from `src/ui`, not from memory,
 before waiting on a selector: a miss costs a 30-second timeout.
 
-Edits: never rely on an anchor string matching. Assert that a replacement applied. Three fixes in this
-project's history silently did nothing because the surrounding text had changed.
-
 Code should be self documenting, with tests covering expected behaviors.
+
+## Audience
+
+The tool is in its early stages: only the user uses it now, and the user plans to open it to a wider
+audience once it is ready. Until then, old share codes and saved state may break when that keeps the
+code simpler.
 
 ## Product principles
 
@@ -48,8 +51,15 @@ model can produce a meaningful result, and make consequential assumptions or lim
 Distinguish incomplete input, malformed data, and genuinely impossible outcomes. Apply validation
 appropriate to each case.
 
-Preserve valid user-entered data across unrelated edits and saved-state migrations. Do not require
-additional input or discard saved choices merely to simplify implementation.
+Preserve valid user-entered data across unrelated edits, and do not require additional input merely to
+simplify implementation.
+
+Prefer specific terms where a general one could be unclear, for example "Target skill" rather than
+"Target". Page elements should not jump or resize as the user enters data, and layouts stay compact and
+consistent with the sections around them. Keep UI conventions consistent across the page, such as one
+help icon and the same pin and close behavior for every tooltip. Prevent invalid states rather than
+removing shortcuts or accessibility features to avoid mistakes. Merges and rewrites keep the behavior
+of both sides; report any behavior removed.
 
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and
@@ -63,8 +73,9 @@ device on the same local network. At the start of a work session, check for an e
 and reuse it. If none is running, start `npm run dev` from the project root and leave it running after
 the task finishes, unless the user asks otherwise.
 
-Port 5173 is for the main checkout. Each git worktree uses its own port, 5174 or higher: reuse the server
-already running for that worktree, or start one on the lowest free port. Before reusing a server, confirm it
+Port 5173 is for the main checkout. The `umalogs` worktree uses 5174 and the `team-trials` worktree uses
+5175. Any other git worktree uses its own port, 5176 or higher: reuse the server already running for that
+worktree, or start one on the lowest free port. Before reusing a server, confirm it
 belongs to the checkout you are working in: find its directory with `readlink /proc/<pid>/cwd` (the pid is
 in `ss -ltnp`). In a worktree, run `npm ci` first (a fresh worktree has no `node_modules`), start
 `npm run dev -- --port <n> --strictPort`, and pass `URL=http://localhost:<n>/` to the browser checks.
@@ -89,7 +100,7 @@ response at the machine's LAN address and report the network URL printed by Vite
 
 ## Layout
 
-Game information is curated and vendored in `docs/umamusume/`. This directory is for game information only, including mechanics, guides, and reference datasets. Use it to answer game knowledge questions before searching the internet. Keep project architecture, implementation notes, and plans outside this directory. Game terms are defined in `docs/umamusume/GLOSSARY.md`; tool terms are defined in `docs/GLOSSARY.md`.
+Game information is curated and vendored in `docs/umamusume/`. This directory is for game information only, including mechanics, guides, and reference datasets. Check it before stating a game rule, and also search online unless it answers the question definitively. Keep project architecture, implementation notes, and plans outside this directory. Game terms are defined in `docs/umamusume/GLOSSARY.md`; tool terms are defined in `docs/GLOSSARY.md`.
 
 - `src/model/`: pure game and tool logic, no DOM. `run.ts` has `planRun()`, the whole pipeline from the
   user's choices to the plan the page shows; `sparks.ts` finds skill sources, `deck.ts` and `goal-deck.ts`
@@ -145,19 +156,14 @@ Skill names use the official Global name (`name`) with GameTora's translation as
 This project is published and managed as `BreadGit`. Verify Git's author identity and the
 GitHub CLI account before committing or pushing; keep that identity in the project's Git configuration.
 
-Commit completed, authorized work on your own, without waiting for the user to ask or confirm. Respect
-an explicit request to leave work uncommitted. Work on `main`; pushing it publishes nothing. A release
-is a `v*` tag, cut by the user as described in [deployment](docs/deployment.md). Do not push, tag, or
-open a pull request unless the user asks. Split work into focused, logical commits as you go;
+Work on `main`; pushing it publishes nothing. A release is a `v*` tag, cut as described in
+[deployment](docs/deployment.md). The user decides when a release happens and usually asks an agent to
+cut it. Do not push, tag, or open a pull request unless the user asks. Split work into focused, logical commits as you go;
 include the tests and documentation for a change with that change. Use imperative commit messages.
 Run the required checks before reporting the work complete.
 
 Review the staged diff before each commit. Stage only changes that belong to the task, and preserve
 unrelated work already in the workspace. Do not commit `docs/screenshot.png`.
-
-Include a `Co-Authored-By` trailer identifying the agent that actually contributed and its model version.
-Use the model version reported by the current session; do not guess or reuse another agent's name or model.
-For example: `Co-Authored-By: Codex (GPT-6 Astra) <noreply@openai.com>`.
 
 ## Shared instructions
 

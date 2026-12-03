@@ -100,7 +100,8 @@ If the same IDs become available again, they participate without reimporting the
 ID requires a deliberate, tested migration; the decoder must not guess based on a name or row position.
 
 Change the share-format version when changing field meanings, tuple positions, numeric mappings or
-omitted defaults. Retain older decoders and literal compatibility fixtures. When adding a new shared
+omitted defaults. Retain older decoders and literal compatibility fixtures unless dropping them simplifies the code; see
+[Audience](../AGENTS.md#audience). When adding a new shared
 input, decide how older codes should populate it. Do not reuse the saved-state version for this decision.
 The explicit shared-input selector makes a new RunInput field a compile-time decision.
 
