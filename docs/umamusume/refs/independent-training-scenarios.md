@@ -108,6 +108,25 @@ Progenitors and Guides at limit break 0 logged 37/31/61/31/31 and 220 skill poin
 was 677/228/367/247/301 with 2,086 skill points; the Our Grand Concert baseline at 28 races, with
 Oguri Cap's growth rates, is 674/251/405/335/453 with 2,577. The run earned 697,548 fans.
 
+## Calibration run 2: Light Hello in place of the scenario card
+
+Run 2 changed only the fifth card, to Light Hello [From the Ground Up] at limit break 2, a pal card
+that is not linked to Grandmasters. Same agenda, 28 races logged.
+
+| Card, LB4 | Run 1, with Progenitors and Guides | Run 2, with Light Hello | Card stats ratio | Skill points ratio |
+|---|---|---|---:|---:|
+| Shinko Windy [///WARNING GATE///] | 113/22/48/22/22, 161 | 75/15/32/15/15, 107 | 0.67 | 0.66 |
+| Silence Suzuka [Winning Dream] | 22/132/22/46/22, 157 | 15/88/15/31/15, 104 | 0.67 | 0.66 |
+| Agnes Digital [Digital's Recharge Station] | 23/54/119/23/23, 246 | 15/36/80/15/15, 163 | 0.67 | 0.66 |
+| Fine Motion [Wave of Gratitude] | 40/23/23/23/138, 213 | 27/16/16/16/92, 141 | 0.68 | 0.66 |
+| Kitasan Black [Fire at My Heels] | 83/23/61/23/23, 190 | 55/16/41/16/16, 125 | 0.68 | 0.66 |
+
+Every card logged two thirds of its run 1 row, so the scenario-linked card gives the boost and a
+pal card that is not linked does not. Light Hello itself logged 13/13/13/31/13 and 221 skill
+points; its Our Grand Concert reference at the same limit break is 21/21/21/47/21 and 360. The
+Events row was 618/246/424/307/281 with 2,114 skill points, close to run 1's, so it does not depend
+on the scenario card. The run earned 740,627 fans with 28 wins.
+
 ## Inherited stats in the user's runs
 
 The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
@@ -121,15 +140,17 @@ The two parents and their legacy origins in the user's Grandmasters runs carry b
 | Stamina | 12 | 35, 41, 32 | 29 | 44 |
 | Guts | 21 | 56, 62, 89 | 50 | 77 |
 
-All nine readings are above the midpoint figure, by 192 points in total. If every spark activates
-at both events and rolls uniformly, the standard deviation of that total is about 36. The 89 guts
-in calibration run 1 came from one 3★ spark and exceeds the 77 that the recorded 1 to 28 range
-allows, so either that range is too narrow or another source adds to the Inspiration line. The log
-lists Attribute Sparks once in each of the Junior, Classic and Senior years.
+Calibration run 2 logged 149, 47 and 56, and 6 wit although no uma in the lineage has a wit spark.
+Race and scenario sparks also give stats when they activate
+([spark types](umaguide-sparks.md)), and the lineage carries many race sparks and Our Grand
+Concert sparks, so the Inspiration line is not a measurement of the blue sparks alone. That can also
+account for the 89 guts in calibration run 1, above the 77 one 3★ guts spark can give; that run's
+log lists Tenno Sho (Spring) and Our Grand Concert among the sparks activated in the Senior year.
+Across the four runs the line exceeds the blue-spark midpoint figure by 36 to 105 points per run.
 
-The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2 and 64/12/0/22/2; the career-start
-rule gives 43/9/0/16/0, and the power and wit caps rose with no spark in those stats. Sprint started
-at E and ended at A, S and A; twelve stars raise E to A at career start.
+The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2, 64/12/0/22/2 and 58/13/5/21/2; the
+career-start rule gives 43/9/0/16/0, and the power and wit caps rose with no spark in those stats.
+Sprint started at E and ended at A, S, A and A; twelve stars raise E to A at career start.
 
 ## Not established
 

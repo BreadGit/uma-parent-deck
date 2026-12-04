@@ -771,9 +771,436 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 3,273. Base stats 101/66/106/84/93 plus the card rows, the Events row and the Inspiration line give 1296/611/807/588/653; speed above 1,200 counts half, which gives the logged 1,248."
+  },
+  {
+   "id": "run-2",
+   "date": "2026-12-03",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "agenda": "28",
+   "fifthCard": {
+    "id": 30052,
+    "name": "Light Hello [From the Ground Up]",
+    "lb": 2,
+    "level": 40
+   },
+   "races": 28,
+   "wins": 28,
+   "fans": 740627,
+   "stats": [
+    1068,
+    543,
+    727,
+    571,
+    546
+   ],
+   "skillPoints": 2975,
+   "rank": "B+",
+   "rating": 8238,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "A",
+    "mile": "A",
+    "medium": "A",
+    "long": "B",
+    "front": "F",
+    "pace": "A",
+    "late": "A",
+    "end": "D"
+   },
+   "aptitudeChange": "Sprint E to A",
+   "conditions": [
+    "Slow Metabolism (removed)"
+   ],
+   "inspirationStats": [
+    149,
+    47,
+    0,
+    56,
+    6
+   ],
+   "inspirationCapIncrease": [
+    58,
+    13,
+    5,
+    21,
+    2
+   ],
+   "cards": [
+    {
+     "id": 20031,
+     "stats": [
+      75,
+      15,
+      32,
+      15,
+      15
+     ],
+     "sp": 107
+    },
+    {
+     "id": 30062,
+     "stats": [
+      15,
+      88,
+      15,
+      31,
+      15
+     ],
+     "sp": 104
+    },
+    {
+     "id": 20005,
+     "stats": [
+      15,
+      36,
+      80,
+      15,
+      15
+     ],
+     "sp": 163
+    },
+    {
+     "id": 30010,
+     "stats": [
+      27,
+      16,
+      16,
+      16,
+      92
+     ],
+     "sp": 141
+    },
+    {
+     "id": 30052,
+     "stats": [
+      13,
+      13,
+      13,
+      31,
+      13
+     ],
+     "sp": 221
+    },
+    {
+     "id": 30028,
+     "stats": [
+      55,
+      16,
+      41,
+      16,
+      16
+     ],
+     "sp": 125
+    }
+   ],
+   "events": {
+    "stats": [
+     618,
+     246,
+     424,
+     307,
+     281
+    ],
+    "sp": 2114
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Early Lead",
+      1
+     ],
+     [
+      "Hydrate",
+      2
+     ],
+     [
+      "Uma Stan",
+      3
+     ],
+     [
+      "Tenno Sho (Spring)",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ],
+     [
+      "Summer Runner ○",
+      2
+     ],
+     [
+      "Target in Sight ○",
+      2
+     ],
+     [
+      "Countermeasure",
+      3
+     ],
+     [
+      "Hydrate",
+      1
+     ],
+     [
+      "M.C. Nambu Hai",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Power",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 3
+    },
+    {
+     "kind": "green",
+     "name": "Triumphant Pulse",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "February S.",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Satsuki Sho",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "NHK Mile C.",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Japanese Oaks",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Mile Ch.",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Champions C.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "M.C. Nambu Hai",
+     "stars": 1
+    }
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      3
+     ],
+     [
+      "564 Escapades",
+      4
+     ],
+     [
+      "Focus",
+      "max"
+     ],
+     [
+      "Hydrate",
+      "max"
+     ],
+     [
+      "Early Lead",
+      1
+     ],
+     [
+      "Uma Stan",
+      2
+     ],
+     [
+      "Spring Runner ○",
+      1
+     ],
+     [
+      "Summer Runner ○",
+      2
+     ],
+     [
+      "Target in Sight ○",
+      3
+     ],
+     [
+      "Countermeasure",
+      3
+     ],
+     [
+      "Morioka Racecourse ○",
+      1
+     ]
+    ],
+    "cards": {
+     "20031": [
+      [
+       "Wet Conditions ○",
+       2
+      ],
+      [
+       "Competitive Spirit ○",
+       1
+      ]
+     ],
+     "30062": [
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Front Runner Savvy ○",
+       1
+      ],
+      [
+       "Rosy Outlook",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Late Surger Straightaways ○",
+       3
+      ],
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Lay Low",
+       3
+      ]
+     ],
+     "30010": [
+      [
+       "Fall Runner ○",
+       1
+      ],
+      [
+       "Straightaway Acceleration",
+       1
+      ],
+      [
+       "Nimble Navigator",
+       1
+      ]
+     ],
+     "30052": [],
+     "30028": [
+      [
+       "Corner Adept ○",
+       3
+      ],
+      [
+       "Extra Tank",
+       3
+      ],
+      [
+       "Long Corners ○",
+       3
+      ],
+      [
+       "Straightaway Recovery",
+       3
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Thunderbolt Step",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "See Ya Later!",
+      3
+     ],
+     [
+      "Non-Standard Distance ○",
+      1
+     ],
+     [
+      "Sunny Sign",
+      1
+     ],
+     [
+      "Corner Adept ○",
+      1
+     ],
+     [
+      "Professor of Curvature",
+      3
+     ],
+     [
+      "Frenzied End Closers",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,975. Base stats plus the card rows, the Events row and the Inspiration line give the logged 1068/543/727/571/546."
   }
  ],
  "unknowns": [
-  "Which race was lost."
+  "Which race was lost.",
+  "Whether skill points were spent before run 2's Umamusume Details screenshot; run 1 spent none."
  ]
 }
