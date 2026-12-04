@@ -15,6 +15,10 @@ rule applies to Global or JP. The [curated reference index](refs/README.md) desc
   support effects, and saved scenario guides.
 - [Two Fuji independent-training runs](fuji-independent-training-runs.json): user-reported inputs,
   race finishes, final stats, fans and ratings. Two observations, not a calibration dataset.
+- [Two Oguri Cap Grandmasters runs](grandmasters-independent-training-runs.json): user-reported
+  53-race runs without the scenario card, with each card's contribution, the Events row and every hint.
+- [Fujikiseki scenario views](fujikiseki-scenarios-2026-12-03/): the insights page filtered by
+  scenario, saved 2026-12-03, and its card rows as `cards.json`.
 - [Loopacord workbook](loopacord-independent-training-research.xlsx) and
   [card data](loopacord-card-data.csv): independent-training measurements, including chain completion.
 - [Fujikiseki report](fujikiseki-insights-2026-09-04.html), [CSV](fujikiseki-card-table.csv), and

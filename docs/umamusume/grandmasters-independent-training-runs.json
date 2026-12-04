@@ -1,0 +1,595 @@
+{
+ "source": "User-reported completed runs in Grandmasters, transcribed from Training Log screenshots taken 2026-12-03. Fan-farming runs: 53 races including G2 and G3, no skills bought.",
+ "shared": {
+  "traineeCardId": 100601,
+  "trainee": "Oguri Cap [Starlight Beat]",
+  "stars": 3,
+  "potentialLevel": 5,
+  "scenarioId": 5,
+  "scenario": "Grandmasters",
+  "statOrder": [
+   "speed",
+   "stamina",
+   "power",
+   "guts",
+   "wit"
+  ],
+  "ownDeck": [
+   {
+    "id": 20041,
+    "name": "Admire Vega [Aim for the Brightest]",
+    "lb": 4,
+    "level": 45
+   },
+   {
+    "id": 20042,
+    "name": "Sakura Bakushin O [The Perfect Morning Greeting!]",
+    "lb": 4,
+    "level": 45
+   },
+   {
+    "id": 20047,
+    "name": "Tokai Teio [Step! Smile! Wink!]",
+    "lb": 4,
+    "level": 45
+   },
+   {
+    "id": 20031,
+    "name": "Shinko Windy [///WARNING GATE///]",
+    "lb": 4,
+    "level": 45
+   },
+   {
+    "id": 30016,
+    "name": "Super Creek [Piece of Mind]",
+    "lb": 4,
+    "level": 50
+   }
+  ],
+  "identification": "Cards identified from rarity, type icon, level and the hint skills each one gave; limit breaks from the user's inventory of the same day.",
+  "scenarioCard": "Not in the deck. No pal or group card either."
+ },
+ "runs": [
+  {
+   "id": "oguri-fans-1",
+   "races": 53,
+   "wins": 52,
+   "fans": 1212795,
+   "stats": [
+    884,
+    386,
+    535,
+    376,
+    429
+   ],
+   "skillPoints": 3937,
+   "aptitudeChange": "Sprint E to A",
+   "conditions": [
+    "Skin Outbreak (removed)"
+   ],
+   "inspirationStats": [
+    161,
+    35,
+    0,
+    56,
+    0
+   ],
+   "inspirationCapIncrease": [
+    63,
+    12,
+    3,
+    21,
+    2
+   ],
+   "borrowed": {
+    "id": 30078,
+    "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+    "level": 50
+   },
+   "cards": [
+    {
+     "id": 20041,
+     "stats": [
+      16,
+      7,
+      15,
+      26,
+      7
+     ],
+     "sp": 40
+    },
+    {
+     "id": 20042,
+     "stats": [
+      6,
+      14,
+      29,
+      6,
+      6
+     ],
+     "sp": 39
+    },
+    {
+     "id": 20047,
+     "stats": [
+      7,
+      24,
+      7,
+      19,
+      7
+     ],
+     "sp": 56
+    },
+    {
+     "id": 20031,
+     "stats": [
+      35,
+      7,
+      15,
+      7,
+      7
+     ],
+     "sp": 45
+    },
+    {
+     "id": 30016,
+     "stats": [
+      7,
+      40,
+      7,
+      17,
+      7
+     ],
+     "sp": 52
+    },
+    {
+     "id": 30078,
+     "stats": [
+      32,
+      16,
+      23,
+      16,
+      16
+     ],
+     "sp": 51
+    }
+   ],
+   "events": {
+    "stats": [
+     519,
+     177,
+     333,
+     145,
+     286
+    ],
+    "sp": 3654
+   },
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      3
+     ],
+     [
+      "564 Escapades",
+      2
+     ],
+     [
+      "Genius x Bakushin = Victory",
+      1
+     ],
+     [
+      "Front Runner Corners ○",
+      3
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "After-School Stroll",
+      1
+     ],
+     [
+      "On the Way to Our Dream",
+      2
+     ],
+     [
+      "Hydrate",
+      1
+     ]
+    ],
+    "cards": {
+     "20041": [
+      [
+       "Tether",
+       1
+      ],
+      [
+       "Strategist",
+       1
+      ]
+     ],
+     "20042": [
+      [
+       "Sprint Straightaways ○",
+       1
+      ],
+      [
+       "Frenzied Front Runners",
+       1
+      ]
+     ],
+     "20047": [
+      [
+       "Soft Step",
+       4
+      ],
+      [
+       "Nimble Navigator",
+       4
+      ],
+      [
+       "Go with the Flow",
+       4
+      ]
+     ],
+     "20031": [
+      [
+       "Competitive Spirit ○",
+       2
+      ]
+     ],
+     "30016": [
+      [
+       "Homestretch Haste",
+       1
+      ],
+      [
+       "Ramp Up",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "A Small Breather",
+       1
+      ],
+      [
+       "Lucky Seven",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Thunderbolt Step",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Sharp Turns ○",
+      2
+     ],
+     [
+      "Target in Sight ○",
+      1
+     ],
+     [
+      "Sunny Days ○",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      1
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "End Closer Savvy ○",
+      2
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "oguri-fans-2",
+   "races": 53,
+   "wins": 51,
+   "fans": 1250431,
+   "stats": [
+    730,
+    499,
+    519,
+    498,
+    296
+   ],
+   "skillPoints": 3992,
+   "rank": "C+",
+   "rating": 5179,
+   "aptitudeChange": "Sprint E to S",
+   "conditions": [
+    "Skin Outbreak (removed)"
+   ],
+   "inspirationStats": [
+    164,
+    41,
+    0,
+    62,
+    0
+   ],
+   "inspirationCapIncrease": [
+    61,
+    13,
+    7,
+    22,
+    2
+   ],
+   "borrowed": {
+    "id": 30020,
+    "name": "Biko Pegasus [Double Carrot Punch!]",
+    "level": 50
+   },
+   "cards": [
+    {
+     "id": 20041,
+     "stats": [
+      16,
+      7,
+      15,
+      26,
+      7
+     ],
+     "sp": 41
+    },
+    {
+     "id": 20042,
+     "stats": [
+      6,
+      14,
+      29,
+      6,
+      6
+     ],
+     "sp": 40
+    },
+    {
+     "id": 20047,
+     "stats": [
+      7,
+      24,
+      7,
+      19,
+      7
+     ],
+     "sp": 58
+    },
+    {
+     "id": 20031,
+     "stats": [
+      35,
+      7,
+      15,
+      7,
+      7
+     ],
+     "sp": 47
+    },
+    {
+     "id": 30016,
+     "stats": [
+      7,
+      40,
+      7,
+      17,
+      7
+     ],
+     "sp": 54
+    },
+    {
+     "id": 30020,
+     "stats": [
+      38,
+      7,
+      15,
+      7,
+      7
+     ],
+     "sp": 52
+    }
+   ],
+   "events": {
+    "stats": [
+     356,
+     293,
+     325,
+     270,
+     162
+    ],
+    "sp": 3700
+   },
+   "ownSparks": [
+    [
+     "Guts",
+     1
+    ],
+    [
+     "Turf",
+     2
+    ],
+    [
+     "Triumphant Pulse",
+     1
+    ],
+    [
+     "NHK Mile C.",
+     1
+    ],
+    [
+     "Sprinters S.",
+     1
+    ],
+    [
+     "Grandmasters",
+     1
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      4
+     ],
+     [
+      "564 Escapades",
+      4
+     ],
+     [
+      "Playtime's Over!",
+      3
+     ],
+     [
+      "On the Way to Our Dream",
+      "max"
+     ],
+     [
+      "Hydrate",
+      3
+     ],
+     [
+      "Target in Sight ○",
+      4
+     ]
+    ],
+    "cards": {
+     "20041": [
+      [
+       "Strategist",
+       1
+      ],
+      [
+       "Tether",
+       1
+      ]
+     ],
+     "20042": [
+      [
+       "Countermeasure",
+       1
+      ],
+      [
+       "Frenzied Front Runners",
+       1
+      ]
+     ],
+     "20047": [
+      [
+       "Thunderbolt Step",
+       4
+      ],
+      [
+       "Soft Step",
+       4
+      ],
+      [
+       "Prudent Positioning",
+       4
+      ]
+     ],
+     "20031": [
+      [
+       "Wet Conditions ○",
+       2
+      ]
+     ],
+     "30016": [
+      [
+       "Hesitant Pace Chasers",
+       1
+      ],
+      [
+       "Ramp Up",
+       1
+      ]
+     ],
+     "30020": [
+      [
+       "Stop Right There!",
+       1
+      ],
+      [
+       "Productive Plan",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Hydrate",
+      1
+     ],
+     [
+      "Thunderbolt Step",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Subdued Pace Chasers",
+      1
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Tail Held High",
+      2
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   }
+  }
+ ],
+ "unknowns": [
+  "Training focus and the agenda's race list.",
+  "Limit break of each borrowed card; both show level 50.",
+  "Which event gave each Event hint.",
+  "Race placings beyond the win counts.",
+  "Rank and rating of the first run, and its own sparks."
+ ]
+}

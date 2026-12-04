@@ -1,0 +1,107 @@
+# Independent training across scenarios
+
+How a support card's logged contribution in independent training differs between scenarios, and
+with or without the scenario-link card. Retrieved 2026-12-03, two days after Grandmasters: Legacies
+Immortal reached Global ([content period](global-content-period.md)).
+
+## Sources
+
+- Fujikiseki's [independent-training insights](https://fujikiseki.app/training-data/insights)
+  (formerly fujikiseki.xyz): 1,150 submitted runs collected 2026-07-25 to 2026-12-02, filterable by
+  scenario, pal count and race count. The page says "Collection has wound down, so this is the
+  finished set rather than a running total" and "84% of the runs here are Our Grand Concert, so
+  everything else is thin." The filtered pages are saved compressed in
+  [fujikiseki-scenarios-2026-12-03](../fujikiseki-scenarios-2026-12-03/), with every card row
+  extracted to `cards.json` there. A row is one card at one limit break: run count, then the median
+  and mean of each stat contribution, skill points, card level and races run.
+- Two user runs in Grandmasters at 53 races without the scenario card:
+  [grandmasters-independent-training-runs.json](../grandmasters-independent-training-runs.json).
+- JP guides to 自主トレ育成. [神ゲー攻略](https://kamigame.jp/umamusume/page/429951462450165905.html)
+  (updated 2026-07-20): 「自主トレ中は各シナリオのシナリオリンク枠が無いと仕上がりが悪化する可能性が高い」.
+  [ウィングオブハート](https://wingofheart.hatenablog.com/entry/2026/07/01/210701) (2026-07-01): the run
+  follows 「シナリオとはあまり関係ない独自の方式」 while 「一応、育成シナリオ毎のギミックを使用してはいる」.
+  uma.guide's [saved guide](umaguide-independent-training.md) calls the scenario-linked card mandatory.
+
+The older-scenario runs were submitted in the same months as the Grand Concert runs, so they use the
+same card pool. Fujikiseki does not say which server a run comes from; the dates imply Global.
+
+## Same card, same limit break, other scenario
+
+Each ratio compares a card row in the scenario view with the same card and limit break in the Our
+Grand Concert view, where both rows have the same card level and median race counts within one
+race, and the Grand Concert row has at least 10 runs. "Card stats" is the sum of the five stat
+contributions.
+
+| Scenario | Pairs | Card stats, median ratio (range) | Skill points, median ratio (range) | Runs in scenario |
+|---|---:|---|---|---:|
+| URA Finals | 17 | 0.80 (0.74 to 1.00) | 0.64 (0.59 to 0.71) | 50 |
+| Trackblazer | 15 | 0.82 (0.75 to 0.97) | 0.61 (0.59 to 0.64) | 21 |
+| Unity Cup | 26 | 0.94 (0.64 to 0.98) | 0.78 (0.55 to 0.90) | 103 |
+| Grand Masters | 11 | 0.98 (0.92 to 1.01) | 0.90 (0.88 to 0.93) | 8 |
+
+Grand Masters rows, as speed/stamina/power/guts/wit and skill points:
+
+| Card, limit break | Grand Masters (runs) | Our Grand Concert (runs) |
+|---|---|---|
+| Agnes Tachyon [Q≠0], LB4 | 116/20/44/20/20, 264 (1) | 114/20/43/20/20, 297 (350) |
+| Tamamo Cross [Split the Sky, White Lightning!], LB4 | 24/139/24/53/24, 171 (1) | 25/140/25/53/25, 193 (87) |
+| Winning Ticket [Dreams Do Come True!], LB4 | 22/50/89/22/22, 171 (1) | 22/50/89/22/22, 191.5 (30) |
+| Marvelous Sunday [Dazzling Day in the Snow], LB4 | 19/88/97/19/19, 129 (6) | 20/89/99/20/20, 143 (612) |
+
+In every scenario the off-stat value stays near the Grand Concert value and the primary and
+secondary stats carry most of the difference.
+
+Which cards the compared runs carried:
+
+- Grand Masters: all 8 runs had Ancestors & Guides, and 7 had Light Hello SSR.
+- Our Grand Concert: 943 of 958 runs had Light Hello SSR.
+- Unity Cup: 65 of 103 runs had Riko Kashimoto SSR, its linked card, and 35 had Light Hello SSR.
+- Trackblazer has no linked card. 12 of its 21 runs had Light Hello SSR.
+- URA Finals: 6 of 50 runs had Aoi Kiryuin, its linked card, and 21 had Riko Kashimoto SSR.
+
+Whole-run medians from the page's scenario table (decks differ between scenarios):
+
+| Scenario | Runs | Skill hints | Skill points | Stat total | Sparks | Races |
+|---|---:|---:|---:|---:|---:|---:|
+| Our Grand Concert | 958 | 35 | 3,750 | 4,160 | 8 | 28 |
+| Unity Cup | 103 | 46 | 3,234 | 3,652 | 8 | 28 |
+| URA Finals | 50 | 31 | 2,358 | 3,338 | 11 | 28 |
+| Trackblazer | 21 | 30 | 2,723 | 3,524 | 6 | 29 |
+| Grand Masters | 8 | 50 | 3,397 | 4,031 | 18 | 28 |
+
+## Without a pal or scenario card
+
+The "No Pal" filter leaves 3 Our Grand Concert runs and 7 Unity Cup runs. The user's two
+Grandmasters runs had no pal, group or scenario card.
+
+| Card, LB4 | Condition | Races | Contribution, skill points (runs) |
+|---|---|---:|---|
+| Admire Vega [Aim for the Brightest] | Our Grand Concert, all runs | 42.5 | 37.5/15.5/35.5/60.5/15.5, 106 (18) |
+| Admire Vega [Aim for the Brightest] | Our Grand Concert, no pal | 43 | 25/10/24/40/10, 71 (3) |
+| Admire Vega [Aim for the Brightest] | Grandmasters, no pal (user) | 53 | 16/7/15/26/7, 40 and 41 (2) |
+| Shinko Windy [///WARNING GATE///] | Unity Cup, no pal | 44 | 49/10/21/10/10, 59 (5) |
+| Shinko Windy [///WARNING GATE///] | Grandmasters, no pal (user) | 53 | 35/7/15/7/7, 45 and 47 (2) |
+| Super Creek [Piece of Mind] | Unity Cup, no pal | 44 | 10/56/10/25/10, 68 (6) |
+| Super Creek [Piece of Mind] | Grandmasters, no pal (user) | 53 | 7/40/7/17/7, 52 and 54 (2) |
+
+At about 43 races a card without a pal in the deck logs about two thirds of what it logs across all
+Our Grand Concert runs, and the no-pal values in Our Grand Concert and Unity Cup agree with each
+other (off-stat 10 in both). The Grandmasters values at 53 races are lower again by about the share
+of training turns nine more races remove.
+
+## Not established
+
+- The Grand Masters comparison rests on 8 runs and one to six readings per card.
+- Whether the missing boost belongs to the scenario-link card, to any pal card, or to both. The
+  no-pal samples have neither. Trackblazer runs had Light Hello, a pal that is not linked there, and
+  sit at 0.82.
+- How contributions scale with race count in Grandmasters. The public Grand Masters runs are all
+  25 to 29 races.
+- The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
+  gives whole-run totals only. The two user runs logged 519/177/333/145/286 with 3,654 skill points
+  and 356/293/325/270/162 with 3,700 at 53 races.
+- Which Grandmasters event gives each Event hint. Both user runs list Sun's Blessing at hint level 1
+  and Wisdom of the Sun at hint level 3, with In Body and Mind and Firm Course Menace at level 1.
+  The second run's own sparks include a 1★ Grandmasters spark.
+- The user reports the Global client names the scenario card "Progenitors and Guides". GameTora's
+  data, and so this repository, names it Ancestors & Guides.

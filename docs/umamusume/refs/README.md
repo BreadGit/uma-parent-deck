@@ -61,6 +61,9 @@ For goal-parent probabilities, start with:
 - [Independent-training prioritized skills](independent-training-prioritized-skills.md). JP and Global
   guides: the run takes each event's top option unless a prioritized skill is on another. No source
   says whether the list affects training hints.
+- [Independent training across scenarios](independent-training-scenarios.md). The same card's logged
+  contribution in each scenario and without a pal card, from Fujikiseki's filtered views and two
+  Grandmasters runs. Eight public Grandmasters runs.
 - [Fan rewards](fan-rewards.md). Race placing rewards, support effects by level, and vendored
   primary concert measurements. Identifies gaps in the independent-training evidence.
 - [Skill evaluation](skill-evaluation.md). Individual rating values, hint discounts and prerequisite costs.
