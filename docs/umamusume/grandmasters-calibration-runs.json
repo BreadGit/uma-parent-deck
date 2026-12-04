@@ -1941,6 +1941,401 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,681. Base stats plus the card rows, the Events row and the Inspiration line give 1534/739/1014/614/800; speed above 1,200 counts half, which gives the logged 1,367."
+  },
+  {
+   "id": "run-6",
+   "date": "2026-12-04",
+   "scenarioId": 3,
+   "scenario": "Our Grand Concert",
+   "agenda": "28",
+   "fifthCard": {
+    "id": 30052,
+    "name": "Light Hello [From the Ground Up]",
+    "lb": 2,
+    "level": 40
+   },
+   "races": 28,
+   "wins": 28,
+   "fans": 720816,
+   "stats": [
+    1212,
+    586,
+    866,
+    650,
+    757
+   ],
+   "skillPoints": 3774,
+   "skillsBought": false,
+   "rank": "A",
+   "rating": 10742,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "S",
+    "mile": "A",
+    "medium": "A",
+    "long": "B",
+    "front": "F",
+    "pace": "A",
+    "late": "A",
+    "end": "D"
+   },
+   "aptitudeChange": "Sprint E to S",
+   "conditions": [],
+   "inspirationStats": [
+    152,
+    35,
+    0,
+    65,
+    0
+   ],
+   "inspirationCapIncrease": [
+    66,
+    15,
+    7,
+    22,
+    2
+   ],
+   "cards": [
+    {
+     "id": 20031,
+     "stats": [
+      116,
+      23,
+      49,
+      23,
+      23
+     ],
+     "sp": 188
+    },
+    {
+     "id": 30062,
+     "stats": [
+      23,
+      136,
+      23,
+      48,
+      23
+     ],
+     "sp": 183
+    },
+    {
+     "id": 20005,
+     "stats": [
+      24,
+      55,
+      123,
+      24,
+      24
+     ],
+     "sp": 288
+    },
+    {
+     "id": 30010,
+     "stats": [
+      42,
+      25,
+      25,
+      25,
+      142
+     ],
+     "sp": 249
+    },
+    {
+     "id": 30052,
+     "stats": [
+      21,
+      21,
+      21,
+      47,
+      21
+     ],
+     "sp": 390
+    },
+    {
+     "id": 30028,
+     "stats": [
+      85,
+      25,
+      63,
+      25,
+      25
+     ],
+     "sp": 221
+    }
+   ],
+   "events": {
+    "stats": [
+     660,
+     200,
+     456,
+     309,
+     406
+    ],
+    "sp": 2255
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Triumphant Pulse",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ],
+     [
+      "Corner Acceleration ○",
+      2
+     ],
+     [
+      "Uma Stan",
+      3
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Triumphant Pulse",
+      2
+     ],
+     [
+      "G00 1st. F∞;",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      2
+     ],
+     [
+      "Countermeasure",
+      3
+     ],
+     [
+      "Front Runner Corners ○",
+      3
+     ],
+     [
+      "Asahi Hai F.S.",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Power",
+     "stars": 2
+    },
+    {
+     "kind": "pink",
+     "name": "Mile",
+     "stars": 3
+    },
+    {
+     "kind": "green",
+     "name": "Triumphant Pulse",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Shuka Sho",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Japan C.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Hopeful S.",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Kawasaki Kinen",
+     "stars": 1
+    }
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      3
+     ],
+     [
+      "564 Escapades",
+      3
+     ],
+     [
+      "Corner Acceleration ○",
+      2
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "G00 1st. F∞;",
+      1
+     ],
+     [
+      "Front Runner Corners ○",
+      4
+     ],
+     [
+      "Wet Conditions ○",
+      2
+     ],
+     [
+      "Countermeasure",
+      4
+     ]
+    ],
+    "cards": {
+     "20031": [
+      [
+       "Hesitant Front Runners",
+       1
+      ],
+      [
+       "Competitive Spirit ○",
+       1
+      ]
+     ],
+     "30062": [
+      [
+       "Front Runner Corners ○",
+       1
+      ],
+      [
+       "Early Lead",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Late Surger Straightaways ○",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ]
+     ],
+     "30010": [
+      [
+       "Outer Post Proficiency ○",
+       1
+      ],
+      [
+       "Nimble Navigator",
+       1
+      ]
+     ],
+     "30052": [],
+     "30028": [
+      [
+       "Long Corners ○",
+       3
+      ],
+      [
+       "Corner Recovery ○",
+       3
+      ],
+      [
+       "Straightaway Recovery",
+       3
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Lane Legerdemain",
+      1
+     ],
+     [
+      "Thunderbolt Step",
+      1
+     ],
+     [
+      "On the Way to Our Dream",
+      1
+     ],
+     [
+      "I Wanna Win with You",
+      3
+     ],
+     [
+      "See Ya Later!",
+      3
+     ],
+     [
+      "Nakayama Racecourse ○",
+      1
+     ],
+     [
+      "Kyoto Racecourse ○",
+      1
+     ],
+     [
+      "Target in Sight ○",
+      1
+     ],
+     [
+      "Prepared to Pass",
+      1
+     ],
+     [
+      "Top Pick",
+      1
+     ],
+     [
+      "Hydrate",
+      1
+     ],
+     [
+      "Left-Handed ○",
+      1
+     ],
+     [
+      "Shifting Gears",
+      3
+     ],
+     [
+      "Take the Chance",
+      2
+     ],
+     [
+      "Light as a Feather",
+      3
+     ],
+     [
+      "All I've Got",
+      3
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 3,774. Base stats plus the card rows, the Events row and the Inspiration line give 1224/586/866/650/757; speed above 1,200 counts half, which gives the logged 1,212. The overview's Condition(s) Obtained section reads Locked."
   }
  ],
  "unknowns": [

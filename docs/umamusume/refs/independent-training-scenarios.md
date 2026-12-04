@@ -183,6 +183,32 @@ fan bonus the tool computes for the deck (80%, or 88% with Light Hello):
 
 The remainder covers the debut, the three scenario races and any other source of fans.
 
+## Calibration run 6: the same setup in Our Grand Concert
+
+Run 6 repeated run 2's deck, with Light Hello at limit break 2, in Our Grand Concert, where Light
+Hello is the linked card. Same agenda, 28 races logged, 28 wins.
+
+| Card | Run 6 | Reference in `data/stat-model.json` | Fujikiseki Our Grand Concert median (runs) | Grandmasters run 1 |
+|---|---|---|---|---|
+| Shinko Windy [///WARNING GATE///], LB4 | 116/23/49/23/23, 188 | 116/23/49/23/23, 170 | 118/23/50/23/23, 176 (149) | 113/22/48/22/22, 161 |
+| Silence Suzuka [Winning Dream], LB4 | 23/136/23/48/23, 183 | 23/136/23/48/23, 160 | 23/136/23/48/23, 168 (102) | 22/132/22/46/22, 157 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 24/55/123/24/24, 288 | 24/55/123/24/24, 250 | 24/55/123/24/24, 271 (79) | 23/54/119/23/23, 246 |
+| Fine Motion [Wave of Gratitude], LB4 | 42/25/25/25/142, 249 | 42/25/25/25/142, 230 | 41/24/24/24/139, 225 (97) | 40/23/23/23/138, 213 |
+| Kitasan Black [Fire at My Heels], LB4 | 85/25/63/25/25, 221 | 85/25/63/25/25, 200 | 85/25/63/25/25, 209.5 (38) | 83/23/61/23/23, 190 |
+| Light Hello [From the Ground Up], LB2 | 21/21/21/47/21, 390 | 21/21/21/47/21, 360 | 21/21/21/47/21, 359 (135) | not in the deck |
+
+Every stat value equals the reference, so this trainee, deck and agenda reproduce the Our Grand
+Concert model's card stats, and the 0.96 in run 1 belongs to Grandmasters. Card skill points are 8%
+to 15% above the reference and 6% to 11% above the Fujikiseki medians. On the five shared cards
+Grandmasters run 1 logged 0.96 times run 6's stats and 0.85 to 0.86 times its skill points.
+
+The Events row was 660/200/456/309/406 with 2,255 skill points. The model's Our Grand Concert
+baseline at 28 races with Oguri Cap's growth rates is 674/251/405/335/453 with 2,577. The two
+Grandmasters runs at 28 races average 648/237/396/277/291 with 2,100.
+
+The run earned 720,816 fans; the agenda's races at the 88% fan bonus give 557,608, leaving 163,208
+for the debut and the three scenario races, against 183,019 for the same deck in Grandmasters run 2.
+
 ## Inherited stats in the user's runs
 
 The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
@@ -197,7 +223,8 @@ The two parents and their legacy origins in the user's Grandmasters runs carry b
 | Guts | 21 | 56, 62, 89 | 50 | 77 |
 
 Calibration run 2 logged 149, 47 and 56, and 6 wit although no uma in the lineage has a wit spark.
-Runs 3 and 5 logged 155, 32 and 65, and 168, 38 and 72.
+Runs 3 and 5 logged 155, 32 and 65, and 168, 38 and 72. Run 6, in Our Grand Concert, logged 152, 35
+and 65 with cap increases of 66/15/7/22/2, and Sprint ended at S.
 Race and scenario sparks also give stats when they activate
 ([spark types](umaguide-sparks.md)), and the lineage carries many race sparks and Our Grand
 Concert sparks, so the Inspiration line is not a measurement of the blue sparks alone. That can also
@@ -218,8 +245,10 @@ Sprint started at E and ended at A, S, A, A, S and A; twelve stars raise E to A 
 - How card rows scale above 28 races in Grandmasters. The public Grand Masters runs are all 25 to
   29 races and the calibration runs cover 9 to 28.
 - The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
-  gives whole-run totals only. The Grandmasters rows by race count are above; no Our Grand Concert
-  log with the same trainee and parents is recorded.
+  gives whole-run totals only. The Grandmasters rows by race count and one Our Grand Concert row
+  are above.
+- Why calibration run 6 logged more card skill points and fewer Events skill points than the Our
+  Grand Concert references while its card stats matched them exactly.
 - Which Grandmasters event gives each Event hint. Both user runs list Sun's Blessing at hint level 1
   and Wisdom of the Sun at hint level 3, with In Body and Mind and Firm Course Menace at level 1.
   The second run's own sparks include a 1★ Grandmasters spark.
