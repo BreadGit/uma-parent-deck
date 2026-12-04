@@ -15,6 +15,9 @@ import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSpa
 import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, SLOT_COUNT } from '../src/model/rules.ts';
 import calibrationRuns from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import lineageRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
+import realRuns from '../docs/umamusume/grandmasters-real-runs.json' with { type: 'json' };
+import { statsAtStars } from '../src/model/trainee.ts';
+import { displayedStat } from '../src/model/stat-outcomes.ts';
 import { jointSkillForms } from '../src/model/goal-skills.ts';
 
 const data = loadData();
@@ -900,4 +903,18 @@ test('settings at the ends of their accepted ranges keep every chance a probabil
     }
   }
   assert.ok(checked > 40, `${checked} setting values checked`);
+});
+
+test('each real run\'s Training Log rows add up to its logged stats and skill points', () => {
+  assert.ok(realRuns.runs.length >= 1);
+  for (const run of realRuns.runs) {
+    const trainee = must(data.characters.find((c) => c.cardId === run.setup.traineeCardId), `${run.id} trainee`);
+    const base = statsAtStars(trainee, run.setup.traineeStars);
+    assert.deepEqual(run.cards.map((c) => c.id).sort(), run.setup.deck.map((c) => c.id).sort(), `${run.id}: one row per deck card`);
+    for (const card of run.setup.deck) assert.ok(data.cardById.has(card.id), `${run.id}: card ${card.id}`);
+    assert.equal(run.cards.reduce((a, c) => a + c.sp, 0) + run.events.sp, run.skillPoints, `${run.id} skill points`);
+    const raw = STATS.map((_, i) => base[i]! + run.cards.reduce((a, c) => a + c.stats[i]!, 0) + run.events.stats[i]! + run.inspirationStats[i]!);
+    assert.deepEqual(raw.map(displayedStat), run.stats, `${run.id} stats`);
+    assert.equal(run.races, run.setup.agenda.length + 3, `${run.id}: the agenda with the debut, and three scenario races`);
+  }
 });

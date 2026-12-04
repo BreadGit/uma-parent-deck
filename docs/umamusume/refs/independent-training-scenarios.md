@@ -225,6 +225,39 @@ stat reward from what the turn would otherwise have given.
 The run earned 720,816 fans; the agenda's races at the 88% fan bonus give 557,608, leaving 163,208
 for the debut and the three scenario races, against 183,019 for the same deck in Grandmasters run 2.
 
+## Real run 1: another trainee and deck at 21 races
+
+The first run made to train a parent, recorded in
+[grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
+4★ as a front runner, Sprint focus, 17 G1 races, and a deck with Progenitors and Guides at limit
+break 0 and 25% Race Bonus. It logged 21 races, 21 wins and 550,238 fans, and finished at
+1351/579/1183/681/650 with 2,803 skill points and an SS rank (18,723).
+
+| Card | Stats, skill points |
+|---|---|
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 |
+
+The Events row was 790/175/407/285/348 with 1,599 skill points. The Inspiration line was
+204/23/113/6/12, with cap increases of 70/13/46/0/4. The run had the Skin Outbreak condition, later
+removed.
+
+- Progenitors and Guides logged 42/36/70/36/36 with 225 skill points at 21 races, between its rows
+  at 18 and 28 races in the calibration runs.
+- The Event hints again hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind and Firm
+  Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine Speed at
+  level 3. Its own card row lists no hints.
+- The Learn screen shows one hint level per skill: the sum of the levels the Skill Hints pages list
+  by source, capped at max. Leader's Pride had level 3 from inspiration and 1 from an event and shows
+  4; Early Lead had 1 and 3 from two cards and 1 from an event and shows max.
+- Three gold skills were bought (Escape Artist, Divine Speed, Wisdom of the Sun). The run's own white
+  sparks name their white forms (Fast-Paced, High Speed, Sun's Blessing), and the Learn screen marks
+  both forms Obtained.
+
 ## Grandmasters skill hints
 
 GameTora's event data, cached in `data/raw/training_events__scenario.json` with its reward

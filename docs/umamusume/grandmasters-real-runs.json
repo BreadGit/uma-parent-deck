@@ -1,0 +1,799 @@
+{
+ "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Each run records its own setup.",
+ "statOrder": [
+  "speed",
+  "stamina",
+  "power",
+  "guts",
+  "wit"
+ ],
+ "fieldNotes": {
+  "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
+  "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
+  "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max."
+ },
+ "runs": [
+  {
+   "id": "real-run-1",
+   "date": "2026-12-04",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setup": {
+    "traineeCardId": 102001,
+    "trainee": "Seiun Sky [Reeling in the Big One]",
+    "traineeStars": 4,
+    "potentialLevel": 5,
+    "runningStyle": "Front",
+    "focus": "Sprint",
+    "prioritizedSkills": [
+     "Wet Conditions ○"
+    ],
+    "eventBoost": false,
+    "parentBlueSparks": [
+     [
+      [
+       "speed",
+       3
+      ],
+      [
+       "speed",
+       3
+      ],
+      [
+       "speed",
+       3
+      ]
+     ],
+     [
+      [
+       "power",
+       3
+      ],
+      [
+       "power",
+       3
+      ],
+      [
+       "stamina",
+       2
+      ]
+     ]
+    ],
+    "parentNote": "Blue sparks as entered in the planner: parent, grandparent, grandparent on each side. Legacy 1 was a guest parent.",
+    "deck": [
+     {
+      "id": 30117,
+      "name": "Shinko Windy [Onwards, Demon Queen Lackeys!]",
+      "lb": 4,
+      "level": 50
+     },
+     {
+      "id": 20009,
+      "name": "Mihono Bourbon [Pal-Assisted Training]",
+      "lb": 4,
+      "level": 45
+     },
+     {
+      "id": 20005,
+      "name": "Agnes Digital [Digital's Recharge Station]",
+      "lb": 4,
+      "level": 45
+     },
+     {
+      "id": 30107,
+      "name": "Maruzensky [Sentimental Flare ♪]",
+      "lb": 4,
+      "level": 50
+     },
+     {
+      "id": 30137,
+      "name": "Progenitors and Guides [Chasing Eternal Glory]",
+      "lb": 0,
+      "level": 30
+     },
+     {
+      "id": 30078,
+      "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+      "lb": 4,
+      "level": 50,
+      "borrowed": true
+     }
+    ],
+    "agenda": [
+     [
+      11,
+      "Junior Make Debut"
+     ],
+     [
+      22,
+      "Asahi Hai Futurity Stakes"
+     ],
+     [
+      23,
+      "Hopeful Stakes"
+     ],
+     [
+      30,
+      "Satsuki Sho"
+     ],
+     [
+      32,
+      "NHK Mile Cup"
+     ],
+     [
+      33,
+      "Tokyo Yushun (Japanese Derby)"
+     ],
+     [
+      43,
+      "Kikuka Sho"
+     ],
+     [
+      44,
+      "Queen Elizabeth II Cup"
+     ],
+     [
+      45,
+      "Japan Cup"
+     ],
+     [
+      47,
+      "Arima Kinen"
+     ],
+     [
+      53,
+      "Osaka Hai"
+     ],
+     [
+      55,
+      "Tenno Sho (Spring)"
+     ],
+     [
+      56,
+      "Victoria Mile"
+     ],
+     [
+      58,
+      "Yasuda Kinen"
+     ],
+     [
+      59,
+      "Takarazuka Kinen"
+     ],
+     [
+      67,
+      "Tenno Sho (Autumn)"
+     ],
+     [
+      69,
+      "Mile Championship"
+     ],
+     [
+      71,
+      "Arima Kinen"
+     ]
+    ],
+    "agendaNote": "Turn slot and race, as the planner listed them; the user entered that agenda. The Final Confirmation screenshot shows G1 17, G2 0, G3 0, Scheduled 17, with Asahi Hai Futurity Stakes first and Arima Kinen last. The debut is not counted there."
+   },
+   "races": 21,
+   "wins": 21,
+   "fans": 550238,
+   "stats": [
+    1351,
+    579,
+    1183,
+    681,
+    650
+   ],
+   "skillPoints": 2803,
+   "skillPointsLeft": 29,
+   "rank": "SS",
+   "rating": 18723,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "Medium A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Skin Outbreak (removed)"
+   ],
+   "inspirationStats": [
+    204,
+    23,
+    113,
+    6,
+    12
+   ],
+   "inspirationCapIncrease": [
+    70,
+    13,
+    46,
+    0,
+    4
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      75,
+      24,
+      70,
+      124,
+      24
+     ],
+     "sp": 174
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      62,
+      129,
+      24,
+      24
+     ],
+     "sp": 174
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      62,
+      137,
+      26,
+      26
+     ],
+     "sp": 251
+    },
+    {
+     "id": 30107,
+     "stats": [
+      112,
+      28,
+      73,
+      28,
+      28
+     ],
+     "sp": 196
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      36,
+      70,
+      36,
+      36
+     ],
+     "sp": 225
+    },
+    {
+     "id": 30078,
+     "stats": [
+      121,
+      60,
+      86,
+      60,
+      60
+     ],
+     "sp": 184
+    }
+   ],
+   "events": {
+    "stats": [
+     790,
+     175,
+     407,
+     285,
+     348
+    ],
+    "sp": 1599
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Straightaway Acceleration",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Front Runner Corners ○",
+      1
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Japanese Derby",
+      3
+     ],
+     [
+      "Yasuda Kinen",
+      3
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Straightaway Acceleration",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      1
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Unity Cup",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Wit",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Queen Elizabeth II Cup",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Asahi Hai F.S.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Prudent Positioning",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Fast-Paced",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "High Speed",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Ignited Spirit WIT",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Sun's Blessing",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Grandmasters",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Firm Course Menace",
+    "Wet Conditions ◎",
+    "Summer Runner ○",
+    "Inner Post Proficiency ○",
+    "Prudent Positioning",
+    "In Body and Mind",
+    "Early Lead",
+    "Escape Artist",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Leader's Pride",
+    "Front Runner Savvy ○",
+    "Groundwork",
+    "Tail Held High",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "notBought": [
+    [
+     "Barcarole of Blessings",
+     "max",
+     120
+    ],
+    [
+     "Lights of Vaudeville",
+     4,
+     130
+    ],
+    [
+     "Tokyo Racecourse ○",
+     2,
+     72
+    ],
+    [
+     "Summer Runner ◎",
+     3,
+     77
+    ],
+    [
+     "Snowy Days ○",
+     1,
+     81
+    ],
+    [
+     "Inner Post Proficiency ◎",
+     1,
+     99
+    ],
+    [
+     "Straightaway Adept",
+     1,
+     153
+    ],
+    [
+     "Straightaway Acceleration",
+     "max",
+     102
+    ],
+    [
+     "Calm in a Crowd",
+     1,
+     153
+    ],
+    [
+     "Prepared to Pass",
+     4,
+     117
+    ],
+    [
+     "Productive Plan",
+     1,
+     144
+    ],
+    [
+     "Deep Breaths",
+     1,
+     144
+    ],
+    [
+     "Hesitant Pace Chasers",
+     null,
+     130
+    ],
+    [
+     "Countermeasure",
+     1,
+     144
+    ],
+    [
+     "Mile Straightaways ○",
+     3,
+     70
+    ],
+    [
+     "Opening Gambit",
+     3,
+     112
+    ],
+    [
+     "Vanguard Spirit",
+     null,
+     320
+    ],
+    [
+     "Keeping the Lead",
+     null,
+     160
+    ],
+    [
+     "Front Runner Straightaways ◎",
+     "max",
+     84
+    ],
+    [
+     "Front Runner Corners ◎",
+     "max",
+     84
+    ],
+    [
+     "Late Surger Straightaways ○",
+     "max",
+     78
+    ],
+    [
+     "A Small Breather",
+     2,
+     144
+    ],
+    [
+     "Front Runner Savvy ◎",
+     null,
+     130
+    ],
+    [
+     "Triple 7s",
+     "max",
+     96
+    ],
+    [
+     "Highlander",
+     1,
+     144
+    ],
+    [
+     "Uma Stan",
+     1,
+     144
+    ],
+    [
+     "All I've Got",
+     1,
+     144
+    ],
+    [
+     "Full Tilt",
+     "max",
+     108
+    ],
+    [
+     "Down in the Dirt ○",
+     "max",
+     96
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      4
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Front Runner Straightaways ○",
+      "max"
+     ],
+     [
+      "Front Runner Corners ○",
+      3
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Groundwork",
+      1
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Straightaway Acceleration",
+      "max"
+     ],
+     [
+      "Tokyo Racecourse ○",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      "max"
+     ]
+    ],
+    "cards": {
+     "30117": [
+      [
+       "Full Tilt",
+       4
+      ],
+      [
+       "Prepared to Pass",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       "max"
+      ],
+      [
+       "Wet Conditions ○",
+       4
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Corners ○",
+       2
+      ],
+      [
+       "Early Lead",
+       1
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Late Surger Straightaways ○",
+       "max"
+      ],
+      [
+       "Opening Gambit",
+       3
+      ]
+     ],
+     "30107": [
+      [
+       "Early Lead",
+       3
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ],
+      [
+       "Triple 7s",
+       "max"
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "A Small Breather",
+       2
+      ],
+      [
+       "Calm in a Crowd",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Highlander",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Early Lead",
+      1
+     ],
+     [
+      "Inner Post Proficiency ○",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,803. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1503/579/1183/681/650; speed above 1,200 counts half, which gives the logged 1,351. Logged races are the 17 agenda races, the debut and the three scenario races; none was lost."
+  }
+ ],
+ "unknowns": [
+  "Which goddess option was taken; the hints match the top option, as in the calibration runs.",
+  "The parents' full spark lists; only their blue sparks were entered in the planner."
+ ]
+}
