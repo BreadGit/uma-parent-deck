@@ -257,6 +257,16 @@ test('saves from before rarity overrides keep the ownership they showed', () => 
   assert.deepEqual(untouched.settings.inventoryOverrides, { R: 4, SR: 4, SSR: 4 }, 'cards added later are owned at LB4, as before');
 });
 
+test('saves holding the old midpoint blue spark rolls take the measured defaults, and edited rolls stay', () => {
+  const midpoints = [5.5, 8.5, 14.5];
+  assert.notDeepEqual(DEFAULT_SETTINGS.blueInspirationGainMean, midpoints);
+  const saved = (version: number, blueInspirationGainMean: number[]) => migrate({ current: { version, settings: { blueInspirationGainMean } } }, data).settings.blueInspirationGainMean;
+  assert.deepEqual(saved(26, midpoints), DEFAULT_SETTINGS.blueInspirationGainMean);
+  assert.deepEqual(saved(26, [5.5, 9, 14.5]), [5.5, 9, 14.5], 'an edited value is the user\'s');
+  assert.deepEqual(saved(STATE_VERSION, midpoints), midpoints, 'midpoints entered after the change are the user\'s');
+  assert.deepEqual(migrate({ settings: { version: 3, blueInspirationGainMean: midpoints } }, data).settings.blueInspirationGainMean, DEFAULT_SETTINGS.blueInspirationGainMean, 'legacy blobs too');
+});
+
 test('legacy blobs without an inventory take the bundled inventory before their old defaults fill the rest', () => {
   const fallback: Inventory = { [first('SR')]: 1, [first('SSR')]: null };
   const legacy = migrate({ state: {}, settings: { version: 3, defaultLb: { R: 4, SR: 4, SSR: 4 } } }, data, fallback);

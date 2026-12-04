@@ -56,8 +56,8 @@ test('reported Fuji build counts 22 races and shares one probability basis', asy
   assert.equal(p.sum.count, 19);
   assert.equal(p.ctx.races, 22);
   assert.equal(p.goalEstimate.pSS, p.rank.pSS);
-  assert.ok(p.statChances[2]!.high > .45 && p.statChances[2]!.high < .6, 'the reported 1091 and 1083 outcomes are plausible');
-  assert.ok(Math.abs(p.finalMean[2]! - 1101) < 1);
+  assert.ok(p.statChances[2]!.high > .45 && p.statChances[2]!.high < .7, 'the reported 1091 and 1083 outcomes are plausible');
+  assert.ok(Math.abs(p.finalMean[2]! - 1109) < 1);
   assert.equal(p.rank.skillPts, p.skillRating.score + p.rank.uniquePts);
   assert.ok(p.rawFinalSd.some((sd, i) => sd > p.pred.sd[i]!), 'inheritance uncertainty reaches the final distribution');
   // Keep the five owned cards and compare two real borrowed alternatives. Within the tie tolerance,

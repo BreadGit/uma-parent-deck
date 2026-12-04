@@ -258,31 +258,46 @@ one in each scenario.
 
 ## Inherited stats in the user's runs
 
-The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
-3★, 2★, 2★, 2★, Stamina 2★ and Guts 3★, and six 2★ Sprint sparks
-([runs file](../grandmasters-independent-training-runs.json)). The log's Inspiration line in the two
-53-race runs and in calibration run 1, against the career-start gain plus two inspiration events:
+The two parents and their legacy origins in the user's runs carry blue sparks of Speed 3★, 2★, 2★,
+2★, Stamina 2★ and Guts 3★, and six 2★ Sprint sparks
+([runs file](../grandmasters-independent-training-runs.json)). Their career-start gains are 57
+speed, 12 stamina and 21 guts.
 
-| Stat | Career-start gain | Logged in the three runs | Start plus two events at each range's midpoint | Start plus two events at each range's top |
-|---|---:|---:|---:|---:|
-| Speed | 57 | 161, 164, 200 | 137 | 209 |
-| Stamina | 12 | 35, 41, 32 | 29 | 44 |
-| Guts | 21 | 56, 62, 89 | 50 | 77 |
+GameTora's spark data, cached in `data/raw/factors.json`, lists what each spark gives. A blue spark
+has ten levels worth 1, 4, 7 and so on up to 28. A race spark gives 3, 6 or 9 by its stars in one or
+two stats, and some give one stat and a skill hint. A scenario spark gives 10, 20 or 30 by its stars
+in two stats: speed and guts for Our Grand Concert, speed and power for Grandmasters.
 
-Calibration run 2 logged 149, 47 and 56, and 6 wit although no uma in the lineage has a wit spark.
-Runs 3 and 5 logged 155, 32 and 65, and 168, 38 and 72. Run 6, in Our Grand Concert, logged 152, 35
-and 65 with cap increases of 66/15/7/22/2, and Sprint ended at S.
-Race and scenario sparks also give stats when they activate
-([spark types](umaguide-sparks.md)), and the lineage carries many race sparks and Our Grand
-Concert sparks, so the Inspiration line is not a measurement of the blue sparks alone. That can also
-account for the 89 guts in calibration run 1, above the 77 one 3★ guts spark can give; that run's
-log lists Tenno Sho (Spring) and Our Grand Concert among the sparks activated in the Senior year.
-Across the six runs the line exceeds the blue-spark midpoint figure by 36 to 105 points per run.
+The log's Inspiration line (speed/stamina/guts/wit; power is 0 in every run), the race and scenario
+sparks its spark list shows activating at the two inspiration events, and what is left for the blue
+sparks' rolls after the career-start gain and those sparks' listed stats:
+
+| Run | Inspiration line | Race and scenario sparks activated | Left for blue rolls (speed/stamina/guts) |
+|---|---|---|---|
+| 53-race run 1 | 161/35/56/0 | spark list not recorded | 104/23/35 if none |
+| 53-race run 2 | 164/41/62/0 | spark list not recorded | 107/29/41 if none |
+| Calibration run 1 | 200/32/89/0 | Tenno Sho (Spring) 2★: stamina 6. Our Grand Concert 2★: speed 20, guts 20 | 123/14/48 |
+| Calibration run 2 | 149/47/56/6 | Tenno Sho (Spring) 2★: stamina 6. M.C. Nambu Hai 2★: wit 6 | 92/29/35 |
+| Calibration run 3 | 155/32/65/0 | Osaka Hai 3★: guts 9 | 98/20/35 |
+| Calibration run 5 | 168/38/72/0 | Our Grand Concert 2★: speed 20, guts 20 | 91/26/31 |
+| Calibration run 6 | 152/35/65/0 | Asahi Hai F.S. 2★: speed 6, guts 6 | 89/23/38 |
+
+- The 6 wit in calibration run 2, where no uma in the lineage has a wit spark, is M.C. Nambu Hai's.
+- In the five runs without a scenario spark, every remainder leaves 2 when divided by 3. Rolls of
+  1, 4, 7 and so on give that when the stat's sparks roll twice each, eight rolls for speed and two
+  for stamina and guts. So every blue spark activated at both events in those runs.
+- The two runs with the Our Grand Concert spark do not fit its listed 20: 31 guts cannot be two such
+  rolls. They fit if the spark gave 18, 21 or 24 in run 1 and 19, 22 or 25 in run 5, the same amount
+  in both stats.
+- Race and scenario sparks gave 9 to 46 stat points per run in the five calibration runs.
+- A least-squares mean roll over the five calibration runs is 10.6 for a 2★ spark (40 rolls) and
+  18.5 for a 3★ spark (20 rolls). The midpoints of the published ranges, 1 to 16 and 1 to 28, are
+  8.5 and 14.5. Counting the two 53-race runs as having no race or scenario spark gives 10.9 and 18.5.
 
 The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2, 64/12/0/22/2, 58/13/5/21/2,
-59/12/3/21/1 and 59/13/3/21/1; the
+59/12/3/21/1, 59/13/3/21/1 and, in calibration run 6, 66/15/7/22/2; the
 career-start rule gives 43/9/0/16/0, and the power and wit caps rose with no spark in those stats.
-Sprint started at E and ended at A, S, A, A, S and A; twelve stars raise E to A at career start.
+Sprint started at E and ended at A, S, A, A, S, A and S; twelve stars raise E to A at career start.
 
 ## Not established
 
@@ -296,6 +311,9 @@ Sprint started at E and ended at A, S, A, A, S and A; twelve stars raise E to A 
   are above.
 - Why calibration run 6 logged more card skill points and fewer Events skill points than the Our
   Grand Concert references while its card stats matched them exactly.
+- The exact stats a scenario spark gives, and how a 1★ blue spark rolls; no logged run has either
+  in a form that can be separated.
+- What raises the power and wit stat caps at inspiration events in a lineage with no such spark.
 - What the `wl_c 12` condition of the goddess choice is, and which hints Godolphin Barb's and Byerley
   Turk's options give in independent training. No logged run took either option.
 - Which of In Body and Mind and Firm Course Menace needs the three race wins. GameTora's data and

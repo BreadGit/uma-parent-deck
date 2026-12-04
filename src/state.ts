@@ -14,7 +14,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export interface UiState { sortKey: string; theme: Theme; showUnowned: boolean; inputsHidden: boolean }
 export interface AppState { version: number; run: RunInput; settings: Settings; inventory: Inventory; ui: UiState; missions: MissionState; recommendation?: SavedRecommendation }
 
-export const STATE_VERSION = 26;
+export const STATE_VERSION = 27;
 export const STATE_KEY = 'uma-parent-deck.v4'; // the key name stays; the version field inside tells the shapes apart
 /** A save this app could not read is moved here when the page loads, until the user removes it. */
 export const UNREADABLE_KEY = `${STATE_KEY}.unreadable`;
@@ -156,6 +156,14 @@ export function sanitizeInventory(raw: unknown): Inventory {
  * `current` is the v4+ object; the others are the legacy blobs and theme key. Anything malformed falls back to its
  * default. `fallbackInventory` stands in for a legacy inventory blob that was never saved.
  */
+/** The blue spark mean rolls every save held before version 27 unless the user had edited them. */
+const MIDPOINT_BLUE_ROLLS = [5.5, 8.5, 14.5];
+function adoptMeasuredBlueRolls(state: AppState): void {
+  if (state.settings.blueInspirationGainMean.every((mean, i) => mean === MIDPOINT_BLUE_ROLLS[i])) {
+    state.settings.blueInspirationGainMean = [...DEFAULT_SETTINGS.blueInspirationGainMean];
+  }
+}
+
 export function migrate(saved: { current?: unknown; state?: unknown; settings?: unknown; inventory?: unknown; theme?: unknown }, data: Data, fallbackInventory: Inventory = {}): AppState {
   const base = defaultState(data);
   if (isSave(saved.current)) {
@@ -179,6 +187,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
       },
     };
     if (c.version < 25) keepLegacyOwnership(state, settings.defaultLb, data);
+    if (c.version < 27) adoptMeasuredBlueRolls(state);
     return state;
   }
   const state: AppState = {
@@ -195,6 +204,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
   if ([saved.state, saved.settings, saved.inventory].some(isPlainObject)) {
     keepLegacyOwnership(state, isPlainObject(saved.settings) ? legacyBlobDefaultLb(saved.settings) : undefined, data);
   }
+  adoptMeasuredBlueRolls(state);
   return state;
 }
 const isTheme = (v: unknown): v is Theme => v === 'system' || v === 'light' || v === 'dark';

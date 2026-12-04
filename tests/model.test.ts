@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, isValidSetting, SETTING_SPEC, type Settings } from '../src/settings.ts';
@@ -11,7 +12,9 @@ import { buildDeck, describeDeck, evaluate, makeCtx, rankCards, traineeCoverage,
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
 import { skillScore, statScore, uniqueSkillLevel, uniqueSkillScore } from '../src/model/rank.ts';
 import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
-import { SLOT_COUNT } from '../src/model/rules.ts';
+import { INSPIRATION_EVENTS, SLOT_COUNT } from '../src/model/rules.ts';
+import calibrationRuns from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
+import lineageRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
 import { jointSkillForms } from '../src/model/goal-skills.ts';
 
 const data = loadData();
@@ -431,6 +434,44 @@ test('rating: the UmaTools stat table exactly (values computed from its code), s
   assert.equal(uniqueSkillLevel(3, turf, (slot) => (slot >= 71 ? 120000 : 50000), settings), 2, 'fans through early December qualify for Christmas');
   assert.equal(uniqueSkillLevel(3, turf, (slot) => (slot >= 72 ? 120000 : 50000), settings), 1, 'fans from Arima Kinen in slot 71 arrive after the Christmas check');
   assert.equal(uniqueSkillLevel(3, traineeAptitudes(null, { turf: 'G', dirt: 'A' }), () => 45000, { ...settings, uniqueAprilBondRate: 1 }), 2, 'a dirt trainee clears the 40,000-fan February check');
+});
+
+test('the default 2★ and 3★ blue spark rolls are the averages logged in the calibration runs, without their race and scenario spark stats', () => {
+  type Factor = { name_en_gl?: string; name_en?: string; effects: { type: number; value_1: number[] }[] };
+  const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
+  const statSparks = new Map([...must(factors.race), ...must(factors.scenario)].map((factor) => [factor.name_en_gl ?? factor.name_en, factor.effects.filter((effect) => effect.type >= 1 && effect.type <= STATS.length)]));
+  const blue = lineageRuns.shared.parents.flatMap((parent) => [parent, ...parent.legacyOrigins]).flatMap((uma) => uma.sparks.filter((spark) => spark.kind === 'blue'))
+    .map((spark) => ({ stat: STATS.findIndex((stat) => stat === spark.name.toLowerCase()), stars: spark.stars }));
+  assert.equal(blue.length, 6);
+  assert.ok(blue.every((spark) => spark.stat >= 0 && spark.stars >= 2), 'the lineage has no 1★ blue spark');
+
+  // Each stat of each run is one equation: logged blue rolls = events × (2★ sparks × mean2 + 3★ sparks × mean3).
+  const equations = calibrationRuns.runs.flatMap((run) => {
+    const other = STATS.map(() => 0);
+    for (const sparks of [run.activatedSparks.classic, run.activatedSparks.senior]) for (const spark of sparks) {
+      if (typeof spark === 'string') continue;
+      const [name, stars] = spark as [string, number];
+      for (const effect of statSparks.get(name) ?? []) other[effect.type - 1]! += must(effect.value_1[stars - 1]);
+    }
+    return STATS.flatMap((_, stat) => {
+      const sparks = blue.filter((spark) => spark.stat === stat);
+      if (!sparks.length) return [];
+      const count = (stars: number) => INSPIRATION_EVENTS * sparks.filter((spark) => spark.stars === stars).length;
+      return [{ two: count(2), three: count(3), rolled: run.inspirationStats[stat]! - gainOfSparks(sparks.map((spark) => spark.stars)) - other[stat]! }];
+    });
+  });
+  assert.equal(equations.reduce((n, e) => n + e.two, 0), 40);
+  assert.equal(equations.reduce((n, e) => n + e.three, 0), 20);
+  // Least squares, each equation weighted by the inverse of its number of rolls.
+  let a = 0, b = 0, c = 0, d = 0, e = 0;
+  for (const { two, three, rolled } of equations) {
+    const weight = 1 / (two + three);
+    a += weight * two * two; b += weight * two * three; c += weight * three * three; d += weight * two * rolled; e += weight * three * rolled;
+  }
+  const determinant = a * c - b * b;
+  const mean2 = (d * c - b * e) / determinant, mean3 = (a * e - b * d) / determinant;
+  assert.ok(Math.abs(DEFAULT_SETTINGS.blueInspirationGainMean[1]! - mean2) < 0.25, `2★ default against ${mean2.toFixed(2)} logged`);
+  assert.ok(Math.abs(DEFAULT_SETTINGS.blueInspirationGainMean[2]! - mean3) < 0.25, `3★ default against ${mean3.toFixed(2)} logged`);
 });
 
 test('blue sparks: 20 distinct start gains each decoding to one star combination, fixed start gains, uncaps, and an assumed mean roll per inspiration proc at the affinity setting', () => {
