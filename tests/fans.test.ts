@@ -11,7 +11,7 @@ import type { StatValues } from '../src/types.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { uniqueSkillLevel } from '../src/model/rank.ts';
 import { EFFECT, uniqueExtras } from '../src/model/support-effects.ts';
-import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { OUR_GRAND_CONCERT, RACE_FAN_INCREASE } from '../src/model/rules.ts';
 import observations from '../docs/umamusume/fuji-independent-training-runs.json' with { type: 'json' };
 
 const data = loadData();
@@ -50,21 +50,23 @@ test('the reported Fuji calendar and deck reproduce independent deterministic fa
   close(plan.sum.expectedLosses, 0.9);
   assert.equal(plan.fans.bonus, 68);
   // All calendar wins: 249,600. Three 70% races have base rewards 12k, 15k, 30k.
-  close(plan.fans.calendar, (249600 - 0.3 * 0.75 * 57000) * 1.68);
-  close(plan.fans.finale, 78960); // (7,000 + 10,000 + 30,000) * 1.68
+  close(plan.fans.calendar, (249600 - 0.3 * 0.75 * 57000) * 1.68 * RACE_FAN_INCREASE);
+  close(plan.fans.finale, 78960 * RACE_FAN_INCREASE); // (7,000 + 10,000 + 30,000) * 1.68
   close(plan.fans.concerts, 23300); // 15,000 + 90% * 9,000 + 10% * 2,000
-  close(plan.sum.expectedFans, 500042);
+  close(plan.sum.expectedFans, (500042 - 23300) * RACE_FAN_INCREASE + 23300);
   close(plan.sum.expectedFans, plan.fans.total);
   for (const [index, run] of observations.runs.entries()) {
     const base = calendar.reduce((n, s, i) => n + raceFansForPlace(s.race.fansGain, run.calendarPlaces[i]!), 0);
     assert.equal(base, [229350, 227100][index]);
     close((base + 47000) * 1.68, [464268, 460488][index]!);
+    const logged = (base + 47000) * 1.68 * RACE_FAN_INCREASE + 24000; // the placings each run logged, and every concert a great success
+    assert.ok(Math.abs(logged / run.fans - 1) < 0.005, `run ${index}: ${Math.round(logged)} against ${run.fans} logged fans`);
     assert.equal(run.calendarPlaces.length, calendar.length);
     assert.deepEqual(run.finalePlaces, [1, 1, 1]);
     assert.equal(run.stats.length, 5);
     assert.ok(run.fans > 0 && run.rating > 0, `observed run ${index} recorded fans and a rating`);
   }
-  // Observed fans and stats are measurements, not expected outputs of deterministic tests.
+  // Observed stats are measurements, not expected outputs of deterministic tests.
 });
 
 test('fan curves respect calendar timing and exclude finale rewards from every earlier checkpoint', () => {
@@ -73,7 +75,7 @@ test('fan curves respect calendar timing and exclude finale rewards from every e
     assert.equal(fansBeforeSlot(concerts, slot!), before);
     assert.equal(fansBeforeSlot(concerts, slot! + 1), after);
   }
-  assert.equal(concerts.total, 71000);
+  close(concerts.total, 47000 * RACE_FAN_INCREASE + 24000);
   assert.equal(concerts.bySlot[72], 24000);
   assert.equal(fansBeforeSlot(concerts, 100), 24000);
   close(plan.ctx.fansBefore!(72), plan.fans.calendar + plan.fans.concerts);
@@ -109,5 +111,5 @@ test('deck bonus includes basic unique effects and applies once to loss payouts'
   const race = { ...must(plan.schedule.find((s) => s.selected && s.slot === 43), `plan.schedule.find((s) => s.selected && s.slot === 43)`), pWin: 0.7 } satisfies ScheduledRace;
   const fans = estimateFans([race], [{ card, lb: 0 }], settings);
   assert.equal(fans.bonus, 15);
-  close(fans.calendar, 10695); // (8,400 + 900) * 1.15
+  close(fans.calendar, 10695 * RACE_FAN_INCREASE); // (8,400 + 900) * 1.15
 });

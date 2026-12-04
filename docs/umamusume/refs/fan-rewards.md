@@ -25,9 +25,9 @@ The measured special concert achieves great success. Four great promotional conc
 and a special final award 24,000 fans in total. The ordinary final replaces the special final.
 Rewards become available after the concert turn, not at the start of that turn.
 
-These measurements do not establish independent-training concert outcome probabilities or whether
-the deck's Fan Bonus multiplies concert rewards in independent training. Applying that multiplier
-fits the two reported Fuji runs more closely, but this is a hypothesis, not a verified mechanic.
+These measurements do not establish independent-training concert outcome probabilities. The logged
+runs [below](#race-fans-in-independent-training) fit concert rewards that take neither the deck's Fan
+Bonus nor the race fan increase.
 
 ## Race rewards
 
@@ -58,6 +58,33 @@ fan increase is included in these ratios.
 [Shoppo's empirical loss-place table](shoppo-independent-training-race-odds.md#finishing-place-on-a-loss-18-runners-no-streak)
 uses 18 runners. Applying it to the win chance after streak penalties is an approximation.
 Runner counts and all possible loss outcomes are not known for every agenda race.
+
+## Race fans in independent training
+
+Seven user runs with known decks and agendas, in the [Fuji observations](../fuji-independent-training-runs.json)
+and the [calibration runs](../grandmasters-calibration-runs.json). "Race base" is the first-place
+fans of the agenda's races at the placings logged, with the 700-fan debut, plus the 47,000 of Our
+Grand Concert's three scenario races.
+
+| Run | Scenario | Fan Bonus | Race base | Fans logged |
+|---|---|---:|---:|---:|
+| Calibration run 5, all wins | Grandmasters | 80% | 97,200 + scenario races | 314,086 |
+| Calibration run 3, all wins | Grandmasters | 80% | 217,700 + scenario races | 550,985 |
+| Calibration run 1, one loss in an unknown race | Grandmasters | 80% | 297,300 + scenario races | 697,548 |
+| Calibration run 2, all wins | Grandmasters | 88% | 297,300 + scenario races | 740,627 |
+| Calibration run 6, all wins | Our Grand Concert | 88% | 344,300 | 720,816 |
+| Fuji run 1 | Our Grand Concert | 68% | 276,350 | 530,666 |
+| Fuji run 2 | Our Grand Concert | 68% | 274,100 | 525,656 |
+
+Grandmasters has no concerts, and runs 3 and 5 differ only in the agenda, so the two solve for both
+unknowns: fans = race base × (1 + Fan Bonus) × 1.092, with 62,562 base fans from the three
+Grandmasters races. Those values give 738,919 for run 2 and 707,476 for run 1 before its loss.
+
+With the multiplier at 1.09, the top of GameWith's manual range, the Our Grand Concert runs leave
+24,613 and 23,724 fans for the Fuji runs' concerts and 15,276 for run 6's. Four great promotional
+concerts and a special final give 24,000 with no multiplier. The same multiplier leaves 62,885,
+63,128 and 64,123 base fans for the Grandmasters races in runs 5, 3 and 2. How the Grandmasters
+total splits over its three races is not known.
 
 ## Support effects by level
 

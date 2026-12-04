@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { RunPlan } from '../../model/run.ts';
+import { RACE_FAN_INCREASE } from '../../model/rules.ts';
 import { buildSchedule, goalRaces, slotOf, type ScheduledRace } from '../../model/races.ts';
 import { racePopularityMap } from '../../model/run.ts';
 import { data, plan, store, update, view } from '../context.ts';
@@ -68,7 +69,7 @@ export function renderSchedule(c: RunPlan) {
   const subtitle = `${c.sum.count} races${c.sum.goals ? `, ${c.sum.goals} career goals` : ''} · ${num(c.sum.expectedWins, 1)} expected wins, ${num(c.sum.expectedLosses, 1)} expected losses · ${int(c.sum.expectedFans)} expected fans${c.sum.longestStreak > 2 ? ` · longest streak ${c.sum.longestStreak}` : ''}`;
   const actions = overridden ? html`<button class="small" data-action="reset-races" data-tip="Return every slot to the automatic rule" @click=${() => update((s) => { s.run.raceOverrides = {}; })}>${AGENDA_RESET}</button>` : nothing;
   return panel({ title: 'G1 agenda', kind: 'result', subtitle, tip: `Career goal races are fixed and shown in gold. Every other G1 the trainee can win at or above the threshold in ${TITLE.run} is scheduled once. Pick a race by hand to override the rule.`, actions }, html`
-    <p class="muted" data-fan-estimate>Fans at run completion: ${int(c.fans.calendar)} from the agenda + ${int(c.fans.finale)} from finales + ${int(c.fans.concerts)} from concerts.${tip(`Race rewards include the selected deck's ${c.fans.bonus}% Fan Bonus and estimated non-win placings. Finale rewards assume completion and do not add to the calendar race count or earlier fan checks. Concert rewards use manual JP measurements and the ${LABEL.scenario} settings. Random race reward increases are omitted, so the estimate can remain low.`)}</p>
+    <p class="muted" data-fan-estimate>Fans at run completion: ${int(c.fans.calendar)} from the agenda + ${int(c.fans.finale)} from finales + ${int(c.fans.concerts)} from concerts.${tip(`Race rewards include the selected deck's ${c.fans.bonus}% Fan Bonus, the ${Math.round((RACE_FAN_INCREASE - 1) * 100)}% increase measured in logged runs and estimated non-win placings. Finale rewards assume completion and do not add to the calendar race count or earlier fan checks. Concert rewards use manual JP measurements and the ${LABEL.scenario} settings.`)}</p>
     <details data-agenda ?open=${view.showAgenda} @toggle=${(e: Event) => { view.showAgenda = isOpen(e); }}>
       <summary>Show the race grid</summary>
       ${agendaGrid((slot) => cell(slot, bySlot.get(slot) ?? []))}

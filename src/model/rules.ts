@@ -61,6 +61,8 @@ export const STREAK_PENALTY = [0, 0, 0, 0.05, 0.2, 0.3, 0.5];
 
 /** Fan payouts relative to a win, indexed by finishing place. See refs/fan-rewards.md. */
 export const FAN_PAYOUT_BY_PLACE = [0, 1, 0.4, 0.25, 0.15, 0.1];
+/** Race fans in independent training, as a multiple of base fans × (1 + Fan Bonus). Measured in logged runs; see refs/fan-rewards.md. */
+export const RACE_FAN_INCREASE = 1.09;
 /** Shoppo's loss places for 18 runners, indexed by win chance in five percentage point steps. */
 export const LOSS_PLACE_BY_WIN_CHANCE = [18, 17, 15, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 2, 2, 1];
 /** URA finale wins on a completed run, separate from the 72-slot training agenda. */

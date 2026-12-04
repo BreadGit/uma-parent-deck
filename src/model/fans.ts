@@ -1,7 +1,7 @@
 import type { Card } from '../types.ts';
 import type { Settings } from '../settings.ts';
 import { expectedRaceFans, type ScheduledRace } from './races.ts';
-import { CONCERT_FANS, GRAND_CONCERT_FANS, OUR_GRAND_CONCERT, SCENARIO_FINALE_FANS, SLOT_COUNT } from './rules.ts';
+import { CONCERT_FANS, GRAND_CONCERT_FANS, OUR_GRAND_CONCERT, RACE_FAN_INCREASE, SCENARIO_FINALE_FANS, SLOT_COUNT } from './rules.ts';
 import { EFFECT, passives } from './support-effects.ts';
 
 export interface FanEstimate {
@@ -13,10 +13,10 @@ export interface FanEstimate {
   bySlot: number[];    // fans before slot 0..72, excluding finales
 }
 
-/** Completed-run fans. Random race reward increases and bonuses on concert rewards remain unverified. */
+/** Completed-run fans. Concert rewards take neither the deck's Fan Bonus nor the race fan increase. */
 export function estimateFans(schedule: ScheduledRace[], deck: { card: Card; lb: number }[], settings: Settings): FanEstimate {
   const bonus = deck.reduce((n, d) => n + (passives(d.card, d.lb)[EFFECT.fanBonus] ?? 0), 0);
-  const multiplier = 1 + bonus / 100;
+  const multiplier = (1 + bonus / 100) * RACE_FAN_INCREASE;
   const gains = Array<number>(SLOT_COUNT).fill(0);
   let calendar = 0, concerts = 0;
   for (const s of schedule) if (s.selected) {
