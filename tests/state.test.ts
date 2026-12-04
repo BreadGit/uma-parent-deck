@@ -52,7 +52,7 @@ test('nothing saved, or garbage in every slot, gives the defaults: Grandmasters 
   assert.deepEqual(migrate({ current: 'nope', state: 42, settings: [1], inventory: 'x', theme: 'neon' }, data), s);
 });
 
-test('a saved scenario stays as chosen, and Reset all pins the kept scenario\'s linked card', () => {
+test('a saved scenario stays as chosen, and Reset all returns to Grandmasters with its linked card pinned', () => {
   const [lightHello] = scenarioLinkCardIds(data, OUR_GRAND_CONCERT);
   assert.equal(data.cardById.get(must(lightHello))?.charName, 'Light Hello');
   const saved = defaultState(data);
@@ -60,10 +60,25 @@ test('a saved scenario stays as chosen, and Reset all pins the kept scenario\'s 
   saved.run.pinnedIds = [must(lightHello), 30028];
   const s = migrate({ current: JSON.parse(JSON.stringify(saved)) }, data);
   assert.equal(s.settings.scenarioId, OUR_GRAND_CONCERT);
+  assert.deepEqual(s.run.pinnedIds, [lightHello, 30028]);
   const reset = resetRun(s, data);
-  assert.equal(reset.settings.scenarioId, OUR_GRAND_CONCERT);
-  assert.deepEqual(reset.run.pinnedIds, [lightHello]);
-  assert.deepEqual(resetRun(defaultState(data), data).run.pinnedIds, defaultPins(data));
+  assert.equal(reset.settings.scenarioId, GRANDMASTERS);
+  assert.deepEqual(reset.run.pinnedIds, defaultPins(data));
+});
+
+test('a save without pins starts with its saved scenario\'s linked card pinned', () => {
+  const [lightHello] = scenarioLinkCardIds(data, OUR_GRAND_CONCERT);
+  const concert = { scenarioId: OUR_GRAND_CONCERT };
+  for (const saved of [
+    { current: { version: STATE_VERSION, run: { traineeCardId: 100101 }, settings: concert } },
+    { current: { version: STATE_VERSION, settings: concert } },
+    { state: { traineeCardId: 100101 }, settings: concert },
+    { settings: concert },
+  ]) {
+    const s = migrate(saved, data);
+    assert.equal(s.settings.scenarioId, OUR_GRAND_CONCERT, JSON.stringify(saved));
+    assert.deepEqual(s.run.pinnedIds, [lightHello], JSON.stringify(saved));
+  }
 });
 
 test('older run shapes migrate: v1 single pin, combined blue stars and {n, stars} lineage; v2 stars per parent; malformed fields fall back', () => {

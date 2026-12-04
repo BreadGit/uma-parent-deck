@@ -63,8 +63,8 @@ const savedStats = (raw: unknown): StatValues => perStat((_, i) => {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0;
 });
 
-function migrateRun(raw: Json, data: Data, preserveIds = false): RunInput {
-  const run: RunInput = { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data) };
+function migrateRun(raw: Json, data: Data, scenarioId: number, preserveIds = false): RunInput {
+  const run: RunInput = { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data, scenarioId) };
   if ('addedExtras' in raw || 'wishlistOrder' in raw) run.addedExtras = gameIds(raw.addedExtras ?? raw.wishlistOrder);
   if (isGameId(raw.traineeCardId)) run.traineeCardId = raw.traineeCardId;
   if (typeof raw.traineeStars === 'number') run.traineeStars = raw.traineeStars;
@@ -175,11 +175,12 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
     const ui: Json = isPlainObject(c.ui) ? c.ui : {};
     const settings: Json = isPlainObject(c.settings) ? c.settings : {};
     const recommendation = c.version === STATE_VERSION ? parseRecommendation(c.recommendation) : undefined;
+    const savedSettings = sanitizeSettings(settings);
     const state: AppState = {
       ...(recommendation ? { recommendation } : {}),
       version: STATE_VERSION,
-      run: isPlainObject(c.run) ? migrateRun(c.run, data, c.version >= 21) : base.run,
-      settings: sanitizeSettings(settings),
+      run: isPlainObject(c.run) ? migrateRun(c.run, data, savedSettings.scenarioId, c.version >= 21) : defaultState(data, savedSettings.scenarioId).run,
+      settings: savedSettings,
       inventory: sanitizeInventory(c.inventory),
       missions: migrateMissions(c.missions),
       ui: {
@@ -194,10 +195,11 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
     if (c.version < 27) adoptMeasuredBlueRolls(state);
     return state;
   }
+  const settings = isPlainObject(saved.settings) ? sanitizeSettings(saved.settings) : base.settings;
   const state: AppState = {
     version: STATE_VERSION,
-    run: isPlainObject(saved.state) ? migrateRun(saved.state, data) : base.run,
-    settings: isPlainObject(saved.settings) ? sanitizeSettings(saved.settings) : base.settings,
+    run: isPlainObject(saved.state) ? migrateRun(saved.state, data, settings.scenarioId) : defaultState(data, settings.scenarioId).run,
+    settings,
     inventory: sanitizeInventory(saved.inventory === undefined ? fallbackInventory : saved.inventory),
     missions: base.missions,
     ui: { sortKey: isPlainObject(saved.state) && typeof saved.state.sortKey === 'string' ? saved.state.sortKey : DEFAULT_UI.sortKey, theme: isTheme(saved.theme) ? saved.theme : DEFAULT_UI.theme,
@@ -305,8 +307,8 @@ export function applySharedChoices(state: AppState, choices: SharedChoices) {
 export function resetRun(state: AppState, data: Data): AppState {
   const reset = {
     ...state,
-    run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data, state.settings.scenarioId) },
-    settings: { ...state.settings, focus: DEFAULT_SETTINGS.focus, winThreshold: DEFAULT_SETTINGS.winThreshold },
+    run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data) },
+    settings: { ...state.settings, focus: DEFAULT_SETTINGS.focus, winThreshold: DEFAULT_SETTINGS.winThreshold, scenarioId: DEFAULT_SETTINGS.scenarioId },
   };
   delete reset.recommendation;
   return reset;

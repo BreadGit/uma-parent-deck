@@ -1,6 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import meta from '../../data/meta.json' with { type: 'json' };
 import { resetRun } from '../state.ts';
+import { DEFAULT_SETTINGS } from '../settings.ts';
+import { SCENARIO_NAME } from '../model/rules.ts';
 import { data, onRender, plan, renderNow, renderTracked, store, trackedPanel, update } from './context.ts';
 import { TITLE } from './copy.ts';
 import { confirmDialog } from './dialog.ts';
@@ -29,7 +31,7 @@ import { storageNotice } from './storage-notice.ts';
 
 const RESET_ALL = 'Reset all';
 async function resetAll() {
-  if (!await confirmDialog(`${RESET_ALL}? This clears the trainee, parent goal, targets, legacy screen, pinned and ignored cards, agenda picks, prioritized order, training focus and win threshold. Your inventory and advanced settings are kept.`, RESET_ALL)) return;
+  if (!await confirmDialog(`${RESET_ALL}? This clears the trainee, parent goal, targets, legacy screen, pinned and ignored cards, agenda picks, prioritized order, training focus and win threshold, and returns the scenario to ${SCENARIO_NAME[DEFAULT_SETTINGS.scenarioId]}. Your inventory and advanced settings are kept.`, RESET_ALL)) return;
   const saved = update((state) => Object.assign(state, resetRun(state, data)));
   clearSharedUrl();
   // A reload reads the save back, so it would restore the old run if the reset was not written.

@@ -4,6 +4,7 @@ import { test, suite } from 'node:test';
 import { defaultPins, defaultState, STATE_KEY } from '../src/state.ts';
 import { assertFieldsMatchState, BASE_URL as url, writeMissedSave } from './browser-fields.mjs';
 import { defaultParentSparks } from '../src/model/inherit.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { RARITIES } from '../src/types.ts';
 import { encodeShare, decodeShare, shareCode, sharedChoices, shareUrl } from '../src/share.ts';
 import { data, fresh, editor, state, trainee, target, pin, inventoryFile, predictions, confirmDialog, openAgenda, waitForShare, shareFixture } from './browser-fixtures.mjs';
@@ -18,6 +19,7 @@ suite('storage browser regressions', { concurrency: Number(process.env.BROWSER_T
     await pin(page, 'fire at my heels');
     await page.selectOption('[data-gain="0-0"]', '63');
     await page.selectOption('[data-setting="focus"]', 'sprint');
+    await page.selectOption('[data-setting="scenarioId"]', String(OUR_GRAND_CONCERT));
     await page.setInputFiles('#import-file', inventoryFile({ 30028: 2 }));
     await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key))?.inventory?.['30028'] === 2, STATE_KEY);
     await page.click('[data-action="reset-all"]');
@@ -29,6 +31,7 @@ suite('storage browser regressions', { concurrency: Number(process.env.BROWSER_T
     assert.deepEqual(saved.run.parentSparks, [[null, null, null], [null, null, null]]);
     assert.deepEqual(saved.run.pinnedIds, defaultPins(data));
     assert.equal(saved.settings.focus, 'stamina', 'Reset all returns the training focus to its default');
+    assert.equal(saved.settings.scenarioId, GRANDMASTERS, 'Reset all returns the scenario to its default');
     assert.equal(saved.inventory['30028'], 2);
   });
 
