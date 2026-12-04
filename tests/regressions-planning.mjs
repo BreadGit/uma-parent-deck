@@ -223,8 +223,10 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await page.locator(`[data-target-editor="${targetId}"]`).waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.action), 'remove-target', 'its ✕ opens its editor in Parent goal');
     assert.deepEqual((await state(page)).run.targets.length, 2, 'without removing it');
+    const unlisted = page.locator('[data-wl-unlisted]');
+    if (await unlisted.count() && !await unlisted.evaluate((el) => el.open)) await unlisted.locator('summary').click();
     const shown = [...await page.locator('.wishlist li.wl-target').evaluateAll((els) => els.map((el) => el.dataset.wlKey)),
-      ...await page.locator('[data-wl-unlisted] .chip').evaluateAll((els) => els.map((el) => el.textContent))];
+      ...await page.locator('[data-wl-unlisted-reason] .wl-name').evaluateAll((els) => els.map((el) => el.textContent))];
     assert.ok(shown.length >= 2, 'every target is listed or named with its reason');
     assert.deepEqual((await state(page)).run.addedExtras, saved.run.addedExtras, 'the saved ids are kept even where they name targets');
     const add = page.locator('[data-wl-pool] [data-action="wl-add"]:not([disabled])').first();
