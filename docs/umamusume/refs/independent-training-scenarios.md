@@ -209,6 +209,53 @@ Grandmasters runs at 28 races average 648/237/396/277/291 with 2,100.
 The run earned 720,816 fans; the agenda's races at the 88% fan bonus give 557,608, leaving 163,208
 for the debut and the three scenario races, against 183,019 for the same deck in Grandmasters run 2.
 
+## Grandmasters skill hints
+
+GameTora's event data, cached in `data/raw/training_events__scenario.json` with its reward
+dictionary `data/raw/dict__evrew.json` (fetched 2026-12-02), lists these Grandmasters events.
+Wisdom level is a goddess's level in the scenario.
+
+| Event | Condition | Skill hint |
+|-------|-----------|------------|
+| 6840, goddess choice (one option per goddess) | Her wisdom level is 3 or lower | Her white skill, +1 |
+| | Her wisdom level is 4 | Her gold skill, +1 |
+| | Her wisdom level is 5 | Her gold skill and her white skill, +1 each |
+| | `wl_c 12`, a condition GameTora does not explain | Her gold skill, +3 |
+| 6845, winning the third scenario race | The run won all three scenario races (`gur`, `wbc`, `swbc`) | In Body and Mind, +1 |
+| 6847 | Every goddess at wisdom level 3 or higher | Firm Course Menace, +1 |
+
+The options are Darley Arabian (Wisdom of the Sun, Sun's Blessing), Godolphin Barb (Wisdom of the
+Sea, Sea's Blessing) and Byerley Turk (Wisdom of the Earth, Earth's Blessing), in that order. A race
+win also gives a goddess-dependent reward: skill points for Darley Arabian, strategy hints for
+Godolphin Barb (1, 2 and 3 over the three races) and an `rs +10` reward for Byerley Turk, each
+when her wisdom level is at least the race's number.
+
+All six logged Grandmasters runs, at 9 to 53 races and with or without Progenitors and Guides, list
+the same four Event hints: Sun's Blessing at hint level 1, Wisdom of the Sun at level 3, In Body and
+Mind at level 1 and Firm Course Menace at level 1. The four calibration runs listed three
+prioritized skills, none of them a goddess skill. The levels match the top option with Darley
+Arabian at wisdom level 3 or lower plus the `wl_c 12` row; her level 4 or 5 would have left the gold
+hint at level 4. Three of the six runs lost one or two races, which the logs do not identify, and
+still list In Body and Mind.
+
+The [Umamusume Wiki page](https://umamusu.wiki/Game:Grandmasters:_Legacies_Immortal) for the
+scenario (a stub, revision of 2026-11-27, read 2026-12-04 through an automated reader that lost
+several tables, so the quotes are unchecked) gives the same goddess rule ("Choose
+Darley Arabian the turn before the Grandmasters", the gold skill with "at least Level 4", and
+"Level 5 gives a hint for both the rare Skill and its normal version"), but assigns the two other
+hints the other way round: In Body and Mind for "Reaching at least Insight Level 3 with each
+goddess and completing the career" and Firm Course Menace for "Winning the Growth Race, World
+Breeders' Cup and Super World Breeders' Cup". It also lists a fourth race, the Grandmasters, after
+five extra turns; the user's logs count three races beyond the agenda. The logs cannot tell the two
+assignments apart, because every run got both hints.
+
+Progenitors and Guides gave every hint of its outings in each of the three runs that carried it
+(at limit break 0, with 9, 18 and 28 races): Straightaway Adept and Uma Stan, Productive Plan and
+Countermeasure, Deep Breaths and All I've Got at level 1, and Divine Speed at level 3 from the last
+outing. None of the hints from its random events appeared, nor Triple 7s or High Speed from "The
+Goddesses' Day Off". Light Hello's See Ya Later! at level 3 appeared in both runs that carried her,
+one in each scenario.
+
 ## Inherited stats in the user's runs
 
 The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
@@ -249,6 +296,9 @@ Sprint started at E and ended at A, S, A, A, S and A; twelve stars raise E to A 
   are above.
 - Why calibration run 6 logged more card skill points and fewer Events skill points than the Our
   Grand Concert references while its card stats matched them exactly.
-- Which Grandmasters event gives each Event hint. Both user runs list Sun's Blessing at hint level 1
-  and Wisdom of the Sun at hint level 3, with In Body and Mind and Firm Course Menace at level 1.
-  The second run's own sparks include a 1★ Grandmasters spark.
+- What the `wl_c 12` condition of the goddess choice is, and which hints Godolphin Barb's and Byerley
+  Turk's options give in independent training. No logged run took either option.
+- Which of In Body and Mind and Firm Course Menace needs the three race wins. GameTora's data and
+  the Umamusume Wiki disagree, and every logged run got both.
+- Which Event hints are the strategy hints from the scenario races.
+- The second 53-race run's own sparks include a 1★ Grandmasters spark; what gives it is not recorded.
