@@ -285,7 +285,10 @@ sparks' rolls after the career-start gain and those sparks' listed stats:
 - The 6 wit in calibration run 2, where no uma in the lineage has a wit spark, is M.C. Nambu Hai's.
 - In the five runs without a scenario spark, every remainder leaves 2 when divided by 3. Rolls of
   1, 4, 7 and so on give that when the stat's sparks roll twice each, eight rolls for speed and two
-  for stamina and guts. So every blue spark activated at both events in those runs.
+  for stamina and guts. So the stamina and guts sparks activated at both events in those runs. Five
+  speed rolls also leave 2. The cap increases rule that out in the calibration runs (Stat cap
+  increases), so every blue spark activated at both events there; the 53-race runs, whose green
+  sparks are not recorded, are taken to have eight speed rolls too.
 - The two runs with the Our Grand Concert spark do not fit its listed 20: 31 guts cannot be two such
   rolls. They fit if the spark gave 18, 21 or 24 in run 1 and 19, 22 or 25 in run 5, the same amount
   in both stats.
@@ -314,8 +317,9 @@ events:
 | Calibration run 6 | 66/15/7/22/2 | Triumphant Pulse 2★ at both events, 564 Escapades 2★, Lights of Vaudeville 2★, G00 1st. F∞; 1★ |
 
 The row is the whole career's increase. The career-start rule (4, 9 or 16 per blue spark by stars)
-gives 43/9/0/16/0 for this lineage. The events alone could give at most 4 stamina (two rolls of the
-2★ spark) and 8 guts (two rolls of the 3★ spark), below the logged 12 to 15 and 21 to 22.
+gives 43/9/0/16/0 for this lineage. The events alone could give at most 8 guts (two rolls of the 3★
+spark) and 4 stamina (two rolls of the 2★ spark), or 8 in calibration run 6 with G00 1st. F∞;,
+below the logged 21 to 22 and 12 to 15.
 
 GameTora's spark data (`data/raw/factors.json`) gives each blue spark level a second effect,
 types 61 to 65 for speed to wit, worth 1, 1, 1, 2, 2, 2, 3, 3, 3, 4 beside the stat's 1, 4, 7 and
@@ -323,8 +327,9 @@ so on up to 28. Read as the cap increase of a roll at that level, it fits every 
 sparks are recorded. The table
 compares what each run logged beyond the career-start rule and its green sparks (a range where the
 green amount is not known) with, in brackets, the range that rolls adding up to the stat left for
-blue rolls (previous section) can give. The 53-race runs are taken to have no race or scenario
-spark, and runs 1 and 5 use the Our Grand Concert spark values that fit their stats.
+blue rolls (previous section) can give, with eight speed rolls. The 53-race runs are taken to have
+no race, scenario or green spark, and runs 1 and 5 use the Our Grand Concert spark values that fit
+their stats.
 
 | Run | Speed | Stamina | Guts |
 |---|---|---|---|
@@ -340,10 +345,14 @@ spark, and runs 1 and 5 use the Our Grand Concert spark values that fit their st
   calibration runs 2 and 5 and guts' 5 in calibration runs 2 and 3.
 - 53-race run 1's speed is 2 above its range. Its spark list was not recorded, and its 3 power
   shows that at least one green spark activated; a green spark with a speed effect would explain it.
+- Five speed rolls (two 3★ and three 2★) can raise the cap by at most 14. Every calibration run's
+  speed rolls raised it by at least 15, even with its green sparks at their most, so all eight
+  speed rolls happened.
 - Green sparks carry the same effect types for the stats of the character's growth bonus. In 255
   of the 266 green factors in GameTora's data the effect stats are exactly the character's bonus
-  stats, and 99 of the 101 characters with a 20% and a 10% bonus list 2, 3, 4, 4 for the 20% stat
-  and 1, 1, 1, 2 for the other, as all five green sparks in the table above do. This
+  stats, and 99 of the 101 character cards (83 characters) with a 20% and a 10% bonus list 2, 3,
+  4, 4 for the 20% stat and 1, 1, 1, 2 for the other, as all five green sparks in the table above
+  do. This
   agrees with GameTora's [Our Grand Concert page](gametora-our-grand-concert.md), which says green
   sparks give uncaps at inspiration events by the character's growth bonuses.
 - In every calibration run the power and wit increases lie within the least and most the green
@@ -354,8 +363,9 @@ spark, and runs 1 and 5 use the Our Grand Concert spark values that fit their st
   would show 6 power instead of 5 and run 6 would show 9 instead of 7. Lights of Vaudeville and 564
   Escapades at 2★ gave 2 or 3 power each, so the amount varies like a roll, as GameTora's page
   says.
-- Taking the green sparks at their least, the blue rolls raised the cap by 1.79 per 2★ stamina
-  roll (14 rolls) and 2.71 per 3★ guts roll (14 rolls).
+- The blue rolls raised the cap by at most 1.79 per 2★ stamina roll (14 rolls) and 2.71 per 3★
+  guts roll (14 rolls). The stamina figure is an upper estimate: it takes G00 1st. F∞; in run 6 at
+  its least and the 53-race runs as having no green spark.
 
 The tool adds the career-start rule and, for each expected blue spark proc, the cap increase
 expected from a roll with the assumed mean roll (setting `blueInspirationGainMean`), taking the

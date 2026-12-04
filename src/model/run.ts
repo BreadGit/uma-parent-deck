@@ -38,7 +38,7 @@ export interface RunInput {
   parentSparks: ParentSparks[];            // [parent 1, parent 2]
 }
 
-/** Scenario stat caps raised by the blue sparks at career start and their expected rolls at the inspiration events, and whether the prediction hit them. */
+/** Scenario stat caps raised by the blue sparks at career start and their expected rolls at the inspiration events, to the nearest whole stat, and whether the prediction hit them. */
 export interface StatCaps { cap: StatValues; uncap: StatValues; capped: PerStat<boolean> }
 
 export interface RunPlan {
@@ -371,8 +371,9 @@ function predictCandidate(deck: { card: Card; lb: number }[], input: RunInput, c
   const { parentGains, inherited, goalTargets } = prepared;
   const rawFinalMean = perStat((_, i) => pred.finalMean[i] + inherited[i].total + settings.raceScenarioSparkStats[i]!);
   const caps = SCENARIO_STAT_CAPS[settings.scenarioId];
-  const statCaps: StatCaps | null = caps ? { cap: perStat((_, i) => caps[i] + inherited[i].uncap), uncap: perStat((_, i) => inherited[i].uncap),
-    capped: perStat((_, i) => displayedStat(rawFinalMean[i]) > caps[i] + inherited[i].uncap) } : null;
+  const cap = caps && perStat((_, i) => Math.round(caps[i] + inherited[i].uncap));
+  const statCaps: StatCaps | null = caps && cap ? { cap, uncap: perStat((_, i) => cap[i] - caps[i]),
+    capped: perStat((_, i) => displayedStat(rawFinalMean[i]) > cap[i]) } : null;
   const rawFinalSd = perStat((_, i) => Math.sqrt(pred.sd[i] ** 2 + inherited[i].variance));
   const purchases = estimatePurchases(deck, goalTargets, ctx);
   const skillRating = estimateSkillRating(deck, ctx, pred.sp, apt);

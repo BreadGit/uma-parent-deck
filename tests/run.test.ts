@@ -136,9 +136,12 @@ test("predicted stats are clamped to the scenario caps plus the blue sparks' unc
   assert.ok(plan.statCaps, 'the plan reports stat caps');
   assert.deepEqual(plan.inherited.map((x) => x.startUncap), [0, 96, 0, 0, 0], 'six 3★ stamina sparks raise only the stamina cap by 16 each at the start');
   assert.ok(plan.inherited[1].inspirationUncap > 0, 'and further at the inspiration events');
-  assert.deepEqual(plan.statCaps!.uncap, plan.inherited.map((x) => x.startUncap + x.inspirationUncap));
-  plan.finalMean.forEach((v, i) => { assert.ok(v <= caps[i]! + plan.statCaps!.uncap[i]! + 1e-9, `stat ${i} ${v} within cap`); assert.ok(v <= plan.rawFinalMean[i]! + 1e-9); });
-  assert.equal(plan.statCaps!.capped.some(Boolean), plan.rawFinalMean.some((v, i) => displayedStat(v) > caps[i]! + plan.statCaps!.uncap[i]!));
+  const { cap, uncap, capped } = plan.statCaps!;
+  assert.ok(!Number.isInteger(plan.inherited[1].uncap), 'the expected increase is fractional');
+  assert.deepEqual(cap, caps.map((c, i) => Math.round(c + plan.inherited[i]!.uncap)), 'the cap the outcomes use is the nearest whole stat');
+  assert.deepEqual(uncap, cap.map((c, i) => c - caps[i]!));
+  plan.finalMean.forEach((v, i) => { assert.ok(v <= cap[i]! + 1e-9, `stat ${i} ${v} within cap`); assert.ok(v <= plan.rawFinalMean[i]! + 1e-9); });
+  assert.deepEqual(capped, plan.rawFinalMean.map((v, i) => displayedStat(v) > cap[i]!));
   const light = planRun({ ...empty, traineeCardId: sw.cardId }, settings, inventory, data, { search: false });
   assert.ok(light.finalMean[0]! < light.rawFinalMean[0]!, 'above-1200 outcomes are reduced even without inheritance');
   assert.ok(Math.abs(light.finalMean[1]! - light.rawFinalMean[1]!) < .01, 'far below the threshold the conversion leaves the mean unchanged');

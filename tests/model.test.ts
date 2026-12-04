@@ -512,6 +512,42 @@ test('blue sparks: 20 distinct start gains each decoding to one star combination
 const rollLevels = (stars: number) => BLUE_SPARK_ROLL_LEVELS.filter((level) => level.stat <= must(BLUE_SPARK_INSPIRATION_RANGE_BY_STARS[stars])[1]);
 const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
+type Factor = { name_en_gl?: string; name_en?: string; type?: number; effects: { type: number; value_1: number[] }[] };
+const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
+const factorName = (factor: Factor) => factor.name_en_gl ?? factor.name_en;
+const uncapStat = (type: number) => type - 61;
+const greenUncaps = new Map(must(factors.other).filter((factor) => factor.type === 3)
+  .map((factor) => [factorName(factor), factor.effects.filter((effect) => uncapStat(effect.type) >= 0 && uncapStat(effect.type) < STATS.length)]));
+const lineageUmas = lineageRuns.shared.parents.flatMap((parent) => [parent, ...parent.legacyOrigins]);
+const lineageBlue = lineageUmas.flatMap((uma) => uma.sparks.filter((spark) => spark.kind === 'blue'))
+  .map((spark) => ({ stat: STATS.findIndex((stat) => stat === spark.name.toLowerCase()), stars: spark.stars }));
+const lineageSparksOf = (stat: number) => lineageBlue.filter((spark) => spark.stat === stat).map((spark) => spark.stars);
+type ActivatedSpark = string | (string | number)[];
+/** The least and most cap increase the green sparks activated at the inspiration events can give. */
+function greenRange(sparks: ActivatedSpark[]) {
+  const low = STATS.map(() => 0), high = STATS.map(() => 0);
+  for (const spark of sparks) {
+    if (typeof spark === 'string') continue;
+    for (const effect of greenUncaps.get(spark[0] as string) ?? []) {
+      low[uncapStat(effect.type)]! += Math.min(...effect.value_1);
+      high[uncapStat(effect.type)]! += Math.max(...effect.value_1);
+    }
+  }
+  return { low, high };
+}
+/** Without a spark list, every green spark of the lineage may have activated at both events. */
+const unrecordedGreen = (() => {
+  const all = lineageUmas.flatMap((uma) => uma.sparks.filter((spark) => spark.kind === 'green').map((spark): ActivatedSpark => [spark.name, spark.stars]));
+  return { low: STATS.map(() => 0), high: greenRange([...all, ...all]).high };
+})();
+const capRows = [
+  ...lineageRuns.runs.map((run) => ({ id: run.id, rolledStats: run.inspirationStats, logged: run.inspirationCapIncrease, activated: [] as ActivatedSpark[], green: unrecordedGreen })),
+  ...calibrationRuns.runs.map((run) => {
+    const activated: ActivatedSpark[] = [...run.activatedSparks.classic, ...run.activatedSparks.senior];
+    return { id: run.id, rolledStats: run.inspirationStats, logged: run.inspirationCapIncrease, activated, green: greenRange(activated) };
+  }),
+];
+
 test('a blue spark proc raises the cap by the level its roll lands on, so the expected increase follows the mean roll', () => {
   for (const stars of [1, 2, 3]) {
     const levels = rollLevels(stars);
@@ -526,49 +562,65 @@ test('a blue spark proc raises the cap by the level its roll lands on, so the ex
 });
 
 test('the expected stat cap increases for the logged lineage match its seven logged rows', () => {
-  type Factor = { name_en_gl?: string; name_en?: string; type?: number; effects: { type: number; value_1: number[] }[] };
-  const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
-  const uncapEffect = (type: number) => type - 61;
-  const greenUncaps = new Map(must(factors.other).filter((factor) => factor.type === 3)
-    .map((factor) => [factor.name_en_gl ?? factor.name_en, factor.effects.filter((effect) => uncapEffect(effect.type) >= 0 && uncapEffect(effect.type) < STATS.length)]));
-  const blue = lineageRuns.shared.parents.flatMap((parent) => [parent, ...parent.legacyOrigins]).flatMap((uma) => uma.sparks.filter((spark) => spark.kind === 'blue'))
-    .map((spark) => ({ stat: STATS.findIndex((stat) => stat === spark.name.toLowerCase()), stars: spark.stars }));
-  const sparksOf = (stat: number) => blue.filter((spark) => spark.stat === stat).map((spark) => spark.stars);
-  const expected = STATS.map((_, stat) => inheritedFromSparks(sparksOf(stat), DEFAULT_SETTINGS).uncap);
-  assert.deepEqual(STATS.map((_, stat) => inheritedFromSparks(sparksOf(stat), DEFAULT_SETTINGS).startUncap), [43, 9, 0, 16, 0]);
+  const expected = STATS.map((_, stat) => inheritedFromSparks(lineageSparksOf(stat), DEFAULT_SETTINGS).uncap);
+  assert.deepEqual(STATS.map((_, stat) => inheritedFromSparks(lineageSparksOf(stat), DEFAULT_SETTINGS).startUncap), [43, 9, 0, 16, 0]);
   // Three standard deviations of the inspiration events' cap increase when every roll lands evenly on its star's levels.
-  const tolerance = STATS.map((_, stat) => 3 * Math.sqrt(INSPIRATION_EVENTS * sparksOf(stat).reduce((sum, stars) => {
+  const tolerance = STATS.map((_, stat) => 3 * Math.sqrt(INSPIRATION_EVENTS * lineageSparksOf(stat).reduce((sum, stars) => {
     const uncaps = rollLevels(stars).map((level) => level.uncap);
     return sum + average(uncaps.map((u) => u * u)) - average(uncaps) ** 2;
   }, 0)));
-
-  // The green sparks that activated at the two inspiration events, as the least and most cap increase they can give.
-  const greenRange = (events: (string | (string | number)[])[][]) => {
-    const low = STATS.map(() => 0), high = STATS.map(() => 0);
-    for (const spark of events.flat()) {
-      if (typeof spark === 'string') continue;
-      const [name] = spark as [string, number];
-      for (const effect of greenUncaps.get(name) ?? []) {
-        low[uncapEffect(effect.type)]! += Math.min(...effect.value_1);
-        high[uncapEffect(effect.type)]! += Math.max(...effect.value_1);
-      }
-    }
-    return { low, high };
-  };
-  const rows = [
-    ...lineageRuns.runs.map((run) => ({ id: run.id, logged: run.inspirationCapIncrease, green: null })),
-    ...calibrationRuns.runs.map((run) => ({ id: run.id, logged: run.inspirationCapIncrease, green: greenRange([run.activatedSparks.classic, run.activatedSparks.senior]) })),
-  ];
-  assert.equal(rows.length, 7);
-  for (const { id, logged, green } of rows) STATS.forEach((stat, i) => {
-    if (sparksOf(i).length) {
-      const blueShare = logged[i]! - (green?.low[i] ?? 0);
+  assert.equal(capRows.length, 7);
+  for (const { id, logged, green } of capRows) STATS.forEach((stat, i) => {
+    if (lineageSparksOf(i).length) {
+      const blueShare = logged[i]! - green.low[i]!;
       assert.ok(Math.abs(blueShare - expected[i]!) <= tolerance[i]!, `${id} ${stat}: ${blueShare} logged beyond green sparks, ${expected[i]!.toFixed(1)} expected ± ${tolerance[i]!.toFixed(1)}`);
     } else {
       assert.equal(expected[i], 0);
-      if (green) assert.ok(logged[i]! >= green.low[i]! && logged[i]! <= green.high[i]!, `${id} ${stat}: ${logged[i]} within what its green sparks can give`);
+      assert.ok(logged[i]! >= green.low[i]! && logged[i]! <= green.high[i]!, `${id} ${stat}: ${logged[i]} within what its green sparks can give`);
     }
   });
+});
+
+test('every logged cap increase is one that blue rolls adding up to the logged stats can give', () => {
+  const statSparks = new Map([...must(factors.race), ...must(factors.scenario)].map((factor) => [factorName(factor), factor.effects.filter((effect) => effect.type >= 1 && effect.type <= STATS.length)]));
+  const scenarioSparks = new Set(must(factors.scenario).map(factorName));
+  /** The cap increases rolls of these sparks, each rolling at both events, can give when their stats add up to `rolled`. */
+  const capsFor = (sparks: number[], rolled: number) => {
+    let sums = new Map([[0, new Set([0])]]);
+    for (const stars of sparks.flatMap((stars) => Array(INSPIRATION_EVENTS).fill(stars) as number[])) {
+      const next = new Map<number, Set<number>>();
+      for (const [stat, caps] of sums) for (const level of rollLevels(stars)) for (const cap of caps) {
+        const key = stat + level.stat;
+        if (!next.has(key)) next.set(key, new Set());
+        next.get(key)!.add(cap + level.uncap);
+      }
+      sums = next;
+    }
+    return [...(sums.get(rolled) ?? [])].sort((a, b) => a - b);
+  };
+  let checked = 0, exact = 0;
+  for (const { id, rolledStats, logged, activated, green } of capRows) {
+    // The scenario sparks' logged stats do not match their listed values (independent-training-scenarios.md).
+    if (activated.some((spark) => typeof spark !== 'string' && scenarioSparks.has(spark[0] as string))) continue;
+    STATS.forEach((stat, i) => {
+      const sparks = lineageSparksOf(i);
+      if (!sparks.length) return;
+      const other = activated.reduce((sum, spark) => typeof spark === 'string' ? sum
+        : sum + (statSparks.get(spark[0] as string) ?? []).filter((effect) => effect.type === i + 1).reduce((a, effect) => a + must(effect.value_1[(spark[1] as number) - 1]), 0), 0);
+      const caps = capsFor(sparks, rolledStats[i]! - gainOfSparks(sparks) - other);
+      const beyondStart = logged[i]! - inheritedFromSparks(sparks, DEFAULT_SETTINGS).startUncap;
+      assert.ok(caps.some((cap) => cap >= beyondStart - green.high[i]! && cap <= beyondStart - green.low[i]!), `${id} ${stat}: ${beyondStart} beyond the start, minus green sparks ${green.low[i]} to ${green.high[i]}, against ${caps.join(', ')} from the rolls`);
+      checked++;
+      if (caps.length === 1 && green.low[i] === green.high[i]) exact++;
+    });
+  }
+  assert.equal(checked, 15, 'five runs without a scenario spark, three blue stats each');
+  assert.equal(exact, 4, 'logged values with only one possible blue share');
+  const fiveRolls = 2 * must(rollLevels(3).at(-1)).uncap + 3 * must(rollLevels(2).at(-1)).uncap;
+  for (const { id, logged, green } of capRows.filter((row) => row.activated.length)) {
+    const least = logged[0]! - inheritedFromSparks(lineageSparksOf(0), DEFAULT_SETTINGS).startUncap - green.high[0]!;
+    assert.ok(least > fiveRolls, `${id}: speed rolls raised the cap by at least ${least}, more than five rolls can give, so all eight procced`);
+  }
 });
 
 test('sparks per uma: each of a side\'s three umas carries one blue spark, and the "+XX" per stat is the sum of the sparks on it', () => {
