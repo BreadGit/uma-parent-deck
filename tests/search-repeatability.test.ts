@@ -5,11 +5,12 @@ import { loadData } from '../src/data.ts';
 import { defaultState } from '../src/state.ts';
 import { planRun } from '../src/model/run.ts';
 import { decodeShare } from '../src/share.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 
 const data = loadData();
 
 test('the shared run is independent of previous recommendations and card order', async () => {
-  const saved = defaultState(data);
+  const saved = defaultState(data, OUR_GRAND_CONCERT);
   const shared = await decodeShare('4dXZBLjgQhDEMvZI3sEKjiLBE3aM1u7j8iRauhxcJ6iUM-IbJS-P17vRBWYIggNMZAhFG1C4KBA2E0tQ1F8UTtZrUD6d12bL6jvJ1YD_NXtu1jUK0e6LeBic8Sq3OBUD-O-Rz-BOaas8hXUUHHPRANDT0jDkEDcS_t87_UZGbzmPXpyYzPykJWG-8Lr1ZrBOriJNqVVFtK0RTWFFVPUuZo5bFc9j6FjTn6zzX-AQ');
   Object.assign(saved.run, shared.run);
   Object.assign(saved.settings, shared.settings);

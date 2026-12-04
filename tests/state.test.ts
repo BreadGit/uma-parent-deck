@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { defaultPins, defaultState, migrate, sanitizeInventory, STATE_VERSION, type AppState } from '../src/state.ts';
+import { defaultPins, defaultState, migrate, resetRun, sanitizeInventory, scenarioLinkCardIds, STATE_VERSION, type AppState } from '../src/state.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { effectiveLb } from '../src/model/run.ts';
 import type { Inventory, Rarity } from '../src/types.ts';
 import { importInventory } from '../src/inventory.ts';
@@ -39,15 +40,30 @@ test('saved aptitude overrides keep valid keys and grades only', () => {
   }
 });
 
-test('nothing saved, or garbage in every slot, gives the defaults with Light Hello pinned', () => {
+test('nothing saved, or garbage in every slot, gives the defaults: Grandmasters with Progenitors and Guides pinned', () => {
   const s = migrate({}, data);
   assert.equal(s.version, STATE_VERSION);
+  assert.equal(s.settings.scenarioId, GRANDMASTERS);
   assert.deepEqual(s.run.pinnedIds, defaultPins(data));
-  assert.equal(data.cardById.get(s.run.pinnedIds[0]!)?.charName, 'Light Hello');
+  assert.equal(data.cardById.get(s.run.pinnedIds[0]!)?.charName, 'Progenitors and Guides');
   assert.deepEqual(s.settings, DEFAULT_SETTINGS);
   assert.deepEqual(s.inventory, {});
   assert.deepEqual(s.ui, { sortKey: 'score', theme: 'system', showUnowned: true, inputsHidden: false });
   assert.deepEqual(migrate({ current: 'nope', state: 42, settings: [1], inventory: 'x', theme: 'neon' }, data), s);
+});
+
+test('a saved scenario stays as chosen, and Reset all pins the kept scenario\'s linked card', () => {
+  const [lightHello] = scenarioLinkCardIds(data, OUR_GRAND_CONCERT);
+  assert.equal(data.cardById.get(must(lightHello))?.charName, 'Light Hello');
+  const saved = defaultState(data);
+  saved.settings.scenarioId = OUR_GRAND_CONCERT;
+  saved.run.pinnedIds = [must(lightHello), 30028];
+  const s = migrate({ current: JSON.parse(JSON.stringify(saved)) }, data);
+  assert.equal(s.settings.scenarioId, OUR_GRAND_CONCERT);
+  const reset = resetRun(s, data);
+  assert.equal(reset.settings.scenarioId, OUR_GRAND_CONCERT);
+  assert.deepEqual(reset.run.pinnedIds, [lightHello]);
+  assert.deepEqual(resetRun(defaultState(data), data).run.pinnedIds, defaultPins(data));
 });
 
 test('older run shapes migrate: v1 single pin, combined blue stars and {n, stars} lineage; v2 stars per parent; malformed fields fall back', () => {
@@ -163,7 +179,7 @@ test('validation: inventory entries are numeric ids with LB 0..4 or null; every 
   assert.equal(parseSetting('scenarioId', '4'), undefined, 'only a supported scenario');
   assert.equal(parseSetting('scenarioId', '5'), 5);
   assert.equal(parseSetting('scenarioId', '3'), 3);
-  assert.equal(sanitizeSettings({ scenarioId: '3' }).scenarioId, 3, 'a string is not the number the model compares with');
+  assert.equal(sanitizeSettings({ scenarioId: '3' }).scenarioId, DEFAULT_SETTINGS.scenarioId, 'a string is not the number the model compares with');
   assert.equal(sanitizeSettings({ focus: 3 }).focus, 'stamina');
   assert.deepEqual(sanitizeSettings({ affinity: -1, hintScale: 2, bigRewardRate: 0.3 } as Record<string, unknown>), { ...DEFAULT_SETTINGS, hintScale: 2 }, 'out-of-range and retired keys are dropped');
 });

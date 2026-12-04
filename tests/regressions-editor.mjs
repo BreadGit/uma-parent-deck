@@ -190,7 +190,7 @@ suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TE
     saved.run.targets = [{ id: 200352, role: 'preferred', stars: 2, priority: 0 }];
     const page = await editor(t, saved);
     await page.setViewportSize({ width: 390, height: 844 });
-    // the pinned Light Hello leads the ranking without a chance at this target, so take the first row that has one
+    // the pinned scenario card leads the ranking without a chance at this target, so take the first row that has one
     const row = page.locator('.ranking-table tbody tr').filter({ has: page.locator('[data-target-spark]') }).first();
     assert.ok(await row.locator('[data-target-spark]').count(), 'the row has a spark chance to read');
     const lb = row.locator('[data-lb]');

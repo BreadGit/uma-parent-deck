@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
-import { SCENARIO_COMPLETION_SKILLS } from '../src/model/rules.ts';
+import { OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS } from '../src/model/rules.ts';
 import { evaluate, makeCtx } from '../src/model/deck.ts';
 import { isGold } from '../src/types.ts';
 import { decodeEventRoll, cardSourcesForTarget, combineSources, pruneConflicts, scenarioCompletionSources, resolveTarget, type EventSource, type SkillSource, type Target } from '../src/model/sparks.ts';
 import { jointSkillForms, whiteGenerationMoments } from '../src/model/goal-skills.ts';
 
 const data = loadData();
-const settings = { ...DEFAULT_SETTINGS, hintScale: 0, randomEventRate: 0 };
+const settings = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT, hintScale: 0, randomEventRate: 0 };
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
 const source = (skillId: number, roll: Parameters<typeof decodeEventRoll>[0], stage = 1): EventSource => ({
   kind: 'chain', skillId, gold: data.skillById.has(skillId) && isGold(data.skillById.get(skillId)!), circle: false,

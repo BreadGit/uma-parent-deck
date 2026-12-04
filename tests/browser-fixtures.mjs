@@ -5,6 +5,7 @@ import { defaultState, STATE_KEY } from '../src/state.ts';
 import { BASE_URL as url, launchBrowser, openApp, waitForPlan } from './browser-fields.mjs';
 import { holdSearch } from './browser-search.mjs';
 import { planRun } from '../src/model/run.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 
 const data = loadData();
 
@@ -71,12 +72,12 @@ const openAgenda = (page) => page.click('details[data-agenda] > summary');
 /** Prediction details opens on request; open it before reading or clicking anything inside. */
 const openDetails = async (page) => { await page.waitForSelector('.results'); const closed = page.locator('details[data-prediction-details]:not([open]) > summary'); if (await closed.count()) await closed.click(); };
 
-// A Fuji Kiseki player reported this six-card deck, Smart Falcon borrowed, for a required Groundwork spark. Evaluating it
+// A Fuji Kiseki player reported this six-card Our Grand Concert deck, Smart Falcon borrowed, for a required Groundwork spark. Evaluating it
 // as a fixed selection gives the displayed chance the search must reach without being told to pin Maruzensky.
 const FUJI_DECK = [30017, 30107, 30052, 30020, 30078, 30083].map((id, i) => ({ id, lb: 4, borrowed: i === 0 }));
 
 const fujiState = () => {
-  const saved = defaultState(data);
+  const saved = defaultState(data, OUR_GRAND_CONCERT);
   saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
   saved.run.traineeCardId = 100501;
   saved.run.targets = [{ id: 201601, role: 'required', stars: 2, priority: 0 }];

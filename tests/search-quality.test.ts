@@ -4,10 +4,11 @@ import { loadData } from '../src/data.ts';
 import { defaultState, type AppState } from '../src/state.ts';
 import { planRun, type DeckSelection } from '../src/model/run.ts';
 import { decodeShare } from '../src/share.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 
 const data = loadData();
 
-// Reference decks found by fully evaluating local neighbors before broad screening.
+// Reference decks found in Our Grand Concert by fully evaluating local neighbors before broad screening.
 // Rescore them against current data so these checks do not freeze a particular probability model.
 const cases: { name: string; setup: (saved: AppState) => void | Promise<void>; reference: DeckSelection }[] = [
   {
@@ -57,7 +58,7 @@ const cases: { name: string; setup: (saved: AppState) => void | Promise<void>; r
 ];
 
 for (const { name, setup, reference } of cases) test(`cheaper exploration retains search quality for ${name}`, async () => {
-  const saved = defaultState(data);
+  const saved = defaultState(data, OUR_GRAND_CONCERT);
   saved.run.traineeCardId = 100501;
   saved.inventory['30017'] = null;
   await setup(saved);

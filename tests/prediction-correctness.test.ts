@@ -7,7 +7,7 @@ import { inheritedFromSparks } from '../src/model/inherit.ts';
 import { decodeShare } from '../src/share.ts';
 import { planRun, predictRunDeck } from '../src/model/run.ts';
 import { phi } from '../src/model/stats.ts';
-import { MAX_STAT_VALUE } from '../src/model/rules.ts';
+import { MAX_STAT_VALUE, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 
 const data = loadData();
 
@@ -51,14 +51,16 @@ test('inspiration variance includes both roll variance and failed procs', () => 
 
 test('reported Fuji build counts 22 races and shares one probability basis', async () => {
   const shared = await decodeShare('3dXZHJbUMxDEQbIoKZ0fZdi6AOjNzSf0BKtj99GjzuyyTQQPv9ez5tqphsThjXWjanwA4aTIZlUx6sDwK1yfhGqt8RYEal4E7eUDXlUl-Va8J2SnFX5iOhkL0jY8vYM5aMpy_v9yhWrFn_XETH4DHNmtGzqz2MNWy-qJv60Xr02opYa9Jq-Bz6y-_5xZus14_2DGfycwt_RQlj8XGcQlrR3sN_LEhXmAcjcyBIw0W6PIQlCLUF-RvO-b1VVCV2iLx4DIWfsf4B');
+  // This code carries no scenario; the reported build ran in Our Grand Concert.
+  const concert = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT };
   const selection = [[30052, 2], [20031, 4], [20005, 4], [30107, 4], [30017, 0], [30078, 4]].map(([id, lb], i) => ({ id: id!, lb: lb!, borrowed: i === 5 }));
-  const p = planRun({ ...shared.run, raceOverrides: shared.run.raceOverrides ?? {} }, { ...DEFAULT_SETTINGS, ...shared.settings }, {}, data, { selection, search: false });
+  const p = planRun({ ...shared.run, raceOverrides: shared.run.raceOverrides ?? {} }, { ...concert, ...shared.settings }, {}, data, { selection, search: false });
   assert.equal(p.sum.count, 19);
   assert.equal(p.ctx.races, 22);
   assert.equal(p.goalEstimate.pSS, p.rank.pSS);
   assert.ok(p.statChances[2]!.high > .45 && p.statChances[2]!.high < .7, 'the reported 1091 and 1083 outcomes are plausible');
   assert.ok(Math.abs(p.finalMean[2]! - 1109) < 1);
-  const withoutAllowance = planRun({ ...shared.run, raceOverrides: shared.run.raceOverrides ?? {} }, { ...DEFAULT_SETTINGS, ...shared.settings, raceScenarioSparkStats: [0, 0, 0, 0, 0] }, {}, data, { selection, search: false });
+  const withoutAllowance = planRun({ ...shared.run, raceOverrides: shared.run.raceOverrides ?? {} }, { ...concert, ...shared.settings, raceScenarioSparkStats: [0, 0, 0, 0, 0] }, {}, data, { selection, search: false });
   assert.deepEqual(p.rawFinalMean.map((mean, i) => Math.round((mean - withoutAllowance.rawFinalMean[i]!) * 1e6) / 1e6), DEFAULT_SETTINGS.raceScenarioSparkStats, 'the race and scenario spark allowance is added to each stat');
   assert.equal(p.rank.skillPts, p.skillRating.score + p.rank.uniquePts);
   assert.ok(p.rawFinalSd.some((sd, i) => sd > p.pred.sd[i]!), 'inheritance uncertainty reaches the final distribution');
@@ -68,7 +70,7 @@ test('reported Fuji build counts 22 races and shares one probability basis', asy
   const limited = { ...data, cards: data.cards.filter((c) => candidateIds.includes(c.id)) };
   const inventory = Object.fromEntries([...owned.map((e) => [String(e.id), e.lb]), ['30020', null], ['30067', null]]);
   const input = { ...shared.run, raceOverrides: shared.run.raceOverrides ?? {}, pinnedIds: owned.map((e) => e.id), borrowFromAll: true };
-  const settings = { ...DEFAULT_SETTINGS, ...shared.settings };
+  const settings = { ...concert, ...shared.settings };
   const suggested = planRun(input, settings, inventory, limited);
   const biko = planRun(input, settings, inventory, limited, { selection: [...owned, { id: 30020, lb: 4, borrowed: true }], search: false });
   assert.equal(suggested.deckResult.deck.find((e) => e.borrowed)!.card.id, 30067);

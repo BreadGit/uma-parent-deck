@@ -4,10 +4,10 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { makeCtx, wishlistCandidates } from '../src/model/deck.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
-import { SCENARIO_COMPLETION_SKILLS } from '../src/model/rules.ts';
+import { OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS } from '../src/model/rules.ts';
 
 const data = loadData();
-const ctx = makeCtx({ data, settings: DEFAULT_SETTINGS, races: 20, totalTurns: 72, trainee: null });
+const ctx = makeCtx({ data, settings: { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT }, races: 20, totalTurns: 72, trainee: null });
 const target = (name: string) => resolveTarget(data.skills.find((s) => s.name === name && !s.unreleasedEn)!.id, data)!;
 
 test('negative event skills are not offered as prioritized extras', () => {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, suite } from 'node:test';
 import { defaultState, STATE_KEY } from '../src/state.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
 import { data, fresh, editor, state, trainee, target, pin, coverage, inventoryFile, noCards, predictions, openDetails, fujiState, fujiReferencePercent } from './browser-fixtures.mjs';
 
@@ -142,7 +143,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
 
 
   test('editing waits for a pause, ignores intermediate and cancelled results, and keeps the phone editor in place', async (t) => {
-    const saved = defaultState(data);
+    const saved = defaultState(data, OUR_GRAND_CONCERT);
     saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
     saved.run.traineeCardId = 100501;
     saved.run.targets = [{ id: 201601, role: 'required', stars: 2, priority: 0 }];
@@ -207,7 +208,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
 
 
   test('targets follow Parent goal with no controls of their own; the user adds and removes extras', async (t) => {
-    const saved = defaultState(data);
+    const saved = defaultState(data, OUR_GRAND_CONCERT);
     const focus = data.skills.find((s) => s.name === 'Focus');
     const falcon = data.cards.find((c) => c.charName === 'Smart Falcon' && c.rarity === 'SSR' && c.type === 'power');
     saved.run.traineeCardId = 100101;
@@ -241,7 +242,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
 
 
   test('a targeted skill that loses its event warns until dismissed and opens the not-listed table; skill tips pin with a close button', async (t) => {
-    const saved = defaultState(data);
+    const saved = defaultState(data, OUR_GRAND_CONCERT);
     saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
     saved.run.traineeCardId = 100101;
     saved.run.targets = [{ id: 200432, role: 'preferred', stars: 2, priority: 0 }, { id: 200712, role: 'preferred', stars: 2, priority: 1 }];
@@ -293,7 +294,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
 
 
   test('ranking pins persist and an unowned pin requests a borrowed card', async (t) => {
-    const saved = defaultState(data);
+    const saved = defaultState(data, OUR_GRAND_CONCERT);
     saved.inventory['30028'] = null;
     saved.ui.showUnowned = true;
     const page = await editor(t, saved);

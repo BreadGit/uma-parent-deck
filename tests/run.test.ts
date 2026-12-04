@@ -11,14 +11,14 @@ import { clampStars, hasExactStarTable, statsAtStars } from '../src/model/traine
 import { rankMoments, skillPointsOf, uniqueSkillLevel } from '../src/model/rank.ts';
 import { combineSources, pruneConflicts, resolveTarget, scenarioOptions, type EventSource } from '../src/model/sparks.ts';
 import { displayedStat, statMasses } from '../src/model/stat-outcomes.ts';
-import { BORROWED_LB, SCENARIO_COMPLETION_SKILLS, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
+import { BORROWED_LB, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
 import { raceScale } from '../src/model/stats.ts';
 import { buildDeck, steeredEvents, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
 import { goalDeckConstraints } from '../src/model/goal-deck.ts';
 import type { Target } from '../src/model/sparks.ts';
 
 const data = loadData();
-const settings = { ...DEFAULT_SETTINGS, inventoryOverrides: { R: null, SR: null, SSR: null } };
+const settings = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT, inventoryOverrides: { R: null, SR: null, SSR: null } };
 const inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
 const byName = (n: string) => must(data.skills.find((s) => s.name === n && !s.unreleasedEn), `released skill ${n}`);
 const sw = must(data.characters.find((c) => c.name === 'Special Week'));

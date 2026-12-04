@@ -4,6 +4,7 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, sanitizeSettings } from '../src/settings.ts';
 import { defaultState, migrate, resetRun, DEFAULT_RUN } from '../src/state.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { importInventory } from '../src/inventory.ts';
 import { planRun } from '../src/model/run.ts';
 import { targetSpCost } from '../src/model/skill-purchases.ts';
@@ -15,7 +16,7 @@ import type { Inventory } from '../src/types.ts';
 
 const data = loadData();
 const input = () => ({ ...structuredClone(DEFAULT_RUN), traineeCardId: 100101, pinnedIds: [30052] });
-const settings = () => structuredClone(DEFAULT_SETTINGS);
+const settings = () => ({ ...structuredClone(DEFAULT_SETTINGS), scenarioId: OUR_GRAND_CONCERT });
 const file = (value: unknown) => new File([JSON.stringify(value)], 'inventory.json', { type: 'application/json' });
 
 test('new states and resets do not share mutable run or settings defaults', () => {

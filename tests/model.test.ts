@@ -12,7 +12,7 @@ import { buildDeck, describeDeck, evaluate, makeCtx, rankCards, traineeCoverage,
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
 import { skillScore, statScore, uniqueSkillLevel, uniqueSkillScore } from '../src/model/rank.ts';
 import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, inspirationUncapPerProc, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
-import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, SLOT_COUNT } from '../src/model/rules.ts';
+import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, OUR_GRAND_CONCERT, SLOT_COUNT } from '../src/model/rules.ts';
 import calibrationRuns from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import lineageRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
 import realRuns from '../docs/umamusume/grandmasters-real-runs.json' with { type: 'json' };
@@ -22,7 +22,7 @@ import { jointSkillForms } from '../src/model/goal-skills.ts';
 
 const data = loadData();
 const { cards, skills, characters } = data;
-const settings = { ...DEFAULT_SETTINGS };
+const settings = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT };
 const kitasan = must(data.cardById.get(30028));
 const T = data.model.races.totalTurns;
 const byName = (n: string) => must(skills.find((s) => s.name === n && !s.unreleasedEn), `released skill ${n}`);

@@ -1,5 +1,5 @@
 import { FOCUSES, isPlainObject, RARITIES, STATS, type Focus, type Rarity } from './types.ts';
-import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, isLimitBreak, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
+import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, GRANDMASTERS, isLimitBreak, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
 
 /** Per rarity: null uses the inventory; a number assumes every card of that rarity is owned at that LB. */
 export type InventoryOverrides = Record<Rarity, number | null>;
@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   charOutingRate: 0.5,
   charUndecodedEventRate: 0.5,
   charConditionFallbackRate: 0.5,
-  scenarioId: OUR_GRAND_CONCERT,
+  scenarioId: GRANDMASTERS,
   goldRollStat: 700,
   goldSparkRate: 0.4,
   circleSparkRate: 0.25,

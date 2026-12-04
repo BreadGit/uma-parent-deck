@@ -8,12 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { loadData } from '../src/data.ts';
 import { defaultState } from '../src/state.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { encodeShare, sharedChoices } from '../src/share.ts';
 
 test('hint sensitivity uses a complete settings export or explicitly chosen defaults', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'uma-hint-sensitivity-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const saved = defaultState(loadData());
+  const saved = defaultState(loadData(), OUR_GRAND_CONCERT);
   saved.run.traineeCardId = 100501;
   saved.run.pinnedIds = [30028, 30052, 20031, 20005, 30017, 30078];
   saved.settings.hintScale = 1.5;

@@ -4,6 +4,7 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { describeDeck, makeCtx } from '../src/model/deck.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import type { Card, StatModel } from '../src/types.ts';
 
 test('deck estimates include starting bond supplied to teammates', () => {
@@ -19,7 +20,7 @@ test('deck estimates include starting bond supplied to teammates', () => {
   const model: StatModel = { ...data.model, floor: 0, roleConstants: { 'speed.primary': 100, 'speed.secondary': 50 },
     slopes: { fr: 0, mo: 0, te: 0, sb: 0 }, effectSlopes: { 14: 2 },
     sp: { base: 0, wit: 0, friend: 0, skillPointBonus: 0 }, observed: [] };
-  const ctx = makeCtx({ data: { ...data, model }, settings: { ...DEFAULT_SETTINGS, focus: 'balanced' }, races: model.races.reference,
+  const ctx = makeCtx({ data: { ...data, model }, settings: { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT, focus: 'balanced' }, races: model.races.reference,
     totalTurns: model.races.totalTurns, trainee: null });
   const describe = (card: Card, lb: number) => describeDeck([{ card: recipient, lb: 0 }, { card, lb, borrowed: true }], [], ctx);
   const power = (card: Card, lb: number) => describe(card, lb).deck.reduce((sum, entry) => sum + entry.statPower, 0);

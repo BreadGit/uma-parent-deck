@@ -6,6 +6,7 @@ import { cardEffectCoverage, teamInitialBond, uniqueExtras } from '../src/model/
 import { cardContribution, modelContribution, referenceObservation } from '../src/model/stats.ts';
 import { describeDeck, makeCtx } from '../src/model/deck.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { eventSources } from '../src/model/sparks.ts';
 import type { Card, StatModel } from '../src/types.ts';
 
@@ -151,7 +152,7 @@ test('team starting bond reaches each formula recipient once, respects the donor
   const extra = uniqueExtras(recipient, 0, model, { deck });
   assert.deepEqual(extra, { 14: 5 });
   assert.deepEqual(modelContribution(recipient, 0, model, extra), { stats: [130, 0, 80, 0, 0], sp: 75 });
-  const ctx = makeCtx({ data: { ...data, model }, settings: DEFAULT_SETTINGS, races: model.races.reference, totalTurns: model.races.totalTurns, trainee: null });
+  const ctx = makeCtx({ data: { ...data, model }, settings: { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT }, races: model.races.reference, totalTurns: model.races.totalTurns, trainee: null });
   const described = must(describeDeck(deck, [], ctx).deck.find((entry) => entry.card.id === recipient.id));
   assert.deepEqual(described.stats, [130, 0, 80, 0, 0]);
   assert.equal(described.sp, 75);

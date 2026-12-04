@@ -2,9 +2,13 @@
 import assert from 'node:assert/strict';
 import { assertFieldsMatchState, BASE_URL as url, launchBrowser, openApp, settled, waitForPlan } from './browser-fields.mjs';
 import { holdSearch, releaseSearch } from './browser-search.mjs';
-import { STATE_KEY } from '../src/state.ts';
+import { scenarioLinkCardIds, STATE_KEY } from '../src/state.ts';
 import { loadData } from '../src/data.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { checkMissions } from './missions-browser.mjs';
+const data = loadData();
+const [defaultPin] = scenarioLinkCardIds(data, GRANDMASTERS), [concertPin] = scenarioLinkCardIds(data, OUR_GRAND_CONCERT);
+const defaultPinName = data.cardById.get(defaultPin).charName;
 const browser = await launchBrowser();
 const context = await browser.newContext({ viewport: { width: 1500, height: 1100 } });
 const page = await context.newPage();
@@ -29,8 +33,10 @@ for (const [title, opacity] of dimmed) {
 }
 assert.ok(dimmed.some(([title]) => title.startsWith('Prioritized skills')) && dimmed.some(([title]) => title.startsWith('Warnings')), 'the nested panels and the warnings are rendered while waiting');
 assert.deepEqual(await page.$$eval('[data-inventory-override]', fields => fields.map(field => [field.dataset.inventoryOverride, field.value])), [['R', '4'], ['SR', ''], ['SSR', '']]);
+assert.equal(await page.inputValue('select[data-setting="scenarioId"]'), String(GRANDMASTERS), 'a fresh browser plans Grandmasters');
+assert.deepEqual(await page.$$eval('.pin-list [data-action="unpin-card"]', (els) => els.map((el) => Number(el.dataset.id))), [defaultPin], `${defaultPinName} starts pinned`);
 // The editor flows below use a full owned inventory, independent of the fresh-browser rarity assumptions.
-await page.setInputFiles('#import-file', { name: 'inventory.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(Object.fromEntries(loadData().cards.map(card => [card.id, 4])))) });
+await page.setInputFiles('#import-file', { name: 'inventory.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(Object.fromEntries(data.cards.map(card => [card.id, 4])))) });
 await assertFieldsMatchState(page, 'after importing the smoke inventory');
 // The pinned input column ends inside the viewport on a fresh page, so its own scrolling reaches the last panel.
 const column = await page.$eval('.inputs', (el) => ({ top: Math.round(el.getBoundingClientRect().top), bottom: Math.round(el.getBoundingClientRect().bottom), headerBottom: Math.round(document.querySelector('header').getBoundingClientRect().bottom) }));
@@ -143,7 +149,7 @@ const assertOrdering = async (where) => {
   assert.ok(deck.every((id) => !st.ignoredIds.includes(id)), `no ignored card is in the deck ${where}`);
 };
 await assertOrdering('after pinning by search');
-assert.deepEqual((await deckIds()).slice(0, 2), [30052, 30028], 'Light Hello was pinned first, Kitasan second');
+assert.deepEqual((await deckIds()).slice(0, 2), [defaultPin, 30028], `${defaultPinName} was pinned first, Kitasan second`);
 await page.click('[data-sort="sp"]');
 await savedState('st.ui.sortKey === "sp"');
 await assertOrdering('sorted by SP');
@@ -169,7 +175,7 @@ assert.equal(await rankingPin.getAttribute('aria-pressed'), 'false');
 assert.equal(await page.locator('.pin-list [data-action="unpin-card"][data-id="30028"]').count(), 0);
 await assertFieldsMatchState(page, 'after unpinning from the ranking');
 // Ignoring a deck card from the ranking: it leaves the deck, stays ranked but dimmed, and is listed in the Run panel.
-const victim = (await deckIds()).find((id) => id !== 30052);
+const victim = (await deckIds()).find((id) => id !== defaultPin);
 const rankingIgnore = page.locator(`.ranking-table button[data-action="toggle-card-ignore"][data-id="${victim}"]`);
 await rankingIgnore.click();
 await savedState(`st.run.ignoredIds.includes(${victim})`);
@@ -184,7 +190,7 @@ await assertOrdering('after ignoring a deck card');
 await page.locator(`.ranking-table button[data-action="toggle-card-pin"][data-id="${victim}"]`).click();
 await savedState(`st.run.pinnedIds.includes(${victim}) && !st.run.ignoredIds.includes(${victim})`);
 assert.equal(await page.locator('[data-ignore-list] [data-action="unignore-card"]').count(), 0, 'the ignored list is empty again');
-assert.deepEqual((await deckIds()).slice(0, 2), [30052, victim], 'the new pin takes the second slot');
+assert.deepEqual((await deckIds()).slice(0, 2), [defaultPin, victim], 'the new pin takes the second slot');
 await assertFieldsMatchState(page, 'after pinning an ignored card');
 await page.locator(`.deck .slot button[data-action="toggle-card-ignore"][data-id="${victim}"]`).click();
 await savedState(`!st.run.pinnedIds.includes(${victim}) && st.run.ignoredIds.includes(${victim})`);
@@ -353,13 +359,18 @@ if (process.env.SCREENSHOT_PATH !== '') await page.screenshot({ path: process.en
 await page.selectOption('select[data-lb="30028"]', '2');
 await savedState('st.inventory["30028"] === 2');
 await assertFieldsMatchState(page, 'after changing an LB in the ranking');
-await page.selectOption('select[data-lb="30052"]', 'none');
-await savedState('st.inventory["30052"] === null');
-// the default Light Hello pin, once marked not owned, becomes a borrow request and takes the friend's slot
-const afterUnown = await page.evaluate(() => ({ borrow: document.querySelector('.deck .slot:has(.tag.borrow) .name')?.textContent.trim(), chip: document.querySelector('.chip:has(button[data-id="30052"]) .tag.borrow')?.textContent }));
-assert.ok(afterUnown.borrow?.includes('Light Hello'), `the unowned pin should be the borrow, got ${afterUnown.borrow}`);
+await page.selectOption(`select[data-lb="${defaultPin}"]`, 'none');
+await savedState(`st.inventory["${defaultPin}"] === null`);
+// the default scenario pin, once marked not owned, becomes a borrow request and takes the friend's slot
+const afterUnown = await page.evaluate((id) => ({ borrow: document.querySelector('.deck .slot:has(.tag.borrow) .name')?.textContent.trim(), chip: document.querySelector(`.chip:has(button[data-id="${id}"]) .tag.borrow`)?.textContent }), defaultPin);
+assert.ok(afterUnown.borrow?.includes(defaultPinName), `the unowned pin should be the borrow, got ${afterUnown.borrow}`);
 assert.equal(afterUnown.chip, 'borrow', 'the pinned chip says borrow');
-console.log('deck after marking Light Hello SSR not owned: borrow =', afterUnown.borrow);
+console.log(`deck after marking ${defaultPinName} SSR not owned: borrow =`, afterUnown.borrow);
+// Switching to Our Grand Concert swaps the linked pin; the rest of the run, including the layout checks, plans Our Grand Concert.
+await page.selectOption('select[data-setting="scenarioId"]', String(OUR_GRAND_CONCERT));
+await savedState(`st.settings.scenarioId === ${OUR_GRAND_CONCERT} && st.run.pinnedIds.includes(${concertPin}) && !st.run.pinnedIds.includes(${defaultPin})`);
+await page.waitForFunction((id) => [...document.querySelectorAll('.deck .slot button[data-action="toggle-card-pin"]')].some((el) => Number(el.dataset.id) === id), concertPin);
+await assertFieldsMatchState(page, 'after switching to Our Grand Concert');
 // the panel's Reset clears every gain and aptitude override at once
 await page.selectOption('select[data-apt="end"]', 'A');
 await page.click('button[data-action="reset-legacy"]');

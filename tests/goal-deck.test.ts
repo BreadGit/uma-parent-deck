@@ -8,6 +8,7 @@ import { projectForms, subsetGeneration, type FormDistribution } from '../src/mo
 import { DEFAULT_GOAL, type ResolvedGoal } from '../src/model/goal-input.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { defaultState } from '../src/state.ts';
+import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { loadData } from '../src/data.ts';
 import { planRun } from '../src/model/run.ts';
 import type { Card } from '../src/types.ts';
@@ -364,11 +365,11 @@ test('cheap rank sampling leaves analytic blue odds and subsequent full evaluati
   assert.deepEqual(goalRankBands(stats, goal, 17500, settings), full);
 });
 
-// A Fuji Kiseki player reported this six-card deck, Smart Falcon borrowed, for a required Groundwork spark.
+// A Fuji Kiseki player reported this six-card Our Grand Concert deck, Smart Falcon borrowed, for a required Groundwork spark.
 // Evaluating it as a fixed selection gives the chance the search must reach without being told to pin Maruzensky.
 const FUJI_DECK = [30017, 30107, 30052, 30020, 30078, 30083].map((id, i) => ({ id, lb: 4, borrowed: i === 0 }));
 const fujiState = () => {
-  const saved = defaultState(data);
+  const saved = defaultState(data, OUR_GRAND_CONCERT);
   saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
   saved.run.traineeCardId = 100501;
   saved.run.targets = [{ id: 201601, role: 'required', stars: 2, priority: 0 }];

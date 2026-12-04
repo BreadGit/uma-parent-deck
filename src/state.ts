@@ -32,13 +32,13 @@ export const DEFAULT_UI: UiState = { sortKey: 'score', theme: 'system', showUnow
 export function scenarioLinkCardIds(data: Data, scenarioId: number): number[] {
   return data.cards.filter((c) => c.charId === SCENARIO_LINK_CHAR[scenarioId]).map((c) => c.id).sort((a, b) => b - a);
 }
-/** Independent training needs the scenario's linked card, so the default scenario's best one starts pinned. */
-export function defaultPins(data: Data): number[] {
-  const [best] = scenarioLinkCardIds(data, DEFAULT_SETTINGS.scenarioId);
+/** Independent training needs the scenario's linked card, so the scenario's best one starts pinned. */
+export function defaultPins(data: Data, scenarioId = DEFAULT_SETTINGS.scenarioId): number[] {
+  const [best] = scenarioLinkCardIds(data, scenarioId);
   return best === undefined ? [] : [best];
 }
-export function defaultState(data: Data): AppState {
-  return { version: STATE_VERSION, run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data) }, settings: structuredClone(DEFAULT_SETTINGS), inventory: {}, ui: { ...DEFAULT_UI }, missions: defaultMissionState() };
+export function defaultState(data: Data, scenarioId = DEFAULT_SETTINGS.scenarioId): AppState {
+  return { version: STATE_VERSION, run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data, scenarioId) }, settings: { ...structuredClone(DEFAULT_SETTINGS), scenarioId }, inventory: {}, ui: { ...DEFAULT_UI }, missions: defaultMissionState() };
 }
 
 function migrateMissions(raw: unknown): MissionState {
@@ -305,7 +305,7 @@ export function applySharedChoices(state: AppState, choices: SharedChoices) {
 export function resetRun(state: AppState, data: Data): AppState {
   const reset = {
     ...state,
-    run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data) },
+    run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data, state.settings.scenarioId) },
     settings: { ...state.settings, focus: DEFAULT_SETTINGS.focus, winThreshold: DEFAULT_SETTINGS.winThreshold },
   };
   delete reset.recommendation;

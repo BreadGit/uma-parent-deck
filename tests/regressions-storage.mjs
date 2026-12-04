@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test, suite } from 'node:test';
-import { defaultState, STATE_KEY } from '../src/state.ts';
+import { defaultPins, defaultState, STATE_KEY } from '../src/state.ts';
 import { assertFieldsMatchState, BASE_URL as url, writeMissedSave } from './browser-fields.mjs';
 import { defaultParentSparks } from '../src/model/inherit.ts';
 import { RARITIES } from '../src/types.ts';
@@ -27,7 +27,7 @@ suite('storage browser regressions', { concurrency: Number(process.env.BROWSER_T
     const saved = await state(page);
     assert.deepEqual(saved.run.targets, []);
     assert.deepEqual(saved.run.parentSparks, [[null, null, null], [null, null, null]]);
-    assert.deepEqual(saved.run.pinnedIds, [30052]);
+    assert.deepEqual(saved.run.pinnedIds, defaultPins(data));
     assert.equal(saved.settings.focus, 'stamina', 'Reset all returns the training focus to its default');
     assert.equal(saved.inventory['30028'], 2);
   });
