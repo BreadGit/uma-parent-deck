@@ -121,10 +121,16 @@ Two further comparisons:
   77.3: ratios of 0.670 and 0.683 at the same race count. The saved pages do not show which pal
   those 3 runs had or who submitted them.
 - **Admire Vega.** Taking the 3 no-pal runs out of the 18-run view leaves 15 runs averaging 34.4
-  races, 203.4 card stats and 131.4 skill points: 1.009 and 1.026 times the reference row at that
+  races, 203.4 card stats and 131.4 skill points: 1.009 and 1.025 times the reference row at that
   race scaling. So Admire Vega's runs with a pal follow the race scaling up to about 34 races.
 
-The skill points from outside the card rows show no drop without Light Hello. The page gives the 3 runs'
+The other four referenced cards' runs with a pal, taken out of the view the same way, match their
+reference rows at about 28 races: card stats 0.99 and skill points 1.00 to 1.01 times the
+reference (Marvelous Sunday 609 runs, Nishino Flower 298, Matikanefukukitaru 446, Fine Motion 94).
+So the shares above do not come from comparing Fujikiseki rows with rows from another source; the
+step from 28 to 43 races is the larger uncertainty.
+
+The skill points from outside the card rows show no sign of a drop without Light Hello. The page gives the 3 runs'
 whole-run skill points as 4,381 (median and mean), and the six card rows sum to 466.6, which leaves
 3,914 if the whole-run figure is the card rows plus the Events row. The stat model's Our Grand
 Concert Events skill points, measured with a 60% Race Bonus deck at 23 and 28 races (2,225 and
@@ -494,7 +500,9 @@ and 2.61 for 3★, and 58.6/12.4/0/21.2/0 for this lineage, against logged avera
     had no Light Hello but did have a pal (958 runs, 943 with her SSR, no row for her R card, 3 with
     no pal), and the per-card views do not separate them;
   - whether the share differs at the 9 to 28 races of a usual agenda;
-  - whether the Events stats change; the skill points do not drop.
+  - whether Light Hello's R card, which no run in these views used, counts as the linked card as her
+    SSR does;
+  - whether the Events stats change; the skill points show no sign of a drop.
 - How card rows scale above 28 races in Grandmasters. The public Grand Masters runs are all 25 to
   29 races and the calibration runs cover 9 to 28.
 - The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
