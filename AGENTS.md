@@ -59,6 +59,10 @@ appropriate to each case.
 Preserve valid user-entered data across unrelated edits, and do not require additional input merely to
 simplify implementation.
 
+Hide information that applies only to a choice the user has not made. For example, with one scenario
+selected the page shows no setting, note or copy that only concerns the other, and a hidden setting keeps
+its saved value.
+
 Prefer specific terms where a general one could be unclear, for example "Target skill" rather than
 "Target". Page elements should not jump or resize as the user enters data, and layouts stay compact and
 consistent with the sections around them. Keep UI conventions consistent across the page, such as one

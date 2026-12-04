@@ -119,6 +119,11 @@ export async function assertFieldsMatchState(page, where) {
       const v = st.settings?.[el.dataset.setting];
       if (el.tagName === 'SELECT' && v !== undefined && el.value !== String(v)) out.push(`setting ${el.dataset.setting} shows ${el.value}, state ${v}`);
     }
+    for (const el of document.querySelectorAll('input[type="text"][data-setting], input[data-setting-list]')) {
+      const key = el.dataset.setting ?? el.dataset.settingList, v = st.settings[key];
+      const want = Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v);
+      if (el.getAttribute('aria-invalid') !== 'true' && el.value !== want) out.push(`setting ${key} shows ${el.value}, state ${want}`);
+    }
     for (const el of document.querySelectorAll('[data-inventory-override]')) {
       const lb = st.settings.inventoryOverrides[el.dataset.inventoryOverride];
       if (el.value !== (lb === null ? '' : String(lb))) out.push(`inventory override ${el.dataset.inventoryOverride} differs from state`);

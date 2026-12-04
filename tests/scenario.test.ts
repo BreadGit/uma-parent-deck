@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { must } from './helpers.ts';
+import { must, otherScenarioWording } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import scenariosJson from '../data/scenarios.json' with { type: 'json' };
-import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { ALL_ADVANCED_SETTINGS, advancedSettingGroups, DEFAULT_SETTINGS, SCENARIO_ONLY_SETTINGS, settingHelp, type Settings } from '../src/settings.ts';
+import { planRun } from '../src/model/run.ts';
 import { DECK_SIZE, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT, SCENARIO_FINALE_FANS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
 import { cardContribution, hasLinkedCard, predictDeck, raceScale, referenceObservation, runContribution, scenarioModel } from '../src/model/stats.ts';
 import { defaultOption, isEventSource, resolveEventSources, resolveTarget, scenarioCompletionSources, scenarioOptions, scenarioSources } from '../src/model/sparks.ts';
-import { defaultPins, scenarioLinkCardIds } from '../src/state.ts';
+import { defaultPins, defaultState, scenarioLinkCardIds } from '../src/state.ts';
 import { decodeRewards } from '../scripts/event-import.ts';
 
 const data = loadData();
@@ -143,5 +144,35 @@ test('Grandmasters hints its two conditional rewards at the reward rate, and Our
     const sources = scenarioCompletionSources(target, data, { ...masters, grandmastersRewardRate: 0.6 });
     assert.deepEqual(sources.map((s) => [s.skillId, s.pObtain, s.isChoice]), [[skillId, 0.6, false]]);
     assert.equal(scenarioCompletionSources(target, data, concert).length, 0);
+  }
+});
+
+test('each scenario\'s advanced settings, labels and notes say nothing about the other scenario', () => {
+  for (const id of SUPPORTED_SCENARIOS) {
+    const shown = advancedSettingGroups(id);
+    for (const f of shown.flatMap((g) => g.fields)) assert.ok(settingHelp(f.key, id), `${f.key} has no help text in ${SCENARIO_NAME[id]}`);
+    const text = shown.flatMap((g) => [g.title, ...g.fields.flatMap((f) => [f.label, settingHelp(f.key, id)])]).join('\n');
+    assert.deepEqual(otherScenarioWording(text, id), [], `${SCENARIO_NAME[id]} settings`);
+  }
+  assert.deepEqual(new Set(SUPPORTED_SCENARIOS.flatMap((id) => advancedSettingGroups(id).flatMap((g) => g.fields))), new Set(ALL_ADVANCED_SETTINGS), 'every advanced setting is shown in some scenario');
+});
+
+test('a setting only one scenario shows changes that scenario\'s plan and no other', () => {
+  const plans = (settings: Settings) => {
+    const saved = defaultState(data, settings.scenarioId);
+    saved.run.traineeCardId = 100101;
+    saved.run.targets = [210071, GRANDMASTERS_REWARD_SKILLS.allRacesWon, GRANDMASTERS_REWARD_SKILLS.allWisdom].map((id, priority) => ({ id, role: 'preferred' as const, stars: 1, priority }));
+    const inventory = Object.fromEntries(data.cards.map((c) => [c.id, 4]));
+    const p = planRun(saved.run, settings, inventory, data, { search: false });
+    return JSON.stringify([p.goalEstimate, p.fans, p.finalMean, p.rank.score, p.pred.sp]);
+  };
+  const scenarioOnly = Object.entries(SCENARIO_ONLY_SETTINGS) as [keyof Settings, number][];
+  assert.ok(scenarioOnly.length > 0);
+  for (const [key, owner] of scenarioOnly) {
+    for (const id of SUPPORTED_SCENARIOS) {
+      const low = plans({ ...DEFAULT_SETTINGS, scenarioId: id, [key]: 0 }), high = plans({ ...DEFAULT_SETTINGS, scenarioId: id, [key]: 1 });
+      if (id === owner) assert.notEqual(low, high, `${key} changes nothing in ${SCENARIO_NAME[id]}, the scenario that shows it`);
+      else assert.equal(low, high, `${key} changes the ${SCENARIO_NAME[id]} plan, which hides it`);
+    }
   }
 });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { GRANDMASTERS, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
 
 /**
  * A lookup a test's premise depends on, such as a card, character or skill found in the vendored data. Fails at the lookup
@@ -8,4 +9,20 @@ import assert from 'node:assert/strict';
 export function must<T>(value: T | null | undefined, what = 'the looked-up value'): T {
   assert.ok(value != null, `expected ${what}`);
   return value;
+}
+
+/** Wording about one scenario's own mechanics, cards or measurements, which the page shows only while that scenario is selected. */
+export const SCENARIO_ONLY_WORDING: Record<number, RegExp> = {
+  [OUR_GRAND_CONCERT]: /Grand Concert|\bconcerts?\b|\bsongs\b|Senior November live|Light Hello/gi,
+  [GRANDMASTERS]: /Grandmasters|\bgoddess(es)?\b|wisdom levels?|Darley Arabian|Godolphin Barb|Byerley Turk|Progenitors and Guides/gi,
+};
+
+/**
+ * Each passage of `text` that uses wording belonging only to a scenario other than `scenarioId`, with its context.
+ * Occurrences of `allowed` strings, such as card and skill names shown as data, are left out first.
+ */
+export function otherScenarioWording(text: string, scenarioId: number, allowed: readonly string[] = []): string[] {
+  const kept = [...allowed].sort((a, b) => b.length - a.length).reduce((t, name) => t.replaceAll(name, ' '), text);
+  return SUPPORTED_SCENARIOS.filter((id) => id !== scenarioId).flatMap((id) => [...kept.matchAll(SCENARIO_ONLY_WORDING[id]!)]
+    .map((m) => kept.slice(Math.max(0, m.index - 60), m.index + m[0].length + 60).replace(/\s+/g, ' ').trim()));
 }

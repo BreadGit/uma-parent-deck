@@ -1,5 +1,5 @@
 import { FOCUSES, isPlainObject, RARITIES, STATS, type Focus, type Rarity } from './types.ts';
-import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, GRANDMASTERS, isLimitBreak, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
+import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, GRANDMASTERS, isLimitBreak, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
 
 /** Per rarity: null uses the inventory; a number assumes every card of that rarity is owned at that LB. */
 export type InventoryOverrides = Record<Rarity, number | null>;
@@ -191,8 +191,17 @@ export function sanitizeSettings(saved: Partial<Record<keyof Settings, unknown>>
 const blueRolls = BLUE_ROLL_RANGES.map(([low, high]) => `${low} and ${high}`);
 const blueRollPhrase = `${blueRolls.slice(0, -1).join(', ')}, and ${blueRolls.at(-1)}`;
 
-/** User-facing note per advanced setting: what it does and where the default comes from. */
-export const SETTING_HELP: Partial<Record<keyof Settings, string>> = {
+/** Text for each supported scenario, keyed by scenario id. */
+type PerScenario = Record<number, string>;
+const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 3 of 3 logged runs gave ${event}.`;
+const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
+const aprilBond = (fansCounted: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes. The rate is a placeholder.`;
+
+/**
+ * User-facing note per advanced setting: what it does and where the default comes from. A setting whose meaning or
+ * evidence differs by scenario has one note per scenario; read notes through settingHelp().
+ */
+export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>> = {
   inventoryOverrides: 'Use inventory keeps imported or individually entered ownership and limit breaks. An override assumes every card of that rarity is owned at the chosen LB, even cards marked not owned. Stored inventory values stay intact and return when the override is disabled.',
   concertGreatSuccessRate: 'Assumed chance of great success for each promotional concert and an ordinary final concert. Independent-training rates are unmeasured. Fan rewards use mee1080/umasim manual JP observations, without a deck Fan Bonus on concerts. The 18-song setting approximates the chance of the special final concert (9,000 fans); the source also requires two new songs in the final period.',
   goalTieTolerance: 'How much required-goal chance you will trade for more preferred sparks on successful parents. A fraction, not percentage points: for example, 0.02 allows a 2% relative difference. If the best chance found is 10%, decks at 9.8% or above can win on preferred extras. Zero allows only exact ties. Larger values give preferred sparks more influence. This is a preference, not a measure of model accuracy.',
@@ -204,10 +213,19 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string>> = {
   chainRatesSR: 'Chance that an SR card reaches chain event 1 and 2. Based on 102 Loopacord runs with one 23-race deck. The second-stage rate averages two cards without a separate success roll. Applying those rates to other decks and schedules is an assumption.',
   randomEventRate: 'Chance a given random event fires during a run. Nobody has measured this, so the rate is a placeholder. Cards with more than two random events are scaled so two fire on average.',
   palChainRate: 'Chance a Pal card runs its whole date chain, which hands over the finale skill. The rate is an assumption; Loopacord recorded 102 completions in 102 runs with one 23-race deck.',
-  groupOutingRate: 'Chance a Group card member outing happens. Assumed from the Pal chain behaviour. The only measurement is Progenitors and Guides in Grandmasters, where 3 of 3 logged runs gave the hints of every member outing.',
-  groupFinaleRate: 'Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. The only measurement is Progenitors and Guides in Grandmasters, where 3 of 3 logged runs gave its finale hint, Divine Speed.',
+  groupOutingRate: {
+    [OUR_GRAND_CONCERT]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${groupUnmeasured}`,
+    [GRANDMASTERS]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${groupMeasured('the hints of every member outing')}`,
+  },
+  groupFinaleRate: {
+    [OUR_GRAND_CONCERT]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${groupUnmeasured}`,
+    [GRANDMASTERS]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${groupMeasured('its finale hint, Divine Speed')}`,
+  },
   specialEventRate: 'Assumed chance of Pal/Group unlock and New Year events. Loopacord recorded the Pal dating-before-Classic event in 0 of 102 runs. Extending that observation to every event in this group is a modeling assumption.',
-  scenarioPickRate: 'Our Grand Concert has a Senior November live event with one option per linked character (Smart Falcon, Mihono Bourbon, Silence Suzuka, Agnes Tachyon) plus an unaffiliated one. Bringing that character or one of her cards upgrades her option to the gold skill. Loopacord logged the scenario pick at 100% in independent training. In Grandmasters it is the goddess choice when the run ends, and the option taken hints that goddess\'s gold skill and its white form. Darley Arabian, the top option, was taken in 6 of 6 logged runs with no goddess skill listed, and each run got Wisdom of the Sun and Sun\'s Blessing. Which form an option hints depends on the goddesses\' wisdom levels, and no logged run took Godolphin Barb\'s or Byerley Turk\'s option, so both of their forms are an assumption.',
+  scenarioPickRate: {
+    [OUR_GRAND_CONCERT]: 'Our Grand Concert has a Senior November live event with one option per linked character (Smart Falcon, Mihono Bourbon, Silence Suzuka, Agnes Tachyon) plus an unaffiliated one. Bringing that character or one of her cards upgrades her option to the gold skill. Loopacord logged the scenario pick at 100% in independent training.',
+    [GRANDMASTERS]: 'Grandmasters has a goddess choice when the run ends, and the option taken hints that goddess\'s gold skill and its white form. Darley Arabian, the top option, was taken in 6 of 6 logged runs with no goddess skill listed, and each run got Wisdom of the Sun and Sun\'s Blessing. Which form an option hints depends on the goddesses\' wisdom levels, and no logged run took Godolphin Barb\'s or Byerley Turk\'s option, so both of their forms are an assumption.',
+  },
   scenarioSongsRate: 'Chance the run learns 18 or more of the 22 lesson songs by late December of the Senior year, which turns the scenario completion reward into I Wanna Win with You instead of On the Way to Our Dream. Not measured; the initial estimate was based on the 16-song November event firing in every logged run.',
   grandmastersRewardRate: 'Chance a Grandmasters run earns each of its two conditional hints: In Body and Mind for winning all three Grandmasters races, and Firm Course Menace for every goddess at wisdom level 3 or higher. Both appeared in 6 of 6 logged runs, from 9 to 53 races and with or without Progenitors and Guides in the deck.',
   charStoryEventRate: "Chance a given one of the trainee's own no-choice or choice events plays during an independent-training run. GameTora's page groups fixed career events and random character events together and the tool cannot tell them apart, so this one rate covers both. The rate is unmeasured.",
@@ -224,8 +242,11 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string>> = {
   whiteSparkInheritRates: 'Chance, per inspiration event, that a 1/2/3★ white spark already in the lineage gives you its hint, at 0 affinity; scaled by (1 + individual affinity/100) of the uma carrying it. Based on Polaris\'s zero-affinity data via Crazyfellow\'s guide.',
   lineageSparkMultiplier: 'Each time the same white spark already appears in the lineage, the chance of generating it again is multiplied by this. Based on uma.guide, supported by a 26.5-million-trainee dataset.',
   blueInspirationGainMean: `Assumed average stat gain when a 1★ / 2★ / 3★ blue spark procs at an inspiration event. The game rolls a random value between ${blueRollPhrase} respectively, and the distribution is not published. The 2★ and 3★ defaults are the averages of 40 and 20 rolls in five of the user's logged runs with one lineage, after taking out the stats its race and scenario sparks gave; both are above the midpoints of their ranges, 8.5 and 14.5. No 1★ roll has been logged, so its default is the midpoint of its range, an assumption.`,
-  raceScenarioSparkStats: 'Stat points added for the race and scenario sparks of the lineage, which give stats when they activate at an inspiration event, in the order speed, stamina, power, guts, wit. The tool has no field for these sparks, so every plan gets the same average: what they gave per run over five of the user\'s logged runs with one lineage, 9 to 46 points a run, mostly from an Our Grand Concert spark (speed and guts). A lineage with other race and scenario sparks gets other stats.',
-  uniqueAprilBondRate: "The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include earlier calendar placing rewards with the deck Fan Bonus and earlier concerts. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes. The rate is a placeholder.",
+  raceScenarioSparkStats: 'Stat points added for the race and scenario sparks of the lineage, which give stats when they activate at an inspiration event, in the order speed, stamina, power, guts, wit. The tool has no field for these sparks, so every plan gets the same average: what they gave per run over five of the user\'s logged runs with one lineage, 9 to 46 points a run, mostly from one scenario spark (speed and guts). A lineage with other race and scenario sparks gets other stats.',
+  uniqueAprilBondRate: {
+    [OUR_GRAND_CONCERT]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus and earlier concerts'),
+    [GRANDMASTERS]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus'),
+  },
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
   skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
   totalTurnsOverride: `Total career turns used to scale card stats and SP by races run, as (T - races) / (T - ${RACES_REFERENCE}). Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`,
@@ -239,7 +260,7 @@ const list = (key: keyof Settings, label: string): SettingField => ({ key, label
  * The advanced settings, grouped by the part of the model they feed. Every setting that is not on the main page
  * appears here exactly once (state.test.ts checks).
  */
-export const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
+const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Card inventory', fields: [{ key: 'inventoryOverrides', label: 'Rarity overrides', kind: 'inventory-overrides' }] },
   { title: 'Deck search', fields: [n('goalTieTolerance', 'Required-goal tie tolerance (relative)')] },
   { title: 'Lineage', fields: [n('affinity', 'Affinity per uma'), list('whiteSparkInheritRates', 'White spark hint rate, 1/2/3★'), list('pinkInspirationRates', 'Pink activation rate, 1/2/3★'), n('lineageSparkMultiplier', 'Spark chance × per lineage copy'), list('blueInspirationGainMean', 'Blue spark mean roll, 1/2/3★'), list('raceScenarioSparkStats', 'Race and scenario spark stats, per stat')] },
@@ -251,6 +272,28 @@ export const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Rank score', fields: [n('skillScoreSd', 'Skill score spread')] },
   { title: 'Stat model', fields: [n('lossPenalty', 'Stat lost per expected race loss'), n('totalTurnsOverride', 'Total career turns')] },
 ];
+
+/** Settings that only one scenario's model reads, keyed to that scenario. */
+export const SCENARIO_ONLY_SETTINGS: Partial<Record<keyof Settings, number>> = {
+  scenarioSongsRate: OUR_GRAND_CONCERT,
+  concertGreatSuccessRate: OUR_GRAND_CONCERT,
+  grandmastersRewardRate: GRANDMASTERS,
+};
+
+/** Every advanced setting, including those another scenario hides. */
+export const ALL_ADVANCED_SETTINGS = ADVANCED_SETTING_GROUPS.flatMap((g) => g.fields);
+
+/** The advanced settings shown while `scenarioId` is selected. Hidden settings keep their saved values. */
+export function advancedSettingGroups(scenarioId: number): SettingGroup[] {
+  return ADVANCED_SETTING_GROUPS
+    .map((g) => ({ ...g, fields: g.fields.filter((f) => (SCENARIO_ONLY_SETTINGS[f.key] ?? scenarioId) === scenarioId) }))
+    .filter((g) => g.fields.length);
+}
+
+export function settingHelp(key: keyof Settings, scenarioId: number): string {
+  const help = SETTING_HELP[key];
+  return typeof help === 'object' ? help[scenarioId] ?? '' : help ?? '';
+}
 
 /** Measured middle bands plus the tunable community estimates at either end. */
 export function whiteGenerationBands(settings: Settings) {

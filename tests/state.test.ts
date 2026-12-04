@@ -8,7 +8,7 @@ import { effectiveLb } from '../src/model/run.ts';
 import type { Inventory, Rarity } from '../src/types.ts';
 import { importInventory } from '../src/inventory.ts';
 import { defaultParentSparks, gainsOfParentSparks } from '../src/model/inherit.ts';
-import { ADVANCED_SETTING_GROUPS, DEFAULT_SETTINGS, MAIN_PAGE_SETTINGS, parseSetting, sanitizeSettings, SETTING_HELP, type Settings } from '../src/settings.ts';
+import { ALL_ADVANCED_SETTINGS, DEFAULT_SETTINGS, MAIN_PAGE_SETTINGS, parseSetting, sanitizeSettings, type Settings } from '../src/settings.ts';
 
 const data = loadData();
 
@@ -227,11 +227,10 @@ test('inventory keys are card IDs as String(id) writes them, in saves and import
 });
 
 test('the advanced settings panel lays out every advanced setting exactly once', () => {
-  const laidOut = ADVANCED_SETTING_GROUPS.flatMap((g) => g.fields.map((f) => f.key));
+  const laidOut = ALL_ADVANCED_SETTINGS.map((f) => f.key);
   assert.equal(new Set(laidOut).size, laidOut.length, 'a setting appears in two groups');
   const advanced = (Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]).filter((k) => !(MAIN_PAGE_SETTINGS as readonly string[]).includes(k));
   assert.deepEqual([...laidOut].sort(), [...advanced].sort());
-  for (const key of laidOut) assert.ok(SETTING_HELP[key], `${key} has no help text`);
 });
 
 test('preferred priorities accept nonnegative safe integers and normalize invalid values', () => {

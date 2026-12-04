@@ -6,6 +6,7 @@ import { scenarioLinkCardIds, STATE_KEY } from '../src/state.ts';
 import { loadData } from '../src/data.ts';
 import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { checkMissions } from './missions-browser.mjs';
+import { otherScenarioWording, SCENARIO_ONLY_WORDING } from './helpers.ts';
 const data = loadData();
 const [defaultPin] = scenarioLinkCardIds(data, GRANDMASTERS), [concertPin] = scenarioLinkCardIds(data, OUR_GRAND_CONCERT);
 const defaultPinName = data.cardById.get(defaultPin).charName;
@@ -17,6 +18,38 @@ const errors = [];
 // Edits save and render synchronously, so each wait below names the state the next assertion reads rather than a delay.
 const savedState = (predicate) => page.waitForFunction(({ key, body }) => new Function('st', `return ${body}`)(JSON.parse(localStorage.getItem(key))), { key: STATE_KEY, body: predicate });
 const fieldValue = (selector, value) => page.waitForFunction(({ selector, value }) => document.querySelector(selector)?.value === value, { selector, value });
+// Card, character and skill names are data, shown whichever scenario is selected, even when they name a scenario's card.
+const scenarioNamedData = [...data.cards.flatMap((c) => [c.name, c.charName, c.title]), ...data.skills.flatMap((s) => [s.name, s.altName]), ...data.characters.map((c) => c.name)]
+  .filter((name) => name && Object.values(SCENARIO_ONLY_WORDING).some((wording) => name.match(wording)));
+/** Opens every collapsed section, so content rendered only when open is read too, then reads all the page can show for `scenarioId`. */
+async function assertShowsOnlyScenario(scenarioId, where) {
+  for (let pass = 0; pass < 3 && await page.evaluate(() => {
+    const closed = [...document.querySelectorAll('#app details:not([open])')];
+    window.__openedForScan = [...(window.__openedForScan ?? []), ...closed];
+    for (const details of closed) details.open = true;
+    return closed.length;
+  }); pass++) await settled(page);
+  const shown = await page.evaluate(() => {
+    const picker = document.querySelector('select[data-setting="scenarioId"]'), tooltip = document.getElementById('tooltip');
+    const outside = (node) => !picker.contains(node) && !tooltip.contains(node) && !node.parentElement?.closest('script, style');
+    const parts = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) if (outside(node)) parts.push(node.data);
+    for (const el of document.querySelectorAll('[data-tip], [aria-label], [title], [placeholder], [alt]')) {
+      if (outside(el)) for (const name of ['data-tip', 'aria-label', 'title', 'placeholder', 'alt']) parts.push(el.getAttribute(name) ?? '');
+    }
+    for (const el of document.querySelectorAll('#app [data-rich]')) {
+      el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      parts.push(tooltip.textContent);
+      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    }
+    return parts.join('\n');
+  });
+  await page.evaluate(() => { for (const details of window.__openedForScan) details.open = false; window.__openedForScan = []; });
+  await settled(page);
+  assert.ok(shown.includes('Estimated SP') && shown.includes('Explore how each number above was reached'), `the scan reads the result panels ${where}`);
+  assert.deepEqual(otherScenarioWording(shown, scenarioId, scenarioNamedData), [], `the page shows another scenario's wording ${where}`);
+}
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await openApp(page, url);
@@ -366,11 +399,28 @@ const afterUnown = await page.evaluate((id) => ({ borrow: document.querySelector
 assert.ok(afterUnown.borrow?.includes(defaultPinName), `the unowned pin should be the borrow, got ${afterUnown.borrow}`);
 assert.equal(afterUnown.chip, 'borrow', 'the pinned chip says borrow');
 console.log(`deck after marking ${defaultPinName} SSR not owned: borrow =`, afterUnown.borrow);
+await assertShowsOnlyScenario(GRANDMASTERS, 'while Grandmasters is selected');
+// A setting only Grandmasters shows keeps its value while Our Grand Concert hides it.
+await page.fill('[data-setting="grandmastersRewardRate"]', '0.6');
+await page.locator('[data-setting="grandmastersRewardRate"]').press('Tab');
+await savedState('st.settings.grandmastersRewardRate === 0.6');
 // Switching to Our Grand Concert swaps the linked pin; the rest of the run, including the layout checks, plans Our Grand Concert.
-await page.selectOption('select[data-setting="scenarioId"]', String(OUR_GRAND_CONCERT));
-await savedState(`st.settings.scenarioId === ${OUR_GRAND_CONCERT} && st.run.pinnedIds.includes(${concertPin}) && !st.run.pinnedIds.includes(${defaultPin})`);
-await page.waitForFunction((id) => [...document.querySelectorAll('.deck .slot button[data-action="toggle-card-pin"]')].some((el) => Number(el.dataset.id) === id), concertPin);
-await assertFieldsMatchState(page, 'after switching to Our Grand Concert');
+const toConcert = async () => {
+  await page.selectOption('select[data-setting="scenarioId"]', String(OUR_GRAND_CONCERT));
+  await savedState(`st.settings.scenarioId === ${OUR_GRAND_CONCERT} && st.run.pinnedIds.includes(${concertPin}) && !st.run.pinnedIds.includes(${defaultPin})`);
+  await page.waitForFunction((id) => [...document.querySelectorAll('.deck .slot button[data-action="toggle-card-pin"]')].some((el) => Number(el.dataset.id) === id), concertPin);
+  await assertFieldsMatchState(page, 'after switching to Our Grand Concert');
+};
+await toConcert();
+assert.equal(await page.locator('[data-setting-field="grandmastersRewardRate"]').count(), 0, 'Our Grand Concert hides the Grandmasters reward rate');
+assert.equal(await page.locator('[data-setting-field="concertGreatSuccessRate"]').count(), 1, 'Our Grand Concert shows its own concert rate');
+await assertShowsOnlyScenario(OUR_GRAND_CONCERT, 'while Our Grand Concert is selected');
+await page.selectOption('select[data-setting="scenarioId"]', String(GRANDMASTERS));
+await savedState(`st.settings.scenarioId === ${GRANDMASTERS} && st.settings.grandmastersRewardRate === 0.6`);
+assert.equal(await page.inputValue('[data-setting="grandmastersRewardRate"]'), '0.6', 'the hidden setting returns with its value');
+assert.equal(await page.locator('[data-setting-field="concertGreatSuccessRate"]').count(), 0, 'Grandmasters hides the concert rate');
+await assertFieldsMatchState(page, 'after switching back to Grandmasters');
+await toConcert();
 // the panel's Reset clears every gain and aptitude override at once
 await page.selectOption('select[data-apt="end"]', 'A');
 await page.click('button[data-action="reset-legacy"]');

@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { ADVANCED_SETTING_GROUPS, DEFAULT_SETTINGS, MAIN_PAGE_SETTINGS, SETTING_HELP, type SettingField, type Settings } from '../../settings.ts';
+import { repeat } from 'lit-html/directives/repeat.js';
+import { advancedSettingGroups, DEFAULT_SETTINGS, MAIN_PAGE_SETTINGS, settingHelp, type SettingField, type Settings } from '../../settings.ts';
 import { exportInventory, importInventory } from '../../inventory.ts';
 import { downloadText } from '../../download.ts';
 import { errorMessage, RARITIES } from '../../types.ts';
@@ -14,7 +15,7 @@ import { chosenFiles, clearFiles, inputValue, isOpen, options, selectValue } fro
 import { panel } from '../panel.ts';
 import { tip } from '../tooltip.ts';
 
-const help = (key: keyof Settings) => SETTING_HELP[key] ?? '';
+const help = (key: keyof Settings) => settingHelp(key, store.settings.scenarioId);
 const settingText = (v: unknown) => Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v);
 /** A blank number field shows the value the model falls back to. */
 const placeholder = (key: keyof Settings) => (key === 'totalTurnsOverride' ? data.model.races.totalTurns.toFixed(1) : '');
@@ -83,7 +84,7 @@ export function renderSettings() {
     <details ?open=${view.showAdvanced} data-details="advanced" @toggle=${(e: Event) => { view.showAdvanced = isOpen(e); }}>
       <summary>${TITLE.advanced}${tip('Inventory overrides, model rates and scales. Each field shows its default; changed values are marked.')}</summary>
       <button class="small gap-top" data-action="export-settings" @click=${() => downloadText('settings.json', JSON.stringify(store.settings, null, 2) + '\n', 'application/json')}>Export settings</button>
-      ${ADVANCED_SETTING_GROUPS.map((g) => html`<h3>${g.title}</h3><div class="settings-grid">${g.fields.map(field)}</div>`)}
+      ${repeat(advancedSettingGroups(store.settings.scenarioId), (g) => g.title, (g) => html`<h3>${g.title}</h3><div class="settings-grid">${repeat(g.fields, (f) => f.key, field)}</div>`)}
       <button class="small gap-top" data-action="reset-settings" @click=${resetAdvanced}>Reset advanced settings</button>
     </details>`);
 }
