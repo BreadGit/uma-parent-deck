@@ -795,6 +795,7 @@
     546
    ],
    "skillPoints": 2975,
+   "skillsBought": false,
    "rank": "B+",
    "rating": 8238,
    "aptitudes": {
@@ -1197,10 +1198,383 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,975. Base stats plus the card rows, the Events row and the Inspiration line give the logged 1068/543/727/571/546."
+  },
+  {
+   "id": "run-3",
+   "date": "2026-12-03",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "agenda": "18",
+   "fifthCard": {
+    "id": 30137,
+    "name": "Progenitors and Guides [Chasing Eternal Glory]",
+    "lb": 0,
+    "level": 30
+   },
+   "races": 18,
+   "wins": 18,
+   "fans": 550985,
+   "stats": [
+    1343,
+    664,
+    930,
+    550,
+    762
+   ],
+   "skillPoints": 2805,
+   "skillsBought": false,
+   "rank": "A+",
+   "rating": 12119,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "S",
+    "mile": "A",
+    "medium": "A",
+    "long": "B",
+    "front": "F",
+    "pace": "A",
+    "late": "A",
+    "end": "D"
+   },
+   "aptitudeChange": "Sprint E to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    155,
+    32,
+    0,
+    65,
+    0
+   ],
+   "inspirationCapIncrease": [
+    59,
+    12,
+    3,
+    21,
+    1
+   ],
+   "cards": [
+    {
+     "id": 20031,
+     "stats": [
+      140,
+      27,
+      59,
+      27,
+      27
+     ],
+     "sp": 181
+    },
+    {
+     "id": 30062,
+     "stats": [
+      27,
+      164,
+      27,
+      57,
+      27
+     ],
+     "sp": 176
+    },
+    {
+     "id": 20005,
+     "stats": [
+      28,
+      66,
+      148,
+      28,
+      28
+     ],
+     "sp": 277
+    },
+    {
+     "id": 30010,
+     "stats": [
+      50,
+      29,
+      29,
+      29,
+      171
+     ],
+     "sp": 240
+    },
+    {
+     "id": 30137,
+     "stats": [
+      46,
+      38,
+      76,
+      38,
+      38
+     ],
+     "sp": 248
+    },
+    {
+     "id": 30028,
+     "stats": [
+      103,
+      29,
+      76,
+      29,
+      29
+     ],
+     "sp": 213
+    }
+   ],
+   "events": {
+    "stats": [
+     837,
+     213,
+     409,
+     193,
+     349
+    ],
+    "sp": 1470
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "564 Escapades",
+      2
+     ],
+     [
+      "Osaka Hai",
+      3
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "On the Way to Our Dream",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Stamina",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Triumphant Pulse",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Osaka Hai",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "NHK Mile C.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Shuka Sho",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Kawasaki Kinen",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Grandmasters",
+     "stars": 2
+    }
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      4
+     ],
+     [
+      "Standard Distance ○",
+      1
+     ],
+     [
+      "Maverick ○",
+      2
+     ],
+     [
+      "On the Way to Our Dream",
+      4
+     ]
+    ],
+    "cards": {
+     "20031": [
+      [
+       "Wet Conditions ○",
+       2
+      ],
+      [
+       "Hesitant Front Runners",
+       1
+      ],
+      [
+       "Competitive Spirit ○",
+       1
+      ]
+     ],
+     "30062": [
+      [
+       "Fast-Paced",
+       1
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Front Runner Savvy ○",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Late Surger Straightaways ○",
+       "max"
+      ],
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ]
+     ],
+     "30010": [
+      [
+       "Outer Post Proficiency ○",
+       1
+      ],
+      [
+       "Right-Handed ○",
+       2
+      ]
+     ],
+     "30137": [],
+     "30028": [
+      [
+       "Corner Adept ○",
+       3
+      ],
+      [
+       "Dodging Danger",
+       3
+      ],
+      [
+       "Straightaway Recovery",
+       "max"
+      ],
+      [
+       "Extra Tank",
+       3
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Thunderbolt Step",
+      1
+     ],
+     [
+      "Prepared to Pass",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Hydrate",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Shifting Gears",
+      3
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,805. Base stats plus the card rows, the Events row and the Inspiration line give 1487/664/930/550/762; speed above 1,200 counts half, which gives the logged 1,343."
   }
  ],
  "unknowns": [
-  "Which race was lost.",
-  "Whether skill points were spent before run 2's Umamusume Details screenshot; run 1 spent none."
+  "Which race was lost."
  ]
 }

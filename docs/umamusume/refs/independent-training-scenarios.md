@@ -127,6 +127,26 @@ points; its Our Grand Concert reference at the same limit break is 21/21/21/47/2
 Events row was 618/246/424/307/281 with 2,114 skill points, close to run 1's, so it does not depend
 on the scenario card. The run earned 740,627 fans with 28 wins.
 
+## Calibration run 3: the scenario card at 18 races
+
+Run 3 repeated run 1 with an agenda of 15 races, 18 logged. Every card logged 1.23 to 1.25 times
+its run 1 stats and 1.12 to 1.13 times its skill points; Progenitors and Guides logged
+46/38/76/38/38 and 248. The stat model's race scaling, (71.7 − races) / (71.7 − 28), gives 1.23
+at 18 races, so card stats follow it and card skill points rise more slowly.
+
+The Events row by race count, all in Grandmasters with the same trainee and parents:
+
+| Races logged | Run | Events row | Stat total | Skill points |
+|---:|---|---|---:|---:|
+| 18 | Calibration run 3 | 837/213/409/193/349 | 2,001 | 1,470 |
+| 28 | Calibration run 1 | 677/228/367/247/301 | 1,820 | 2,086 |
+| 28 | Calibration run 2 | 618/246/424/307/281 | 1,876 | 2,114 |
+| 53 | Fan run 1 | 519/177/333/145/286 | 1,460 | 3,654 |
+| 53 | Fan run 2 | 356/293/325/270/162 | 1,406 | 3,700 |
+
+Events skill points rise by 63 per race over both intervals, 18 to 28 and 28 to 53. The 53-race
+agendas included G2 and G3 races. The run earned 550,985 fans with 18 wins.
+
 ## Inherited stats in the user's runs
 
 The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
