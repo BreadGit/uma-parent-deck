@@ -134,18 +134,54 @@ its run 1 stats and 1.12 to 1.13 times its skill points; Progenitors and Guides 
 46/38/76/38/38 and 248. The stat model's race scaling, (71.7 − races) / (71.7 − 28), gives 1.23
 at 18 races, so card stats follow it and card skill points rise more slowly.
 
-The Events row by race count, all in Grandmasters with the same trainee and parents:
+The run earned 550,985 fans with 18 wins.
+
+## Calibration run 5: the scenario card at 9 races
+
+Run 5 repeated run 1 with the six career-goal races only, 9 logged. Every card logged 1.42 to 1.44
+times its run 1 stats and 1.37 to 1.38 times its skill points; Progenitors and Guides logged
+53/44/88/44/44 and 304. The race scaling gives 1.43 at 9 races. The Events row was
+810/228/429/218/337 with 1,045 skill points. The run earned 314,086 fans with 9 wins.
+
+## Grandmasters by race count
+
+Runs 1, 3 and 5 share the deck, trainee and parents. The six card rows summed, against run 1:
+
+| Races logged | Card stats | Ratio to 28 races | Race scaling, (71.7 − races) / (71.7 − 28) | Card skill points | Ratio to 28 races |
+|---:|---:|---:|---:|---:|---:|
+| 9 | 1,951 | 1.43 | 1.43 | 1,636 | 1.38 |
+| 18 | 1,690 | 1.24 | 1.23 | 1,335 | 1.12 |
+| 28 | 1,364 | 1 | 1 | 1,187 | 1 |
+
+Card stats follow the Our Grand Concert race scaling down to 9 races. Card skill points rise more
+slowly than card stats, and faster from 18 to 9 races than from 28 to 18.
+
+The Events row, which does not depend on the deck:
 
 | Races logged | Run | Events row | Stat total | Skill points |
 |---:|---|---|---:|---:|
+| 9 | Calibration run 5 | 810/228/429/218/337 | 2,022 | 1,045 |
 | 18 | Calibration run 3 | 837/213/409/193/349 | 2,001 | 1,470 |
 | 28 | Calibration run 1 | 677/228/367/247/301 | 1,820 | 2,086 |
 | 28 | Calibration run 2 | 618/246/424/307/281 | 1,876 | 2,114 |
 | 53 | Fan run 1 | 519/177/333/145/286 | 1,460 | 3,654 |
 | 53 | Fan run 2 | 356/293/325/270/162 | 1,406 | 3,700 |
 
-Events skill points rise by 63 per race over both intervals, 18 to 28 and 28 to 53. The 53-race
-agendas included G2 and G3 races. The run earned 550,985 fans with 18 wins.
+Events skill points rise by 47 per race from 9 to 18 races and by 63 per race from 18 to 28 and
+from 28 to 53. The Events stat total is level from 9 to 18 races and falls by about 15 per race
+above 18. The 53-race agendas included G2 and G3 races.
+
+Fans against the agenda's first-place fans in `data/races.json`, which has no debut race, at the
+fan bonus the tool computes for the deck (80%, or 88% with Light Hello):
+
+| Races logged | Run | Fans logged | Agenda races at the fan bonus | Remainder |
+|---:|---|---:|---:|---:|
+| 9 | Calibration run 5 | 314,086 | 173,700 | 140,386 |
+| 18 | Calibration run 3 | 550,985 | 390,600 | 160,385 |
+| 28 | Calibration run 1, one loss | 697,548 | 533,880 | 163,668 |
+| 28 | Calibration run 2 | 740,627 | 557,608 | 183,019 |
+
+The remainder covers the debut, the three scenario races and any other source of fans.
 
 ## Inherited stats in the user's runs
 
@@ -161,28 +197,29 @@ The two parents and their legacy origins in the user's Grandmasters runs carry b
 | Guts | 21 | 56, 62, 89 | 50 | 77 |
 
 Calibration run 2 logged 149, 47 and 56, and 6 wit although no uma in the lineage has a wit spark.
+Runs 3 and 5 logged 155, 32 and 65, and 168, 38 and 72.
 Race and scenario sparks also give stats when they activate
 ([spark types](umaguide-sparks.md)), and the lineage carries many race sparks and Our Grand
 Concert sparks, so the Inspiration line is not a measurement of the blue sparks alone. That can also
 account for the 89 guts in calibration run 1, above the 77 one 3★ guts spark can give; that run's
 log lists Tenno Sho (Spring) and Our Grand Concert among the sparks activated in the Senior year.
-Across the four runs the line exceeds the blue-spark midpoint figure by 36 to 105 points per run.
+Across the six runs the line exceeds the blue-spark midpoint figure by 36 to 105 points per run.
 
-The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2, 64/12/0/22/2 and 58/13/5/21/2; the
+The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2, 64/12/0/22/2, 58/13/5/21/2,
+59/12/3/21/1 and 59/13/3/21/1; the
 career-start rule gives 43/9/0/16/0, and the power and wit caps rose with no spark in those stats.
-Sprint started at E and ended at A, S, A and A; twelve stars raise E to A at career start.
+Sprint started at E and ended at A, S, A, A, S and A; twelve stars raise E to A at career start.
 
 ## Not established
 
 - The Grand Masters comparison rests on 8 runs and one to six readings per card.
-- Whether the missing boost belongs to the scenario-link card, to any pal card, or to both. The
-  no-pal samples have neither. Trackblazer runs had Light Hello, a pal that is not linked there, and
-  sit at 0.82.
-- How contributions scale with race count in Grandmasters. The public Grand Masters runs are all
-  25 to 29 races.
+- Why Trackblazer runs with Light Hello, a pal that is not linked there, sit at 0.82 when the
+  unlinked pal in calibration run 2 gave 0.67.
+- How card rows scale above 28 races in Grandmasters. The public Grand Masters runs are all 25 to
+  29 races and the calibration runs cover 9 to 28.
 - The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
-  gives whole-run totals only. The two user runs logged 519/177/333/145/286 with 3,654 skill points
-  and 356/293/325/270/162 with 3,700 at 53 races.
+  gives whole-run totals only. The Grandmasters rows by race count are above; no Our Grand Concert
+  log with the same trainee and parents is recorded.
 - Which Grandmasters event gives each Event hint. Both user runs list Sun's Blessing at hint level 1
   and Wisdom of the Sun at hint level 3, with In Body and Mind and Firm Course Menace at level 1.
   The second run's own sparks include a 1★ Grandmasters spark.
