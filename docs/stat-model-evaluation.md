@@ -258,11 +258,11 @@ choose **Export settings** to download the complete `settings.json` snapshot:
 node scripts/hint-sensitivity.ts --run '<share URL or code>' --inventory /path/to/inventory.json --settings /path/to/settings.json
 ```
 
-Share codes include training focus and win threshold, but no advanced settings. The script requires
+Share codes include the scenario, training focus and win threshold, but no advanced settings. The script requires
 either `--settings` or an explicit `--default-settings`; it never silently assumes defaults. A settings
 file must contain every current setting with a valid value; missing, unknown or invalid fields are
-rejected. Export it again after settings change. The share's focus and win threshold override those
-two fields in the snapshot, matching a share import in the app. The JSON report includes the effective
+rejected. Export it again after settings change. The share's scenario, focus and win threshold
+override those fields in the snapshot (codes before share format 7 carry no scenario), matching a share import in the app. The JSON report includes the effective
 `baselineSettings` and whether they came from a file or defaults.
 
 The default multipliers are `0.5,1,2` relative to that baseline's hint scale. They are stress-test

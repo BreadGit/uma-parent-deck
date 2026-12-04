@@ -35,8 +35,9 @@ the terms. A separate [Mission races](missions.html) page finds the races for li
 "Import using screenshots" in the Inventory panel reads support-card screenshots locally.
 [scanner.html](scanner.html) runs the same flow standalone and downloads an `inventory.json`.
 
-The address bar follows your choices, so copying the URL shares or bookmarks them. A link does not
-carry inventory or settings, so it can recommend a different deck on another device.
+The address bar follows your choices, so copying the URL shares or bookmarks them. A link carries the
+scenario, training focus and win threshold but not inventory or advanced settings, so it can recommend a
+different deck on another device.
 
 ## Running locally
 
