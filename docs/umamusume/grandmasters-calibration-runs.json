@@ -372,6 +372,7 @@
     653
    ],
    "skillPoints": 3273,
+   "skillsBought": false,
    "rank": "A",
    "rating": 10340,
    "aptitudes": {
@@ -767,7 +768,6 @@
   }
  ],
  "unknowns": [
-  "Which race was lost.",
-  "Whether skill points were spent before the Umamusume Details screenshot that shows the rank, rating and own sparks."
+  "Which race was lost."
  ]
 }
