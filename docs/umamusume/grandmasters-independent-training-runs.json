@@ -219,6 +219,232 @@
      }
     ],
     "identification": "Transcribed from the parent's Umamusume Details screenshots taken 2026-12-03. Each legacy origin is identified by her unique-skill spark; her outfit is not shown."
+   },
+   {
+    "parent": "Gold Ship [RUN! RUIN! LAUNCHER!]",
+    "rank": "S+",
+    "rating": 17438,
+    "stats": [
+     1260,
+     568,
+     1045,
+     700,
+     733
+    ],
+    "aptitudes": {
+     "turf": "A",
+     "dirt": "G",
+     "sprint": "A",
+     "mile": "C",
+     "medium": "A",
+     "long": "A",
+     "front": "G",
+     "pace": "B",
+     "late": "B",
+     "end": "A"
+    },
+    "sparks": [
+     {
+      "kind": "blue",
+      "name": "Guts",
+      "stars": 3
+     },
+     {
+      "kind": "pink",
+      "name": "Sprint",
+      "stars": 2
+     },
+     {
+      "kind": "green",
+      "name": "564 Escapades",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "Victoria Mile",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "Summer Runner ○",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "Maverick ○",
+      "stars": 1
+     },
+     {
+      "kind": "white",
+      "name": "Front Runner Corners ○",
+      "stars": 3
+     },
+     {
+      "kind": "white",
+      "name": "After-School Stroll",
+      "stars": 1
+     },
+     {
+      "kind": "white",
+      "name": "Triple 7s",
+      "stars": 1
+     },
+     {
+      "kind": "white",
+      "name": "Playtime's Over!",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "On the Way to Our Dream",
+      "stars": 2
+     }
+    ],
+    "legacyOrigins": [
+     {
+      "uma": "Oguri Cap",
+      "rank": "SS",
+      "sparks": [
+       {
+        "kind": "blue",
+        "name": "Speed",
+        "stars": 2
+       },
+       {
+        "kind": "pink",
+        "name": "Sprint",
+        "stars": 2
+       },
+       {
+        "kind": "green",
+        "name": "Triumphant Pulse",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Osaka Hai",
+        "stars": 3
+       },
+       {
+        "kind": "white",
+        "name": "Tenno Sho (Spring)",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "NHK Mile C.",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Yasuda Kinen",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Mile Ch.",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Wet Conditions ○",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Corner Acceleration ○",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Focus",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Front Runner Corners ○",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Hydrate",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Our Grand Concert",
+        "stars": 2
+       }
+      ]
+     },
+     {
+      "uma": "Mihono Bourbon",
+      "rank": "SS",
+      "sparks": [
+       {
+        "kind": "blue",
+        "name": "Speed",
+        "stars": 3
+       },
+       {
+        "kind": "pink",
+        "name": "Sprint",
+        "stars": 2
+       },
+       {
+        "kind": "green",
+        "name": "G00 1st. F∞;",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Tenno Sho (Spring)",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Japanese Derby",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Mile Ch.",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Japan C.",
+        "stars": 3
+       },
+       {
+        "kind": "white",
+        "name": "Arima Kinen",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Firm Conditions ○",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Early Lead",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Uma Stan",
+        "stars": 3
+       },
+       {
+        "kind": "white",
+        "name": "Playtime's Over!",
+        "stars": 2
+       }
+      ]
+     }
+    ],
+    "identification": "Transcribed from the parent's Umamusume Details screenshots taken 2026-12-03. Each legacy origin is identified by her unique-skill spark; her outfit is not shown."
    }
   ]
  },
@@ -764,6 +990,6 @@
   "Which event gave each Event hint.",
   "Race placings beyond the win counts.",
   "Rank and rating of the first run, and its own sparks.",
-  "The second parent and her legacy origins. The Inspiration totals include guts, which no uma on the recorded side carries."
+  "Whether the log's Inspiration stat totals include the career-start gain. Speed's 161 and 164 exceed the 152 that two inspiration events can give these sparks, so the totals are read as including it."
  ]
 }

@@ -89,6 +89,25 @@ Our Grand Concert runs, and the no-pal values in Our Grand Concert and Unity Cup
 other (off-stat 10 in both). The Grandmasters values at 53 races are lower again by about the share
 of training turns nine more races remove.
 
+## Inherited stats in the user's runs
+
+The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
+3★, 2★, 2★, 2★, Stamina 2★ and Guts 3★, and six 2★ Sprint sparks
+([runs file](../grandmasters-independent-training-runs.json)). The log's Inspiration line against
+the career-start gain plus two inspiration events:
+
+| Stat | Career-start gain | Logged, run 1 and run 2 | Start plus two events at each range's midpoint | Start plus two events at each range's top |
+|---|---:|---:|---:|---:|
+| Speed | 57 | 161, 164 | 137 | 209 |
+| Stamina | 12 | 35, 41 | 29 | 44 |
+| Guts | 21 | 56, 62 | 50 | 77 |
+
+All six readings are above the midpoint figure, by 87 points in total. If every spark activates at
+both events and rolls uniformly, the standard deviation of that total is about 29. The logged stat
+cap increases were 63/12/3/21/2 and 61/13/7/22/2; the career-start rule gives 43/9/0/16/0, and the
+power and wit caps rose with no spark in those stats. Sprint started at E and ended at A in run 1
+and S in run 2; twelve stars raise E to A at career start.
+
 ## Not established
 
 - The Grand Masters comparison rests on 8 runs and one to six readings per card.
