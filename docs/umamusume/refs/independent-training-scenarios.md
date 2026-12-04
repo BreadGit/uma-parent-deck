@@ -84,10 +84,52 @@ Grandmasters runs had no pal, group or scenario card.
 | Super Creek [Piece of Mind] | Unity Cup, no pal | 44 | 10/56/10/25/10, 68 (6) |
 | Super Creek [Piece of Mind] | Grandmasters, no pal (user) | 53 | 7/40/7/17/7, 52 and 54 (2) |
 
-At about 43 races a card without a pal in the deck logs about two thirds of what it logs across all
-Our Grand Concert runs, and the no-pal values in Our Grand Concert and Unity Cup agree with each
-other (off-stat 10 in both). The Grandmasters values at 53 races are lower again by about the share
-of training turns nine more races remove.
+Admire Vega's no-pal row is about two thirds of its all-runs row, and the no-pal values in Our
+Grand Concert and Unity Cup agree with each other (off-stat 10 in both). The all-runs row's median
+of 42.5 races does not make the two rows race-matched, though: the all-runs view includes the 3
+no-pal runs, and the 15 other runs average 34.4 races (next section). The Grandmasters values at
+53 races are lower again by about the share of training turns nine more races remove.
+
+### Our Grand Concert without a pal: the whole deck
+
+The saved [no-pal page](../fujikiseki-scenarios-2026-12-03/our-grand-concert-no-pal.html.gz) says
+its 3 runs come from 1 trainer and 1 trainee outfit, all submitted 2026-07-30. All three ran the
+same six cards at limit break 4 with 43 races, lost one race each, and had 60% Race Bonus. None of
+the six is a pal or group card, so none is Light Hello, the scenario's linked card.
+
+The table gives the mean of the 3 runs for each card, then that value divided by the card's Our
+Grand Concert reference row in `data/stat-model.json` (28 races, Light Hello in the deck, 10 to 50
+runs each) times the stat model's race scaling at 43 races, (71.7 − 43) / (71.7 − 28) = 0.657.
+
+| Card, LB4 | No pal, 43 races (3 runs) | Reference row at 28 races | Card stats ratio | Skill points ratio |
+|---|---|---|---:|---:|
+| Admire Vega [Aim for the Brightest] | 24.7/10/23.7/39.7/10, 68.3 | 54/22/51/87/22, 150 | 0.697 | 0.693 |
+| Marvelous Sunday [Dazzling Day in the Snow] | 9/40.7/44.7/9/9, 63.7 | 20/89/99/20/20, 140 | 0.690 | 0.693 |
+| Nishino Flower [Lifting Your Spirits] | 10.7/20/43.7/10.7/10.7, 68.3 | 23/44/96/23/23, 150 | 0.698 | 0.693 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪] | 48.7/24.7/34.7/24.7/24.7, 86.7 | 108/54/77/54/54, 190 | 0.691 | 0.695 |
+| Fine Motion [Wave of Gratitude] | 19/11.7/11.7/11.7/64.3, 102.3 | 42/25/25/25/142, 230 | 0.696 | 0.677 |
+| Ikuno Dictus [Warm Heart, Soft Steps] | 20.7/10/19.7/39.3/10, 77.3 | none | | |
+
+Summed over the five referenced cards, the ratios are 0.694 for card stats and 0.689 for skill
+points. The medians give 0.701 and 0.715.
+
+Two further comparisons:
+
+- **Ikuno Dictus**, who has no reference row. The Our Grand Concert view, which has no pal filter,
+  has 6 runs of her at limit break 4 with a median and mean of 43 races, 3 of them the no-pal runs. Taking those out of the view's means leaves 3 runs with a pal at
+  43.0 races, averaging 148.9 card stats and 113.1 skill points against the no-pal runs' 99.7 and
+  77.3: ratios of 0.670 and 0.683 at the same race count. The saved pages do not show which pal
+  those 3 runs had or who submitted them.
+- **Admire Vega.** Taking the 3 no-pal runs out of the 18-run view leaves 15 runs averaging 34.4
+  races, 203.4 card stats and 131.4 skill points: 1.009 and 1.026 times the reference row at that
+  race scaling. So Admire Vega's runs with a pal follow the race scaling up to about 34 races.
+
+The skill points from outside the card rows show no drop without Light Hello. The page gives the 3 runs'
+whole-run skill points as 4,381 (median and mean), and the six card rows sum to 466.6, which leaves
+3,914 if the whole-run figure is the card rows plus the Events row. The stat model's Our Grand
+Concert Events skill points, measured with a 60% Race Bonus deck at 23 and 28 races (2,225 and
+2,577), give 3,632 when extended by line to 43 races. The whole-run stat total, 4,009, cannot be
+split the same way, because the page does not give the trainee's base stats or the inherited stats.
 
 ## Calibration run 1: the scenario card at 28 races
 
@@ -445,6 +487,14 @@ and 2.61 for 3★, and 58.6/12.4/0/21.2/0 for this lineage, against logged avera
 - The Grand Masters comparison rests on 8 runs and one to six readings per card.
 - Why Trackblazer runs with Light Hello, a pal that is not linked there, sit at 0.82 when the
   unlinked pal in calibration run 2 gave 0.67.
+- How much an Our Grand Concert deck keeps without Light Hello beyond one setup. The figures above
+  (Our Grand Concert without a pal: the whole deck) are 3 runs by one trainer with one deck on one
+  day, all at 43 races. Also unknown:
+  - whether a pal other than Light Hello in her place changes the share. 12 Our Grand Concert runs
+    had no Light Hello but did have a pal (958 runs, 943 with her SSR, no row for her R card, 3 with
+    no pal), and the per-card views do not separate them;
+  - whether the share differs at the 9 to 28 races of a usual agenda;
+  - whether the Events stats change; the skill points do not drop.
 - How card rows scale above 28 races in Grandmasters. The public Grand Masters runs are all 25 to
   29 races and the calibration runs cover 9 to 28.
 - The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
