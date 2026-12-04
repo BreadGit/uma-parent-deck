@@ -73,9 +73,9 @@ device on the same local network. At the start of a work session, check for an e
 and reuse it. If none is running, start `npm run dev` from the project root and leave it running after
 the task finishes, unless the user asks otherwise.
 
-Port 5173 is for the main checkout. The `umalogs` worktree uses 5174 and the `team-trials` worktree uses
-5175. Any other git worktree uses its own port, 5176 or higher: reuse the server already running for that
-worktree, or start one on the lowest free port. Before reusing a server, confirm it
+Port 5173 is for the main checkout. Each git worktree uses its own port, 5174 or higher, unless its own
+instructions name one: reuse the server already running for that worktree, or start one on the lowest free
+port. Before reusing a server, confirm it
 belongs to the checkout you are working in: find its directory with `readlink /proc/<pid>/cwd` (the pid is
 in `ss -ltnp`). In a worktree, run `npm ci` first (a fresh worktree has no `node_modules`), start
 `npm run dev -- --port <n> --strictPort`, and pass `URL=http://localhost:<n>/` to the browser checks.
@@ -168,4 +168,5 @@ unrelated work already in the workspace. Do not commit `docs/screenshot.png`.
 ## Shared instructions
 
 This file is the shared project guidance for all AI agents. Keep project-wide instructions here.
+Documents on `main` do not name feature branches or worktrees; a branch documents its own specifics.
 `CLAUDE.md` imports this file so Claude reads the same guidance without a second copy to maintain.
