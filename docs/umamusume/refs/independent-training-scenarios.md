@@ -89,24 +89,47 @@ Our Grand Concert runs, and the no-pal values in Our Grand Concert and Unity Cup
 other (off-stat 10 in both). The Grandmasters values at 53 races are lower again by about the share
 of training turns nine more races remove.
 
+## Calibration run 1: the scenario card at 28 races
+
+The first [calibration run](../grandmasters-calibration-runs.json) used Progenitors and Guides at
+limit break 0 and logged 28 races from an agenda of 25, so the three scenario races count. Against
+the Our Grand Concert reference rows for the same card and limit break
+(`data/stat-model.json`, 10 to 50 runs each):
+
+| Card, LB4 | Grandmasters run 1 | Our Grand Concert reference | Card stats ratio | Skill points ratio |
+|---|---|---|---:|---:|
+| Shinko Windy [///WARNING GATE///] | 113/22/48/22/22, 161 | 116/23/49/23/23, 170 | 0.97 | 0.95 |
+| Silence Suzuka [Winning Dream] | 22/132/22/46/22, 157 | 23/136/23/48/23, 160 | 0.96 | 0.98 |
+| Agnes Digital [Digital's Recharge Station] | 23/54/119/23/23, 246 | 24/55/123/24/24, 250 | 0.97 | 0.98 |
+| Fine Motion [Wave of Gratitude] | 40/23/23/23/138, 213 | 42/25/25/25/142, 230 | 0.95 | 0.93 |
+| Kitasan Black [Fire at My Heels] | 83/23/61/23/23, 190 | 85/25/63/25/25, 200 | 0.96 | 0.95 |
+
+Progenitors and Guides at limit break 0 logged 37/31/61/31/31 and 220 skill points. The Events row
+was 677/228/367/247/301 with 2,086 skill points; the Our Grand Concert baseline at 28 races, with
+Oguri Cap's growth rates, is 674/251/405/335/453 with 2,577. The run earned 697,548 fans.
+
 ## Inherited stats in the user's runs
 
 The two parents and their legacy origins in the user's Grandmasters runs carry blue sparks of Speed
 3★, 2★, 2★, 2★, Stamina 2★ and Guts 3★, and six 2★ Sprint sparks
-([runs file](../grandmasters-independent-training-runs.json)). The log's Inspiration line against
-the career-start gain plus two inspiration events:
+([runs file](../grandmasters-independent-training-runs.json)). The log's Inspiration line in the two
+53-race runs and in calibration run 1, against the career-start gain plus two inspiration events:
 
-| Stat | Career-start gain | Logged, run 1 and run 2 | Start plus two events at each range's midpoint | Start plus two events at each range's top |
+| Stat | Career-start gain | Logged in the three runs | Start plus two events at each range's midpoint | Start plus two events at each range's top |
 |---|---:|---:|---:|---:|
-| Speed | 57 | 161, 164 | 137 | 209 |
-| Stamina | 12 | 35, 41 | 29 | 44 |
-| Guts | 21 | 56, 62 | 50 | 77 |
+| Speed | 57 | 161, 164, 200 | 137 | 209 |
+| Stamina | 12 | 35, 41, 32 | 29 | 44 |
+| Guts | 21 | 56, 62, 89 | 50 | 77 |
 
-All six readings are above the midpoint figure, by 87 points in total. If every spark activates at
-both events and rolls uniformly, the standard deviation of that total is about 29. The logged stat
-cap increases were 63/12/3/21/2 and 61/13/7/22/2; the career-start rule gives 43/9/0/16/0, and the
-power and wit caps rose with no spark in those stats. Sprint started at E and ended at A in run 1
-and S in run 2; twelve stars raise E to A at career start.
+All nine readings are above the midpoint figure, by 192 points in total. If every spark activates
+at both events and rolls uniformly, the standard deviation of that total is about 36. The 89 guts
+in calibration run 1 came from one 3★ spark and exceeds the 77 that the recorded 1 to 28 range
+allows, so either that range is too narrow or another source adds to the Inspiration line. The log
+lists Attribute Sparks once in each of the Junior, Classic and Senior years.
+
+The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2 and 64/12/0/22/2; the career-start
+rule gives 43/9/0/16/0, and the power and wit caps rose with no spark in those stats. Sprint started
+at E and ended at A, S and A; twelve stars raise E to A at career start.
 
 ## Not established
 

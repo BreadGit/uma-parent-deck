@@ -17,6 +17,8 @@ rule applies to Global or JP. The [curated reference index](refs/README.md) desc
   race finishes, final stats, fans and ratings. Two observations, not a calibration dataset.
 - [Two Oguri Cap Grandmasters runs](grandmasters-independent-training-runs.json): user-reported
   53-race runs without the scenario card, with each card's contribution, the Events row and every hint.
+- [Grandmasters calibration runs](grandmasters-calibration-runs.json): user-reported runs with one
+  fixed deck, parents and trainee, varying the fifth card, the agenda and the scenario.
 - [Fujikiseki scenario views](fujikiseki-scenarios-2026-12-03/): the insights page filtered by
   scenario, saved 2026-12-03, and its card rows as `cards.json`.
 - [Loopacord workbook](loopacord-independent-training-research.xlsx) and

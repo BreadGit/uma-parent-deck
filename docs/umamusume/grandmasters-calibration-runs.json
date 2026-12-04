@@ -1,0 +1,773 @@
+{
+ "source": "User-reported completed independent-training runs designed to calibrate Grandmasters, transcribed from Training Log and Umamusume Details screenshots. Each run changes one thing: the fifth card, the agenda or the scenario.",
+ "shared": {
+  "traineeCardId": 100601,
+  "trainee": "Oguri Cap [Starlight Beat]",
+  "parents": "Fuji Kiseki [Shooting Star Revue] and Gold Ship [RUN! RUIN! LAUNCHER!], recorded in grandmasters-independent-training-runs.json",
+  "focus": "Balanced",
+  "statOrder": [
+   "speed",
+   "stamina",
+   "power",
+   "guts",
+   "wit"
+  ],
+  "fixedDeck": [
+   {
+    "id": 20031,
+    "name": "Shinko Windy [///WARNING GATE///]",
+    "lb": 4,
+    "level": 45
+   },
+   {
+    "id": 30062,
+    "name": "Silence Suzuka [Winning Dream]",
+    "lb": 4,
+    "level": 50
+   },
+   {
+    "id": 20005,
+    "name": "Agnes Digital [Digital's Recharge Station]",
+    "lb": 4,
+    "level": 45
+   },
+   {
+    "id": 30010,
+    "name": "Fine Motion [Wave of Gratitude]",
+    "lb": 4,
+    "level": 50
+   }
+  ],
+  "borrowed": {
+   "id": 30028,
+   "name": "Kitasan Black [Fire at My Heels]",
+   "lb": 4,
+   "level": 50
+  },
+  "agendas": {
+   "9": [
+    {
+     "slot": 11,
+     "date": "Junior Late Jun",
+     "raceId": 9183,
+     "name": "Junior Make Debut",
+     "careerGoal": true
+    },
+    {
+     "slot": 32,
+     "date": "Classic Early May",
+     "raceId": 1007,
+     "name": "NHK Mile Cup",
+     "careerGoal": true
+    },
+    {
+     "slot": 45,
+     "date": "Classic Late Nov",
+     "raceId": 1018,
+     "name": "Mile Championship",
+     "careerGoal": true
+    },
+    {
+     "slot": 47,
+     "date": "Classic Late Dec",
+     "raceId": 1023,
+     "name": "Arima Kinen",
+     "careerGoal": true
+    },
+    {
+     "slot": 67,
+     "date": "Senior Late Oct",
+     "raceId": 1016,
+     "name": "Tenno Sho (Autumn)",
+     "careerGoal": true
+    },
+    {
+     "slot": 71,
+     "date": "Senior Late Dec",
+     "raceId": 1023,
+     "name": "Arima Kinen",
+     "careerGoal": true
+    }
+   ],
+   "18": [
+    {
+     "slot": 11,
+     "date": "Junior Late Jun",
+     "raceId": 9183,
+     "name": "Junior Make Debut",
+     "careerGoal": true
+    },
+    {
+     "slot": 22,
+     "date": "Junior Early Dec",
+     "raceId": 1022,
+     "name": "Asahi Hai Futurity Stakes"
+    },
+    {
+     "slot": 30,
+     "date": "Classic Early Apr",
+     "raceId": 1005,
+     "name": "Satsuki Sho"
+    },
+    {
+     "slot": 32,
+     "date": "Classic Early May",
+     "raceId": 1007,
+     "name": "NHK Mile Cup",
+     "careerGoal": true
+    },
+    {
+     "slot": 35,
+     "date": "Classic Late Jun",
+     "raceId": 1012,
+     "name": "Takarazuka Kinen"
+    },
+    {
+     "slot": 43,
+     "date": "Classic Late Oct",
+     "raceId": 1014,
+     "name": "Shuka Sho"
+    },
+    {
+     "slot": 45,
+     "date": "Classic Late Nov",
+     "raceId": 1018,
+     "name": "Mile Championship",
+     "careerGoal": true
+    },
+    {
+     "slot": 47,
+     "date": "Classic Late Dec",
+     "raceId": 1023,
+     "name": "Arima Kinen",
+     "careerGoal": true
+    },
+    {
+     "slot": 50,
+     "date": "Senior Early Feb",
+     "raceId": 1107,
+     "name": "Kawasaki Kinen"
+    },
+    {
+     "slot": 53,
+     "date": "Senior Late Mar",
+     "raceId": 1003,
+     "name": "Osaka Hai"
+    },
+    {
+     "slot": 55,
+     "date": "Senior Late Apr",
+     "raceId": 1006,
+     "name": "Tenno Sho (Spring)"
+    },
+    {
+     "slot": 58,
+     "date": "Senior Early Jun",
+     "raceId": 1011,
+     "name": "Yasuda Kinen"
+    },
+    {
+     "slot": 67,
+     "date": "Senior Late Oct",
+     "raceId": 1016,
+     "name": "Tenno Sho (Autumn)",
+     "careerGoal": true
+    },
+    {
+     "slot": 69,
+     "date": "Senior Late Nov",
+     "raceId": 1019,
+     "name": "Japan Cup"
+    },
+    {
+     "slot": 71,
+     "date": "Senior Late Dec",
+     "raceId": 1023,
+     "name": "Arima Kinen",
+     "careerGoal": true
+    }
+   ],
+   "28": [
+    {
+     "slot": 11,
+     "date": "Junior Late Jun",
+     "raceId": 9183,
+     "name": "Junior Make Debut",
+     "careerGoal": true
+    },
+    {
+     "slot": 22,
+     "date": "Junior Early Dec",
+     "raceId": 1022,
+     "name": "Asahi Hai Futurity Stakes"
+    },
+    {
+     "slot": 23,
+     "date": "Junior Late Dec",
+     "raceId": 1024,
+     "name": "Hopeful Stakes"
+    },
+    {
+     "slot": 30,
+     "date": "Classic Early Apr",
+     "raceId": 1005,
+     "name": "Satsuki Sho"
+    },
+    {
+     "slot": 32,
+     "date": "Classic Early May",
+     "raceId": 1007,
+     "name": "NHK Mile Cup",
+     "careerGoal": true
+    },
+    {
+     "slot": 33,
+     "date": "Classic Late May",
+     "raceId": 1009,
+     "name": "Japanese Oaks"
+    },
+    {
+     "slot": 35,
+     "date": "Classic Late Jun",
+     "raceId": 1012,
+     "name": "Takarazuka Kinen"
+    },
+    {
+     "slot": 36,
+     "date": "Classic Early Jul",
+     "raceId": 1102,
+     "name": "Japan Dirt Derby"
+    },
+    {
+     "slot": 43,
+     "date": "Classic Late Oct",
+     "raceId": 1014,
+     "name": "Shuka Sho"
+    },
+    {
+     "slot": 44,
+     "date": "Classic Early Nov",
+     "raceId": 1017,
+     "name": "Queen Elizabeth II Cup"
+    },
+    {
+     "slot": 45,
+     "date": "Classic Late Nov",
+     "raceId": 1018,
+     "name": "Mile Championship",
+     "careerGoal": true
+    },
+    {
+     "slot": 46,
+     "date": "Classic Early Dec",
+     "raceId": 1020,
+     "name": "Champions Cup"
+    },
+    {
+     "slot": 47,
+     "date": "Classic Late Dec",
+     "raceId": 1023,
+     "name": "Arima Kinen",
+     "careerGoal": true
+    },
+    {
+     "slot": 50,
+     "date": "Senior Early Feb",
+     "raceId": 1107,
+     "name": "Kawasaki Kinen"
+    },
+    {
+     "slot": 51,
+     "date": "Senior Late Feb",
+     "raceId": 1001,
+     "name": "February Stakes"
+    },
+    {
+     "slot": 53,
+     "date": "Senior Late Mar",
+     "raceId": 1003,
+     "name": "Osaka Hai"
+    },
+    {
+     "slot": 55,
+     "date": "Senior Late Apr",
+     "raceId": 1006,
+     "name": "Tenno Sho (Spring)"
+    },
+    {
+     "slot": 56,
+     "date": "Senior Early May",
+     "raceId": 1008,
+     "name": "Victoria Mile"
+    },
+    {
+     "slot": 58,
+     "date": "Senior Early Jun",
+     "raceId": 1011,
+     "name": "Yasuda Kinen"
+    },
+    {
+     "slot": 59,
+     "date": "Senior Late Jun",
+     "raceId": 1101,
+     "name": "Teio Sho"
+    },
+    {
+     "slot": 66,
+     "date": "Senior Early Oct",
+     "raceId": 1110,
+     "name": "M.C. Nambu Hai"
+    },
+    {
+     "slot": 67,
+     "date": "Senior Late Oct",
+     "raceId": 1016,
+     "name": "Tenno Sho (Autumn)",
+     "careerGoal": true
+    },
+    {
+     "slot": 68,
+     "date": "Senior Early Nov",
+     "raceId": 1103,
+     "name": "JBC Ladies’ Classic"
+    },
+    {
+     "slot": 69,
+     "date": "Senior Late Nov",
+     "raceId": 1019,
+     "name": "Japan Cup"
+    },
+    {
+     "slot": 71,
+     "date": "Senior Late Dec",
+     "raceId": 1023,
+     "name": "Arima Kinen",
+     "careerGoal": true
+    }
+   ]
+  },
+  "agendaNote": "Agenda keys are the race counts the log should show: the listed races plus three scenario races."
+ },
+ "runs": [
+  {
+   "id": "run-1",
+   "date": "2026-12-03",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "agenda": "28",
+   "fifthCard": {
+    "id": 30137,
+    "name": "Progenitors and Guides [Chasing Eternal Glory]",
+    "lb": 0,
+    "level": 30
+   },
+   "races": 28,
+   "wins": 27,
+   "fans": 697548,
+   "stats": [
+    1248,
+    611,
+    807,
+    588,
+    653
+   ],
+   "skillPoints": 3273,
+   "rank": "A",
+   "rating": 10340,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "A",
+    "mile": "A",
+    "medium": "A",
+    "long": "B",
+    "front": "F",
+    "pace": "A",
+    "late": "A",
+    "end": "D"
+   },
+   "aptitudeChange": "Sprint E to A",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Skin Outbreak (removed)"
+   ],
+   "inspirationStats": [
+    200,
+    32,
+    0,
+    89,
+    0
+   ],
+   "inspirationCapIncrease": [
+    64,
+    12,
+    0,
+    22,
+    2
+   ],
+   "cards": [
+    {
+     "id": 20031,
+     "stats": [
+      113,
+      22,
+      48,
+      22,
+      22
+     ],
+     "sp": 161
+    },
+    {
+     "id": 30062,
+     "stats": [
+      22,
+      132,
+      22,
+      46,
+      22
+     ],
+     "sp": 157
+    },
+    {
+     "id": 20005,
+     "stats": [
+      23,
+      54,
+      119,
+      23,
+      23
+     ],
+     "sp": 246
+    },
+    {
+     "id": 30010,
+     "stats": [
+      40,
+      23,
+      23,
+      23,
+      138
+     ],
+     "sp": 213
+    },
+    {
+     "id": 30137,
+     "stats": [
+      37,
+      31,
+      61,
+      31,
+      31
+     ],
+     "sp": 220
+    },
+    {
+     "id": 30028,
+     "stats": [
+      83,
+      23,
+      61,
+      23,
+      23
+     ],
+     "sp": 190
+    }
+   ],
+   "events": {
+    "stats": [
+     677,
+     228,
+     367,
+     247,
+     301
+    ],
+    "sp": 2086
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Genius x Bakushin = Victory",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Outer Post Proficiency ○",
+      2
+     ],
+     [
+      "Front Runner Corners ○",
+      3
+     ],
+     [
+      "Uma Stan",
+      3
+     ],
+     [
+      "Tenno Sho (Spring)",
+      2
+     ],
+     [
+      "Our Grand Concert",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Guts",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Pace Chaser",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Triumphant Pulse",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Satsuki Sho",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Victoria Mile",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Yasuda Kinen",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Takarazuka Kinen",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Autumn)",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Asahi Hai F.S.",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Teio Sho",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "M.C. Nambu Hai",
+     "stars": 2
+    }
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "564 Escapades",
+      2
+     ],
+     [
+      "Genius x Bakushin = Victory",
+      3
+     ],
+     [
+      "Wet Conditions ○",
+      4
+     ],
+     [
+      "Front Runner Corners ○",
+      "max"
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Outer Post Proficiency ○",
+      3
+     ],
+     [
+      "Spring Runner ○",
+      1
+     ]
+    ],
+    "cards": {
+     "20031": [
+      [
+       "Hesitant Front Runners",
+       1
+      ],
+      [
+       "Competitive Spirit ○",
+       1
+      ],
+      [
+       "Prepared to Pass",
+       1
+      ]
+     ],
+     "30062": [
+      [
+       "Early Lead",
+       1
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Focus",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Opening Gambit",
+       "max"
+      ],
+      [
+       "Medium Straightaways ○",
+       3
+      ],
+      [
+       "Mile Straightaways ○",
+       3
+      ]
+     ],
+     "30010": [
+      [
+       "Outer Post Proficiency ○",
+       1
+      ],
+      [
+       "Straightaway Acceleration",
+       2
+      ]
+     ],
+     "30137": [],
+     "30028": [
+      [
+       "Front Runner Straightaways ○",
+       3
+      ],
+      [
+       "Focus",
+       3
+      ],
+      [
+       "Corner Recovery ○",
+       3
+      ],
+      [
+       "Long Corners ○",
+       3
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Wet Conditions ○",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Thunderbolt Step",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Hydrate",
+      1
+     ],
+     [
+      "Corner Adept ○",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Shifting Gears",
+      3
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 3,273. Base stats 101/66/106/84/93 plus the card rows, the Events row and the Inspiration line give 1296/611/807/588/653; speed above 1,200 counts half, which gives the logged 1,248."
+  }
+ ],
+ "unknowns": [
+  "Which race was lost.",
+  "Whether skill points were spent before the Umamusume Details screenshot that shows the rank, rating and own sparks."
+ ]
+}
