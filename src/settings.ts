@@ -22,6 +22,7 @@ export interface Settings {
   specialEventRate: number;
   scenarioPickRate: number;
   scenarioSongsRate: number;
+  grandmastersRewardRate: number;
   concertGreatSuccessRate: number;
   charStoryEventRate: number;
   charOutingRate: number;
@@ -63,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   specialEventRate: 0,
   scenarioPickRate: 1,
   scenarioSongsRate: 0.9,
+  grandmastersRewardRate: 1,
   concertGreatSuccessRate: 1,
   charStoryEventRate: 1,
   charOutingRate: 0.5,
@@ -87,7 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings edited on the main page, kept when the advanced panel is reset. */
-export const MAIN_PAGE_SETTINGS = ['winThreshold', 'focus'] as const satisfies readonly (keyof Settings)[];
+export const MAIN_PAGE_SETTINGS = ['winThreshold', 'focus', 'scenarioId'] as const satisfies readonly (keyof Settings)[];
 
 /** What each setting accepts. Values that fail the spec are rejected in favour of the current value. */
 export type SettingSpec =
@@ -122,6 +124,7 @@ export const SETTING_SPEC: Record<keyof Settings, SettingSpec> = {
   specialEventRate: rate,
   scenarioPickRate: rate,
   scenarioSongsRate: rate,
+  grandmastersRewardRate: rate,
   concertGreatSuccessRate: rate,
   charStoryEventRate: rate,
   charOutingRate: rate,
@@ -204,8 +207,9 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string>> = {
   groupOutingRate: 'Chance a Group card member outing happens. Assumed from the Pal chain behaviour; not measured.',
   groupFinaleRate: 'Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first and nobody has counted it in independent training.',
   specialEventRate: 'Assumed chance of Pal/Group unlock and New Year events. Loopacord recorded the Pal dating-before-Classic event in 0 of 102 runs. Extending that observation to every event in this group is a modeling assumption.',
-  scenarioPickRate: 'Our Grand Concert has a Senior November live event with one option per linked character (Smart Falcon, Mihono Bourbon, Silence Suzuka, Agnes Tachyon) plus an unaffiliated one. Bringing that character or one of her cards upgrades her option to the gold skill. Loopacord logged the scenario pick at 100% in independent training.',
+  scenarioPickRate: 'Our Grand Concert has a Senior November live event with one option per linked character (Smart Falcon, Mihono Bourbon, Silence Suzuka, Agnes Tachyon) plus an unaffiliated one. Bringing that character or one of her cards upgrades her option to the gold skill. Loopacord logged the scenario pick at 100% in independent training. In Grandmasters it is the goddess choice when the run ends: Darley Arabian, the top option, was taken in 2 of 2 logged runs with no listed skill.',
   scenarioSongsRate: 'Chance the run learns 18 or more of the 22 lesson songs by late December of the Senior year, which turns the scenario completion reward into I Wanna Win with You instead of On the Way to Our Dream. Not measured; the initial estimate was based on the 16-song November event firing in every logged run.',
+  grandmastersRewardRate: 'Chance a Grandmasters run earns each of its two conditional hints: In Body and Mind for winning all three Grandmasters races, and Firm Course Menace for raising every goddess to wisdom level 3. Both appeared in 2 of 2 logged runs.',
   charStoryEventRate: "Chance a given one of the trainee's own no-choice or choice events plays during an independent-training run. GameTora's page groups fixed career events and random character events together and the tool cannot tell them apart, so this one rate covers both. The rate is unmeasured.",
   charOutingRate: "Chance a given one of the trainee's own outing events happens. It needs the run to take her out at the right time, which nobody has counted in independent training, so the rate is a placeholder.",
   charUndecodedEventRate: "Chance the run obtains a skill GameTora lists for the trainee's events when none of her decoded events (shared or outfit-specific) gives it, so the trigger is unknown and the rate is a placeholder.",
@@ -233,7 +237,7 @@ const n = (key: keyof Settings, label: string): SettingField => ({ key, label, k
 const list = (key: keyof Settings, label: string): SettingField => ({ key, label, kind: 'list' });
 /**
  * The advanced settings, grouped by the part of the model they feed. Every setting that is not on the main page
- * appears here exactly once (state.test.ts checks), except scenarioId, which has one supported value.
+ * appears here exactly once (state.test.ts checks).
  */
 export const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Card inventory', fields: [{ key: 'inventoryOverrides', label: 'Rarity overrides', kind: 'inventory-overrides' }] },
@@ -242,7 +246,7 @@ export const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Hints', fields: [n('hintBase', 'Hint chance per card-turn'), n('hintScale', 'Hint model scale'), n('hintTurnsShare', 'Turns a card is on its facility')] },
   { title: 'Card events', fields: [list('chainRatesSSR', 'SSR chain reaches 1/2/3'), list('chainRatesSR', 'SR chain reaches 1/2'), n('randomEventRate', 'Random event fires'), n('palChainRate', 'Pal date chain completes'), n('groupOutingRate', 'Group member outing happens'), n('groupFinaleRate', 'Group finale happens'), n('specialEventRate', 'Unlock and New Year events'), n('goldRollStat', 'Stat at the gold-or-white roll')] },
   { title: 'Trainee events', fields: [n('charStoryEventRate', 'Story and choice events play'), n('charOutingRate', 'Outing event happens'), n('charUndecodedEventRate', 'Undecoded event skill obtained'), n('charConditionFallbackRate', 'Event condition not scorable')] },
-  { title: 'Scenario', fields: [n('scenarioPickRate', 'Skill event option taken'), n('scenarioSongsRate', '18 or more songs learned'), n('concertGreatSuccessRate', 'Concert great success'), n('uniqueAprilBondRate', 'April bond check passes')] },
+  { title: 'Scenario', fields: [n('scenarioPickRate', 'Skill event option taken'), n('scenarioSongsRate', 'Grand Concert: 18 or more songs learned'), n('concertGreatSuccessRate', 'Grand Concert: concert great success'), n('grandmastersRewardRate', 'Grandmasters: race and wisdom rewards earned'), n('uniqueAprilBondRate', 'April bond check passes')] },
   { title: 'Spark chance at run end', fields: [n('goldSparkRate', 'Gold skill owned'), n('circleSparkRate', '◎ form owned'), n('whiteSparkRate', 'White skill owned'), list('whiteStarsBelowB', 'White stars below B, 1/2/3★'), list('whiteStarsUE', 'White stars at UE+, 1/2/3★')] },
   { title: 'Rank score', fields: [n('skillScoreSd', 'Skill score spread')] },
   { title: 'Stat model', fields: [n('lossPenalty', 'Stat lost per expected race loss'), n('totalTurnsOverride', 'Total career turns')] },

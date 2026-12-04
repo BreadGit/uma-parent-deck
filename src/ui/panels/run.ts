@@ -4,18 +4,20 @@ import { FOCUSES, type Card } from '../../types.ts';
 import type { RunPlan } from '../../model/run.ts';
 import { effectiveLb } from '../../model/run.ts';
 import { data, store, update, view } from '../context.ts';
-import { ignoreCard, pinCard, setSetting, unignoreCard, unpinCard } from '../actions.ts';
+import { ignoreCard, pinCard, setScenario, setSetting, unignoreCard, unpinCard } from '../actions.ts';
 import { LABEL, TITLE } from '../copy.ts';
 import { inputValue, isChecked, matchesWords, options, queryWords, selectValue } from '../form.ts';
 import { searchBox, SUGGESTION_LIMIT } from '../fields.ts';
 import { capitalize, cardImg, cardThumb, cardUrl, pct, typeIcon } from '../format.ts';
 import { panel, sub } from '../panel.ts';
 import { tip } from '../tooltip.ts';
-import { BORROWED_LB, BORROWED_SLOTS, DECK_SIZE } from '../../model/rules.ts';
+import { BORROWED_LB, BORROWED_SLOTS, DECK_SIZE, GRANDMASTERS, SCENARIO_NAME, SUPPORTED_SCENARIOS } from '../../model/rules.ts';
+import { scenarioLinkCardIds } from '../../state.ts';
 
 const OWNED_SLOTS = DECK_SIZE - BORROWED_SLOTS;
 
-const LIGHT_HELLO_IDS = data.cards.filter((c) => c.charName === 'Light Hello').map((c) => c.id);
+const SCENARIO_CHOICES = SUPPORTED_SCENARIOS.map((id) => ({ value: String(id), label: SCENARIO_NAME[id]! }));
+const PROVISIONAL_SCENARIO = 'Grandmasters estimates are provisional. Card stats are the Our Grand Concert measurements and card skill points are 0.9 of them, from 8 public runs that all carried the scenario card. Career rewards reuse Our Grand Concert\'s.';
 const FOCUS_CHOICES = FOCUSES.map((f) => ({ value: f, label: capitalize(f) }));
 
 function matches(query: string, listed: number[]): Card[] {
@@ -44,11 +46,14 @@ function threshold() {
 }
 
 export function renderRun(c: RunPlan) {
-  const lhOptions = c.pool.filter((p) => LIGHT_HELLO_IDS.includes(p.card.id) && !c.unowned.has(p.card.id));
-  const pins = store.run.pinnedIds.length ? store.run.pinnedIds.map((id) => cardRow(id, 'unpin-card')) : html`<span class="muted small">Nothing pinned. Our Grand Concert needs a Light Hello card, so pin one.</span>`;
+  const scenarioId = store.settings.scenarioId, scenario = SCENARIO_NAME[scenarioId] ?? 'This scenario';
+  const linkIds = scenarioLinkCardIds(data, scenarioId), linkName = data.cardById.get(linkIds[0] ?? -1)?.charName ?? 'scenario';
+  const linkOptions = c.pool.filter((p) => linkIds.includes(p.card.id) && !c.unowned.has(p.card.id));
+  const pins = store.run.pinnedIds.length ? store.run.pinnedIds.map((id) => cardRow(id, 'unpin-card')) : html`<span class="muted small">Nothing pinned. ${scenario} needs a ${linkName} card, so pin one.</span>`;
   const ignored = store.run.ignoredIds.length ? store.run.ignoredIds.map((id) => cardRow(id, 'unignore-card')) : html`<span class="muted small">Nothing ignored.</span>`;
   return panel({ title: TITLE.run, step: 4 }, html`
-    <label class="row"><span class="row-k">${LABEL.scenario}</span><span>Our Grand Concert</span></label>
+    <label class="row"><span class="row-k">${LABEL.scenario}${scenarioId === GRANDMASTERS ? tip(PROVISIONAL_SCENARIO) : nothing}</span>
+      <select data-setting="scenarioId" .value=${live(String(scenarioId))} @change=${(e: Event) => setScenario(selectValue(e))}>${options(SCENARIO_CHOICES, String(scenarioId))}</select></label>
     <label class="row"><span class="row-k">Training focus${tip('The training focus you will set in independent training. It shifts how the run splits its stat gains.')}</span>
       <select data-setting="focus" .value=${live(store.settings.focus)} @change=${(e: Event) => setSetting('focus', selectValue(e))}>${options(FOCUS_CHOICES, store.settings.focus)}</select></label>
     ${threshold()}
@@ -60,7 +65,7 @@ export function renderRun(c: RunPlan) {
     <div class="chips pin-list">${pins}</div>
     ${c.ownedPinIds.length > OWNED_SLOTS ? html`<div class="small muted">${c.ownedPinIds.length} owned cards pinned: the ${OWNED_SLOTS} with the best added spark chance stay.</div>
       <label class="row"><span class="row-k">Borrow the best card overall, not the best leftover pin</span><input type="checkbox" data-run="borrowFromAll" .checked=${live(store.run.borrowFromAll)} @change=${(e: Event) => update((s) => { s.run.borrowFromAll = isChecked(e); })} /></label>` : nothing}
-    ${!lhOptions.length ? html`<div class="small warn">No Light Hello card is marked owned. Our Grand Concert needs one.</div>` : nothing}
+    ${!linkOptions.length ? html`<div class="small warn">No ${linkName} card is marked owned. ${scenario} needs one.</div>` : nothing}
     ${sub('Ignored cards', `Cards this run never suggests for an owned slot, nor for the friend's slot unless allowed below. Ignore a card here or with the button beside it in ${TITLE.deck} or ${TITLE.ranking}.`)}
     ${searchBox<Card>({
       id: 'ignore-search', label: 'Search support cards to ignore', placeholder: 'Search a support card to ignore…', field: 'ignoreQuery', items: matches(view.ignoreQuery, store.run.ignoredIds), key: (card) => card.id, action: 'ignore-card',

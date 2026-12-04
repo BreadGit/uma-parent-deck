@@ -1,7 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { perStat, STATS, type StatValues } from '../../types.ts';
 import type { RunPlan } from '../../model/run.ts';
-import { BLUE_STAR_BANDS, cardContribution, raceScale } from '../../model/stats.ts';
+import { SCENARIO_NAME } from '../../model/rules.ts';
+import { BLUE_STAR_BANDS, cardContribution, raceScale, scenarioCardScale } from '../../model/stats.ts';
 import { EFFECT, passives, uniqueExtras } from '../../model/support-effects.ts';
 import { data, store } from '../context.ts';
 import { TITLE } from '../copy.ts';
@@ -14,10 +15,11 @@ export function statBreakdown(c: RunPlan) {
   const d = c.deckResult, p = c.pred;
   const scale = raceScale(c.ctx.races, data.model, store.settings);
   const focusMul = data.model.focus[store.settings.focus];
+  const scenario = scenarioCardScale(store.settings);
   const row = (label: TemplateResult | string, vals: StatValues, cls = '') => html`<tr class="${cls}"><td>${label}</td>${vals.map((v) => html`<td class="num">${num(v)}</td>`)}<td class="num">${num(vals.reduce((a, b) => a + b, 0))}</td></tr>`;
   const cardRows = d.deck.map((cs) => {
     const cc = cardContribution(cs.card, cs.lb, data.model, uniqueExtras(cs.card, cs.lb, data.model, { deck: d.deck, fansBefore: c.ctx.fansBefore }));
-    return row(html`${cardThumb(cs.card, 'thumb thumb-sm')} ${cardLink(cs.card)} <span class="muted small">(${basisLabel(cs.card, cs.lb, cc.source)})</span>`, perStat((_, i) => cc.stats[i] * scale * focusMul[i]));
+    return row(html`${cardThumb(cs.card, 'thumb thumb-sm')} ${cardLink(cs.card)} <span class="muted small">(${basisLabel(cs.card, cs.lb, cc.source)})</span>`, perStat((_, i) => cc.stats[i] * scale * scenario.stats * focusMul[i]));
   });
   const base: StatValues = c.trainee?.baseStats ?? [0, 0, 0, 0, 0];
   const penalty = store.settings.lossPenalty * c.sum.expectedLosses;
@@ -25,6 +27,7 @@ export function statBreakdown(c: RunPlan) {
   const capped = !!c.statCaps && c.statCaps.capped.some(Boolean);
   const rating = c.skillRating, unverified = rating.unverified.length;
   const method = [
+    ...(scenario.stats !== 1 || scenario.sp !== 1 ? [`${SCENARIO_NAME[store.settings.scenarioId]} is provisional. Card stats are ×${scenario.stats} and card SP ×${scenario.sp} of the Our Grand Concert measurements, from 8 public runs that all carried the scenario card. Career rewards reuse Our Grand Concert's measurements. Two logged runs without the scenario card gave about two thirds of the card stats, which this estimate does not apply.`] : []),
     `Card stats and SP use a race scaling of ×${scale.toFixed(2)} for ${c.ctx.races} races against the model's ${data.model.races.reference}-race reference. Career rewards use a separate estimate based on 23-race and 28-race measurements. Both card and career stats include the ${store.settings.focus} focus multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}); SP does not.`,
     `Rank assumes all estimated SP is spent, averaging ${rating.pointsPerSp.toFixed(2)} rating points per SP. ${rating.fallback ? 'No obtainable skill has a known positive price.' : 'Obtainable skills contribute when their full-price value beats the reference rate. Availability limits their contribution, and inefficient optional skills or upgrades can be skipped.'} About ${Math.round(rating.referenceSp).toLocaleString()} SP uses a reference rate of ${rating.referenceRate.toFixed(2)} points per SP, derived from released white skills and the trainee's aptitudes independently of the deck. This rate is a planning assumption, not calibrated spending data. Fractional expected purchases approximate availability; shared outcomes and actual purchase budgets can differ. The full-price cost of the targets is checked separately, using each family's highest obtainable form with prerequisites, and the listed extras are priced apart from it. Goal spark chances assume the target forms are bought even when their cost exceeds estimated SP. Hint discounts, Fast Learner and SP variation are not modeled. ${unverified ? `${unverified} skill forms lack a verified individual rating and use rarity estimates. ` : ''}The skill-score spread describes uncertainty in spending efficiency; it is not a calibrated success rate.`,
     `The spread uses raw gains between logged runs, with a sample-variance correction and estimated inspiration variance. The full total is converted above 1,200 before caps and rating. Correlated stats and errors in the predicted mean are not measured by this spread. The card formula's fitting error is ${data.model.fit.rmse.toFixed(1)} per stat over ${data.model.fit.n} observations; this is not an accuracy guarantee for new cards. Race scaling comes from the measured 23-race and 28-race schedules, and focus multipliers come from one measured deck.`,

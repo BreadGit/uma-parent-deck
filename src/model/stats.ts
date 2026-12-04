@@ -1,6 +1,6 @@
 import { STATS, perStat, type Card, type Character, type Focus, type StatModel, type StatValues } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { BLUE_GENERATION_BANDS } from './rules.ts';
+import { BLUE_GENERATION_BANDS, SCENARIO_CARD_SCALE } from './rules.ts';
 
 import { EFFECT, passives, uniqueExtras, spModelFor } from './support-effects.ts';
 
@@ -13,6 +13,11 @@ export function raceScale(races: number, model: StatModel, settings: Settings): 
   const scale = Math.max(0, T - races) / (T - model.races.reference);
   if (!Number.isFinite(scale)) throw new Error(`race scale is not finite (total turns ${T}, reference ${model.races.reference})`);
   return scale;
+}
+
+/** How the fitted card contributions scale in the selected scenario. */
+export function scenarioCardScale(settings: Settings): { stats: number; sp: number } {
+  return SCENARIO_CARD_SCALE[settings.scenarioId] ?? { stats: 1, sp: 1 };
 }
 
 /** Model-only card contribution at the reference race count, balanced focus. `extra` adds deck-dependent passives. */
@@ -90,12 +95,13 @@ function raceSegment(measured: Record<string, unknown>, races: number) {
 
 export function predictDeck(deck: DeckInput[], trainee: Character | null, races: number, focus: Focus, expectedLosses: number, model: StatModel, settings: Settings, fansBefore?: (slot: number) => number): Prediction {
   const scale = raceScale(races, model, settings);
+  const scenario = scenarioCardScale(settings);
   let cardStats: StatValues = perStat(() => 0);
   let cardSp = 0;
   for (const d of deck) {
     const c = cardContribution(d.card, d.lb, model, uniqueExtras(d.card, d.lb, model, { deck, fansBefore }));
-    cardStats = perStat((_, i) => cardStats[i] + c.stats[i] * scale);
-    cardSp += c.sp * scale;
+    cardStats = perStat((_, i) => cardStats[i] + c.stats[i] * scale * scenario.stats);
+    cardSp += c.sp * scale * scenario.sp;
   }
   const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
   const { low, high, weight } = raceSegment(model.eventSp, Math.max(8, Math.min(40, races)));

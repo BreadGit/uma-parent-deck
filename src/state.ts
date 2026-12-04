@@ -5,7 +5,7 @@ import type { RunInput } from './model/run.ts';
 import { DEFAULT_GOAL, emptyPinkLineage, savedTargetId, sanitizeGoal, sanitizeTargets, sanitizePinkLineage } from './model/goal-input.ts';
 import type { SharedChoices } from './share.ts';
 import { lineageFromSides, lineageFromTotals, sanitizeLineage, type Lineage } from './model/sparks.ts';
-import { isLimitBreak, LINEAGE_SLOTS, MAX_LB, MAX_PARENT_STARS, STARS_PER_SPARK_MAX } from './model/rules.ts';
+import { isLimitBreak, LINEAGE_SLOTS, MAX_LB, MAX_PARENT_STARS, SCENARIO_LINK_CHAR, STARS_PER_SPARK_MAX } from './model/rules.ts';
 import { defaultParentSparks, gainOfSparks, parentSparksFromGains, sanitizeParentSparks, sparksFromStars, type ParentSparks } from './model/inherit.ts';
 import { clampStars } from './model/trainee.ts';
 import { defaultMissionState, type MissionState } from './model/missions.ts';
@@ -28,10 +28,14 @@ export const DEFAULT_RUN: RunInput = {
 };
 export const DEFAULT_UI: UiState = { sortKey: 'score', theme: 'system', showUnowned: true, inputsHidden: false };
 
-/** Light Hello is mandatory in Our Grand Concert, so she starts pinned (SSR if present, else R). */
+/** The scenario's linked cards, highest rarity first. */
+export function scenarioLinkCardIds(data: Data, scenarioId: number): number[] {
+  return data.cards.filter((c) => c.charId === SCENARIO_LINK_CHAR[scenarioId]).map((c) => c.id).sort((a, b) => b - a);
+}
+/** Independent training needs the scenario's linked card, so the default scenario's best one starts pinned. */
 export function defaultPins(data: Data): number[] {
-  const lh = data.cards.filter((c) => c.charName === 'Light Hello').map((c) => c.id).sort((a, b) => b - a)[0];
-  return lh ? [lh] : [];
+  const [best] = scenarioLinkCardIds(data, DEFAULT_SETTINGS.scenarioId);
+  return best === undefined ? [] : [best];
 }
 export function defaultState(data: Data): AppState {
   return { version: STATE_VERSION, run: { ...structuredClone(DEFAULT_RUN), pinnedIds: defaultPins(data) }, settings: structuredClone(DEFAULT_SETTINGS), inventory: {}, ui: { ...DEFAULT_UI }, missions: defaultMissionState() };

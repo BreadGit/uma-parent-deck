@@ -5,7 +5,7 @@ import { repeat } from 'lit-html/directives/repeat.js';
 import { defaultOption } from '../../model/sparks.ts';
 import { alternativesTo, swapAdded, swappedOut, type ExtraStatus, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
 import type { WishlistEntry } from '../../model/deck.ts';
-import { PRIORITIZED_SKILLS_MAX } from '../../model/rules.ts';
+import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
 import { data, plan, renderNow, store, update, view } from '../context.ts';
 import { TITLE } from '../copy.ts';
@@ -15,14 +15,14 @@ import { panel } from '../panel.ts';
 import { registerRichTip, tip } from '../tooltip.ts';
 
 const GOAL_TARGETS_ID = 'goal-white-targets';
-const OPTION_1 = 'Independent training takes option 1, the top option, of every event unless a listed skill is on another option; the scenario skill event takes its unaffiliated option instead. Guides confirm this for option 1 when nothing is listed; with other skills listed it is assumed.';
+const option1 = () => `Independent training takes option 1, the top option, of every event unless a listed skill is on another option${store.settings.scenarioId === GRANDMASTERS ? '' : '; the scenario skill event takes its unaffiliated option instead'}. Guides confirm this for option 1 when nothing is listed; with other skills listed it is assumed.`;
 const ROLE_TAGS = {
   required: { label: 'required', tip: `A required target white spark from ${TITLE.goal}. Change targeted skills and their order there.` },
   preferred: { label: 'preferred', tip: `A preferred target white spark from ${TITLE.goal}. Change targeted skills and their order there.` },
   extra: { label: 'extra', tip: 'Not a targeted skill. You added it, and listing it steers the run to the event option that gives it.' },
 };
 const TARGET_REMOVE = `Targeted skills come from ${TITLE.goal}. Opens it there, where you can remove this skill or change its priority.`;
-const SCENARIO_LABEL_START = 'Our Grand Concert';
+const SCENARIO_LABEL_STARTS = Object.values(SCENARIO_NAME);
 
 const entryName = (w: WishlistEntry) => w.form ? `${w.name} (for ${w.form})` : w.name;
 const nameOf = (list: PriorityList, key: number) => entryName(list.entries.get(key)!);
@@ -66,7 +66,7 @@ let cardsByName: Map<string, Card> | null = null;
 type Owner = { name: string; card: Card | null };
 /** The card or trainee a source text such as `Owner's chain event 1 "…"` or `Owner: Hint …` names; null for the scenario. */
 function ownerOf(text: string): Owner | null {
-  if (text.startsWith(SCENARIO_LABEL_START)) return null;
+  if (SCENARIO_LABEL_STARTS.some((name) => text.startsWith(name))) return null;
   cardsByName ??= new Map(data.cards.map((c) => [c.name, c]));
   const names = [...cardsByName.keys(), plan().trainee?.name ?? ''];
   const name = names.find((n) => n && (text === n || text.startsWith(`${n}'s `) || text.startsWith(`${n}: `)));
@@ -182,7 +182,7 @@ function warnings(list: PriorityList) {
 
 const REASONS: Record<UnlistedReason | 'overflow', { label: (by: string, w: WishlistEntry) => string; tip: (by: string, w: WishlistEntry) => string }> = {
   hints: { label: () => 'no event choice', tip: () => 'The run gets this skill from hints and events without choosing an option, so listing it changes nothing.' },
-  first: { label: (_, w) => `already ${defaultLabel(w)}`, tip: (_, w) => `${OPTION_1} This skill is on ${defaultLabel(w)}, so the run gets it without a listing.` },
+  first: { label: (_, w) => `already ${defaultLabel(w)}`, tip: (_, w) => `${option1()} This skill is on ${defaultLabel(w)}, so the run gets it without a listing.` },
   along: { label: (by) => `comes with ${by}`, tip: (by) => `The option ${by} takes at this event also gives this skill, so it needs no listing of its own.` },
   lost: { label: (by) => `${by} takes its event`, tip: (by) => `${by}, higher in ${TITLE.goal}, takes another option of every event that gives this skill, so it gets only hints. Consider changing their order in ${TITLE.goal} if that isn't what you want.` },
   overflow: { label: () => 'does not fit', tip: () => `The game takes ${PRIORITIZED_SKILLS_MAX} skills, and higher targeted skills fill the list, so the run does not steer this one's events. Remove targeted skills or lower their priority in ${TITLE.goal} to make room.` },
@@ -232,7 +232,7 @@ export function renderPriorities(c: RunPlan) {
   const list = c.priorities;
   const lost = list.unlisted.some((u) => u.reason === 'lost');
   const subtitle = [`${list.listed.length} of ${PRIORITIZED_SKILLS_MAX}`, ...(locked ? ['updating with the deck search'] : [])].join(', ');
-  return panel({ title: 'Prioritized skills', kind: 'result', subtitle, tip: `Enter these in independent training's prioritized skills, in this order. ${OPTION_1} So the list holds the skills that move the run off that option, and a targeted skill on it only when a lower entry would otherwise take its event. Targeted skills come from ${TITLE.goal}, in its order; change them there. Below the list, add other skills from this deck; the deck search does not consider them.` }, html`
+  return panel({ title: 'Prioritized skills', kind: 'result', subtitle, tip: `Enter these in independent training's prioritized skills, in this order. ${option1()} So the list holds the skills that move the run off that option, and a targeted skill on it only when a lower entry would otherwise take its event. Targeted skills come from ${TITLE.goal}, in its order; change them there. Below the list, add other skills from this deck; the deck search does not consider them.` }, html`
     ${warnings(list)}
     <ol class="wishlist ${locked ? 'wl-locked' : ''}" data-wl-locked=${locked ? 'true' : nothing}>${repeat(list.listed, (w) => w.key, (w, i) => row(list, w, i, locked))}</ol>
     ${list.listed.length ? nothing : html`<p class="muted small" data-wl-empty>${lost ? 'Nothing to list.' : 'Nothing needs listing: the run gets every targeted skill without steering an event.'}</p>`}

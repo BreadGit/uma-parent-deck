@@ -23,7 +23,8 @@ The left column is the input flow, the right column the results.
    have (Required) or would be nice to have (Preferred), with minimum stars.
 4. **Legacy**: the parents' and grandparents' sparks, entered as the game's pre-run screen shows them
    or per uma.
-5. **Run**: the training focus and the win-chance threshold that completes the G1 agenda.
+5. **Run**: the scenario (Our Grand Concert or Grandmasters), the training focus and the win-chance
+   threshold that completes the G1 agenda.
 
 The results lead with the suggested deck and the estimated attempts to reach the parent goal, then
 the predicted run, the skills to prioritize, the G1 agenda and the card ranking. Prediction details

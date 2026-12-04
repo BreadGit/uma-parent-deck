@@ -160,7 +160,8 @@ test('validation: inventory entries are numeric ids with LB 0..4 or null; every 
   assert.equal(parseSetting('focus', 'sprint'), 'sprint');
   assert.equal(parseSetting('focus', 'fast'), undefined);
   assert.equal(parseSetting('inventoryOverrides', '4'), undefined);
-  assert.equal(parseSetting('scenarioId', '5'), undefined, 'only the supported scenario');
+  assert.equal(parseSetting('scenarioId', '4'), undefined, 'only a supported scenario');
+  assert.equal(parseSetting('scenarioId', '5'), 5);
   assert.equal(parseSetting('scenarioId', '3'), 3);
   assert.equal(sanitizeSettings({ scenarioId: '3' }).scenarioId, 3, 'a string is not the number the model compares with');
   assert.equal(sanitizeSettings({ focus: 3 }).focus, 'stamina');
@@ -197,7 +198,7 @@ test('inventory keys are card IDs as String(id) writes them, in saves and import
 test('the advanced settings panel lays out every advanced setting exactly once', () => {
   const laidOut = ADVANCED_SETTING_GROUPS.flatMap((g) => g.fields.map((f) => f.key));
   assert.equal(new Set(laidOut).size, laidOut.length, 'a setting appears in two groups');
-  const advanced = (Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]).filter((k) => !(MAIN_PAGE_SETTINGS as readonly string[]).includes(k) && k !== 'scenarioId');
+  const advanced = (Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]).filter((k) => !(MAIN_PAGE_SETTINGS as readonly string[]).includes(k));
   assert.deepEqual([...laidOut].sort(), [...advanced].sort());
   for (const key of laidOut) assert.ok(SETTING_HELP[key], `${key} has no help text`);
 });

@@ -1,5 +1,6 @@
 import { parseSetting, SETTING_SPEC, type Settings } from '../settings.ts';
-import { renderNow, store, update, view } from './context.ts';
+import { scenarioLinkCardIds } from '../state.ts';
+import { data, renderNow, store, update, view } from './context.ts';
 
 function settingRange(key: keyof Settings): string {
   const spec = SETTING_SPEC[key];
@@ -22,6 +23,22 @@ export function setSetting(key: keyof Settings, raw: string) {
   const { [key]: _, ...rest } = view.settingErrors;
   view.settingErrors = rest;
   update((s) => { Object.assign(s.settings, { [key]: v }); });
+}
+
+/** The pinned scenario card follows the scenario: the previous scenario's linked cards are unpinned and the new one's default pin is added. */
+export function setScenario(raw: string) {
+  const scenarioId = parseSetting('scenarioId', raw);
+  if (typeof scenarioId !== 'number') return;
+  update((s) => {
+    const previous = scenarioLinkCardIds(data, s.settings.scenarioId), next = scenarioLinkCardIds(data, scenarioId);
+    s.settings.scenarioId = scenarioId;
+    s.run.pinnedIds = s.run.pinnedIds.filter((id) => !previous.includes(id));
+    if (s.run.pinnedIds.some((id) => next.includes(id))) return;
+    const [pick] = next;
+    if (pick === undefined) return;
+    s.run.pinnedIds.push(pick);
+    s.run.ignoredIds = s.run.ignoredIds.filter((id) => id !== pick);
+  });
 }
 
 /** A card is pinned or ignored, never both: each choice clears the other. */

@@ -2,7 +2,7 @@ import { isGold, isNormal, type Card, type CardEvent, type Character, type Data,
 import type { Settings } from '../settings.ts';
 import { EFFECT, passives } from './support-effects.ts';
 import { raceWinKey, type RaceWins } from './races.ts';
-import { GOLD_ROLL_BY_STAT, INSPIRATION_EVENTS, LINEAGE_MAX_PER_SIDE, LINEAGE_SLOTS, PARENTS, SCENARIO_COMPLETION_SKILLS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
+import { GOLD_ROLL_BY_STAT, INSPIRATION_EVENTS, LINEAGE_MAX_PER_SIDE, LINEAGE_SLOTS, PARENTS, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, SCENARIO_COMPLETION_SKILLS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
 import { affinityMultiplier } from './inherit.ts';
 
 /** A target as the user picked it, resolved to its skill family. */
@@ -354,6 +354,8 @@ export function lineageSources(target: Target, lineage: Lineage | undefined, set
 }
 
 const SCENARIO_EVENT_LABEL = "Our Grand Concert's scenario skill event (Senior November)";
+const GODDESS_EVENT_LABEL = "Grandmasters' goddess choice (run completion)";
+const GODDESS_NAMES = ['Darley Arabian', 'Godolphin Barb', 'Byerley Turk'];
 /**
  * An option of Our Grand Concert's Senior November live. A character-linked option yields its gold skill when that
  * character is in the run (the trainee or any deck card) and its normal version otherwise; the unaffiliated option
@@ -382,6 +384,15 @@ export function scenarioOptions(data: Data, settings: Settings, present: Set<num
 function computeScenarioOptions(data: Data, settings: Settings, present: Set<number>): ScenarioOption[] {
   const out: ScenarioOption[] = [];
   const charName = (id: number) => data.charById.get(id)?.name ?? 'linked character';
+  if (settings.scenarioId === GRANDMASTERS) {
+    const key = `scenario:${GRANDMASTERS_GODDESS_EVENT.eventId}`;
+    GRANDMASTERS_GODDESS_EVENT.options.forEach((o, optionIndex) => {
+      const goddess = GODDESS_NAMES[optionIndex]!;
+      const gold = data.skillById.get(o.gold)?.name ?? 'its gold form';
+      out.push({ skillId: o.white, event: { key, label: GODDESS_EVENT_LABEL, option: `${goddess}'s option`, optionIndex }, detail: `Goddess choice, ${goddess}'s option (also hints ${gold})` });
+    });
+    return out;
+  }
   for (const ev of data.scenarioEvents) {
     if (ev.scenarioId !== settings.scenarioId) continue;
     const key = `scenario:${ev.eventId}`;
@@ -412,6 +423,16 @@ export function scenarioSources(target: Target, options: ScenarioOption[], data:
 
 /** The gold and white completion rewards are one outcome roll, not two independent sources. */
 export function scenarioCompletionSources(target: Target, data: Data, settings: Settings): SkillSource[] {
+  if (settings.scenarioId === GRANDMASTERS) {
+    const rewards = [
+      { skillId: GRANDMASTERS_REWARD_SKILLS.allRacesWon, key: 'all-races', label: "Grandmasters' reward for winning all three of its races", detail: 'Scenario reward (all three Grandmasters races won)' },
+      { skillId: GRANDMASTERS_REWARD_SKILLS.allWisdom, key: 'all-wisdom', label: "Grandmasters' reward for every goddess at wisdom level 3", detail: 'Scenario reward (every goddess at wisdom level 3)' },
+    ];
+    return rewards.filter((r) => target.familyIds.has(r.skillId) && data.skillById.has(r.skillId)).map((r) => ({
+      kind: 'scenario', skillId: r.skillId, ...formOf(r.skillId, data), pObtain: settings.grandmastersRewardRate, isChoice: false,
+      event: { key: `scenario:${GRANDMASTERS}:${r.key}`, label: r.label, option: '', optionIndex: 0 }, detail: r.detail,
+    }));
+  }
   const spec = SCENARIO_COMPLETION_SKILLS[settings.scenarioId];
   if (!spec) return [];
   const event: EventRef = { key: `scenario:${settings.scenarioId}:completion`, label: "Our Grand Concert's completion reward", option: '', optionIndex: 0 };

@@ -4,7 +4,7 @@ import { jointSkillForms, type FormDistribution } from './goal-skills.ts';
 import { combineSources, isDebuff, isWhite, purchasedOwnership, resolveTarget, type SkillSource, type Target } from './sparks.ts';
 import { skillScore } from './rank.ts';
 import type { Aptitudes } from './races.ts';
-import { SCENARIO_COMPLETION_SKILLS } from './rules.ts';
+import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, SCENARIO_COMPLETION_SKILLS } from './rules.ts';
 
 export interface SkillRating {
   score: number;
@@ -159,7 +159,8 @@ export function estimateSkillRating(deck: { card: Card; lb: number }[], ctx: Ctx
   const ids = [...(ctx.priority ?? []), ...ctx.lineage.keys(), ...deck.flatMap(({ card }) => [...card.hintSkills, ...card.eventSkills]),
     ...(ctx.trainee ? [...ctx.trainee.innateSkills, ...ctx.trainee.awakeningSkills, ...ctx.trainee.eventSkills] : []),
     ...ctx.data.scenarioEvents.filter((e) => e.scenarioId === ctx.settings.scenarioId).flatMap((e) => e.choices.flatMap((c) => [c.skill, c.whiteSkill, c.goldSkill])),
-    ...(completion ? [completion.white, completion.gold] : [])];
+    ...(completion ? [completion.white, completion.gold] : []),
+    ...(ctx.settings.scenarioId === GRANDMASTERS ? [...GRANDMASTERS_GODDESS_EVENT.options.flatMap((o) => [o.gold, o.white]), ...Object.values(GRANDMASTERS_REWARD_SKILLS)] : [])];
   const targets = [...new Map(ids.flatMap((id) => {
     const t = id === undefined ? null : ctx.sources ? ctx.sources.target(id) : resolveTarget(id, ctx.data);
     return t ? [[t.id, t] as const] : [];
