@@ -2,7 +2,7 @@ import { html, nothing } from 'lit-html';
 import type { Card } from '../types.ts';
 import { referenceObservation, type Contribution } from '../model/stats.ts';
 import type { EffectCoverage } from '../model/support-effects.ts';
-import { data } from './context.ts';
+import { data, store } from './context.ts';
 
 const OBSERVED_OMITTED = 'Not separately modelled';
 const TEAM_BOND_NOTE = 'Estimates the team bonus using the fitted starting-bond relationship. The team effect has not been measured directly.';
@@ -14,7 +14,7 @@ export const observedDeckEffect = (effect: EffectCoverage) => effect.deckDepende
 
 export function basisLabel(card: Card, lb: number, source: Contribution['source']) {
   if (source === 'model') return 'Model estimate';
-  const observed = referenceObservation(card, lb, data.model);
+  const observed = referenceObservation(card, lb, data.model, store.settings.scenarioId);
   return source === 'observed' ? `Observed · LB${lb}` : `Adjusted · from LB${observed?.lb ?? lb}`;
 }
 
@@ -25,7 +25,7 @@ function statusLabel(effect: EffectCoverage, source: Contribution['source']) {
 
 /** Effects covered by the formula are not listed; the panel notes explain the shared rules. */
 export function basisTip(card: Card, lb: number, source: Contribution['source'], effects: EffectCoverage[]) {
-  const observed = source === 'model' ? undefined : referenceObservation(card, lb, data.model);
+  const observed = source === 'model' ? undefined : referenceObservation(card, lb, data.model, store.settings.scenarioId);
   const lines = observed
     ? [`Uses community results at LB${observed.lb} from ${observed.source === 'loopacord' ? 'at least ' : ''}${observed.runs} logged runs (${observed.source}).`,
       ...(source === 'observed+model' ? [`Estimates LB${lb} by applying the model's predicted difference between LB${observed.lb} and LB${lb}.`] : [])]

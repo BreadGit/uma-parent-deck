@@ -4,8 +4,8 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import scenariosJson from '../data/scenarios.json' with { type: 'json' };
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
-import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT, SCENARIO_CARD_SCALE, SCENARIO_FINALE_FANS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
-import { predictDeck } from '../src/model/stats.ts';
+import { DECK_SIZE, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT, SCENARIO_FINALE_FANS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
+import { cardContribution, hasLinkedCard, predictDeck, raceScale, referenceObservation, runContribution, scenarioModel } from '../src/model/stats.ts';
 import { defaultOption, resolveTarget, scenarioCompletionSources, scenarioOptions, scenarioSources } from '../src/model/sparks.ts';
 import { defaultPins, scenarioLinkCardIds } from '../src/state.ts';
 
@@ -14,12 +14,11 @@ const scenarios = scenariosJson as { id: number; linkedChars: { charId: number }
 const concert = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT };
 const masters = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS };
 
-test('every supported scenario has a name, stat caps, its own races, a card scale and a linked card in the data', () => {
+test('every supported scenario has a name, stat caps, its own races and a linked card in the data', () => {
   for (const id of SUPPORTED_SCENARIOS) {
     assert.ok(SCENARIO_NAME[id], `name of scenario ${id}`);
     assert.equal(SCENARIO_STAT_CAPS[id]?.length, 5);
     assert.ok(SCENARIO_FINALE_FANS[id]);
-    assert.ok(SCENARIO_CARD_SCALE[id]);
     assert.ok(must(scenarios.find((s) => s.id === id)).linkedChars.some((c) => c.charId === SCENARIO_LINK_CHAR[id]), `linked character of scenario ${id}`);
     assert.ok(scenarioLinkCardIds(data, id).length > 0, `a linked card for scenario ${id}`);
   }
@@ -27,14 +26,73 @@ test('every supported scenario has a name, stat caps, its own races, a card scal
   assert.equal(must(data.cardById.get(scenarioLinkCardIds(data, GRANDMASTERS)[0]!)).type, 'group');
 });
 
-test('Grandmasters keeps the fitted card stats and scales card skill points', () => {
-  const deck = data.cards.filter((c) => c.rarity === 'SSR').slice(0, 6).map((card) => ({ card, lb: 4 }));
-  const a = predictDeck(deck, null, 28, 'balanced', 0, data.model, concert);
-  const b = predictDeck(deck, null, 28, 'balanced', 0, data.model, masters);
-  assert.deepEqual(b.cardStats, a.cardStats);
-  assert.ok(Math.abs(b.cardSp - a.cardSp * SCENARIO_CARD_SCALE[GRANDMASTERS]!.sp) < 1e-9);
-  assert.ok(b.cardSp < a.cardSp);
-  assert.deepEqual(b.eventStats, a.eventStats, 'career rewards reuse the Our Grand Concert baseline');
+const close = (actual: number, expected: number, what: string) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual} vs ${expected}`);
+const linkCard = must(data.cardById.get(scenarioLinkCardIds(data, GRANDMASTERS)[0]!));
+const others = data.cards.filter((c) => c.rarity === 'SSR' && c.charId !== SCENARIO_LINK_CHAR[GRANDMASTERS] && c.charId !== SCENARIO_LINK_CHAR[OUR_GRAND_CONCERT]).slice(0, DECK_SIZE).map((card) => ({ card, lb: 4 }));
+const linkedDeck = [{ card: linkCard, lb: 0 }, ...others.slice(1)];
+
+test('only the fitted scenario has no scenario model, and Grandmasters measures every part it replaces', () => {
+  assert.equal(scenarioModel(data.model, OUR_GRAND_CONCERT), undefined);
+  const gm = must(scenarioModel(data.model, GRANDMASTERS));
+  assert.ok(gm.cardStats > 0.9 && gm.cardStats < 1);
+  const races = Object.keys(gm.eventSp);
+  assert.deepEqual(Object.keys(gm.eventBase), races);
+  assert.ok(races.includes(String(data.model.races.reference)) && Object.keys(gm.cardSp).includes(String(data.model.races.reference)));
+  assert.ok(must(gm.unlinked).stats > 0.6 && must(gm.unlinked).stats < 0.75 && must(gm.unlinked).sp > 0.6 && must(gm.unlinked).sp < 0.75);
+  assert.deepEqual([...new Set(gm.linkedCardRows.map((row) => row.cardId))], [linkCard.id]);
+  assert.ok(gm.linkedCardRows.some((row) => row.lb === 0) && gm.linkedCardRows.some((row) => row.lb === 4));
+});
+
+test('Grandmasters scales a referenced card by its own factors and leaves Our Grand Concert unchanged', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS)), reference = data.model.races.reference;
+  const { card, lb } = must(others.find((d) => referenceObservation(d.card, d.lb, data.model)?.lb === d.lb), 'a card with a reference at LB4');
+  const row = cardContribution(card, lb, data.model);
+  for (const races of [9, 18, reference]) {
+    const scale = raceScale(races, data.model, masters);
+    const inConcert = runContribution(card, lb, linkedDeck, races, data.model, concert);
+    const inMasters = runContribution(card, lb, linkedDeck, races, data.model, masters);
+    row.stats.forEach((v, i) => { close(inConcert.stats[i]!, v * scale, 'concert stat'); close(inMasters.stats[i]!, v * scale * gm.cardStats, 'masters stat'); });
+    close(inConcert.sp, row.sp * scale, 'concert SP');
+    close(inMasters.sp, row.sp * gm.cardSp[races]!, 'masters SP');
+  }
+  const between = runContribution(card, lb, linkedDeck, 23, data.model, masters).sp / row.sp;
+  close(between, (gm.cardSp[18]! + gm.cardSp[reference]!) / 2, 'card SP midway between two measured race counts');
+});
+
+test('the Grandmasters linked card uses its own rows at every limit break, in Grandmasters only', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS)), reference = data.model.races.reference;
+  for (const row of gm.linkedCardRows) {
+    assert.deepEqual(cardContribution(linkCard, row.lb, data.model, {}, GRANDMASTERS), { stats: row.stats, sp: row.sp, source: 'observed', runs: row.runs });
+    const run = runContribution(linkCard, row.lb, [{ card: linkCard, lb: row.lb }, ...others.slice(1)], 18, data.model, masters);
+    row.stats.forEach((v, i) => close(run.stats[i]!, v * raceScale(18, data.model, masters), 'linked card stat'));
+    close(run.sp, row.sp * gm.cardSp[18]! / gm.cardSp[reference]!, 'linked card SP');
+  }
+  assert.equal(cardContribution(linkCard, 1, data.model, {}, GRANDMASTERS).source, 'observed+model');
+  assert.equal(cardContribution(linkCard, 0, data.model).source, 'model', 'no reference outside Grandmasters');
+});
+
+test('a Grandmasters deck without the linked card keeps the measured share of every card, and career rewards do not change', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS)), unlinked = must(gm.unlinked);
+  assert.ok(hasLinkedCard(linkedDeck, masters) && !hasLinkedCard(others, masters));
+  const { card, lb } = others[1]!;
+  const withLink = runContribution(card, lb, linkedDeck, 28, data.model, masters), without = runContribution(card, lb, others, 28, data.model, masters);
+  withLink.stats.forEach((v, i) => close(without.stats[i]!, v * unlinked.stats, 'unlinked stat'));
+  close(without.sp, withLink.sp * unlinked.sp, 'unlinked SP');
+  const a = predictDeck(linkedDeck, null, 28, 'balanced', 0, data.model, masters), b = predictDeck(others, null, 28, 'balanced', 0, data.model, masters);
+  assert.deepEqual(b.eventStats, a.eventStats);
+  close(b.sp - b.cardSp, a.sp - a.cardSp, 'career SP');
+  const noLightHello = predictDeck(others, null, 28, 'balanced', 0, data.model, concert);
+  close(noLightHello.cardSp, others.reduce((n, d) => n + cardContribution(d.card, d.lb, data.model).sp, 0), 'Our Grand Concert applies no share');
+});
+
+test('Grandmasters career rewards come from its own measurements at each measured race count', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS));
+  for (const races of Object.keys(gm.eventSp).map(Number).filter((n) => n <= 40)) {
+    const p = predictDeck([], null, races, 'balanced', 0, data.model, masters);
+    assert.deepEqual(p.eventStats, gm.eventBase[races]);
+    close(p.sp, gm.eventSp[races]!, `career SP at ${races} races`);
+  }
+  assert.notDeepEqual(predictDeck([], null, 28, 'balanced', 0, data.model, masters).eventStats, predictDeck([], null, 28, 'balanced', 0, data.model, concert).eventStats);
 });
 
 test('the goddess choice offers each goddess blessing and takes the top option unless another is listed', () => {

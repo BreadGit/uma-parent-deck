@@ -19,6 +19,7 @@ import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
 from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
+from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, load_runs, public_link_rows
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
 cards = json.load(open(ROOT / 'data/cards.json'))
@@ -30,10 +31,12 @@ source_audit['inputs'] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_
                             'docs/umamusume/loopacord-independent-training-research.xlsx',
                             'docs/umamusume/fujikiseki-insights-2026-09-04.html',
                             'analysis/fit_stat_model.py', 'analysis/card_regression.py',
-                            'analysis/card_effects.py', 'analysis/measurement_sources.py']]}
+                            'analysis/card_effects.py', 'analysis/measurement_sources.py',
+                            'data/scenarios.json', *SCENARIO_INPUTS]]}
 STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
 SECONDARY = {'speed': ['power'], 'stamina': ['guts'], 'power': ['stamina'], 'guts': ['speed', 'power'], 'wit': ['speed']}
 RACES_REF = 28
+FITTED_SCENARIO = 3
 card_by_id = {c['id']: c for c in cards}
 # The source has one calibrated LB per row. Mixed Fuji aggregates remain in the
 # extracted source files; a median level does not establish a known-LB observation.
@@ -148,6 +151,20 @@ for R in (28, 23):
 # Each fitted group mean consumes one degree of freedom. Residuals stay in raw gain units.
 sigma = np.sqrt(np.sum(np.array(sigma_res) ** 2, axis=0) / (len(sigma_res) - sigma_groups)).tolist() if sigma_res else [40, 60, 50, 50, 50]
 print('  run-to-run sd per stat (pooled within trainee, n=%d):' % len(sigma_res), np.round(sigma, 1).tolist())
+# ---------- other scenarios, relative to the fitted one (from logged runs with a known deck) ----------
+scenario_runs = load_runs()
+references = {(o['cardId'], o['lb']): (o['stats'], o['sp']) for o in observed}
+growth_of = {c['cardId']: c['growth'] for c in chars}
+scenarios = {}
+for scenario in json.load(open(ROOT / 'data/scenarios.json')):
+    if scenario['id'] == FITTED_SCENARIO or not any(r['scenarioId'] == scenario['id'] for r in scenario_runs): continue
+    linked_chars = {c['charId'] for c in scenario['linkedChars']}
+    link_cards = {c['id'] for c in cards if c['charId'] in linked_chars}
+    result = calibrate(scenario_runs, scenario['id'], link_cards, references,
+                       growth_of, T, RACES_REF, GROWTH_EFFECT, public_link_rows(scenario['id'], link_cards))
+    scenarios[str(scenario['id'])] = result
+    print(f"{scenario['name']}: card stats x{result['cardStats']:.3f}, card SP by races {({k: round(v, 3) for k, v in result['cardSp'].items()})}, "
+          f"without the linked card {result.get('unlinked')}, event SP {({k: round(v) for k, v in result['eventSp'].items()})}")
 # Header-identified total/event/card tables describe the same runs. Use only totals.
 focus = parse_focus(wb)
 print('  focus multipliers', focus)
@@ -171,6 +188,7 @@ model = dict(
     eventBase={str(k): v for k, v in event_base.items()},
     eventSp={str(k): v for k, v in event_sp.items()},
     growthEffect=GROWTH_EFFECT,
+    scenarios=scenarios,
     uniqueRampShare=UNIQUE_RAMP_SHARE,
     sigma=sigma,
     sigmaFit=dict(runs=len(sigma_res), groups=sigma_groups, degreesOfFreedom=len(sigma_res) - sigma_groups, units='raw gains'),

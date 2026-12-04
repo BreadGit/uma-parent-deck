@@ -39,10 +39,15 @@
    "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
-   "analysis/fit_stat_model.py": "8c2487452858234db82cd9da44980e33ed920d2971f938350463059fc21cb3d3",
+   "analysis/fit_stat_model.py": "be971c6734fbfad61b50f7831bb63c7cc52b957c2257b58a6f904fc498fe6910",
    "analysis/card_regression.py": "06dcafc8bbb767a77e056a67ed1e102431854603408fd13b6ea2228e784f7f0c",
    "analysis/card_effects.py": "e821811de8e4dc506322c0be5e88efe0a720d160cdaab943e2eae32b6629738f",
-   "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9"
+   "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9",
+   "data/scenarios.json": "157376a0c18e267e1ff0464c8c7c45fef5a85d6ec7aa67229c6a6e6f401b659d",
+   "docs/umamusume/grandmasters-calibration-runs.json": "5b785f7e0780310a6917223b619b369dd974e8682f57580dcc3c8f64318ff14e",
+   "docs/umamusume/grandmasters-independent-training-runs.json": "74c0918b615127c30102892f04974d658bf143eaad903901c001ffd51e3c4a02",
+   "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
+   "analysis/scenario_calibration.py": "cddcc3aff9010e3690d962b1c3f02837d3004728d36f7cb6f0acb2b13d157de7"
   },
   "workbookRuns": {
    "28": 11,
@@ -822,6 +827,107 @@
   "23": 2224.818181818182
  },
  "growthEffect": 0.31,
+ "scenarios": {
+  "5": {
+   "cardStats": 0.9641074535926952,
+   "cardSp": {
+    "9": 1.3188118811881189,
+    "18": 1.0762376237623763,
+    "28": 0.9574257425742574,
+    "53": 0.41325228762213
+   },
+   "eventBase": {
+    "9": [
+     762.7118644067796,
+     228.0,
+     416.1008729388943,
+     218.0,
+     337.0
+    ],
+    "18": [
+     788.1355932203389,
+     213.0,
+     396.70223084384094,
+     193.0,
+     349.0
+    ],
+    "28": [
+     609.6986817325801,
+     237.0,
+     383.60814742967995,
+     277.0,
+     291.0
+    ],
+    "53": [
+     411.9585687382297,
+     235.0,
+     319.10766246362755,
+     207.5,
+     224.0
+    ]
+   },
+   "eventSp": {
+    "9": 1045.0,
+    "18": 1470.0,
+    "28": 2100.0,
+    "53": 3677.0
+   },
+   "linkedCardRows": [
+    {
+     "cardId": 30137,
+     "lb": 0,
+     "source": "user runs",
+     "runs": 3,
+     "stats": [
+      37.12431599531141,
+      30.86334551552065,
+      61.39335769770796,
+      30.86334551552065,
+      30.86334551552065
+     ],
+     "sp": 220.4395306069639
+    },
+    {
+     "cardId": 30137,
+     "lb": 2,
+     "source": "fujikiseki",
+     "runs": 2,
+     "stats": [
+      38.308402991641,
+      38.308402991641,
+      67.63088429388473,
+      32.63308402991641,
+      32.63308402991641
+     ],
+     "sp": 237.14292878635908
+    },
+    {
+     "cardId": 30137,
+     "lb": 4,
+     "source": "fujikiseki",
+     "runs": 3,
+     "stats": [
+      40.936785986290936,
+      40.936785986290936,
+      74.70963442498096,
+      34.7962680883473,
+      34.7962680883473
+     ],
+     "sp": 287.5371154581717
+    }
+   ],
+   "runs": {
+    "linked": 3,
+    "unlinked": 3,
+    "events": 6
+   },
+   "unlinked": {
+    "stats": 0.6692046439231819,
+    "sp": 0.656413469304569,
+    "runs": 1
+   }
+  }
+ },
  "uniqueRampShare": 0.75,
  "sigma": [
   39.99302518555034,

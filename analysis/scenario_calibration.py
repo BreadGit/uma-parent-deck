@@ -1,0 +1,138 @@
+"""Scenario adjustments to the fitted card model, measured from logged runs whose deck is known.
+
+A run's card rows are compared with the reference rows the stat model is fitted on, so a card counts only
+when it has a reference at the limit break it was run at. Card stats are assumed to follow the model's race
+scaling; card skill points and the deck-independent Events row are tabulated by race count instead.
+"""
+import collections
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RUN_FILES = ['docs/umamusume/grandmasters-calibration-runs.json', 'docs/umamusume/grandmasters-independent-training-runs.json']
+PUBLIC_ROWS = 'docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json'
+PUBLIC_VIEW = {5: 'grand-masters'}
+INPUT_FILES = [*RUN_FILES, PUBLIC_ROWS, 'analysis/scenario_calibration.py']
+STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
+
+
+def mean(values):
+    values = list(values)
+    return sum(values) / len(values)
+
+
+def race_scale(races, total_turns, reference):
+    return (total_turns - races) / (total_turns - reference)
+
+
+def interpolate(table, races):
+    """Linear between the two measured race counts around `races`, extended from the outermost pair beyond them."""
+    counts = sorted(table)
+    if len(counts) == 1:
+        return table[counts[0]]
+    i = 1
+    while i < len(counts) - 1 and counts[i] < races:
+        i += 1
+    low, high = counts[i - 1], counts[i]
+    return table[low] + (table[high] - table[low]) * (races - low) / (high - low)
+
+
+def load_runs(root=ROOT):
+    """Every logged run as one flat record: scenario, races, deck rows with limit breaks, and the Events row."""
+    runs = []
+    for name in RUN_FILES:
+        doc = json.loads((root / name).read_text())
+        shared = doc['shared']
+        deck_lb = {c['id']: c['lb'] for c in [*shared.get('fixedDeck', []), *shared.get('ownDeck', [])] if 'lb' in c}
+        if 'lb' in shared.get('borrowed', {}):
+            deck_lb[shared['borrowed']['id']] = shared['borrowed']['lb']
+        for run in doc['runs']:
+            lbs = dict(deck_lb)
+            if 'fifthCard' in run:
+                lbs[run['fifthCard']['id']] = run['fifthCard']['lb']
+            runs.append(dict(id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
+                             traineeCardId=shared['traineeCardId'],
+                             cards=[dict(id=c['id'], lb=lbs.get(c['id']), stats=c['stats'], sp=c['sp']) for c in run['cards']],
+                             events=run['events']))
+    return runs
+
+
+def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_turns, reference_races, growth_effect, public_rows=()):
+    """
+    references: {(cardId, lb): (stats, sp)} at `reference_races` with the fitted scenario's linked card in the deck.
+    growth_of: {traineeCardId: growth percentages}. public_rows: published medians of the linked card in this
+    scenario, as dicts with cardId, lb, runs, stats, sp and races.
+    """
+    runs = [r for r in runs if r['scenarioId'] == scenario_id]
+    linked = lambda run: any(c['id'] in link_card_ids for c in run['cards'])
+    scale = lambda races: race_scale(races, total_turns, reference_races)
+
+    def against_reference(run):
+        rows = [(c, references[(c['id'], c['lb'])]) for c in run['cards'] if (c['id'], c['lb']) in references]
+        if not rows:
+            return None
+        return (sum(sum(c['stats']) for c, _ in rows) / sum(sum(ref[0]) for _, ref in rows),
+                sum(c['sp'] for c, _ in rows) / sum(ref[1] for _, ref in rows))
+
+    measured = {r['id']: against_reference(r) for r in runs}
+    with_link = [r for r in runs if linked(r) and measured[r['id']]]
+    without_link = [r for r in runs if not linked(r) and measured[r['id']]]
+    if not with_link:
+        raise ValueError(f'scenario {scenario_id} has no run with its linked card and a referenced card')
+
+    card_stats = mean(measured[r['id']][0] / scale(r['races']) for r in with_link)
+    card_sp = {races: mean(measured[r['id']][1] for r in with_link if r['races'] == races)
+               for races in sorted({r['races'] for r in with_link})}
+
+    # A deck without the linked card is compared with a deck that has it at the same race count.
+    unlinked = None
+    paired = [r for r in without_link if r['races'] in card_sp]
+    if paired:
+        unlinked = dict(stats=mean(measured[r['id']][0] / (card_stats * scale(r['races'])) for r in paired),
+                        sp=mean(measured[r['id']][1] / card_sp[r['races']] for r in paired),
+                        runs=len(paired))
+        # Race counts only unlinked decks reached still anchor the skill point table.
+        for races in sorted({r['races'] for r in without_link} - set(card_sp)):
+            card_sp[races] = mean(measured[r['id']][1] for r in without_link if r['races'] == races) / unlinked['sp']
+
+    by_races = collections.defaultdict(list)
+    for r in runs:
+        growth = growth_of[r['traineeCardId']]
+        by_races[r['races']].append(([v / (1 + growth_effect * g / 100) for v, g in zip(r['events']['stats'], growth)], r['events']['sp']))
+    event_base = {races: [mean(row[0][i] for row in rows) for i in range(len(STATS))] for races, rows in sorted(by_races.items())}
+    event_sp = {races: mean(row[1] for row in rows) for races, rows in sorted(by_races.items())}
+
+    # The linked card has no reference in the fitted scenario, so its own rows are normalized to the reference race count.
+    sp_at_reference = interpolate(card_sp, reference_races)
+    to_reference = lambda stats, sp, races: ([v / scale(races) for v in stats], sp * sp_at_reference / interpolate(card_sp, races))
+    logged = collections.defaultdict(list)
+    for r in with_link:
+        for c in r['cards']:
+            if c['id'] in link_card_ids:
+                logged[(c['id'], c['lb'])].append(to_reference(c['stats'], c['sp'], r['races']))
+    linked_rows = [dict(cardId=card_id, lb=lb, source='user runs', runs=len(rows),
+                        stats=[mean(row[0][i] for row in rows) for i in range(len(STATS))], sp=mean(row[1] for row in rows))
+                   for (card_id, lb), rows in sorted(logged.items())]
+    for row in public_rows:
+        if (row['cardId'], row['lb']) not in logged:
+            stats, sp = to_reference(row['stats'], row['sp'], row['races'])
+            linked_rows.append(dict(cardId=row['cardId'], lb=row['lb'], source='fujikiseki', runs=row['runs'], stats=stats, sp=sp))
+
+    result = dict(cardStats=card_stats, cardSp={str(k): v for k, v in sorted(card_sp.items())},
+                  eventBase={str(k): v for k, v in event_base.items()}, eventSp={str(k): v for k, v in event_sp.items()},
+                  linkedCardRows=sorted(linked_rows, key=lambda row: (row['cardId'], row['lb'])),
+                  runs=dict(linked=len(with_link), unlinked=len(without_link), events=len(runs)))
+    if unlinked:
+        result['unlinked'] = unlinked
+    return result
+
+
+def public_link_rows(scenario_id, link_card_ids, root=ROOT):
+    """Published per-limit-break medians of the scenario's linked card, logged in that scenario."""
+    view = PUBLIC_VIEW.get(scenario_id)
+    if not view:
+        return []
+    rows = json.loads((root / PUBLIC_ROWS).read_text())['views'][view]['rows']
+    return [dict(cardId=r['cardId'], lb=int(r['lb']), runs=r['runs'], stats=[r['median'][s] for s in STATS],
+                 sp=r['median']['sp'], races=r['median']['races'])
+            for r in rows if r['cardId'] in link_card_ids and r['lb'].isdigit()]

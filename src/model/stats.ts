@@ -1,6 +1,6 @@
-import { STATS, perStat, type Card, type Character, type Focus, type StatModel, type StatValues } from '../types.ts';
+import { STATS, perStat, type Card, type Character, type Focus, type ScenarioModel, type StatModel, type StatValues } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { BLUE_GENERATION_BANDS, SCENARIO_CARD_SCALE } from './rules.ts';
+import { BLUE_GENERATION_BANDS, SCENARIO_LINK_CHAR } from './rules.ts';
 
 import { EFFECT, passives, uniqueExtras, spModelFor } from './support-effects.ts';
 
@@ -15,9 +15,9 @@ export function raceScale(races: number, model: StatModel, settings: Settings): 
   return scale;
 }
 
-/** How the fitted card contributions scale in the selected scenario. */
-export function scenarioCardScale(settings: Settings): { stats: number; sp: number } {
-  return SCENARIO_CARD_SCALE[settings.scenarioId] ?? { stats: 1, sp: 1 };
+/** The scenario's own measurements. The scenario the card model is fitted on has none. */
+export function scenarioModel(model: StatModel, scenarioId: number): ScenarioModel | undefined {
+  return model.scenarios?.[scenarioId];
 }
 
 /** Model-only card contribution at the reference race count, balanced focus. `extra` adds deck-dependent passives. */
@@ -45,10 +45,16 @@ export function modelContribution(card: Card, lb: number, model: StatModel, extr
 
 export interface Contribution { stats: StatValues; sp: number; source: 'observed' | 'observed+model' | 'model'; runs?: number }
 
-/** The recorded reference used by both the prediction and its source explanation. */
-export function referenceObservation(card: Card, lb: number, model: StatModel): StatModel['observed'][number] | undefined {
-  const observations = model.observed.filter((o) => o.cardId === card.id && o.wellTested);
-  return observations.find((o) => o.lb === lb) ?? observations.reduce<StatModel['observed'][number] | undefined>((nearest, o) =>
+export type Reference = Pick<StatModel['observed'][number], 'lb' | 'stats' | 'sp' | 'runs' | 'source'>;
+
+/**
+ * The recorded reference used by both the prediction and its source explanation. A scenario's linked card is logged
+ * in that scenario, so its rows there take the place of the fitted scenario's.
+ */
+export function referenceObservation(card: Card, lb: number, model: StatModel, scenarioId?: number): Reference | undefined {
+  const own = scenarioId === undefined ? [] : (scenarioModel(model, scenarioId)?.linkedCardRows ?? []).filter((o) => o.cardId === card.id);
+  const observations: Reference[] = own.length ? own : model.observed.filter((o) => o.cardId === card.id && o.wellTested);
+  return observations.find((o) => o.lb === lb) ?? observations.reduce<Reference | undefined>((nearest, o) =>
     !nearest || Math.abs(o.lb - lb) < Math.abs(nearest.lb - lb) ? o : nearest, undefined);
 }
 
@@ -57,8 +63,8 @@ export function referenceObservation(card: Card, lb: number, model: StatModel): 
  * was logged with. LB shifts use the ordinary inputs only, so a guessed deck bonus cannot move a recorded reference
  * through a formula clamp.
  */
-export function cardContribution(card: Card, lb: number, model: StatModel, extra: Record<number, number> = {}): Contribution {
-  const near = referenceObservation(card, lb, model);
+export function cardContribution(card: Card, lb: number, model: StatModel, extra: Record<number, number> = {}, scenarioId?: number): Contribution {
+  const near = referenceObservation(card, lb, model, scenarioId);
   if (near?.lb === lb) return { stats: [...near.stats], sp: near.sp, source: 'observed', runs: near.runs };
   const m = modelContribution(card, lb, model, near ? {} : extra);
   if (near) {
@@ -92,27 +98,53 @@ function raceSegment(measured: Record<string, unknown>, races: number) {
   const low = counts[Math.max(i - 1, 0)]!, high = counts[Math.min(i, counts.length - 1)]!;
   return { low, high, weight: high === low ? 0 : (races - low) / (high - low) };
 }
+function atRaces(measured: Record<string, number>, races: number): number {
+  const { low, high, weight } = raceSegment(measured, races);
+  return Math.max(0, measured[low]! + (measured[high]! - measured[low]!) * weight);
+}
+
+/** Whether the deck carries the scenario's linked card, which every other card's contribution depends on. */
+export function hasLinkedCard(deck: { card: Card }[], settings: Settings): boolean {
+  return deck.some((d) => d.card.charId === SCENARIO_LINK_CHAR[settings.scenarioId]);
+}
+
+/** What multiplies a card's reference row in this run: the race count, the scenario, and a deck without its linked card. */
+export function runScale(card: Card, linked: boolean, races: number, model: StatModel, settings: Settings): { stats: number; sp: number } {
+  const scale = raceScale(races, model, settings);
+  const scenario = scenarioModel(model, settings.scenarioId);
+  if (!scenario) return { stats: scale, sp: scale };
+  const missing = linked ? undefined : scenario.unlinked;
+  const ownRow = scenario.linkedCardRows.some((o) => o.cardId === card.id);
+  const sp = atRaces(scenario.cardSp, races) / (ownRow ? atRaces(scenario.cardSp, model.races.reference) : 1);
+  return { stats: scale * (ownRow ? 1 : scenario.cardStats) * (missing?.stats ?? 1), sp: sp * (missing?.sp ?? 1) };
+}
+
+/** A card's reference row and its contribution in this run. Unique effects that depend on the deck or the agenda use `deck` and `fansBefore`. */
+export function runContribution(card: Card, lb: number, deck: DeckInput[], races: number, model: StatModel, settings: Settings, fansBefore?: (slot: number) => number, linked = hasLinkedCard(deck, settings)): { reference: Contribution; stats: StatValues; sp: number } {
+  const reference = cardContribution(card, lb, model, uniqueExtras(card, lb, model, { deck, fansBefore }), settings.scenarioId);
+  const scale = runScale(card, linked, races, model, settings);
+  return { reference, stats: perStat((_, i) => reference.stats[i] * scale.stats), sp: reference.sp * scale.sp };
+}
 
 export function predictDeck(deck: DeckInput[], trainee: Character | null, races: number, focus: Focus, expectedLosses: number, model: StatModel, settings: Settings, fansBefore?: (slot: number) => number): Prediction {
-  const scale = raceScale(races, model, settings);
-  const scenario = scenarioCardScale(settings);
   let cardStats: StatValues = perStat(() => 0);
   let cardSp = 0;
   for (const d of deck) {
-    const c = cardContribution(d.card, d.lb, model, uniqueExtras(d.card, d.lb, model, { deck, fansBefore }));
-    cardStats = perStat((_, i) => cardStats[i] + c.stats[i] * scale * scenario.stats);
-    cardSp += c.sp * scale * scenario.sp;
+    const c = runContribution(d.card, d.lb, deck, races, model, settings, fansBefore);
+    cardStats = perStat((_, i) => cardStats[i] + c.stats[i]);
+    cardSp += c.sp;
   }
   const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
-  const { low, high, weight } = raceSegment(model.eventSp, Math.max(8, Math.min(40, races)));
+  const events = scenarioModel(model, settings.scenarioId) ?? model;
+  const { low, high, weight } = raceSegment(events.eventSp, Math.max(8, Math.min(40, races)));
   const mix = (atLow: number, atHigh: number) => atLow + (atHigh - atLow) * weight;
-  const eventBase = perStat((_, i) => mix(model.eventBase[low]![i], model.eventBase[high]![i]));
+  const eventBase = perStat((_, i) => mix(events.eventBase[low]![i], events.eventBase[high]![i]));
   const eventStats = perStat((_, i) => eventBase[i] * (1 + model.growthEffect * growth[i] / 100));
   const focusMul = model.focus[focus];
   const penalty = settings.lossPenalty * expectedLosses;
   const mean = perStat((_, i) => Math.max(0, (cardStats[i] + eventStats[i]) * focusMul[i] - penalty / STATS.length));
   const sd: StatValues = [...model.sigma];
-  const sp = cardSp + mix(model.eventSp[low]!, model.eventSp[high]!);
+  const sp = cardSp + mix(events.eventSp[low]!, events.eventSp[high]!);
   const base: StatValues = trainee?.baseStats ?? [0, 0, 0, 0, 0];
   const out = { mean, sd, cardStats, eventStats, sp, cardSp, finalMean: perStat((_, i) => mean[i] + base[i]) };
   for (const v of [...out.mean, ...out.sd, ...out.finalMean, out.sp]) if (!Number.isFinite(v)) throw new Error('prediction produced a non-finite number');

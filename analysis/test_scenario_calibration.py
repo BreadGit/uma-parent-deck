@@ -1,0 +1,78 @@
+"""Check the scenario calibration against runs built from known multipliers."""
+import unittest
+from scenario_calibration import calibrate, interpolate, load_runs, race_scale
+
+TURNS, REFERENCE, GROWTH_EFFECT = 72.0, 28, 0.5
+REFERENCES = {(1, 4): ([100, 20, 40, 20, 20], 200), (2, 4): ([20, 100, 20, 40, 20], 100)}
+LINK, CARD_STATS, UNLINKED = 9, 0.9, 0.5
+CARD_SP = {8: 1.4, 28: 0.8}
+LINK_ROW = ([30, 30, 60, 30, 30], 240)
+
+
+def run(run_id, races, linked, events=([110, 200, 300, 400, 500], 1000), scenario=5):
+    stat_scale = CARD_STATS * race_scale(races, TURNS, REFERENCE) * (1 if linked else UNLINKED)
+    sp_scale = CARD_SP[races] * (1 if linked else UNLINKED)
+    cards = [dict(id=card_id, lb=lb, stats=[v * stat_scale for v in stats], sp=sp * sp_scale) for (card_id, lb), (stats, sp) in REFERENCES.items()]
+    if linked:
+        cards.append(dict(id=LINK, lb=0, stats=[v * race_scale(races, TURNS, REFERENCE) for v in LINK_ROW[0]], sp=LINK_ROW[1] * CARD_SP[races] / CARD_SP[REFERENCE]))
+    else:
+        cards.append(dict(id=3, lb=4, stats=[1, 1, 1, 1, 1], sp=1))
+    return dict(id=run_id, scenarioId=scenario, races=races, traineeCardId=7, cards=cards, events=dict(stats=list(events[0]), sp=events[1]))
+
+
+class ScenarioCalibrationTests(unittest.TestCase):
+    def calibrate(self, runs, public_rows=()):
+        return calibrate(runs, 5, {LINK}, REFERENCES, {7: [20, 0, 0, 0, 0]}, TURNS, REFERENCE, GROWTH_EFFECT, public_rows)
+
+    def test_recovers_the_multipliers_the_runs_were_built_from(self):
+        runs = [run('a', 28, True), run('b', 8, True), run('c', 28, False, ([220, 0, 0, 0, 0], 3000)), run('other', 28, True, scenario=3)]
+        result = self.calibrate(runs)
+        self.assertAlmostEqual(result['cardStats'], CARD_STATS)
+        self.assertEqual({k: round(v, 9) for k, v in result['cardSp'].items()}, {'8': 1.4, '28': 0.8})
+        self.assertAlmostEqual(result['unlinked']['stats'], UNLINKED)
+        self.assertAlmostEqual(result['unlinked']['sp'], UNLINKED)
+        self.assertEqual(result['runs'], dict(linked=2, unlinked=1, events=3))
+        # Events are averaged per race count over every run of the scenario, with the trainee's growth divided out.
+        self.assertEqual([round(v, 9) for v in result['eventBase']['28']], [150, 100, 150, 200, 250])
+        self.assertEqual(result['eventSp'], {'8': 1000, '28': 2000})
+        [row] = result['linkedCardRows']
+        self.assertEqual((row['cardId'], row['lb'], row['runs'], row['source']), (LINK, 0, 2, 'user runs'))
+        for got, want in zip([*row['stats'], row['sp']], [*LINK_ROW[0], LINK_ROW[1]]):
+            self.assertAlmostEqual(got, want)
+
+    def test_a_race_count_only_unlinked_decks_reached_anchors_card_skill_points(self):
+        CARD_SP[53] = 0.3
+        try:
+            result = self.calibrate([run('a', 28, True), run('c', 28, False), run('d', 53, False)])
+        finally:
+            del CARD_SP[53]
+        self.assertAlmostEqual(result['cardSp']['53'], 0.3)
+
+    def test_published_rows_fill_limit_breaks_the_runs_did_not_log(self):
+        public = [dict(cardId=LINK, lb=0, runs=5, stats=[1, 1, 1, 1, 1], sp=1, races=28),
+                  dict(cardId=LINK, lb=4, runs=3, stats=[v * race_scale(8, TURNS, REFERENCE) for v in [40, 40, 70, 35, 35]], sp=280 * 1.4 / 0.8, races=8)]
+        rows = self.calibrate([run('a', 28, True), run('b', 8, True)], public)['linkedCardRows']
+        self.assertEqual([(r['lb'], r['source'], r['runs']) for r in rows], [(0, 'user runs', 2), (4, 'fujikiseki', 3)])
+        for got, want in zip([*rows[1]['stats'], rows[1]['sp']], [40, 40, 70, 35, 35, 280]):
+            self.assertAlmostEqual(got, want)
+
+    def test_a_scenario_without_a_linked_run_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.calibrate([run('c', 28, False)])
+
+    def test_interpolation_extends_the_outermost_pair(self):
+        table = {9: 1.0, 18: 2.0, 28: 4.0}
+        self.assertEqual([interpolate(table, r) for r in (9, 13.5, 18, 23, 28, 33)], [1.0, 1.5, 2.0, 3.0, 4.0, 5.0])
+        self.assertEqual(interpolate(table, 0), 0.0)
+
+    def test_recorded_runs_carry_a_limit_break_for_every_card_the_calibration_compares(self):
+        runs = load_runs()
+        self.assertGreaterEqual(len(runs), 7)
+        for r in runs:
+            self.assertIn(r['scenarioId'], (3, 5), r['id'])
+            self.assertEqual(len(r['cards']), 6, r['id'])
+            self.assertGreaterEqual(sum(c['lb'] is not None for c in r['cards']), 5, r['id'])
+
+
+if __name__ == '__main__':
+    unittest.main()

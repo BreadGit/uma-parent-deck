@@ -1,7 +1,6 @@
-import { isGold, perStat, STAT_INDEXES, type Card, type Character, type Data, type StatValues } from '../types.ts';
+import { isGold, STAT_INDEXES, type Card, type Character, type Data, type StatValues } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { cardContribution, raceScale, scenarioCardScale, type Contribution } from './stats.ts';
-import { uniqueExtras } from './support-effects.ts';
+import { hasLinkedCard, runContribution, type Contribution } from './stats.ts';
 import { BORROWED_SLOTS, DECK_SIZE } from './rules.ts';
 import type { RaceWins } from './races.ts';
 import type { PreparedRunSources } from './run-sources.ts';
@@ -114,17 +113,18 @@ function minesOf(card: Card, lb: number, targets: Target[], ctx: Ctx): Map<numbe
   memo.mines.set(key, mine);
   return mine;
 }
-/** Unique effects that depend on the deck or the agenda are evaluated against `others` and `ctx.fansBefore`. */
+/**
+ * Unique effects that depend on the deck or the agenda are evaluated against `others` and `ctx.fansBefore`. A deck
+ * with open slots is scored as if the scenario's linked card joins it.
+ */
 function statsOf(card: Card, lb: number, ctx: Ctx, others: { card: Card; lb: number }[]): { contrib: Contribution; stats: StatValues; statPower: number; sp: number } {
-  const extra = uniqueExtras(card, lb, ctx.data.model, { deck: [...others, { card, lb }], fansBefore: ctx.fansBefore });
-  const contrib = cardContribution(card, lb, ctx.data.model, extra);
-  const scale = raceScale(ctx.races, ctx.data.model, ctx.settings);
-  const scenario = scenarioCardScale(ctx.settings);
-  const stats = perStat((_, i) => contrib.stats[i] * scale * scenario.stats);
+  const deck = [...others, { card, lb }];
+  const linked = deck.length < DECK_SIZE || hasLinkedCard(deck, ctx.settings);
+  const { reference: contrib, stats, sp } = runContribution(card, lb, deck, ctx.races, ctx.data.model, ctx.settings, ctx.fansBefore, linked);
   const focusMul = ctx.data.model.focus[ctx.settings.focus];
   let statPower = 0;
   for (const i of STAT_INDEXES) statPower += stats[i] * focusMul[i];
-  return { contrib, stats, statPower, sp: contrib.sp * scale * scenario.sp };
+  return { contrib, stats, statPower, sp };
 }
 
 export function scoreCard(card: Card, lb: number, targets: Target[], existing: Existing, ctx: Ctx): CardScore {

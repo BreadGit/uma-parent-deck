@@ -11,13 +11,12 @@ import { searchBox, SUGGESTION_LIMIT } from '../fields.ts';
 import { capitalize, cardImg, cardThumb, cardUrl, pct, typeIcon } from '../format.ts';
 import { panel, sub } from '../panel.ts';
 import { tip } from '../tooltip.ts';
-import { BORROWED_LB, BORROWED_SLOTS, DECK_SIZE, GRANDMASTERS, SCENARIO_NAME, SUPPORTED_SCENARIOS } from '../../model/rules.ts';
+import { BORROWED_LB, BORROWED_SLOTS, DECK_SIZE, SCENARIO_NAME, SUPPORTED_SCENARIOS } from '../../model/rules.ts';
 import { scenarioLinkCardIds } from '../../state.ts';
 
 const OWNED_SLOTS = DECK_SIZE - BORROWED_SLOTS;
 
 const SCENARIO_CHOICES = SUPPORTED_SCENARIOS.map((id) => ({ value: String(id), label: SCENARIO_NAME[id]! }));
-const PROVISIONAL_SCENARIO = 'Grandmasters estimates are provisional. Card stats are the Our Grand Concert measurements and card skill points are 0.9 of them, from 8 public runs that all carried the scenario card. Career rewards reuse Our Grand Concert\'s.';
 const FOCUS_CHOICES = FOCUSES.map((f) => ({ value: f, label: capitalize(f) }));
 
 function matches(query: string, listed: number[]): Card[] {
@@ -52,7 +51,7 @@ export function renderRun(c: RunPlan) {
   const pins = store.run.pinnedIds.length ? store.run.pinnedIds.map((id) => cardRow(id, 'unpin-card')) : html`<span class="muted small">Nothing pinned. ${scenario} needs a ${linkName} card, so pin one.</span>`;
   const ignored = store.run.ignoredIds.length ? store.run.ignoredIds.map((id) => cardRow(id, 'unignore-card')) : html`<span class="muted small">Nothing ignored.</span>`;
   return panel({ title: TITLE.run, step: 4 }, html`
-    <label class="row"><span class="row-k">${LABEL.scenario}${scenarioId === GRANDMASTERS ? tip(PROVISIONAL_SCENARIO) : nothing}</span>
+    <label class="row"><span class="row-k">${LABEL.scenario}</span>
       <select data-setting="scenarioId" .value=${live(String(scenarioId))} @change=${(e: Event) => setScenario(selectValue(e))}>${options(SCENARIO_CHOICES, String(scenarioId))}</select></label>
     <label class="row"><span class="row-k">Training focus${tip('The training focus you will set in independent training. It shifts how the run splits its stat gains.')}</span>
       <select data-setting="focus" .value=${live(store.settings.focus)} @change=${(e: Event) => setSetting('focus', selectValue(e))}>${options(FOCUS_CHOICES, store.settings.focus)}</select></label>

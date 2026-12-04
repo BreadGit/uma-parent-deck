@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { must } from './helpers.ts';
+import { loadData } from '../src/data.ts';
+import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { DEFAULT_RUN } from '../src/state.ts';
+import { slotOf } from '../src/model/races.ts';
+import { planRun, type RunInput } from '../src/model/run.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { runContribution } from '../src/model/stats.ts';
+import type { ParentSparks } from '../src/model/inherit.ts';
+import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
+
+const data = loadData();
+const shared = recorded.shared;
+type Recorded = (typeof recorded.runs)[number];
+/** The blue sparks of the two parents and their legacy origins, recorded in grandmasters-independent-training-runs.json. */
+const parentSparks: ParentSparks[] = [
+  [{ stat: 'stamina', stars: 2 }, { stat: 'speed', stars: 2 }, { stat: 'speed', stars: 2 }],
+  [{ stat: 'guts', stars: 3 }, { stat: 'speed', stars: 2 }, { stat: 'speed', stars: 3 }],
+];
+const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
+const within = (actual: number, expected: number, share: number, what: string) =>
+  assert.ok(Math.abs(actual / expected - 1) <= share, `${what}: predicted ${Math.round(actual)} against ${expected} logged (allowed ${share * 100}%)`);
+
+/** The plan for a recorded run: its deck, its agenda and its scenario, with the Balanced focus the runs used. */
+function replay(run: Recorded) {
+  const agenda = must(shared.agendas[run.agenda as keyof typeof shared.agendas], `agenda ${run.agenda}`);
+  const raceOverrides = Object.fromEntries(data.races.filter((r) => !r.unreleasedEn)
+    .map((r) => [r.calendarId, agenda.some((a) => a.slot === slotOf(r) && a.raceId === r.raceId)]));
+  const own = [...shared.fixedDeck, run.fifthCard];
+  const selection = [...own.map((c) => ({ id: c.id, lb: c.lb, borrowed: false })), { id: shared.borrowed.id, lb: shared.borrowed.lb, borrowed: true }];
+  const input: RunInput = { ...structuredClone(DEFAULT_RUN), traineeCardId: shared.traineeCardId, pinnedIds: own.map((c) => c.id), raceOverrides, parentSparks };
+  const settings = { ...DEFAULT_SETTINGS, scenarioId: run.scenarioId, focus: 'balanced' as const };
+  const plan = planRun(input, settings, Object.fromEntries(own.map((c) => [c.id, c.lb])), data, { selection, search: false });
+  assert.deepEqual(plan.issues, [], run.id);
+  assert.equal(plan.ctx.races, run.races, `${run.id}: the agenda logs the recorded race count`);
+  const deck = plan.deckResult.deck.map((d) => ({ card: d.card, lb: d.lb }));
+  const cards = run.cards.map((logged) => {
+    const entry = must(deck.find((d) => d.card.id === logged.id), `${run.id}: card ${logged.id} in the deck`);
+    return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, data.model, settings, plan.ctx.fansBefore) };
+  });
+  return { plan, cards };
+}
+
+const grandmasters = recorded.runs.filter((r) => r.scenarioId === GRANDMASTERS);
+const concert = recorded.runs.filter((r) => r.scenarioId === OUR_GRAND_CONCERT);
+
+test('the recorded runs cover both scenarios, a deck without the linked card and three race counts', () => {
+  assert.ok(concert.length >= 1);
+  assert.deepEqual([...new Set(grandmasters.map((r) => r.races))].sort((a, b) => a - b), [9, 18, 28]);
+  assert.ok(grandmasters.some((r) => r.fifthCard.id === 30052), 'a Grandmasters run with Light Hello in place of the scenario card');
+  for (const run of recorded.runs) assert.equal(run.skillsBought, false, `${run.id}: skill points are the whole run's`);
+});
+
+test('every Grandmasters run is reproduced card by card, in skill points, career rewards, final stats and fans', () => {
+  for (const run of grandmasters) {
+    const { plan, cards } = replay(run);
+    for (const { logged, predicted } of cards) {
+      predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 3, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
+      within(predicted.sp, logged.sp, 0.04, `${run.id} card ${logged.id} SP`);
+    }
+    within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.01, `${run.id} card stats`);
+    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.005, `${run.id} card SP`);
+    within(sum(plan.pred.eventStats), sum(run.events.stats), 0.02, `${run.id} career stats`);
+    within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.01, `${run.id} career SP`);
+    within(plan.pred.sp, run.skillPoints, 0.01, `${run.id} SP`);
+    plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
+    within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
+    within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
+  }
+});
+
+test('the Our Grand Concert run matches the fitted card stats exactly and the other outcomes within the model\'s known gaps', () => {
+  for (const run of concert) {
+    const { plan, cards } = replay(run);
+    for (const { logged, predicted } of cards) assert.deepEqual(predicted.stats.map(Math.round), logged.stats, `${run.id} card ${logged.id}`);
+    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.11, `${run.id} card SP`);
+    within(sum(plan.pred.eventStats), sum(run.events.stats), 0.05, `${run.id} career stats`);
+    within(plan.pred.sp, run.skillPoints, 0.05, `${run.id} SP`);
+    within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
+    within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
+  }
+});
+
+test('a deck without the scenario\'s linked card says so in the deck notes', () => {
+  const note = /No Grandmasters linked card is in the deck/;
+  const withLightHello = must(grandmasters.find((r) => r.fifthCard.id === 30052)), withScenarioCard = must(grandmasters.find((r) => r.fifthCard.id !== 30052));
+  assert.ok(replay(withLightHello).plan.deckResult.steps.some((step) => note.test(step)));
+  assert.ok(!replay(withScenarioCard).plan.deckResult.steps.some((step) => note.test(step)));
+  assert.ok(!replay(must(concert[0])).plan.deckResult.steps.some((step) => /linked card/.test(step)));
+});

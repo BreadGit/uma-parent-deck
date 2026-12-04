@@ -200,6 +200,39 @@ for Speed and 543/501 for Stamina; Sprint focus uses 545/519 for Guts. Averaging
 of totals and their component subtotals would count the same measurements more than once.
 These remain small-sample calibration estimates, not exact game formulas.
 
+## Scenario calibration
+
+The card model is fitted on Our Grand Concert. Another scenario is measured against it from
+logged runs whose deck, agenda and trainee are known: `analysis/scenario_calibration.py` reads the
+[calibration runs](umamusume/grandmasters-calibration-runs.json) and the
+[53-race runs](umamusume/grandmasters-independent-training-runs.json), and `npm run fit` writes
+the result to `scenarios` in `data/stat-model.json`. The evidence and the per-run tables are in
+[independent training across scenarios](umamusume/refs/independent-training-scenarios.md).
+
+A card row counts only when the card has a reference row at the limit break it was run at.
+
+- Card stats are one factor on the reference rows, averaged over the runs that carried the
+  scenario's linked card after dividing out the race scaling. The race scaling itself stays the
+  fitted one: the runs at 9, 18 and 28 races follow it within 1%.
+- Card skill points do not follow the race scaling, so they are a table by logged race count,
+  interpolated between measured counts.
+- A deck without the linked card keeps a measured share of every card's stats and skill points,
+  from a run that differs from a linked run only in that card. Race counts that only unlinked
+  decks reached are divided by that share to extend the skill point table.
+- The Events row is averaged per race count over every run of the scenario, with the trainee's
+  growth divided out by the fitted growth factor.
+- The linked card has no Our Grand Concert reference. Its rows are the user's runs normalized to
+  28 races, and Fujikiseki's per-limit-break medians for the limit breaks the user did not run.
+
+The run-to-run spread and the focus multipliers are still Our Grand Concert's. A partial deck is
+scored as if the linked card joins it, so the card ranking shows what a card adds to a normal deck;
+a complete deck without the linked card takes the measured share and says so in the deck notes.
+
+`tests/calibration.test.ts` replays every recorded run through `planRun` and compares card rows,
+skill points, career rewards, final stats and fans with the log. The Grandmasters runs are the
+ones the calibration is fitted on, so that comparison guards against regressions; it is not an
+accuracy estimate for a new deck or trainee. The Our Grand Concert run is not used in any fit.
+
 ## Hint availability and calibration
 
 The expected number of training-hint pickups still uses non-racing turns, the assumed facility

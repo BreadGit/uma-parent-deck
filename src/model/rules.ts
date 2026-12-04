@@ -47,11 +47,6 @@ export const SCENARIO_NAME: Record<number, string> = { [OUR_GRAND_CONCERT]: 'Our
 export const SCENARIO_LINK_CHAR: Record<number, number> = { [OUR_GRAND_CONCERT]: 9008, [GRANDMASTERS]: 9040 };
 /** Base stat caps per scenario (speed, stamina, power, guts, wit): 1200 plus the bonus in GameTora's scenario data. */
 export const SCENARIO_STAT_CAPS: Record<number, StatValues> = { [OUR_GRAND_CONCERT]: [1600, 1300, 1300, 1500, 1300], [GRANDMASTERS]: [1500, 1400, 1500, 1300, 1300] };
-/**
- * A card's logged contribution relative to the Our Grand Concert measurements the stat model is fitted on, with the
- * scenario's linked card in the deck (docs/umamusume/refs/independent-training-scenarios.md).
- */
-export const SCENARIO_CARD_SCALE: Record<number, { stats: number; sp: number }> = { [OUR_GRAND_CONCERT]: { stats: 1, sp: 1 }, [GRANDMASTERS]: { stats: 1, sp: 0.9 } };
 /** Grandmasters' goddess choice when the run ends: each option hints that goddess's gold skill and its white form. */
 export const GRANDMASTERS_GODDESS_EVENT = {
   eventId: 6840,
@@ -88,8 +83,11 @@ export const FAN_PAYOUT_BY_PLACE = [0, 1, 0.4, 0.25, 0.15, 0.1];
 export const RACE_FAN_INCREASE = 1.09;
 /** Shoppo's loss places for 18 runners, indexed by win chance in five percentage point steps. */
 export const LOSS_PLACE_BY_WIN_CHANCE = [18, 17, 15, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 2, 2, 1];
-/** Fans from the scenario's own races on a completed run, separate from the 72-slot training agenda. Grandmasters' are not measured. */
-export const SCENARIO_FINALE_FANS: Record<number, readonly number[]> = { [OUR_GRAND_CONCERT]: [7000, 10000, 30000], [GRANDMASTERS]: [0, 0, 0] };
+/**
+ * Fans from the scenario's own races on a completed run, separate from the 72-slot training agenda. Grandmasters' total
+ * is measured in logged runs and split evenly here (refs/fan-rewards.md).
+ */
+export const SCENARIO_FINALE_FANS: Record<number, readonly number[]> = { [OUR_GRAND_CONCERT]: [7000, 10000, 30000], [GRANDMASTERS]: [21000, 21000, 21000] };
 /** Concert rewards arrive after these turns, before the following calendar slot. Manual JP measurements. */
 export const CONCERT_FANS = [
   { slot: 23, success: 100, great: 1000 },

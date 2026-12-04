@@ -48,6 +48,11 @@ code simpler.
 This tool prioritizes useful estimates and convenient data entry. Support partial input where the
 model can produce a meaningful result, and make consequential assumptions or limitations clear.
 
+Estimates should hold across the race counts a parent run can have, because agendas differ widely
+between runs. Measure or check a change to the stat, skill point or fan model at low, typical and
+high G1 counts, for example 9, 18 and 28 logged races. Agendas of G2 and G3 races are outside what
+the tool plans.
+
 Distinguish incomplete input, malformed data, and genuinely impossible outcomes. Apply validation
 appropriate to each case.
 
@@ -116,7 +121,9 @@ Game information is curated and vendored in `docs/umamusume/`. This directory is
   and exports `inventory.json`. It shares styles, copy and form helpers with `src/ui/` but not the planner's data or state.
 - `tests/`: `model.test.ts` has a test per rule, `run.test.ts` covers the pipeline and the family-aware
   ordering, `state.test.ts` covers migration and setting specs, `data.test.ts` checks `data/*.json` shape
-  and references (run it after a fetch or a refit). Tests are type-checked with the app.
+  and references (run it after a fetch or a refit), `calibration.test.ts` replays each logged run in
+  `docs/umamusume/grandmasters-calibration-runs.json` against the model (add a run there, then `npm run fit`).
+  Tests are type-checked with the app.
 
 ## lit-html
 
