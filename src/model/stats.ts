@@ -1,4 +1,4 @@
-import { STATS, perStat, type Card, type Character, type Focus, type ScenarioModel, type StatModel, type StatValues } from '../types.ts';
+import { STATS, perStat, type Card, type Character, type Focus, type ScenarioModel, type StatModel, type StatValues, type UnlinkedShare } from '../types.ts';
 import type { Settings } from '../settings.ts';
 import { BLUE_GENERATION_BANDS, SCENARIO_LINK_CHAR } from './rules.ts';
 
@@ -108,12 +108,17 @@ export function hasLinkedCard(deck: { card: Card }[], settings: Settings): boole
   return deck.some((d) => d.card.charId === SCENARIO_LINK_CHAR[settings.scenarioId]);
 }
 
+/** The share of every card's contribution a complete deck keeps without the scenario's linked card. */
+export function unlinkedShare(model: StatModel, scenarioId: number): UnlinkedShare | undefined {
+  return (scenarioModel(model, scenarioId) ?? model).unlinked;
+}
+
 /** What multiplies a card's reference row in this run: the race count, the scenario, and a deck without its linked card. */
 export function runScale(card: Card, linked: boolean, races: number, model: StatModel, settings: Settings): { stats: number; sp: number } {
   const scale = raceScale(races, model, settings);
   const scenario = scenarioModel(model, settings.scenarioId);
-  if (!scenario) return { stats: scale, sp: scale };
-  const missing = linked ? undefined : scenario.unlinked;
+  const missing = linked ? undefined : unlinkedShare(model, settings.scenarioId);
+  if (!scenario) return { stats: scale * (missing?.stats ?? 1), sp: scale * (missing?.sp ?? 1) };
   const ownRow = scenario.linkedCardRows.some((o) => o.cardId === card.id);
   const sp = atRaces(scenario.cardSp, races) / (ownRow ? atRaces(scenario.cardSp, model.races.reference) : 1);
   return { stats: scale * (ownRow ? 1 : scenario.cardStats) * (missing?.stats ?? 1), sp: sp * (missing?.sp ?? 1) };

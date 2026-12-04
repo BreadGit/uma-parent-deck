@@ -12,6 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN_FILES = ['docs/umamusume/grandmasters-calibration-runs.json', 'docs/umamusume/grandmasters-independent-training-runs.json']
 PUBLIC_ROWS = 'docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json'
 PUBLIC_VIEW = {5: 'grand-masters'}
+FITTED_NO_PAL_VIEW = 'our-grand-concert-no-pal'
 INPUT_FILES = [*RUN_FILES, PUBLIC_ROWS, 'analysis/scenario_calibration.py']
 STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
 
@@ -125,6 +126,25 @@ def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_tur
     if unlinked:
         result['unlinked'] = unlinked
     return result
+
+
+def fitted_unlinked(references, total_turns, reference_races, root=ROOT, view=FITTED_NO_PAL_VIEW):
+    """
+    Share of every card's contribution left in the fitted scenario without its linked card: the published runs
+    with no pal card, as the mean over runs of each referenced card row, against the reference rows (which carry
+    the linked card) at those runs' race count.
+    """
+    rows = [r for r in json.loads((root / PUBLIC_ROWS).read_text())['views'][view]['rows']
+            if r['lb'].isdigit() and (r['cardId'], int(r['lb'])) in references]
+    if not rows:
+        raise ValueError(f'the published view {view} has no referenced card row')
+    pairs = [(r['mean'], references[(r['cardId'], int(r['lb']))], race_scale(r['mean']['races'], total_turns, reference_races)) for r in rows]
+    races = {logged['races'] for logged, _, _ in pairs}
+    if len(races) != 1:
+        raise ValueError(f'the published view {view} mixes race counts {sorted(races)}')
+    return dict(stats=sum(sum(logged[s] for s in STATS) for logged, _, _ in pairs) / sum(sum(ref[0]) * scale for _, ref, scale in pairs),
+                sp=sum(logged['sp'] for logged, _, _ in pairs) / sum(ref[1] * scale for _, ref, scale in pairs),
+                runs=max(r['runs'] for r in rows), races=races.pop())
 
 
 def public_link_rows(scenario_id, link_card_ids, root=ROOT):

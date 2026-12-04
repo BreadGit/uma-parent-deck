@@ -12,7 +12,7 @@ import { buildDeck, describeDeck, evaluate, makeCtx, rankCards, traineeCoverage,
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
 import { skillScore, statScore, uniqueSkillLevel, uniqueSkillScore } from '../src/model/rank.ts';
 import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, inspirationUncapPerProc, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
-import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, OUR_GRAND_CONCERT, SLOT_COUNT } from '../src/model/rules.ts';
+import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, OUR_GRAND_CONCERT, SCENARIO_LINK_CHAR, SLOT_COUNT } from '../src/model/rules.ts';
 import calibrationRuns from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import lineageRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
 import realRuns from '../docs/umamusume/grandmasters-real-runs.json' with { type: 'json' };
@@ -795,7 +795,9 @@ test("the upgrade check borrows a deck card's LB4 copy when that frees a slot wo
 
 test('deck card stats include the complete deck', () => {
   const ctx = ctxOf({ races: 28 });
-  const result = buildDeck(all4, [], ctx, { pinnedIds: [30090], borrowPool: all4 });
+  const lightHello = must(cards.find((c) => c.charId === SCENARIO_LINK_CHAR[OUR_GRAND_CONCERT] && c.rarity === 'SSR'));
+  const result = buildDeck(all4, [], ctx, { pinnedIds: [30090, lightHello.id], borrowPool: all4 });
+  assert.ok(result.deck.length === 6 && result.deck.some((d) => d.card.id === lightHello.id));
   for (const d of result.deck) {
     const actual = cardContribution(d.card, d.lb, data.model, uniqueExtras(d.card, d.lb, data.model, { deck: result.deck }));
     assert.deepEqual(d.stats, actual.stats, `card ${d.card.id} must include the other five cards`);

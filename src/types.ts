@@ -154,6 +154,9 @@ export interface ScenarioEvent { scenarioId: number; eventId: number; strId: str
 
 export interface Rank { id: number; name: string; min: number; max: number }
 
+/** Share of every card's contribution left in a complete deck without the scenario's linked card, and the runs it rests on. */
+export interface UnlinkedShare { stats: number; sp: number; runs: number }
+
 /** Measurements of a scenario other than the one the card model is fitted on, from logged runs with a known deck. */
 export interface ScenarioModel {
   cardStats: number;                        // card stats against the fitted reference rows, with the scenario's linked card in the deck
@@ -161,7 +164,7 @@ export interface ScenarioModel {
   eventBase: Record<string, StatValues>;
   eventSp: Record<string, number>;
   linkedCardRows: { cardId: number; lb: number; source: string; runs: number; stats: StatValues; sp: number }[];  // in this scenario, at the reference race count
-  unlinked?: { stats: number; sp: number; runs: number };   // share of every card's contribution left without the linked card
+  unlinked?: UnlinkedShare;
   runs: { linked: number; unlinked: number; events: number };
 }
 
@@ -187,6 +190,7 @@ export interface StatModel {
   eventBase: Record<string, StatValues>;
   eventSp: Record<string, number>;
   growthEffect: number;
+  unlinked?: UnlinkedShare & { races: number };   // the fitted scenario's, from published runs at one race count
   scenarios?: Record<string, ScenarioModel>;
   uniqueRampShare: number;   // share of the run a ramping compound unique effect is assumed at full strength (fitted)
   sigma: StatValues;

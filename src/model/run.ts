@@ -8,7 +8,7 @@ import { chooseGoal, goalSources, scoreGoal, type GoalScore } from './goal-objec
 import { EXPLORE_SAMPLES, SCREENED_DECKS, SCREEN_SAMPLES } from './goal-population.ts';
 import { goalDeckConstraints, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
 import { chooseOption, defaultOption, lineageCount, resolveTarget, type Lineage, type Offer, type Target } from './sparks.ts';
-import { BLUE_STAR_BANDS, hasLinkedCard, predictDeck, scenarioModel, totalTurns, type Prediction } from './stats.ts';
+import { BLUE_STAR_BANDS, hasLinkedCard, predictDeck, totalTurns, unlinkedShare, type Prediction } from './stats.ts';
 import { buildSchedule, goalRaces, racePopularity, raceWinChances, scheduleSummary, traineeAptitudes, type Aptitudes, type ScheduledRace } from './races.ts';
 import { estimateFans, fansBeforeSlot, type FanEstimate } from './fans.ts';
 import { rankMoments, skillPointsOf, ssThreshold, uniqueSkillLevel, type RankEstimate } from './rank.ts';
@@ -529,7 +529,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
       `Required goals come first. Preferred sparks on successful parents can decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance found.`,
       ...pinnedIds.filter((id) => !deckResult.deck.some((e) => e.card.id === id)).map((id) => `${data.cardById.get(id)!.name} was not selected. Pins compete when slots or character restrictions prevent including them together.`)];
   } else deckResult.steps = retained ? ['Kept the displayed cards and updated their estimates for your current inputs.'] : initial.steps;
-  const unlinked = scenarioModel(data.model, settings.scenarioId)?.unlinked;
+  const unlinked = unlinkedShare(data.model, settings.scenarioId);
   if (unlinked && !hasLinkedCard(deckResult.deck, settings)) deckResult.steps = [...deckResult.steps, `No ${SCENARIO_NAME[settings.scenarioId]} linked card is in the deck, so every card is estimated at ×${unlinked.stats.toFixed(2)} of its stats and ×${unlinked.sp.toFixed(2)} of its SP.`];
   return {
     search, goalEstimate, issues, trainee, apt, schedule, sum: { ...sum, expectedFans: fans.total }, fans, ctx, targets, pool, unowned, pinnedIds, ownedPinIds, ignoredIds, existing, ranking, deckResult,

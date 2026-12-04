@@ -224,6 +224,24 @@ A card row counts only when the card has a reference row at the limit break it w
 - The linked card has no Our Grand Concert reference. Its rows are the user's runs normalized to
   28 races, and Fujikiseki's per-limit-break medians for the limit breaks the user did not run.
 
+Our Grand Concert, the fitted scenario, has no logged run without Light Hello. Its share comes from
+Fujikiseki's Our Grand Concert runs with no pal card instead. `fitted_unlinked` in
+`analysis/scenario_calibration.py` sums the mean card rows of every card in those runs that has a
+reference row and divides by those references times the race scaling at the runs' race count.
+`npm run fit` writes the result to `unlinked` in `data/stat-model.json`, and `tests/scenario.test.ts`
+recomputes it from the saved rows. The evidence and its limits are in
+[Our Grand Concert without a pal](umamusume/refs/independent-training-scenarios.md#our-grand-concert-without-a-pal-the-whole-deck).
+The tool applies this share the same way as Grandmasters' and assumes the following where the
+evidence is silent:
+
+- The share holds at every race count, though it was measured at 43 races only.
+- Another pal in Light Hello's place does not change it.
+- The Events row does not change.
+
+Ikuno Dictus is the one card with runs both with and without a pal at the same race count. Her runs
+give 0.67 for stats and 0.68 for skill points, against the share's 0.69. If the race scaling
+understates cards at 43 races, the share is a few percent too high; one card cannot settle that.
+
 The run-to-run spread and the focus multipliers are still Our Grand Concert's. A partial deck is
 scored as if the linked card joins it, so the card ranking shows what a card adds to a normal deck;
 a complete deck without the linked card takes the measured share and says so in the deck notes.

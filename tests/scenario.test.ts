@@ -5,11 +5,11 @@ import { must, otherScenarioWording } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import scenariosJson from '../data/scenarios.json' with { type: 'json' };
 import { ALL_ADVANCED_SETTINGS, advancedSettingGroups, DEFAULT_SETTINGS, SCENARIO_ONLY_SETTINGS, settingHelp, type Settings } from '../src/settings.ts';
-import { planRun } from '../src/model/run.ts';
+import { planRun, type RunInput } from '../src/model/run.ts';
 import { DECK_SIZE, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT, SCENARIO_FINALE_FANS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
 import { cardContribution, hasLinkedCard, predictDeck, raceScale, referenceObservation, runContribution, scenarioModel } from '../src/model/stats.ts';
 import { defaultOption, isEventSource, resolveEventSources, resolveTarget, scenarioCompletionSources, scenarioOptions, scenarioSources } from '../src/model/sparks.ts';
-import { defaultPins, defaultState, scenarioLinkCardIds } from '../src/state.ts';
+import { DEFAULT_RUN, defaultPins, defaultState, scenarioLinkCardIds } from '../src/state.ts';
 import { decodeRewards } from '../scripts/event-import.ts';
 
 const data = loadData();
@@ -33,6 +33,8 @@ const close = (actual: number, expected: number, what: string) => assert.ok(Math
 const linkCard = must(data.cardById.get(scenarioLinkCardIds(data, GRANDMASTERS)[0]!));
 const others = data.cards.filter((c) => c.rarity === 'SSR' && c.charId !== SCENARIO_LINK_CHAR[GRANDMASTERS] && c.charId !== SCENARIO_LINK_CHAR[OUR_GRAND_CONCERT]).slice(0, DECK_SIZE).map((card) => ({ card, lb: 4 }));
 const linkedDeck = [{ card: linkCard, lb: 0 }, ...others.slice(1)];
+const lightHello = must(data.cardById.get(scenarioLinkCardIds(data, OUR_GRAND_CONCERT)[0]!));
+const concertDeck = [{ card: lightHello, lb: 4 }, ...others.slice(1)];
 
 test('only the fitted scenario has no scenario model, and Grandmasters measures every part it replaces', () => {
   assert.equal(scenarioModel(data.model, OUR_GRAND_CONCERT), undefined);
@@ -52,7 +54,7 @@ test('Grandmasters scales a referenced card by its own factors and leaves Our Gr
   const row = cardContribution(card, lb, data.model);
   for (const races of [9, 18, reference]) {
     const scale = raceScale(races, data.model, masters);
-    const inConcert = runContribution(card, lb, linkedDeck, races, data.model, concert);
+    const inConcert = runContribution(card, lb, concertDeck, races, data.model, concert);
     const inMasters = runContribution(card, lb, linkedDeck, races, data.model, masters);
     row.stats.forEach((v, i) => { close(inConcert.stats[i]!, v * scale, 'concert stat'); close(inMasters.stats[i]!, v * scale * gm.cardStats, 'masters stat'); });
     close(inConcert.sp, row.sp * scale, 'concert SP');
@@ -84,8 +86,66 @@ test('a Grandmasters deck without the linked card keeps the measured share of ev
   const a = predictDeck(linkedDeck, null, 28, 'balanced', 0, data.model, masters), b = predictDeck(others, null, 28, 'balanced', 0, data.model, masters);
   assert.deepEqual(b.eventStats, a.eventStats);
   close(b.sp - b.cardSp, a.sp - a.cardSp, 'career SP');
-  const noLightHello = predictDeck(others, null, 28, 'balanced', 0, data.model, concert);
-  close(noLightHello.cardSp, others.reduce((n, d) => n + cardContribution(d.card, d.lb, data.model).sp, 0), 'Our Grand Concert applies no share');
+});
+
+const withoutShare = { ...data, model: { ...data.model, unlinked: undefined } };
+function concertPlan(deck: typeof others, planData = data) {
+  const selection = deck.map((d, i) => ({ id: d.card.id, lb: d.lb, borrowed: i === deck.length - 1 }));
+  const own = deck.slice(0, -1);
+  const input: RunInput = { ...structuredClone(DEFAULT_RUN), pinnedIds: own.map((d) => d.card.id) };
+  const plan = planRun(input, concert, Object.fromEntries(own.map((d) => [d.card.id, d.lb])), planData, { selection, search: false });
+  assert.deepEqual(plan.issues, []);
+  return plan;
+}
+
+test('an Our Grand Concert deck without Light Hello keeps the measured share of every card at every race count, and a deck with her is unchanged', () => {
+  const share = must(data.model.unlinked);
+  assert.ok(hasLinkedCard(concertDeck, concert) && !hasLinkedCard(others, concert));
+  const { card, lb } = others[1]!;
+  const row = cardContribution(card, lb, data.model);
+  for (const races of [9, 18, data.model.races.reference]) {
+    const scale = raceScale(races, data.model, concert);
+    const withLink = runContribution(card, lb, concertDeck, races, data.model, concert), without = runContribution(card, lb, others, races, data.model, concert);
+    row.stats.forEach((v, i) => { close(withLink.stats[i]!, v * scale, 'linked stat'); close(without.stats[i]!, v * scale * share.stats, 'unlinked stat'); });
+    close(withLink.sp, row.sp * scale, 'linked SP');
+    close(without.sp, row.sp * scale * share.sp, 'unlinked SP');
+  }
+  const a = predictDeck(concertDeck, null, 28, 'balanced', 0, data.model, concert), b = predictDeck(others, null, 28, 'balanced', 0, data.model, concert);
+  assert.deepEqual(b.eventStats, a.eventStats);
+  close(b.sp - b.cardSp, a.sp - a.cardSp, 'career SP');
+});
+
+test('an Our Grand Concert plan without Light Hello is lower by the share and says so, and a plan with her is unchanged', () => {
+  const share = must(data.model.unlinked);
+  const without = concertPlan(others), unpenalized = concertPlan(others, withoutShare);
+  assert.ok(without.pred.cardSp < unpenalized.pred.cardSp);
+  without.pred.cardStats.forEach((v, i) => close(v, unpenalized.pred.cardStats[i]! * share.stats, 'plan card stat'));
+  close(without.pred.cardSp, unpenalized.pred.cardSp * share.sp, 'plan card SP');
+  assert.deepEqual(without.pred.eventStats, unpenalized.pred.eventStats);
+  const step = `No ${SCENARIO_NAME[OUR_GRAND_CONCERT]} linked card is in the deck, so every card is estimated at ×${share.stats.toFixed(2)} of its stats and ×${share.sp.toFixed(2)} of its SP.`;
+  assert.ok(without.deckResult.steps.includes(step), without.deckResult.steps.join('\n'));
+  assert.ok(!unpenalized.deckResult.steps.includes(step));
+  const linked = concertPlan(concertDeck), linkedBefore = concertPlan(concertDeck, withoutShare);
+  assert.deepEqual(linked.pred, linkedBefore.pred);
+  assert.deepEqual(linked.deckResult.steps, linkedBefore.deckResult.steps);
+  assert.ok(!linked.deckResult.steps.some((s) => s.includes('linked card')));
+});
+
+test('the Our Grand Concert share is the published runs without a pal card against the tool\'s estimate for the same cards at their race count', () => {
+  const share = must(data.model.unlinked);
+  type Logged = Record<'speed' | 'stamina' | 'power' | 'guts' | 'wit' | 'sp' | 'races', number>;
+  const published = JSON.parse(readFileSync(new URL('../docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json', import.meta.url), 'utf8')) as
+    { views: Record<string, { rows: { cardId: number; lb: string; runs: number; mean: Logged }[] }> };
+  const rows = published.views['our-grand-concert-no-pal']!.rows.filter((r) => /^\d$/.test(r.lb)).flatMap((r) => {
+    const card = must(data.cardById.get(r.cardId)), estimate = cardContribution(card, Number(r.lb), data.model, {}, OUR_GRAND_CONCERT);
+    return estimate.source === 'observed' ? [{ logged: r.mean, runs: r.runs, estimate, scale: raceScale(r.mean.races, data.model, concert) }] : [];
+  });
+  assert.equal(rows.length, 5, 'five of the six cards in those runs have a reference at the limit break they ran');
+  const sum = (f: (row: typeof rows[number]) => number) => rows.reduce((n, row) => n + f(row), 0);
+  close(share.stats, sum((r) => r.logged.speed + r.logged.stamina + r.logged.power + r.logged.guts + r.logged.wit) / sum((r) => r.estimate.stats.reduce((a, b) => a + b, 0) * r.scale), 'stat share');
+  close(share.sp, sum((r) => r.logged.sp) / sum((r) => r.estimate.sp * r.scale), 'SP share');
+  assert.deepEqual([share.runs, share.races], [3, 43]);
+  assert.ok(rows.every((r) => r.runs === share.runs && r.logged.races === share.races));
 });
 
 test('Grandmasters career rewards come from its own measurements at each measured race count', () => {

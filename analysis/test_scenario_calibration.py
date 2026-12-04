@@ -1,6 +1,9 @@
 """Check the scenario calibration against runs built from known multipliers."""
+import json
+import pathlib
+import tempfile
 import unittest
-from scenario_calibration import calibrate, interpolate, load_runs, race_scale
+from scenario_calibration import PUBLIC_ROWS, calibrate, fitted_unlinked, interpolate, load_runs, race_scale
 
 TURNS, REFERENCE, GROWTH_EFFECT = 72.0, 28, 0.5
 REFERENCES = {(1, 4): ([100, 20, 40, 20, 20], 200), (2, 4): ([20, 100, 20, 40, 20], 100)}
@@ -59,6 +62,32 @@ class ScenarioCalibrationTests(unittest.TestCase):
     def test_a_scenario_without_a_linked_run_is_rejected(self):
         with self.assertRaises(ValueError):
             self.calibrate([run('c', 28, False)])
+
+    def published_no_pal(self, rows):
+        root = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / PUBLIC_ROWS).parent.mkdir(parents=True)
+        (root / PUBLIC_ROWS).write_text(json.dumps(dict(views=dict(view=dict(rows=rows)))))
+        return root
+
+    def no_pal_row(self, card_id, lb, races, share, runs=3):
+        stats, sp = REFERENCES[(card_id, 4)]
+        scale = race_scale(races, TURNS, REFERENCE)
+        logged = dict(zip(['speed', 'stamina', 'power', 'guts', 'wit'], [v * scale * share for v in stats]), sp=sp * scale * share, races=races)
+        return dict(cardId=card_id, lb=lb, runs=runs, mean=logged, median={k: 0 for k in logged})
+
+    def test_fitted_scenario_share_compares_published_no_pal_means_with_the_references_at_their_race_count(self):
+        rows = [self.no_pal_row(1, '4', 43, 0.7), self.no_pal_row(2, '4', 43, 0.7, runs=2), self.no_pal_row(1, 'all', 43, 0.1),
+                self.no_pal_row(1, '4', 43, 0.1) | dict(cardId=99)]
+        result = fitted_unlinked(REFERENCES, TURNS, REFERENCE, self.published_no_pal(rows), 'view')
+        self.assertAlmostEqual(result['stats'], 0.7)
+        self.assertAlmostEqual(result['sp'], 0.7)
+        self.assertEqual((result['runs'], result['races']), (3, 43))
+
+    def test_fitted_scenario_share_needs_a_referenced_row_at_one_race_count(self):
+        with self.assertRaises(ValueError):
+            fitted_unlinked(REFERENCES, TURNS, REFERENCE, self.published_no_pal([self.no_pal_row(1, 'all', 43, 0.7)]), 'view')
+        with self.assertRaises(ValueError):
+            fitted_unlinked(REFERENCES, TURNS, REFERENCE, self.published_no_pal([self.no_pal_row(1, '4', 43, 0.7), self.no_pal_row(2, '4', 30, 0.7)]), 'view')
 
     def test_interpolation_extends_the_outermost_pair(self):
         table = {9: 1.0, 18: 2.0, 28: 4.0}

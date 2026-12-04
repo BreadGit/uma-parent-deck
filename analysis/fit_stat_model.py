@@ -19,7 +19,7 @@ import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
 from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
-from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, load_runs, public_link_rows
+from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, fitted_unlinked, load_runs, public_link_rows
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
 cards = json.load(open(ROOT / 'data/cards.json'))
@@ -165,6 +165,8 @@ for scenario in json.load(open(ROOT / 'data/scenarios.json')):
     scenarios[str(scenario['id'])] = result
     print(f"{scenario['name']}: card stats x{result['cardStats']:.3f}, card SP by races {({k: round(v, 3) for k, v in result['cardSp'].items()})}, "
           f"without the linked card {result.get('unlinked')}, event SP {({k: round(v) for k, v in result['eventSp'].items()})}")
+unlinked = fitted_unlinked(references, T, RACES_REF)
+print(f"Our Grand Concert without the linked card (published no-pal runs at {unlinked['races']} races): {unlinked}")
 # Header-identified total/event/card tables describe the same runs. Use only totals.
 focus = parse_focus(wb)
 print('  focus multipliers', focus)
@@ -188,6 +190,7 @@ model = dict(
     eventBase={str(k): v for k, v in event_base.items()},
     eventSp={str(k): v for k, v in event_sp.items()},
     growthEffect=GROWTH_EFFECT,
+    unlinked=unlinked,
     scenarios=scenarios,
     uniqueRampShare=UNIQUE_RAMP_SHARE,
     sigma=sigma,
