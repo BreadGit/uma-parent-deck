@@ -61,7 +61,7 @@ test('reported Fuji build counts 22 races and shares one probability basis', asy
   assert.equal(p.rank.skillPts, p.skillRating.score + p.rank.uniquePts);
   assert.ok(p.rawFinalSd.some((sd, i) => sd > p.pred.sd[i]!), 'inheritance uncertainty reaches the final distribution');
   // Keep the five owned cards and compare two real borrowed alternatives. Within the tie tolerance,
-  // preferred sparks prefer Throne's Assemblage despite Biko's higher blue chance.
+  // preferred sparks prefer Heirs to the Throne despite Biko's higher blue chance.
   const owned = selection.slice(0, 5), candidateIds = [...owned.map((e) => e.id), 30020, 30067];
   const limited = { ...data, cards: data.cards.filter((c) => candidateIds.includes(c.id)) };
   const inventory = Object.fromEntries([...owned.map((e) => [String(e.id), e.lb]), ['30020', null], ['30067', null]]);
@@ -76,7 +76,7 @@ test('reported Fuji build counts 22 races and shares one probability basis', asy
   }
   assert.deepEqual(suggested.rank, prediction.rank, 'fixed-deck and planned rank summaries use the same sampled chance');
   assert.ok(suggested.goalEstimate.blue < biko.goalEstimate.blue);
-  // Biko's chance is within the tie tolerance, so the preferred sparks decide for Throne's Assemblage.
+  // Biko's chance is within the tie tolerance, so the preferred sparks decide for Heirs to the Throne.
   assert.ok(suggested.goalEstimate.probability! >= biko.goalEstimate.probability! * (1 - settings.goalTieTolerance));
   const derived = planRun({ ...input, addedExtras: [] }, settings, inventory, limited,
     { selection: suggested.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, borrowed: e.borrowed })), search: false });

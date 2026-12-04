@@ -149,7 +149,9 @@ agent, no identifying headers, manifest-hash cached; per-card and per-character 
 `data/raw`). `npm run recover:data` rebuilds `data/*.json` from `data/raw` without a request, refits the
 stat model and runs `npm run check:data`, as `npm run fetch` does after downloading. After another data
 change, run `npm run fit` and `npm run check:data`.
-Skill names use the official Global name (`name`) with GameTora's translation as `altName`.
+Names shown in the tool are the official Global names wherever the data has one: skills use `name` with
+GameTora's translation as `altName`, and a support card uses GameTora's `name_en_gl` over its `char_name`
+(Progenitors and Guides, not Ancestors & Guides).
 
 ## Commits
 

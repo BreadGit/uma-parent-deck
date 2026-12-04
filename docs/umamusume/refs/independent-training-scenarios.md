@@ -53,7 +53,7 @@ secondary stats carry most of the difference.
 
 Which cards the compared runs carried:
 
-- Grand Masters: all 8 runs had Ancestors & Guides, and 7 had Light Hello SSR.
+- Grand Masters: all 8 runs had Progenitors and Guides, and 7 had Light Hello SSR.
 - Our Grand Concert: 943 of 958 runs had Light Hello SSR.
 - Unity Cup: 65 of 103 runs had Riko Kashimoto SSR, its linked card, and 35 had Light Hello SSR.
 - Trackblazer has no linked card. 12 of its 21 runs had Light Hello SSR.
@@ -103,5 +103,3 @@ of training turns nine more races remove.
 - Which Grandmasters event gives each Event hint. Both user runs list Sun's Blessing at hint level 1
   and Wisdom of the Sun at hint level 3, with In Body and Mind and Firm Course Menace at level 1.
   The second run's own sparks include a 1★ Grandmasters spark.
-- The user reports the Global client names the scenario card "Progenitors and Guides". GameTora's
-  data, and so this repository, names it Ancestors & Guides.
