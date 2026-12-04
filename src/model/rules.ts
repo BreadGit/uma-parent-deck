@@ -47,12 +47,15 @@ export const SCENARIO_NAME: Record<number, string> = { [OUR_GRAND_CONCERT]: 'Our
 export const SCENARIO_LINK_CHAR: Record<number, number> = { [OUR_GRAND_CONCERT]: 9008, [GRANDMASTERS]: 9040 };
 /** Base stat caps per scenario (speed, stamina, power, guts, wit): 1200 plus the bonus in GameTora's scenario data. */
 export const SCENARIO_STAT_CAPS: Record<number, StatValues> = { [OUR_GRAND_CONCERT]: [1600, 1300, 1300, 1500, 1300], [GRANDMASTERS]: [1500, 1400, 1500, 1300, 1300] };
-/** Grandmasters' goddess choice when the run ends: each option hints that goddess's gold skill and its white form. */
+/**
+ * Grandmasters' goddess choice when the run ends. Which of an option's two forms is hinted depends on the goddesses'
+ * wisdom levels; see refs/independent-training-scenarios.md.
+ */
 export const GRANDMASTERS_GODDESS_EVENT = {
   eventId: 6840,
   options: [{ charId: 9040, gold: 210261, white: 210262 }, { charId: 9041, gold: 210271, white: 210272 }, { charId: 9042, gold: 210281, white: 210282 }],
 };
-/** Grandmasters hints for winning all three of its races, and for raising every goddess's wisdom to level 3. */
+/** Grandmasters hints for winning all three of its races, and for every goddess at wisdom level 3 or higher. */
 export const GRANDMASTERS_REWARD_SKILLS = { allRacesWon: 200511, allWisdom: 200154 };
 /** Our Grand Concert's completion reward: `songsForGold` songs learned by late December of the Senior year give the gold skill. */
 export const SCENARIO_COMPLETION_SKILLS: Record<number, { gold: number; white: number; songsForGold: number }> = {

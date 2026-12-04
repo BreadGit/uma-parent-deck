@@ -359,9 +359,9 @@ const GODDESS_NAMES = ['Darley Arabian', 'Godolphin Barb', 'Byerley Turk'];
 /**
  * An option of Our Grand Concert's Senior November live. A character-linked option yields its gold skill when that
  * character is in the run (the trainee or any deck card) and its normal version otherwise; the unaffiliated option
- * yields its rare hint.
+ * yields its rare hint. A Grandmasters goddess option hints `hintedTogether`, her gold skill and its white form, at once.
  */
-export interface ScenarioOption { skillId: number; event: EventRef; detail: string; linkedCharId?: number }
+export interface ScenarioOption { skillId: number; event: EventRef; detail: string; linkedCharId?: number; hintedTogether?: number[] }
 
 const scenarioOptionCache = new WeakMap<Data, { linked: Map<number, Set<number>>; options: Map<string, ScenarioOption[]> }>();
 
@@ -388,8 +388,12 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
     const key = `scenario:${GRANDMASTERS_GODDESS_EVENT.eventId}`;
     GRANDMASTERS_GODDESS_EVENT.options.forEach((o, optionIndex) => {
       const goddess = GODDESS_NAMES[optionIndex]!;
-      const gold = data.skillById.get(o.gold)?.name ?? 'its gold form';
-      out.push({ skillId: o.white, event: { key, label: GODDESS_EVENT_LABEL, option: `${goddess}'s option`, optionIndex }, detail: `Goddess choice, ${goddess}'s option (also hints ${gold})` });
+      const event = { key, label: GODDESS_EVENT_LABEL, option: `${goddess}'s option`, optionIndex };
+      const hintedTogether = [o.gold, o.white];
+      for (const skillId of hintedTogether) {
+        const other = data.skillById.get(skillId === o.gold ? o.white : o.gold)?.name ?? 'its other form';
+        out.push({ skillId, event, hintedTogether, detail: `Goddess choice, ${goddess}'s option (also hints ${other})` });
+      }
     });
     return out;
   }
@@ -418,7 +422,7 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
 
 export function scenarioSources(target: Target, options: ScenarioOption[], data: Data, settings: Settings): SkillSource[] {
   return options.filter((o) => target.familyIds.has(o.skillId))
-    .map((o) => ({ kind: 'scenario' as const, skillId: o.skillId, ...formOf(o.skillId, data), pObtain: settings.scenarioPickRate, isChoice: true, event: o.event, detail: o.detail, roll: decodeEventRoll({ pFire: settings.scenarioPickRate, outcomes: [[{ t: 'sk', d: o.skillId }]] }, data, settings), ...(o.linkedCharId != null ? { linkedCharId: o.linkedCharId } : {}) }));
+    .map((o) => ({ kind: 'scenario' as const, skillId: o.skillId, ...formOf(o.skillId, data), pObtain: settings.scenarioPickRate, isChoice: true, event: o.event, detail: o.detail, roll: decodeEventRoll({ pFire: settings.scenarioPickRate, outcomes: [(o.hintedTogether ?? [o.skillId]).map((d) => ({ t: 'sk', d }))] }, data, settings), ...(o.linkedCharId != null ? { linkedCharId: o.linkedCharId } : {}) }));
 }
 
 /** The gold and white completion rewards are one outcome roll, not two independent sources. */

@@ -6,10 +6,11 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
-import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { runContribution } from '../src/model/stats.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
+import fanRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
 
 const data = loadData();
 const shared = recorded.shared;
@@ -80,6 +81,23 @@ test('the Our Grand Concert run matches the fitted card stats exactly and the ot
     within(plan.pred.sp, run.skillPoints, 0.05, `${run.id} SP`);
     within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
+  }
+});
+
+test('every logged Grandmasters run shows the scenario hints the model gives, and the group card every outing hint', () => {
+  const name = (id: number) => must(data.skillById.get(id), `skill ${id}`).name;
+  const sun = GRANDMASTERS_GODDESS_EVENT.options[0]!;
+  const scenarioHints = [sun.gold, sun.white, ...Object.values(GRANDMASTERS_REWARD_SKILLS)].map(name);
+  const logs = [...grandmasters, ...fanRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Set(run.hints.event.map(([skill]) => skill)) }));
+  assert.equal(logs.length, 6);
+  for (const run of logs) for (const hint of scenarioHints) assert.ok(run.hints.has(hint), `${run.id}: ${hint}`);
+
+  const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
+  assert.equal(withGroupCard.length, 3);
+  for (const { run, card } of withGroupCard) {
+    const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
+    assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
+    for (const hint of outingHints) assert.ok(run.hints.has(hint), `${run.id}: ${hint} from ${card.name}`);
   }
 });
 
