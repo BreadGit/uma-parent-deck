@@ -5,6 +5,12 @@
   "trainee": "Oguri Cap [Starlight Beat]",
   "parents": "Fuji Kiseki [Shooting Star Revue] and Gold Ship [RUN! RUIN! LAUNCHER!], recorded in grandmasters-independent-training-runs.json",
   "focus": "Balanced",
+  "prioritizedSkills": [
+   "Wet Conditions ○",
+   "Concentration",
+   "Corner Recovery ○"
+  ],
+  "eventBoost": false,
   "statOrder": [
    "speed",
    "stamina",
