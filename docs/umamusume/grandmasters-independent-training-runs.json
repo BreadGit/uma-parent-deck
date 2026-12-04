@@ -47,7 +47,180 @@
    }
   ],
   "identification": "Cards identified from rarity, type icon, level and the hint skills each one gave; limit breaks from the user's inventory of the same day.",
-  "scenarioCard": "Not in the deck. No pal or group card either."
+  "scenarioCard": "Not in the deck. No pal or group card either.",
+  "parents": [
+   {
+    "parent": "Fuji Kiseki [Shooting Star Revue]",
+    "rank": "S+",
+    "rating": 16128,
+    "stats": [
+     1202,
+     586,
+     906,
+     584,
+     686
+    ],
+    "aptitudes": {
+     "turf": "A",
+     "dirt": "F",
+     "sprint": "S",
+     "mile": "A",
+     "medium": "B",
+     "long": "E",
+     "front": "C",
+     "pace": "A",
+     "late": "C",
+     "end": "G"
+    },
+    "sparks": [
+     {
+      "kind": "blue",
+      "name": "Stamina",
+      "stars": 2
+     },
+     {
+      "kind": "pink",
+      "name": "Sprint",
+      "stars": 2
+     },
+     {
+      "kind": "green",
+      "name": "Lights of Vaudeville",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "Mile Ch.",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "Target in Sight ○",
+      "stars": 2
+     },
+     {
+      "kind": "white",
+      "name": "Countermeasure",
+      "stars": 3
+     },
+     {
+      "kind": "white",
+      "name": "On the Way to Our Dream",
+      "stars": 1
+     }
+    ],
+    "legacyOrigins": [
+     {
+      "uma": "Sakura Bakushin O",
+      "rank": "A+",
+      "sparks": [
+       {
+        "kind": "blue",
+        "name": "Speed",
+        "stars": 2
+       },
+       {
+        "kind": "pink",
+        "name": "Sprint",
+        "stars": 2
+       },
+       {
+        "kind": "green",
+        "name": "Genius x Bakushin = Victory",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Asahi Hai F.S.",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Corner Adept ○",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Sprinting Gear",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Front Runner Straightaways ○",
+        "stars": 1
+       }
+      ]
+     },
+     {
+      "uma": "Oguri Cap",
+      "rank": "S",
+      "sparks": [
+       {
+        "kind": "blue",
+        "name": "Speed",
+        "stars": 2
+       },
+       {
+        "kind": "pink",
+        "name": "Sprint",
+        "stars": 2
+       },
+       {
+        "kind": "green",
+        "name": "Triumphant Pulse",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Asahi Hai F.S.",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Hopeful S.",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "JBC Classic",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "M.C. Nambu Hai",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Kawasaki Kinen",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Outer Post Proficiency ○",
+        "stars": 2
+       },
+       {
+        "kind": "white",
+        "name": "Front Runner Straightaways ○",
+        "stars": 1
+       },
+       {
+        "kind": "white",
+        "name": "Pace Chaser Corners ○",
+        "stars": 3
+       },
+       {
+        "kind": "white",
+        "name": "Hydrate",
+        "stars": 1
+       }
+      ]
+     }
+    ],
+    "identification": "Transcribed from the parent's Umamusume Details screenshots taken 2026-12-03. Each legacy origin is identified by her unique-skill spark; her outfit is not shown."
+   }
+  ]
  },
  "runs": [
   {
@@ -590,6 +763,7 @@
   "Limit break of each borrowed card; both show level 50.",
   "Which event gave each Event hint.",
   "Race placings beyond the win counts.",
-  "Rank and rating of the first run, and its own sparks."
+  "Rank and rating of the first run, and its own sparks.",
+  "The second parent and her legacy origins. The Inspiration totals include guts, which no uma on the recorded side carries."
  ]
 }
