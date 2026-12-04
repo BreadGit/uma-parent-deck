@@ -144,6 +144,10 @@ separate deck Race Bonus from the deck's baseline. The workbook has no explicit 
 measurement column. No Race Bonus coefficient is added to stat or SP rewards. Multiplying
 the entire event baseline would also multiply non-race rewards. Estimating that relationship
 needs comparable event-stat and SP measurements across decks with known Race Bonus values.
+One logged run at 38% Race Bonus, against the sample deck's 60%, is consistent with race skill
+points scaling by it
+([calibration run 6](umamusume/refs/independent-training-scenarios.md#calibration-run-6-the-same-setup-in-our-grand-concert)).
+A single run does not establish a coefficient.
 
 ## Workbook run calibration
 
