@@ -128,13 +128,15 @@ test('the scenario completion reward is a source for I Wanna Win with You and On
   assert.ok(plan.priorities.unlisted.some((u) => u.reason === 'hints' && (u.entry.skillId === spec.gold || u.entry.skillId === spec.white)), 'a target given without a choice needs no listing');
 });
 
-test("predicted stats are clamped to the scenario caps plus the blue sparks' start uncaps", () => {
+test("predicted stats are clamped to the scenario caps plus the blue sparks' uncaps", () => {
   const caps = SCENARIO_STAT_CAPS[3]!;
   const heavy: RunInput = { ...empty, traineeCardId: sw.cardId, parentSparks: [Array(3).fill({ stat: 'stamina', stars: 3 }), Array(3).fill({ stat: 'stamina', stars: 3 })] };
   const plan = planRun(heavy, settings, inventory, data, { search: false });
   assert.deepEqual(plan.issues, []);
   assert.ok(plan.statCaps, 'the plan reports stat caps');
-  assert.deepEqual(plan.statCaps!.uncap, [0, 96, 0, 0, 0], 'six 3★ stamina sparks raise only the stamina cap by 16 each');
+  assert.deepEqual(plan.inherited.map((x) => x.startUncap), [0, 96, 0, 0, 0], 'six 3★ stamina sparks raise only the stamina cap by 16 each at the start');
+  assert.ok(plan.inherited[1].inspirationUncap > 0, 'and further at the inspiration events');
+  assert.deepEqual(plan.statCaps!.uncap, plan.inherited.map((x) => x.startUncap + x.inspirationUncap));
   plan.finalMean.forEach((v, i) => { assert.ok(v <= caps[i]! + plan.statCaps!.uncap[i]! + 1e-9, `stat ${i} ${v} within cap`); assert.ok(v <= plan.rawFinalMean[i]! + 1e-9); });
   assert.equal(plan.statCaps!.capped.some(Boolean), plan.rawFinalMean.some((v, i) => displayedStat(v) > caps[i]! + plan.statCaps!.uncap[i]!));
   const light = planRun({ ...empty, traineeCardId: sw.cardId }, settings, inventory, data, { search: false });

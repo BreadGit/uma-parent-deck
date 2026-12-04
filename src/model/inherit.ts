@@ -1,6 +1,6 @@
 import type { Settings } from '../settings.ts';
 import { isPlainObject, perStat, STATS, type Stat, type StatIndex, type StatValues } from '../types.ts';
-import { BLUE_SPARK_INSPIRATION_PROC_BY_STARS, BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_START_GAIN_BY_STARS, BLUE_SPARK_START_UNCAP_BY_STARS, INSPIRATION_EVENTS, isSparkStars, MAX_BLUE_STARS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
+import { BLUE_SPARK_INSPIRATION_PROC_BY_STARS, BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, BLUE_SPARK_START_GAIN_BY_STARS, BLUE_SPARK_START_UNCAP_BY_STARS, INSPIRATION_EVENTS, isSparkStars, MAX_BLUE_STARS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
 
 /** Stars packed into 3-star sparks with one remainder spark (how the old slider state was read). */
 export function sparksFromStars(stars: number): number[] {
@@ -93,25 +93,51 @@ export function withParentGain(sparks: ParentSparks, statIndex: number, gain: nu
  */
 export const affinityMultiplier = (settings: Pick<Settings, 'affinity'>) => 1 + Math.max(0, settings.affinity) / 100;
 
+/**
+ * Expected cap increase of one inspiration proc of a blue spark whose rolls average `meanRoll`. Levels that share a cap
+ * increase are assumed to be rolled evenly, so the estimate runs linearly between those groups' average rolls.
+ */
+export function inspirationUncapPerProc(stars: number, meanRoll: number): number {
+  const [, high] = BLUE_SPARK_INSPIRATION_RANGE_BY_STARS[stars] ?? [0, 0];
+  const levels = BLUE_SPARK_ROLL_LEVELS.filter((level) => level.stat <= high);
+  const groups = [...new Set(levels.map((level) => level.uncap))].map((uncap) => {
+    const rolls = levels.filter((level) => level.uncap === uncap).map((level) => level.stat);
+    return { roll: rolls.reduce((a, b) => a + b, 0) / rolls.length, uncap };
+  });
+  const first = groups[0], last = groups[groups.length - 1];
+  if (!first || !last) return 0;
+  if (meanRoll <= first.roll) return first.uncap;
+  if (meanRoll >= last.roll) return last.uncap;
+  const upper = groups.findIndex((group) => group.roll >= meanRoll);
+  const lo = groups[upper - 1]!, hi = groups[upper]!;
+  return lo.uncap + (hi.uncap - lo.uncap) * (meanRoll - lo.roll) / (hi.roll - lo.roll);
+}
+
 export interface Inheritance {
   start: number;         // fixed gain at career start
   inspiration: number;   // expected gain over the two inspiration events (proc odds times the assumed mean roll)
   inspirationMax: number; // the most the two events could give if every spark procs at the top of its range
   total: number;
   variance: number;      // independent inspiration procs and bounded gain rolls
-  uncap: number;         // stat cap raised at career start by these sparks
+  startUncap: number;    // stat cap raised at career start by these sparks
+  inspirationUncap: number; // expected stat cap raised by their procs at the two inspiration events
+  uncap: number;
 }
 
-/** Stat gained from a set of blue sparks in one stat: fixed at career start, a random roll each time one procs at an inspiration event. */
+/**
+ * Stat and stat cap gained from a set of blue sparks in one stat: fixed at career start, and a random roll each time
+ * one procs at an inspiration event.
+ */
 export function inheritedFromSparks(sparks: number[], settings: Settings): Inheritance {
   const mult = affinityMultiplier(settings);
-  let start = 0, insp = 0, max = 0, uncap = 0, variance = 0;
+  let start = 0, insp = 0, max = 0, startUncap = 0, inspirationUncap = 0, variance = 0;
   for (const s of sparks) {
     start += BLUE_SPARK_START_GAIN_BY_STARS[s] ?? 0;
-    uncap += BLUE_SPARK_START_UNCAP_BY_STARS[s] ?? 0;
+    startUncap += BLUE_SPARK_START_UNCAP_BY_STARS[s] ?? 0;
     const pProc = Math.min(1, (BLUE_SPARK_INSPIRATION_PROC_BY_STARS[s] ?? 0) * mult);
     const mean = settings.blueInspirationGainMean[s - 1] ?? 0;
     insp += INSPIRATION_EVENTS * pProc * mean;
+    inspirationUncap += INSPIRATION_EVENTS * pProc * inspirationUncapPerProc(s, mean);
     const [low, high] = BLUE_SPARK_INSPIRATION_RANGE_BY_STARS[s] ?? [0, 0];
     // A uniform integer roll is an estimate. Scale its variance down near a user-set endpoint.
     const rollVariance = high > low ? ((high - low + 1) ** 2 - 1) / 12
@@ -119,12 +145,13 @@ export function inheritedFromSparks(sparks: number[], settings: Settings): Inher
     variance += INSPIRATION_EVENTS * (pProc * rollVariance + pProc * (1 - pProc) * mean ** 2);
     max += INSPIRATION_EVENTS * high;
   }
-  return { start, inspiration: insp, inspirationMax: max, total: start + insp, uncap, variance };
+  return { start, inspiration: insp, inspirationMax: max, total: start + insp, variance, startUncap, inspirationUncap, uncap: startUncap + inspirationUncap };
 }
 export const inheritedFromGain = (gain: number, settings: Settings) => inheritedFromSparks(sparksFromGain(gain), settings);
 
 export function inheritedFromParents(parentGains: readonly StatValues[], statIndex: StatIndex, settings: Settings): Inheritance {
   const parts = parentGains.map((p) => inheritedFromGain(p[statIndex], settings));
   const sum = (k: keyof Inheritance) => parts.reduce((a, x) => a + x[k], 0);
-  return { start: sum('start'), inspiration: sum('inspiration'), inspirationMax: sum('inspirationMax'), total: sum('total'), uncap: sum('uncap'), variance: sum('variance') };
+  return { start: sum('start'), inspiration: sum('inspiration'), inspirationMax: sum('inspirationMax'), total: sum('total'), variance: sum('variance'),
+    startUncap: sum('startUncap'), inspirationUncap: sum('inspirationUncap'), uncap: sum('uncap') };
 }

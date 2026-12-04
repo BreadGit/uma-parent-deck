@@ -38,7 +38,7 @@ export interface RunInput {
   parentSparks: ParentSparks[];            // [parent 1, parent 2]
 }
 
-/** Scenario stat caps after the blue sparks' start-of-run uncaps, and whether the prediction hit them. */
+/** Scenario stat caps raised by the blue sparks at career start and their expected rolls at the inspiration events, and whether the prediction hit them. */
 export interface StatCaps { cap: StatValues; uncap: StatValues; capped: PerStat<boolean> }
 
 export interface RunPlan {

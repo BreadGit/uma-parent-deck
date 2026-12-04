@@ -295,10 +295,73 @@ sparks' rolls after the career-start gain and those sparks' listed stats:
   18.5 for a 3★ spark (20 rolls). The midpoints of the published ranges, 1 to 16 and 1 to 28, are
   8.5 and 14.5. Counting the two 53-race runs as having no race or scenario spark gives 10.9 and 18.5.
 
-The logged stat cap increases were 63/12/3/21/2, 61/13/7/22/2, 64/12/0/22/2, 58/13/5/21/2,
-59/12/3/21/1, 59/13/3/21/1 and, in calibration run 6, 66/15/7/22/2; the
-career-start rule gives 43/9/0/16/0, and the power and wit caps rose with no spark in those stats.
 Sprint started at E and ended at A, S, A, A, S, A and S; twelve stars raise E to A at career start.
+
+## Stat cap increases
+
+The same seven runs logged these stat cap increases (speed/stamina/power/guts/wit), with the green
+(unique skill) sparks the calibration runs' spark lists show activating at the two inspiration
+events:
+
+| Run | Cap increase | Green sparks activated at the inspiration events |
+|---|---|---|
+| 53-race run 1 | 63/12/3/21/2 | spark list not recorded |
+| 53-race run 2 | 61/13/7/22/2 | spark list not recorded |
+| Calibration run 1 | 64/12/0/22/2 | Genius x Bakushin = Victory 1★ |
+| Calibration run 2 | 58/13/5/21/2 | Lights of Vaudeville 2★, 564 Escapades 2★ |
+| Calibration run 3 | 59/12/3/21/1 | 564 Escapades 2★ |
+| Calibration run 5 | 59/13/3/21/1 | 564 Escapades 2★ |
+| Calibration run 6 | 66/15/7/22/2 | Triumphant Pulse 2★ at both events, 564 Escapades 2★, Lights of Vaudeville 2★, G00 1st. F∞; 1★ |
+
+The row is the whole career's increase. The career-start rule (4, 9 or 16 per blue spark by stars)
+gives 43/9/0/16/0 for this lineage. The events alone could give at most 4 stamina (two rolls of the
+2★ spark) and 8 guts (two rolls of the 3★ spark), below the logged 12 to 15 and 21 to 22.
+
+GameTora's spark data (`data/raw/factors.json`) gives each blue spark level a second effect,
+types 61 to 65 for speed to wit, worth 1, 1, 1, 2, 2, 2, 3, 3, 3, 4 beside the stat's 1, 4, 7 and
+so on up to 28. Read as the cap increase of a roll at that level, it fits every run whose green
+sparks are recorded. The table
+compares what each run logged beyond the career-start rule and its green sparks (a range where the
+green amount is not known) with, in brackets, the range that rolls adding up to the stat left for
+blue rolls (previous section) can give. The 53-race runs are taken to have no race or scenario
+spark, and runs 1 and 5 use the Our Grand Concert spark values that fit their stats.
+
+| Run | Speed | Stamina | Guts |
+|---|---|---|---|
+| 53-race run 1 | 20 (14 to 18) | 3 (3 to 4) | 5 (5) |
+| 53-race run 2 | 18 (14 to 19) | 4 (4) | 6 (5 to 6) |
+| Calibration run 1 | 17 to 19 (15 to 20) | 3 (2 to 3) | 6 (6 to 7) |
+| Calibration run 2 | 15 (12 to 17) | 4 (4) | 5 (5) |
+| Calibration run 3 | 16 (13 to 18) | 3 (3 to 4) | 5 (5) |
+| Calibration run 5 | 16 (12 to 17) | 4 (4) | 5 (4 to 5) |
+| Calibration run 6 | 15 to 19 (12 to 17) | 2 to 4 (3 to 4) | 6 (5 to 6) |
+
+- Six values have only one possible sum and each matches the log, among them stamina's 4 in
+  calibration runs 2 and 5 and guts' 5 in calibration runs 2 and 3.
+- 53-race run 1's speed is 2 above its range. Its spark list was not recorded, and its 3 power
+  shows that at least one green spark activated; a green spark with a speed effect would explain it.
+- Green sparks carry the same effect types for the stats of the character's growth bonus. In 255
+  of the 266 green factors in GameTora's data the effect stats are exactly the character's bonus
+  stats, and 99 of the 101 characters with a 20% and a 10% bonus list 2, 3, 4, 4 for the 20% stat
+  and 1, 1, 1, 2 for the other, as all five green sparks in the table above do. This
+  agrees with GameTora's [Our Grand Concert page](gametora-our-grand-concert.md), which says green
+  sparks give uncaps at inspiration events by the character's growth bonuses.
+- In every calibration run the power and wit increases lie within the least and most the green
+  sparks activated at the inspiration events list, and power rose only when one of them had a
+  power effect. Lights of Vaudeville and 564 Escapades also activated at career start in every
+  calibration run and raised no cap: run 1 logged 0 power.
+- A fixed green value per star does not fit. With the second listed value for a 2★ spark, run 2
+  would show 6 power instead of 5 and run 6 would show 9 instead of 7. Lights of Vaudeville and 564
+  Escapades at 2★ gave 2 or 3 power each, so the amount varies like a roll, as GameTora's page
+  says.
+- Taking the green sparks at their least, the blue rolls raised the cap by 1.79 per 2★ stamina
+  roll (14 rolls) and 2.71 per 3★ guts roll (14 rolls).
+
+The tool adds the career-start rule and, for each expected blue spark proc, the cap increase
+expected from a roll with the assumed mean roll (setting `blueInspirationGainMean`), taking the
+levels that share an increase as equally likely. At the defaults that is 1.25 for 1★, 1.72 for 2★
+and 2.61 for 3★, and 58.6/12.4/0/21.2/0 for this lineage, against logged averages of
+61.4/12.9/4/21.4/1.7. The tool has no field for green sparks and leaves their increases out.
 
 ## Not established
 
@@ -314,7 +377,11 @@ Sprint started at E and ended at A, S, A, A, S, A and S; twelve stars raise E to
   Grand Concert references while its card stats matched them exactly.
 - The exact stats a scenario spark gives, and how a 1★ blue spark rolls; no logged run has either
   in a form that can be separated.
-- What raises the power and wit stat caps at inspiration events in a lineage with no such spark.
+- How much a green spark raises a cap at an inspiration event: which of its four listed values it
+  can give at each star count, and how often.
+- How a blue spark's rolls spread over its levels. The tool's expected cap increase per proc
+  assumes levels that share an increase are equally likely, which comes out slightly below the
+  logged runs (Stat cap increases).
 - What the `wl_c 12` condition of the goddess choice is, and which hints Godolphin Barb's and Byerley
   Turk's options give in independent training. No logged run took either option.
 - Which of In Body and Mind and Firm Course Menace needs the three race wins. GameTora's data and

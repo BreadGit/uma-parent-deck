@@ -29,6 +29,13 @@ export const BLUE_SPARK_START_GAIN_BY_STARS = [0, 5, 12, 21];
 export const BLUE_SPARK_INSPIRATION_RANGE_BY_STARS: [number, number][] = [[0, 0], [1, 10], [1, 16], [1, 28]];
 /** Stat cap raised at career start by one blue spark, by stars (GameTora, Grand Live scenario page). */
 export const BLUE_SPARK_START_UNCAP_BY_STARS = [0, 4, 9, 16];
+/**
+ * The levels a blue spark's inspiration roll lands on, up to the top of its star range: the stat the roll gives and how
+ * far it raises that stat's cap (GameTora factor effects 1-5 and 61-65). Evidence that the second value is a cap
+ * increase: docs/umamusume/refs/independent-training-scenarios.md, "Stat cap increases".
+ */
+export const BLUE_SPARK_ROLL_LEVELS: readonly { stat: number; uncap: number }[] =
+  [1, 4, 7, 10, 13, 16, 19, 22, 25, 28].map((stat, i) => ({ stat, uncap: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4][i]! }));
 /** Chance a blue spark procs at an inspiration event at 0 affinity, by stars; scaled by (1 + individual affinity/100). */
 export const BLUE_SPARK_INSPIRATION_PROC_BY_STARS = [0, 0.7, 0.8, 0.9];
 

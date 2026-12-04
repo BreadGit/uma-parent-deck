@@ -11,8 +11,8 @@ import { resolveTarget, cardSourcesForTarget, combineSources, eventKeyOf, isCirc
 import { buildDeck, describeDeck, evaluate, makeCtx, rankCards, traineeCoverage, wishlistCandidates, type Ctx } from '../src/model/deck.ts';
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
 import { skillScore, statScore, uniqueSkillLevel, uniqueSkillScore } from '../src/model/rank.ts';
-import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
-import { INSPIRATION_EVENTS, SLOT_COUNT } from '../src/model/rules.ts';
+import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, inspirationUncapPerProc, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
+import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, SLOT_COUNT } from '../src/model/rules.ts';
 import calibrationRuns from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import lineageRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
 import { jointSkillForms } from '../src/model/goal-skills.ts';
@@ -495,15 +495,80 @@ test('blue sparks: 20 distinct start gains each decoding to one star combination
   const s = { ...settings, affinity: 150, blueInspirationGainMean: [5.5, 8.5, 14.5] };
   const full = inheritedFromGain(63, s);
   assert.equal(full.start, 63, 'the start gain is fixed');
-  assert.equal(full.uncap, 48, 'three 3★ sparks raise the cap by 16 each');
+  assert.equal(full.startUncap, 48, 'three 3★ sparks raise the cap by 16 each at the start');
+  assert.ok(Math.abs(full.inspirationUncap - 3 * 2 * inspirationUncapPerProc(3, 14.5)) < 1e-9, 'and by their expected roll at each certain proc');
+  assert.equal(full.uncap, full.startUncap + full.inspirationUncap);
   assert.ok(Math.abs(full.inspiration - 3 * 2 * 14.5) < 1e-9, 'at 150 every proc is certain and adds the assumed mean roll, twice');
   assert.equal(full.inspirationMax, 3 * 2 * 28, 'at most 28 per proc');
   const mixed = inheritedFromGain(26, { ...s, affinity: 0 });
   assert.ok(Math.abs(mixed.inspiration - 2 * (0.9 * 14.5 + 0.7 * 5.5)) < 1e-9, 'at 0 affinity each spark rolls at its own star odds');
-  assert.equal(mixed.uncap, 16 + 4);
+  assert.equal(mixed.startUncap, 16 + 4);
+  assert.ok(Math.abs(mixed.inspirationUncap - 2 * (0.9 * inspirationUncapPerProc(3, 14.5) + 0.7 * inspirationUncapPerProc(1, 5.5))) < 1e-9);
   const two = inheritedFromParents([[63, 0, 0, 0, 0], [21, 0, 0, 0, 0]], 0, s);
   assert.equal(two.start, 84);
-  assert.equal(two.uncap, 64);
+  assert.equal(two.startUncap, 64);
+});
+
+const rollLevels = (stars: number) => BLUE_SPARK_ROLL_LEVELS.filter((level) => level.stat <= must(BLUE_SPARK_INSPIRATION_RANGE_BY_STARS[stars])[1]);
+const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+test('a blue spark proc raises the cap by the level its roll lands on, so the expected increase follows the mean roll', () => {
+  for (const stars of [1, 2, 3]) {
+    const levels = rollLevels(stars);
+    assert.equal(inspirationUncapPerProc(stars, levels[0]!.stat), 1, 'rolls that all land on the lowest level raise the cap by 1');
+    assert.equal(inspirationUncapPerProc(stars, levels[levels.length - 1]!.stat), levels[levels.length - 1]!.uncap, 'and all top rolls by the top level');
+    const even = inspirationUncapPerProc(stars, average(levels.map((level) => level.stat)));
+    assert.ok(Math.abs(even - average(levels.map((level) => level.uncap))) <= 0.05, `${stars}★ rolls spread evenly over the levels: ${even}`);
+    const curve = [1, 5, 10, 15, 20, 25, 28].map((roll) => inspirationUncapPerProc(stars, roll));
+    assert.ok(curve.every((v, i) => i === 0 || v >= curve[i - 1]!), 'a higher mean roll never lowers the cap increase');
+  }
+  assert.deepEqual(rollLevels(2).map((level) => level.uncap), [1, 1, 1, 2, 2, 2], 'a 2★ spark rolls at most 16, level 6');
+});
+
+test('the expected stat cap increases for the logged lineage match its seven logged rows', () => {
+  type Factor = { name_en_gl?: string; name_en?: string; type?: number; effects: { type: number; value_1: number[] }[] };
+  const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
+  const uncapEffect = (type: number) => type - 61;
+  const greenUncaps = new Map(must(factors.other).filter((factor) => factor.type === 3)
+    .map((factor) => [factor.name_en_gl ?? factor.name_en, factor.effects.filter((effect) => uncapEffect(effect.type) >= 0 && uncapEffect(effect.type) < STATS.length)]));
+  const blue = lineageRuns.shared.parents.flatMap((parent) => [parent, ...parent.legacyOrigins]).flatMap((uma) => uma.sparks.filter((spark) => spark.kind === 'blue'))
+    .map((spark) => ({ stat: STATS.findIndex((stat) => stat === spark.name.toLowerCase()), stars: spark.stars }));
+  const sparksOf = (stat: number) => blue.filter((spark) => spark.stat === stat).map((spark) => spark.stars);
+  const expected = STATS.map((_, stat) => inheritedFromSparks(sparksOf(stat), DEFAULT_SETTINGS).uncap);
+  assert.deepEqual(STATS.map((_, stat) => inheritedFromSparks(sparksOf(stat), DEFAULT_SETTINGS).startUncap), [43, 9, 0, 16, 0]);
+  // Three standard deviations of the inspiration events' cap increase when every roll lands evenly on its star's levels.
+  const tolerance = STATS.map((_, stat) => 3 * Math.sqrt(INSPIRATION_EVENTS * sparksOf(stat).reduce((sum, stars) => {
+    const uncaps = rollLevels(stars).map((level) => level.uncap);
+    return sum + average(uncaps.map((u) => u * u)) - average(uncaps) ** 2;
+  }, 0)));
+
+  // The green sparks that activated at the two inspiration events, as the least and most cap increase they can give.
+  const greenRange = (events: (string | (string | number)[])[][]) => {
+    const low = STATS.map(() => 0), high = STATS.map(() => 0);
+    for (const spark of events.flat()) {
+      if (typeof spark === 'string') continue;
+      const [name] = spark as [string, number];
+      for (const effect of greenUncaps.get(name) ?? []) {
+        low[uncapEffect(effect.type)]! += Math.min(...effect.value_1);
+        high[uncapEffect(effect.type)]! += Math.max(...effect.value_1);
+      }
+    }
+    return { low, high };
+  };
+  const rows = [
+    ...lineageRuns.runs.map((run) => ({ id: run.id, logged: run.inspirationCapIncrease, green: null })),
+    ...calibrationRuns.runs.map((run) => ({ id: run.id, logged: run.inspirationCapIncrease, green: greenRange([run.activatedSparks.classic, run.activatedSparks.senior]) })),
+  ];
+  assert.equal(rows.length, 7);
+  for (const { id, logged, green } of rows) STATS.forEach((stat, i) => {
+    if (sparksOf(i).length) {
+      const blueShare = logged[i]! - (green?.low[i] ?? 0);
+      assert.ok(Math.abs(blueShare - expected[i]!) <= tolerance[i]!, `${id} ${stat}: ${blueShare} logged beyond green sparks, ${expected[i]!.toFixed(1)} expected ± ${tolerance[i]!.toFixed(1)}`);
+    } else {
+      assert.equal(expected[i], 0);
+      if (green) assert.ok(logged[i]! >= green.low[i]! && logged[i]! <= green.high[i]!, `${id} ${stat}: ${logged[i]} within what its green sparks can give`);
+    }
+  });
 });
 
 test('sparks per uma: each of a side\'s three umas carries one blue spark, and the "+XX" per stat is the sum of the sparks on it', () => {
