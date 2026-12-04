@@ -195,6 +195,7 @@ const blueRollPhrase = `${blueRolls.slice(0, -1).join(', ')}, and ${blueRolls.at
 type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 3 of 3 logged runs gave ${event}.`;
 const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
+const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
 const aprilBond = (fansCounted: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes. The rate is a placeholder.`;
 
 /**
@@ -249,7 +250,10 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   },
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
   skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
-  totalTurnsOverride: `Total career turns used to scale card stats and SP by races run, as (T - races) / (T - ${RACES_REFERENCE}). Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`,
+  totalTurnsOverride: {
+    [OUR_GRAND_CONCERT]: totalTurns('card stats and SP', ''),
+    [GRANDMASTERS]: totalTurns('card stats', ' Card SP follows the Grandmasters measurements by race count instead.'),
+  },
 };
 
 export interface SettingField { key: keyof Settings; label: string; kind: 'number' | 'list' | 'inventory-overrides' }

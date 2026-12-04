@@ -13,7 +13,7 @@ export function must<T>(value: T | null | undefined, what = 'the looked-up value
 
 /** Wording about one scenario's own mechanics, cards or measurements, which the page shows only while that scenario is selected. */
 export const SCENARIO_ONLY_WORDING: Record<number, RegExp> = {
-  [OUR_GRAND_CONCERT]: /Grand Concert|\bconcerts?\b|\bsongs\b|Senior November live|Light Hello/gi,
+  [OUR_GRAND_CONCERT]: /Grand Concert|\bconcerts?\b|\bsongs\b|\blesson\b|\bunaffiliated\b|Senior November live|Light Hello/gi,
   [GRANDMASTERS]: /Grandmasters|\bgoddess(es)?\b|wisdom levels?|Darley Arabian|Godolphin Barb|Byerley Turk|Progenitors and Guides/gi,
 };
 

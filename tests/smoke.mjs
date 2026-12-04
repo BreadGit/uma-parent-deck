@@ -18,8 +18,9 @@ const errors = [];
 // Edits save and render synchronously, so each wait below names the state the next assertion reads rather than a delay.
 const savedState = (predicate) => page.waitForFunction(({ key, body }) => new Function('st', `return ${body}`)(JSON.parse(localStorage.getItem(key))), { key: STATE_KEY, body: predicate });
 const fieldValue = (selector, value) => page.waitForFunction(({ selector, value }) => document.querySelector(selector)?.value === value, { selector, value });
-// Card, character and skill names are data, shown whichever scenario is selected, even when they name a scenario's card.
-const scenarioNamedData = [...data.cards.flatMap((c) => [c.name, c.charName, c.title]), ...data.skills.flatMap((s) => [s.name, s.altName]), ...data.characters.map((c) => c.name)]
+// Card, character, event and skill names are data, shown whichever scenario is selected, even when they name a scenario's card.
+const eventNames = (owner) => [owner.chainEvents, owner.randomEvents, owner.recreationEvents, owner.specialEvents, owner.events].flatMap((events) => (events ?? []).map((e) => e.name));
+const scenarioNamedData = [...data.cards.flatMap((c) => [c.name, c.charName, c.title, ...eventNames(c)]), ...data.skills.flatMap((s) => [s.name, s.altName]), ...data.characters.flatMap((c) => [c.name, ...eventNames(c)])]
   .filter((name) => name && Object.values(SCENARIO_ONLY_WORDING).some((wording) => name.match(wording)));
 /** Opens every collapsed section, so content rendered only when open is read too, then reads all the page can show for `scenarioId`. */
 async function assertShowsOnlyScenario(scenarioId, where) {
@@ -38,17 +39,18 @@ async function assertShowsOnlyScenario(scenarioId, where) {
     for (const el of document.querySelectorAll('[data-tip], [aria-label], [title], [placeholder], [alt]')) {
       if (outside(el)) for (const name of ['data-tip', 'aria-label', 'title', 'placeholder', 'alt']) parts.push(el.getAttribute(name) ?? '');
     }
-    for (const el of document.querySelectorAll('#app [data-rich]')) {
+    const rich = [...document.querySelectorAll('#app [data-rich]')];
+    for (const el of rich) {
       el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       parts.push(tooltip.textContent);
       el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     }
-    return parts.join('\n');
+    return { text: parts.join('\n'), richTips: rich.length };
   });
   await page.evaluate(() => { for (const details of window.__openedForScan) details.open = false; window.__openedForScan = []; });
   await settled(page);
-  assert.ok(shown.includes('Estimated SP') && shown.includes('Explore how each number above was reached'), `the scan reads the result panels ${where}`);
-  assert.deepEqual(otherScenarioWording(shown, scenarioId, scenarioNamedData), [], `the page shows another scenario's wording ${where}`);
+  assert.ok(shown.text.includes('Estimated SP') && shown.text.includes('Explore how each number above was reached') && shown.richTips > 0, `the scan reads the result panels and skill tooltips ${where}`);
+  assert.deepEqual(otherScenarioWording(shown.text, scenarioId, scenarioNamedData), [], `the page shows another scenario's wording ${where}`);
 }
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
