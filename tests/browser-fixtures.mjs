@@ -95,8 +95,8 @@ const navigateShare = (page, href) => page.evaluate((next) => {
   dispatchEvent(new PopStateEvent('popstate'));
 }, href);
 
-function shareFixture() {
-  const saved = defaultState(data);
+function shareFixture(scenarioId) {
+  const saved = defaultState(data, scenarioId);
   saved.run.traineeCardId = 100101;
   saved.run.traineeStars = 4;
   saved.run.targets = [{ id: 201601, role: 'required', stars: 3, priority: 0 }];

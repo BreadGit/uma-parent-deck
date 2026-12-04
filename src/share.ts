@@ -2,17 +2,21 @@
 import type { AppState } from './state.ts';
 import type { RunInput } from './model/run.ts';
 import type { Settings } from './settings.ts';
+import { SUPPORTED_SCENARIOS } from './model/rules.ts';
 import { FOCUSES, isCalendarId, isGameId, isPlainObject, type AptKey, type Grade, type Stat } from './types.ts';
 import { lineageFromSides, type Lineage } from './model/sparks.ts';
 
 export interface SharedChoices {
   // Older formats leave schedule overrides on the receiving device unchanged.
   run: Omit<RunInput, 'raceOverrides'> & Partial<Pick<RunInput, 'raceOverrides'>>;
-  settings: Pick<Settings, 'focus' | 'winThreshold'>;
+  // Formats before 7 leave the receiving device's scenario unchanged.
+  settings: Pick<Settings, 'focus' | 'winThreshold'> & Partial<Pick<Settings, 'scenarioId'>>;
 }
+/** The choices a new share encodes: every field of the current format. */
+export type CurrentChoices = SharedChoices & { settings: Pick<Settings, 'scenarioId'> };
 
 /** The format new shares use. docs/sharing.md describes every format the decoder reads. */
-const FORMAT = 6;
+const FORMAT = 7;
 // These tables and defaults are part of every format. Never reorder or derive them from live data.
 const STATS: readonly Stat[] = ['speed', 'stamina', 'power', 'guts', 'wit'];
 const APTITUDES: readonly AptKey[] = ['turf', 'dirt', 'sprint', 'mile', 'medium', 'long', 'front', 'pace', 'late', 'end'];
@@ -25,7 +29,7 @@ const DEFAULTS: SharedChoices = {
     pinkLineage: [null, null, null, null, null, null], aptOverrides: {}, pinnedIds: [], borrowFromAll: false,
     addedExtras: [], raceOverrides: {}, ignoredIds: [], borrowIgnored: false,
   },
-  settings: { focus: 'stamina', winThreshold: 0.8 },
+  settings: { focus: 'stamina', winThreshold: 0.8, scenarioId: 5 },
 };
 const MAX_CODE_LENGTH = 16000;
 const MAX_JSON_BYTES = 100000;
@@ -58,14 +62,14 @@ const canonical = (v: unknown): string => JSON.stringify(v, (_, value: unknown) 
   ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value);
 
 /** Explicitly select the share scope. New RunInput fields require a decision here and in the format. */
-export function sharedChoices(state: AppState): SharedChoices {
+export function sharedChoices(state: AppState): CurrentChoices {
   const r = state.run;
   return structuredClone({
     run: { traineeCardId: r.traineeCardId, traineeStars: r.traineeStars, goal: r.goal, targets: r.targets,
       targetLineage: r.targetLineage, parentSparks: r.parentSparks, pinkLineage: r.pinkLineage,
       aptOverrides: r.aptOverrides, pinnedIds: r.pinnedIds, borrowFromAll: r.borrowFromAll,
       addedExtras: r.addedExtras, raceOverrides: r.raceOverrides, ignoredIds: r.ignoredIds, borrowIgnored: r.borrowIgnored },
-    settings: { focus: state.settings.focus, winThreshold: state.settings.winThreshold },
+    settings: { focus: state.settings.focus, winThreshold: state.settings.winThreshold, scenarioId: state.settings.scenarioId },
   });
 }
 
@@ -87,9 +91,9 @@ function pack({ run: r, settings: s }: SharedChoices, version = FORMAT): unknown
     r.pinnedIds, r.borrowFromAll ? 1 : 0, r.addedExtras, [], FOCUSES.indexOf(s.focus), s.winThreshold,
     Object.entries(r.raceOverrides ?? {}).sort(([a], [b]) => calendarOrder(a, b))
       .map(([key, included]) => [calendarId(key), typeof included === 'boolean' ? Number(included) : invalid()]),
-    r.ignoredIds, r.borrowIgnored ? 1 : 0];
+    r.ignoredIds, r.borrowIgnored ? 1 : 0, s.scenarioId ?? DEFAULTS.settings.scenarioId];
 }
-const SLOT_COUNT_BY_FORMAT: Record<number, number> = { 2: 14, 3: 15, 4: 17, 5: 17, 6: 17 };
+const SLOT_COUNT_BY_FORMAT: Record<number, number> = { 2: 14, 3: 15, 4: 17, 5: 17, 6: 17, 7: 18 };
 const PACKED_DEFAULTS = pack(DEFAULTS);
 
 function unpack(raw: unknown, version = FORMAT): SharedChoices {
@@ -130,6 +134,8 @@ function unpack(raw: unknown, version = FORMAT): SharedChoices {
     const signed = integer(value, -Number.MAX_SAFE_INTEGER);
     return [String(id(Math.abs(signed))), signed > 0] as const;
   }), ([key]) => key);
+  const scenarioId = version >= 7 ? integer(a[17]) : undefined;
+  if (scenarioId !== undefined && !SUPPORTED_SCENARIOS.includes(scenarioId)) invalid();
   const threshold = a[13];
   if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold < 0 || threshold > 1) invalid();
   const pinnedIds = ids(a[8]), ignoredIds = ids(a[15]);
@@ -144,7 +150,7 @@ function unpack(raw: unknown, version = FORMAT): SharedChoices {
       ...(version === 2 ? {} : { raceOverrides: Object.fromEntries(races) }),
       borrowFromAll: !!integer(a[9], 0, 1), addedExtras: ids(a[10]), ignoredIds, borrowIgnored: !!integer(a[16], 0, 1),
     },
-    settings: { focus: choice(a[12], FOCUSES), winThreshold: threshold as number },
+    settings: { focus: choice(a[12], FOCUSES), winThreshold: threshold as number, ...(scenarioId === undefined ? {} : { scenarioId }) },
   };
 }
 
@@ -169,7 +175,7 @@ function decodePrototype(raw: unknown): SharedChoices {
 
 const base64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 
-export async function encodeShare(choices: SharedChoices): Promise<string> {
+export async function encodeShare(choices: CurrentChoices): Promise<string> {
   const packed = pack(choices);
   // Verify the public encoder never emits choices the decoder would silently alter or reject.
   if (canonical(unpack(packed)) !== canonical({ ...choices, run: { ...choices.run, raceOverrides: choices.run.raceOverrides ?? {} } })) invalid();

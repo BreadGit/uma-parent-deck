@@ -4,7 +4,8 @@ import { must } from './helpers.ts';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { loadData } from '../src/data.ts';
 import { applySharedChoices, defaultState, migrate } from '../src/state.ts';
-import { decodeShare, encodeShare, shareCode, sharedChoices, shareKey, shareUrl, ShareCodeError, type SharedChoices } from '../src/share.ts';
+import { decodeShare, encodeShare, shareCode, sharedChoices, shareKey, shareUrl, ShareCodeError, type CurrentChoices, type SharedChoices } from '../src/share.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { GOAL_TEMPLATES } from '../src/model/goal-templates.ts';
 import { planRun, unavailableRunChoices } from '../src/model/run.ts';
 
@@ -34,6 +35,8 @@ const populated: SharedChoices = {
   settings: { focus: 'sprint', winThreshold: 0.65 },
 };
 const prototype = '1dfZDBasMwEET_Zc5DkeQkhb31G3oUOqRYBWHXUSWZUIT-vShu3PTSy8KyM4-ZtUZRK6WV5oEVb_PqX8u5ZIhFjt6PIOLl6hMc79eUIQMRwzJBbMU5llDW0UPwEWYPIm8i01yjrQgjxCh9UppIl7kLk_9cQ7rh8y8xhUsK5QuimmPF5oFUTBpiiMlANBE15EhEAxlao7W1Qwpkj3xnNi7rPHO_b1UeA9LeFPtwjv9VGoiwvPvUo0tJq2_8638gsW5mwQsa7dDbOHYT7c87jFKHZ-P6rpQ2jsgxhaWA6ul0dN8';
+/** Historical fixtures carry no scenario; a new share always does. */
+const current = (choices: SharedChoices, scenarioId = GRANDMASTERS): CurrentChoices => ({ ...structuredClone(choices), settings: { ...choices.settings, scenarioId } });
 const plain = (raw: unknown) => `2j${Buffer.from(JSON.stringify(raw)).toString('base64url')}`;
 
 const legacy = (choices: SharedChoices) => {
@@ -67,13 +70,13 @@ test('compact shares round-trip every curated template and shorten representativ
     assert.deepEqual(await decodeShare(code), choices, template.id);
     assert.ok(code.length < JSON.stringify(choices).length, `${template.id}: compact code is smaller than the named fields`);
   }
-  const code = await encodeShare(populated);
+  const code = await encodeShare(current(populated));
   assert.ok(code.length < prototype.length, `compact code ${code.length} chars vs prototype ${prototype.length}`);
-  assert.deepEqual(await decodeShare(code), populated);
+  assert.deepEqual(await decodeShare(code), current(populated));
 });
 
 test('partial inputs, boundaries, explicit empty choices and inactive lineage survive', async () => {
-  const input = structuredClone(empty);
+  const input = current(empty);
   input.run.traineeStars = 1;
   input.run.goal = { blueStats: [], blueStars: 1, pink: [{ aptitude: 'end', stars: 3 }, { aptitude: 'dirt', stars: 1 }] };
   input.run.targets = [{ id: 99999991, role: 'preferred', stars: 1, priority: Number.MAX_SAFE_INTEGER }];
@@ -82,7 +85,7 @@ test('partial inputs, boundaries, explicit empty choices and inactive lineage su
   input.run.aptOverrides = { end: 'G', turf: 'A', mile: 'D' };
   input.run.parentSparks[1] = [{ stat: 'wit', stars: 3 }, { stat: 'stamina', stars: 1 }, { stat: 'guts', stars: 2 }];
   input.run.pinkLineage[5] = { aptitude: 'end', stars: 1 };
-  input.settings = { focus: 'balanced', winThreshold: 0 };
+  input.settings = { focus: 'balanced', winThreshold: 0, scenarioId: OUR_GRAND_CONCERT };
   assert.deepEqual(await decodeShare(await encodeShare(input)), input);
   input.settings.winThreshold = 1;
   input.run.traineeStars = 5;
@@ -100,7 +103,7 @@ test('share scope excludes inventory, advanced settings, theme, and cached resul
   local.inventory[30002] = 3; local.settings.affinity = 180; local.ui.theme = 'light';
   assert.equal(shareKey(sharedChoices(local)), key);
   applySharedChoices(before, await decodeShare(prototype));
-  assert.deepEqual(sharedChoices(before), { ...populated, run: { ...populated.run, raceOverrides: { '999999': false } } });
+  assert.deepEqual(sharedChoices(before), { ...current(populated), run: { ...populated.run, raceOverrides: { '999999': false } } });
   assert.deepEqual(before.inventory, { 30160: 1, 30001: null });
   assert.equal(before.settings.affinity, 222);
   assert.equal(before.ui.theme, 'dark');
@@ -109,13 +112,13 @@ test('share scope excludes inventory, advanced settings, theme, and cached resul
 });
 
 test('equivalent record insertion orders generate the same code', async () => {
-  const a = structuredClone(populated), b = structuredClone(populated);
+  const a = current(populated), b = current(populated);
   a.run.aptOverrides = { mile: 'A', end: 'G' }; b.run.aptOverrides = { end: 'G', mile: 'A' };
   assert.equal(await encodeShare(a), await encodeShare(b));
 });
 
 test('removed, renamed and reclassified game data cannot change stored share choices', async () => {
-  const choices = structuredClone(populated);
+  const choices = current(populated);
   choices.run.pinnedIds = [30052];
   const local = defaultState(data);
   applySharedChoices(local, choices);
@@ -165,7 +168,7 @@ test('malformed codes fail before any choices can be applied', async () => {
   for (const code of ['', 'garbage', '2dinvalid', '2jW10=', '2jW11', prototype.slice(0, -3), ...badPayloads.map(plain)]) {
     await assert.rejects(decodeShare(code), ShareCodeError, code.slice(0, 80));
   }
-  await assert.rejects(decodeShare('7jW10'), (e: unknown) => e instanceof ShareCodeError && e.reason === 'version');
+  await assert.rejects(decodeShare('8jW10'), (e: unknown) => e instanceof ShareCodeError && e.reason === 'version');
   await assert.rejects(decodeShare('0jW10'), (e: unknown) => e instanceof ShareCodeError && e.reason === 'version');
   await assert.rejects(decodeShare(`1j${Buffer.from('[21]').toString('base64url')}`), (e: unknown) => e instanceof ShareCodeError && e.reason === 'version');
 });
@@ -193,10 +196,10 @@ test('share codes live in the fragment, preserve unrelated URL parts, and older 
 });
 
 test('schedule overrides replace the whole override set; formats 3 to 5 sign whole-number calendar IDs', async () => {
-  const choices = structuredClone(populated);
+  const choices = current(populated);
   choices.run.raceOverrides = { 624: true, 623: false, 999999: false };
   const code = await encodeShare(choices);
-  assert.equal(code[0], '6');
+  assert.equal(code[0], '7');
   assert.deepEqual(await decodeShare(code), choices);
   const literal = '3j' + Buffer.from(JSON.stringify([...Array(14).fill(null), [-623, 624, -999999]])).toString('base64url');
   assert.deepEqual((await decodeShare(literal)).run.raceOverrides, choices.run.raceOverrides);
@@ -215,18 +218,18 @@ test('schedule overrides replace the whole override set; formats 3 to 5 sign who
 });
 
 test('format 4 adds ignored cards in slot 15 and the borrow-ignored flag in slot 16; older codes and formats leave nothing ignored', async () => {
-  const choices = structuredClone(populated);
+  const choices = current(populated);
   choices.run.ignoredIds = [30028, 30001];
   choices.run.borrowIgnored = true;
   const code = await encodeShare(choices);
-  assert.equal(code[0], '6');
+  assert.equal(code[0], '7');
   assert.deepEqual(await decodeShare(code), choices);
   const slots = (code: string) => {
     const bytes = Buffer.from(code.slice(2), 'base64url');
     return JSON.parse(String(code[1] === 'd' ? inflateRawSync(bytes) : bytes)) as unknown[];
   };
   assert.equal(slots(code).length, 17);
-  assert.ok(slots(await encodeShare(populated)).length <= 15, 'no ignores: the trailing slots are omitted');
+  assert.ok(slots(await encodeShare(current(populated))).length <= 15, 'no ignores: the trailing slots are omitted');
   const literal = (version: string, slots: unknown[]) => `${version}j` + Buffer.from(JSON.stringify(slots)).toString('base64url');
   assert.deepEqual((await decodeShare(literal('4', [...Array(15).fill(null), [30028]]))).run.ignoredIds, [30028]);
   assert.deepEqual((await decodeShare(literal('4', [...Array(15).fill(null)]))).run.ignoredIds, []);
@@ -246,10 +249,10 @@ test('format 4 adds ignored cards in slot 15 and the borrow-ignored flag in slot
 
 test('format 5 stores the stars on each of the six umas; older formats place per-side totals the way the form does', async () => {
   const literal = (version: string, slots: unknown[]) => `${version}j` + Buffer.from(JSON.stringify(slots)).toString('base64url');
-  const choices = structuredClone(populated);
+  const choices = current(populated);
   choices.run.targetLineage = { 201601: [0, 2, 0, 0, 0, 1] };
   const code = await encodeShare(choices);
-  assert.equal(code[0], '6');
+  assert.equal(code[0], '7');
   assert.deepEqual(await decodeShare(code), choices, 'a grandparent-only lineage survives the round trip');
   assert.deepEqual((await decodeShare(literal('4', [null, null, null, null, [[201601, 2, 1, 5, 3]]]))).run.targetLineage, { 201601: [3, 2, 0, 3, 0, 0] });
   assert.deepEqual((await decodeShare(literal('2', [null, null, null, null, [[201601, 2, 0, 0, 0]]]))).run.targetLineage, { 201601: [1, 1, 0, 0, 0, 0] }, 'an unentered total gives each copy one star');
@@ -262,10 +265,10 @@ test('format 5 stores the stars on each of the six umas; older formats place per
 });
 
 test('format 6 stores later-year schedule overrides as calendar IDs with a flag', async () => {
-  const choices = structuredClone(populated);
+  const choices = current(populated);
   choices.run.raceOverrides = { 623: false, 79: false, '79_2': true, '81_2': false };
   const code = await encodeShare(choices);
-  assert.equal(code[0], '6');
+  assert.equal(code[0], '7');
   assert.deepEqual(await decodeShare(code), choices, 'Senior-year runnings survive the round trip');
   const reverse = structuredClone(choices);
   reverse.run.raceOverrides = { '81_2': false, '79_2': true, 623: false, 79: false };
@@ -286,7 +289,7 @@ test('schedule overrides reject ambiguous IDs and invalid flags', async () => {
   const format5 = '5j' + Buffer.from(JSON.stringify([...Array(14).fill(null), [['623', 1]]])).toString('base64url');
   await assert.rejects(decodeShare(format5), ShareCodeError, 'format 5 has no calendar ID tuples');
   for (const overrides of [{ '0623': true }, { invalid: false }, { 623: 1 }]) {
-    const choices = structuredClone(populated);
+    const choices = current(populated);
     choices.run.raceOverrides = overrides as unknown as Record<string, boolean>;
     await assert.rejects(encodeShare(choices), ShareCodeError);
   }
@@ -303,4 +306,29 @@ test('every choice a save keeps can be shared: migration applies the share-code 
   assert.deepEqual(decoded, sharedChoices(state));
   assert.deepEqual(decoded.run.pinnedIds, [30052, unknown], 'a valid unknown ID survives the round trip');
   assert.deepEqual(decoded.run.raceOverrides, { 1011: false, '79_2': true }, 'a later-year override survives the round trip');
+});
+
+test('format 7 carries the scenario in slot 17; older formats keep the receiving device\'s scenario', async () => {
+  const receiver = (scenarioId: number) => { const local = defaultState(data); local.settings.scenarioId = scenarioId; return local; };
+  for (const [scenarioId, other] of [[GRANDMASTERS, OUR_GRAND_CONCERT], [OUR_GRAND_CONCERT, GRANDMASTERS]] as const) {
+    const sender = defaultState(data);
+    applySharedChoices(sender, current(populated, scenarioId));
+    const code = await encodeShare(sharedChoices(sender));
+    assert.equal(code[0], '7');
+    const local = receiver(other);
+    applySharedChoices(local, await decodeShare(code));
+    assert.equal(local.settings.scenarioId, scenarioId, `a ${scenarioId} link opens in ${scenarioId} on a device set to ${other}`);
+    assert.deepEqual(sharedChoices(local), sharedChoices(sender));
+  }
+  const literal = (version: string, slots: unknown[]) => `${version}j` + Buffer.from(JSON.stringify(slots)).toString('base64url');
+  assert.equal((await decodeShare(literal('7', [...Array(17).fill(null), 3]))).settings.scenarioId, OUR_GRAND_CONCERT);
+  assert.equal((await decodeShare('7jW10')).settings.scenarioId, GRANDMASTERS, 'an omitted slot 17 is the format default, 5');
+  for (const scenario of [4, 0, 1.5, '5', [5]]) await assert.rejects(decodeShare(literal('7', [...Array(17).fill(null), scenario])), ShareCodeError, JSON.stringify(scenario));
+  await assert.rejects(decodeShare(literal('6', [...Array(17).fill(null), 5])), ShareCodeError, 'format 6 ends at slot 16');
+  assert.equal('scenarioId' in (await decodeShare('6jW10')).settings, false);
+  for (const scenarioId of [GRANDMASTERS, OUR_GRAND_CONCERT]) {
+    const local = receiver(scenarioId);
+    applySharedChoices(local, await decodeShare('6jW10'));
+    assert.equal(local.settings.scenarioId, scenarioId, 'a format 6 link keeps the receiving device\'s scenario');
+  }
 });

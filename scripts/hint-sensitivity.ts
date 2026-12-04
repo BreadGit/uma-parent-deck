@@ -29,7 +29,7 @@ try {
   const code = /^https?:\/\//.test(values.run) ? shareCode(values.run) : values.run;
   if (!code) throw new Error('The URL has no run code.');
   const shared = await decodeShare(code);
-  // Match importing a shared run into the app: its focus and win threshold override the device's settings.
+  // Match importing a shared run into the app: its focus, win threshold and scenario override the device's settings.
   const settings = { ...snapshot, ...shared.settings } as Settings;
   const multipliers = [...new Set(values.multipliers.split(',').map(Number))];
   if (!multipliers.length || multipliers.some((n) => !Number.isFinite(n) || n <= 0)) throw new Error('Multipliers must be positive finite numbers.');

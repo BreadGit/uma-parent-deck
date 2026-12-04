@@ -36,7 +36,7 @@ test('hint sensitivity uses a complete settings export or explicitly chosen defa
   assert.equal(conflicting.status, 1);
   assert.match(conflicting.stderr, /Choose --settings/);
 
-  // The share owns focus and win threshold, matching a share import into the app.
+  // The share owns focus, win threshold and scenario, matching a share import into the app.
   writeFileSync(settingsPath, JSON.stringify({ ...saved.settings, focus: 'stamina', winThreshold: .8 }));
   const custom = run('--settings', settingsPath, '--multipliers', '0.5,1,2');
   assert.equal(custom.status, 0, custom.stderr);
@@ -51,7 +51,7 @@ test('hint sensitivity uses a complete settings export or explicitly chosen defa
   assert.equal(defaults.status, 0, defaults.stderr);
   const defaultResult = JSON.parse(defaults.stdout);
   assert.equal(defaultResult.settingsSource, 'defaults');
-  assert.deepEqual(defaultResult.baselineSettings, { ...DEFAULT_SETTINGS, focus: 'balanced', winThreshold: .9 });
+  assert.deepEqual(defaultResult.baselineSettings, { ...DEFAULT_SETTINGS, focus: 'balanced', winThreshold: .9, scenarioId: OUR_GRAND_CONCERT });
   assert.equal(defaultResult.baselineHintScale, .75);
 
   for (const [snapshot, message] of [

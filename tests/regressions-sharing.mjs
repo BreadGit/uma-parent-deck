@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, suite } from 'node:test';
 import { defaultState } from '../src/state.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { assertFieldsMatchState, BASE_URL as url } from './browser-fields.mjs';
 import { encodeShare, decodeShare, shareCode, sharedChoices, shareUrl } from '../src/share.ts';
 import { data, editor, state, confirmDialog, waitForShare, navigateShare, shareFixture, holdNextShareStream } from './browser-fixtures.mjs';
@@ -163,8 +164,22 @@ suite('sharing browser regressions', { concurrency: Number(process.env.BROWSER_T
   });
 
 
+  test('a share URL opens in the scenario it was made in, whatever the receiver had selected', async (t) => {
+    const page = await editor(t, defaultState(data, GRANDMASTERS));
+    const source = shareFixture(OUR_GRAND_CONCERT);
+    await page.goto(shareUrl(url, await encodeShare(sharedChoices(source))));
+    await page.waitForSelector('#target-search-required');
+    await waitForShare(page);
+    const loaded = await state(page);
+    assert.equal(loaded.settings.scenarioId, OUR_GRAND_CONCERT);
+    assert.deepEqual(loaded.run.pinnedIds, source.run.pinnedIds, 'the link\'s pins, with the Our Grand Concert card');
+    assert.equal(await page.inputValue('[data-setting="scenarioId"]'), String(OUR_GRAND_CONCERT));
+    await assertFieldsMatchState(page, 'after opening an Our Grand Concert share URL');
+  });
+
+
   test('share URLs restore their scope, follow edits, and survive an immediate reload', async (t) => {
-    const receiver = defaultState(data);
+    const receiver = defaultState(data, OUR_GRAND_CONCERT);
     receiver.inventory = { 30052: 2, 30028: null };
     receiver.settings.affinity = 220; receiver.ui.theme = 'dark';
     receiver.run.raceOverrides = { 999999: false };
@@ -177,6 +192,7 @@ suite('sharing browser regressions', { concurrency: Number(process.env.BROWSER_T
     await waitForShare(page);
     const loaded = await state(page);
     assert.deepEqual(sharedChoices(loaded), sharedChoices(source));
+    assert.equal(loaded.settings.scenarioId, GRANDMASTERS, 'a Grandmasters link replaces the receiver\'s Our Grand Concert');
     assert.deepEqual(loaded.inventory, receiver.inventory);
     assert.deepEqual(loaded.run.raceOverrides, source.run.raceOverrides);
     assert.equal(loaded.settings.affinity, 220); assert.equal(loaded.ui.theme, 'dark');
@@ -237,7 +253,7 @@ suite('sharing browser regressions', { concurrency: Number(process.env.BROWSER_T
     assert.equal(await page.locator('[data-share-controls], [data-share], [data-section="share"]').count(), 0);
     assert.equal(await page.getByText('Share run', { exact: true }).count(), 0);
     const before = await state(page);
-    for (const code of ['2dinvalid', '7jW10']) {
+    for (const code of ['2dinvalid', '8jW10']) {
       await navigateShare(page, shareUrl(url, code));
       await page.waitForSelector('[data-dialog]');
       assert.deepEqual(await state(page), before);
@@ -299,17 +315,18 @@ suite('sharing browser regressions', { concurrency: Number(process.env.BROWSER_T
   test('invalid startup shares keep the saved run and a valid URL recovers', async (t) => {
     const page = await editor(t, shareFixture());
     const before = await state(page);
-    await page.goto(shareUrl(url, '7jW10'));
+    await page.goto(shareUrl(url, '8jW10'));
     await page.waitForSelector('#target-search-required');
     await page.waitForSelector('[data-dialog]');
     assert.deepEqual(await state(page), before);
-    assert.equal(shareCode(page.url()), '7jW10');
+    assert.equal(shareCode(page.url()), '8jW10');
     await page.click('[data-dialog-confirm]');
     await page.goto(shareUrl(url, '2jW10'));
     await page.waitForSelector('#trainee-search');
     await page.waitForTimeout(500);
     const expected = await decodeShare('2jW10');
     expected.run.raceOverrides = {};
+    expected.settings.scenarioId = GRANDMASTERS; // a format 2 link keeps the receiver's scenario
     assert.deepEqual(sharedChoices(await state(page)), expected);
     assert.deepEqual(await decodeShare(shareCode(page.url())), expected);
     await assertFieldsMatchState(page, 'after recovering from an invalid startup URL');

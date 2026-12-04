@@ -3,7 +3,7 @@
 A share is a snapshot of panels 1–4, the extras the user added to the prioritized skills, and manual
 G1 schedule overrides.
 It contains the trainee, parent goal, targets and their lineage, blue and pink legacy sparks,
-aptitude overrides, pinned and ignored cards, borrowing choice, training focus and win threshold.
+aptitude overrides, pinned and ignored cards, borrowing choice, scenario, training focus and win threshold.
 It excludes inventory, advanced settings, theme, transient UI state and cached
 recommendations. It preserves choices rather than a particular calculated result.
 
@@ -39,7 +39,8 @@ loading work.
 Format 3 extends format 2 with slot 14, and format 4 extends format 3 with slots 15 and 16. Format 5 keeps
 format 4's slots and changes the white lineage entry in slot 4 from per-side totals to the stars on each uma.
 Format 6 keeps format 5's slots and changes the schedule overrides in slot 14 from signed numbers to calendar ID
-tuples. Formats 2 to 6 use these positional slots; a format's decoder rejects slots past its last.
+tuples. Format 7 extends format 6 with slot 17. Formats 2 to 7 use these positional slots; a format's decoder rejects
+slots past its last.
 A null or omitted top-level slot has the fixed format default;
 trailing default slots are omitted. Nested tuples have fixed lengths. Empty lists differ from default
 values wherever a default is nonempty.
@@ -63,6 +64,7 @@ values wherever a default is nonempty.
 | 14 | Schedule overrides, format 3 onward | Format 6: `[calendar ID, flag]` per override; 1 forces the race in, 0 forces it out. Formats 3 to 5: signed calendar IDs; positive forces in, negative forces out |
 | 15 | Ignored support cards, format 4 onward | Game card IDs in user order; none may also be pinned |
 | 16 | Borrow ignored cards, format 4 onward | 0 or 1 |
+| 17 | Scenario, format 7 onward | Game scenario ID of a supported scenario (`SUPPORTED_SCENARIOS` in `src/model/rules.ts`); the format default is 5, Grandmasters |
 
 The fixed stat order is speed, stamina, power, guts, wit. The fixed aptitude order is turf, dirt,
 sprint, mile, medium, long, front, pace, late, end. Pink goals reserve index 0 for any aptitude;
@@ -78,6 +80,9 @@ saved-state version. New shares use the newest format, `FORMAT` in `src/share.ts
 Older per-side lineage totals decode by placing their copies the way the lineage form does: each side's
 parent first at 3★, then her grandparents, and the star total taken from the last-filled copies. A total
 below the copy count gives each copy one star. Format 5 rejects stars outside 0 to 3 and tuples of any other length.
+
+Formats 1 to 6 carry no scenario and leave the receiving device's scenario unchanged, so their pinned scenario card
+may belong to another scenario. A scenario ID the decoder does not support makes the code invalid.
 
 Format 4 defaults ignored cards to an empty list and the borrow-ignored flag to 0, as every older format does
 on decode: a share replaces the ignored cards like the pinned cards. Format 3 defaults schedule overrides to an empty list, which restores automatic scheduling.
