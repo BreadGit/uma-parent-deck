@@ -436,7 +436,7 @@ test('rating: the UmaTools stat table exactly (values computed from its code), s
   assert.equal(uniqueSkillLevel(3, traineeAptitudes(null, { turf: 'G', dirt: 'A' }), () => 45000, { ...settings, uniqueAprilBondRate: 1 }), 2, 'a dirt trainee clears the 40,000-fan February check');
 });
 
-test('the default 2★ and 3★ blue spark rolls are the averages logged in the calibration runs, without their race and scenario spark stats', () => {
+test('the default blue spark rolls and the race and scenario spark allowance are the averages logged in the calibration runs', () => {
   type Factor = { name_en_gl?: string; name_en?: string; effects: { type: number; value_1: number[] }[] };
   const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
   const statSparks = new Map([...must(factors.race), ...must(factors.scenario)].map((factor) => [factor.name_en_gl ?? factor.name_en, factor.effects.filter((effect) => effect.type >= 1 && effect.type <= STATS.length)]));
@@ -445,14 +445,23 @@ test('the default 2★ and 3★ blue spark rolls are the averages logged in the 
   assert.equal(blue.length, 6);
   assert.ok(blue.every((spark) => spark.stat >= 0 && spark.stars >= 2), 'the lineage has no 1★ blue spark');
 
-  // Each stat of each run is one equation: logged blue rolls = events × (2★ sparks × mean2 + 3★ sparks × mean3).
-  const equations = calibrationRuns.runs.flatMap((run) => {
+  const raceScenarioStats = calibrationRuns.runs.map((run) => {
     const other = STATS.map(() => 0);
     for (const sparks of [run.activatedSparks.classic, run.activatedSparks.senior]) for (const spark of sparks) {
       if (typeof spark === 'string') continue;
       const [name, stars] = spark as [string, number];
       for (const effect of statSparks.get(name) ?? []) other[effect.type - 1]! += must(effect.value_1[stars - 1]);
     }
+    return other;
+  });
+  STATS.forEach((stat, i) => {
+    const logged = raceScenarioStats.reduce((sum, other) => sum + other[i]!, 0) / raceScenarioStats.length;
+    assert.ok(Math.abs(DEFAULT_SETTINGS.raceScenarioSparkStats[i]! - logged) <= 0.5, `${stat} allowance against ${logged.toFixed(1)} logged per run`);
+  });
+
+  // Each stat of each run is one equation: logged blue rolls = events × (2★ sparks × mean2 + 3★ sparks × mean3).
+  const equations = calibrationRuns.runs.flatMap((run, runIndex) => {
+    const other = raceScenarioStats[runIndex]!;
     return STATS.flatMap((_, stat) => {
       const sparks = blue.filter((spark) => spark.stat === stat);
       if (!sparks.length) return [];

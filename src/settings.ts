@@ -1,4 +1,4 @@
-import { FOCUSES, isPlainObject, RARITIES, type Focus, type Rarity } from './types.ts';
+import { FOCUSES, isPlainObject, RARITIES, STATS, type Focus, type Rarity } from './types.ts';
 import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, isLimitBreak, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
 
 /** Per rarity: null uses the inventory; a number assumes every card of that rarity is owned at that LB. */
@@ -38,6 +38,7 @@ export interface Settings {
   whiteSparkInheritRates: number[];
   lineageSparkMultiplier: number;
   blueInspirationGainMean: number[];
+  raceScenarioSparkStats: number[];
   uniqueAprilBondRate: number;
   lossPenalty: number;
   skillScoreSd: number;
@@ -78,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   whiteSparkInheritRates: [0.03, 0.06, 0.09],
   lineageSparkMultiplier: 1.1,
   blueInspirationGainMean: [5.5, 10.5, 18.5],
+  raceScenarioSparkStats: [9, 2, 0, 11, 1],
   uniqueAprilBondRate: 0.5,
   lossPenalty: 0,
   skillScoreSd: 400,
@@ -137,6 +139,7 @@ export const SETTING_SPEC: Record<keyof Settings, SettingSpec> = {
   whiteSparkInheritRates: odds,
   lineageSparkMultiplier: { kind: 'number', min: 0, max: 10 },
   blueInspirationGainMean: { kind: 'list', length: 3, min: Math.min(...BLUE_ROLL_RANGES.map(([low]) => low)), max: Math.max(...BLUE_ROLL_RANGES.map(([, high]) => high)), bounds: BLUE_ROLL_RANGES },
+  raceScenarioSparkStats: { kind: 'list', length: STATS.length, min: 0, max: 200 },
   uniqueAprilBondRate: rate,
   lossPenalty: { kind: 'number', min: 0, max: 10000 },
   skillScoreSd: { kind: 'number', min: 0, max: 100000 },
@@ -217,6 +220,7 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string>> = {
   whiteSparkInheritRates: 'Chance, per inspiration event, that a 1/2/3★ white spark already in the lineage gives you its hint, at 0 affinity; scaled by (1 + individual affinity/100) of the uma carrying it. Based on Polaris\'s zero-affinity data via Crazyfellow\'s guide.',
   lineageSparkMultiplier: 'Each time the same white spark already appears in the lineage, the chance of generating it again is multiplied by this. Based on uma.guide, supported by a 26.5-million-trainee dataset.',
   blueInspirationGainMean: `Assumed average stat gain when a 1★ / 2★ / 3★ blue spark procs at an inspiration event. The game rolls a random value between ${blueRollPhrase} respectively, and the distribution is not published. The 2★ and 3★ defaults are the averages of 40 and 20 rolls in five of the user's logged runs with one lineage, after taking out the stats its race and scenario sparks gave; both are above the midpoints of their ranges, 8.5 and 14.5. No 1★ roll has been logged, so its default is the midpoint of its range, an assumption.`,
+  raceScenarioSparkStats: 'Stat points added for the race and scenario sparks of the lineage, which give stats when they activate at an inspiration event, in the order speed, stamina, power, guts, wit. The tool has no field for these sparks, so every plan gets the same average: what they gave per run over five of the user\'s logged runs with one lineage, 9 to 46 points a run, mostly from an Our Grand Concert spark (speed and guts). A lineage with other race and scenario sparks gets other stats.',
   uniqueAprilBondRate: "The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include earlier calendar placing rewards with the deck Fan Bonus and earlier concerts. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes. The rate is a placeholder.",
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
   skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
@@ -234,7 +238,7 @@ const list = (key: keyof Settings, label: string): SettingField => ({ key, label
 export const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Card inventory', fields: [{ key: 'inventoryOverrides', label: 'Rarity overrides', kind: 'inventory-overrides' }] },
   { title: 'Deck search', fields: [n('goalTieTolerance', 'Required-goal tie tolerance (relative)')] },
-  { title: 'Lineage', fields: [n('affinity', 'Affinity per uma'), list('whiteSparkInheritRates', 'White spark hint rate, 1/2/3★'), list('pinkInspirationRates', 'Pink activation rate, 1/2/3★'), n('lineageSparkMultiplier', 'Spark chance × per lineage copy'), list('blueInspirationGainMean', 'Blue spark mean roll, 1/2/3★')] },
+  { title: 'Lineage', fields: [n('affinity', 'Affinity per uma'), list('whiteSparkInheritRates', 'White spark hint rate, 1/2/3★'), list('pinkInspirationRates', 'Pink activation rate, 1/2/3★'), n('lineageSparkMultiplier', 'Spark chance × per lineage copy'), list('blueInspirationGainMean', 'Blue spark mean roll, 1/2/3★'), list('raceScenarioSparkStats', 'Race and scenario spark stats, per stat')] },
   { title: 'Hints', fields: [n('hintBase', 'Hint chance per card-turn'), n('hintScale', 'Hint model scale'), n('hintTurnsShare', 'Turns a card is on its facility')] },
   { title: 'Card events', fields: [list('chainRatesSSR', 'SSR chain reaches 1/2/3'), list('chainRatesSR', 'SR chain reaches 1/2'), n('randomEventRate', 'Random event fires'), n('palChainRate', 'Pal date chain completes'), n('groupOutingRate', 'Group member outing happens'), n('groupFinaleRate', 'Group finale happens'), n('specialEventRate', 'Unlock and New Year events'), n('goldRollStat', 'Stat at the gold-or-white roll')] },
   { title: 'Trainee events', fields: [n('charStoryEventRate', 'Story and choice events play'), n('charOutingRate', 'Outing event happens'), n('charUndecodedEventRate', 'Undecoded event skill obtained'), n('charConditionFallbackRate', 'Event condition not scorable')] },

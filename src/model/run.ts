@@ -369,7 +369,7 @@ function predictCandidate(deck: { card: Card; lb: number }[], input: RunInput, c
   const fansBefore = ctx.fansBefore ?? (() => 0);
   const stars = clampStars(trainee, input.traineeStars);
   const { parentGains, inherited, goalTargets } = prepared;
-  const rawFinalMean = perStat((_, i) => pred.finalMean[i] + inherited[i].total);
+  const rawFinalMean = perStat((_, i) => pred.finalMean[i] + inherited[i].total + settings.raceScenarioSparkStats[i]!);
   const caps = SCENARIO_STAT_CAPS[settings.scenarioId];
   const statCaps: StatCaps | null = caps ? { cap: perStat((_, i) => caps[i] + inherited[i].uncap), uncap: perStat((_, i) => inherited[i].uncap),
     capped: perStat((_, i) => displayedStat(rawFinalMean[i]) > caps[i] + inherited[i].uncap) } : null;

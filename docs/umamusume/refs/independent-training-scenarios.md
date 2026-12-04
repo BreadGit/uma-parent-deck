@@ -289,7 +289,8 @@ sparks' rolls after the career-start gain and those sparks' listed stats:
 - The two runs with the Our Grand Concert spark do not fit its listed 20: 31 guts cannot be two such
   rolls. They fit if the spark gave 18, 21 or 24 in run 1 and 19, 22 or 25 in run 5, the same amount
   in both stats.
-- Race and scenario sparks gave 9 to 46 stat points per run in the five calibration runs.
+- Race and scenario sparks gave 9 to 46 stat points per run in the five calibration runs: on average
+  9.2 speed, 2.4 stamina, 11 guts and 1.2 wit, 23.8 in total.
 - A least-squares mean roll over the five calibration runs is 10.6 for a 2★ spark (40 rolls) and
   18.5 for a 3★ spark (20 rolls). The midpoints of the published ranges, 1 to 16 and 1 to 28, are
   8.5 and 14.5. Counting the two 53-race runs as having no race or scenario spark gives 10.9 and 18.5.

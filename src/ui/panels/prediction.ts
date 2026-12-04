@@ -35,6 +35,7 @@ export function statBreakdown(c: RunPlan) {
       ${row(`Career events and ${c.ctx.races} total races`, perStat((_, i) => p.eventStats[i] * focusMul[i]))}
       ${row('Inheritance at the start', perStat((_, i) => c.inherited[i].start))}
       ${row('Two inspiration events', perStat((_, i) => c.inherited[i].inspiration))}
+      ${row('Race and scenario sparks (assumed average)', perStat((_, i) => store.settings.raceScenarioSparkStats[i]!))}
       ${row(`Base stats${c.trainee ? ` (${c.trainee.name})` : ''}`, base)}
       ${penalty ? row('Expected race losses', perStat(() => -penalty / STATS.length)) : nothing}
       ${capped ? row('Scenario cap (base cap + blue spark uncaps)', c.statCaps!.cap) : nothing}
