@@ -10,7 +10,8 @@
  "fieldNotes": {
   "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
-  "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max."
+  "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max.",
+  "scenarioRaces": "The Career page of the Training Log (run 3 on): turn, race and course of the three scenario races."
  },
  "setups": {
   "seiun-sky-front": {
@@ -1844,10 +1845,553 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,874. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1543/565/1207/733/642; speed and power above 1,200 count half, which gives the logged 1,371 and 1,203. The Learn screen was not captured, so the skill points left are unknown."
+  },
+  {
+   "id": "real-run-3",
+   "date": "2026-12-05",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front",
+   "races": 21,
+   "wins": 20,
+   "losses": [
+    {
+     "race": "Yasuda Kinen",
+     "slot": 58,
+     "place": 2
+    }
+   ],
+   "scenarioRaces": [
+    [
+     "Classic Year Late Dec",
+     "WBC",
+     "Kyoto Turf 2200m"
+    ],
+    [
+     "Senior Year Late Dec",
+     "SWBC",
+     "Hanshin Turf 2000m"
+    ],
+    [
+     "Late Jan GM",
+     "Grandmasters",
+     "Nakayama Turf 2200m"
+    ]
+   ],
+   "fans": 536499,
+   "stats": [
+    1331,
+    618,
+    1198,
+    695,
+    628
+   ],
+   "skillPoints": 2944,
+   "rank": "SS",
+   "rating": 18999,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "Medium A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Fast Learner"
+   ],
+   "inspirationStats": [
+    171,
+    41,
+    109,
+    9,
+    0
+   ],
+   "inspirationCapIncrease": [
+    61,
+    15,
+    41,
+    0,
+    5
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      76,
+      24,
+      72,
+      126,
+      24
+     ],
+     "sp": 202
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      63,
+      131,
+      24,
+      24
+     ],
+     "sp": 202
+    },
+    {
+     "id": 20005,
+     "stats": [
+      27,
+      63,
+      140,
+      27,
+      27
+     ],
+     "sp": 291
+    },
+    {
+     "id": 30107,
+     "stats": [
+      114,
+      29,
+      74,
+      29,
+      29
+     ],
+     "sp": 227
+    },
+    {
+     "id": 30137,
+     "stats": [
+      43,
+      36,
+      72,
+      36,
+      36
+     ],
+     "sp": 260
+    },
+    {
+     "id": 30078,
+     "stats": [
+      123,
+      61,
+      87,
+      61,
+      61
+     ],
+     "sp": 213
+    }
+   ],
+   "events": {
+    "stats": [
+     776,
+     192,
+     415,
+     291,
+     335
+    ],
+    "sp": 1549
+   },
+   "itemsObtained": "Shoes x8, x22 and x8, 23,600 monies, 400 of the last item, and two trophies for each agenda G1 won (four for Arima Kinen, won twice); none for Yasuda Kinen.",
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Angling and Scheming",
+      2
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Fall Runner ○",
+      2
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Uma Stan",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      1
+     ],
+     [
+      "Hopeful S.",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Angling and Scheming",
+      2
+     ],
+     [
+      "Standard Distance ○",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Osaka Hai",
+      2
+     ],
+     [
+      "Yasuda Kinen",
+      3
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Power",
+     "stars": 2
+    },
+    {
+     "kind": "pink",
+     "name": "Front Runner",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Osaka Hai",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Takarazuka Kinen",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Mile Ch.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Asahi Hai F.S.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Hopeful S.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Straightaways ○",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Corners ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Savvy ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Uma Stan",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Slipstream",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Sun's Blessing",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Competitive Spirit ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Early Lead",
+    "Breakaway Scheme",
+    "Front Runner Straightaways ◎",
+    "Front Runner Corners ◎",
+    "Leader's Pride",
+    "Front Runner Savvy ◎",
+    "Uma Stan",
+    "Groundwork",
+    "Tail Held High",
+    "Slipstream",
+    "Playtime's Over!",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      1
+     ],
+     [
+      "Uma Stan",
+      4
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Fall Runner ○",
+      3
+     ],
+     [
+      "Standard Distance ○",
+      4
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Groundwork",
+      4
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Tokyo Racecourse ○",
+      1
+     ]
+    ],
+    "cards": {
+     "30117": [
+      [
+       "Wet Conditions ○",
+       4
+      ],
+      [
+       "Competitive Spirit ○",
+       4
+      ],
+      [
+       "Hesitant Front Runners",
+       4
+      ],
+      [
+       "Oppression",
+       4
+      ],
+      [
+       "Prepared to Pass",
+       4
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ],
+      [
+       "Early Lead",
+       1
+      ],
+      [
+       "Front Runner Corners ○",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Lay Low",
+       "max"
+      ],
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ]
+     ],
+     "30107": [
+      [
+       "Leader's Pride",
+       1
+      ],
+      [
+       "Groundwork",
+       1
+      ],
+      [
+       "Slipstream",
+       3
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "Triple 7s",
+       1
+      ],
+      [
+       "A Small Breather",
+       1
+      ],
+      [
+       "Trick (Rear)",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Steadfast",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Ramp Up",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,944. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1463/618/1198/695/628; speed above 1,200 counts half, which gives the logged 1,331. The Career page lists the 17 agenda races, the debut and the three scenario races, with Yasuda Kinen the one loss. The Learn screen was not captured, so the skill points left are unknown. Breakaway Scheme is shown as an evolved skill."
   }
  ],
  "unknowns": [
-  "Which goddess option was taken; the hints match the top option, as in the calibration runs.",
-  "The second page of the Training Log, which no screenshot shows."
+  "Which goddess option was taken; the hints match the top option, as in the calibration runs."
  ]
 }

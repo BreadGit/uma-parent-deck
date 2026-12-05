@@ -225,40 +225,48 @@ stat reward from what the turn would otherwise have given.
 The run earned 720,816 fans; the agenda's races at the 88% fan bonus give 557,608, leaving 163,208
 for the debut and the three scenario races, against 183,019 for the same deck in Grandmasters run 2.
 
-## Real runs 1 and 2: another trainee and deck at 21 races
+## Real runs: another trainee and deck at 21 races
 
-Two runs made to train a parent, with one setup, recorded in
+Three runs made to train a parent, with one setup, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
 4★ as a front runner, Sprint focus, 17 G1 races, and a deck with Progenitors and Guides at limit
-break 0 and 25% Race Bonus. Both logged 21 races and 21 wins.
+break 0 and 25% Race Bonus. Each logged 21 races. Runs 1 and 2 won all 21; run 3 was second in the
+Yasuda Kinen.
 
-| | Run 1 | Run 2 |
-|---|---|---|
-| Final stats | 1351/579/1183/681/650 | 1371/565/1203/733/642 |
-| Skill points | 2,803 | 2,874 |
-| Fans | 550,238 | 552,516 |
-| Rank, rating | SS, 18,723 | SS, 19,034 |
-| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 | 76/24/72/126/24, 192 |
-| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 | 24/63/131/24/24, 192 |
-| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 | 27/63/140/27/27, 278 |
-| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 | 114/29/74/29/29, 216 |
-| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 | 43/36/72/36/36, 248 |
-| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 | 123/61/87/61/61, 203 |
-| Card rows, summed | 400/272/565/298/198, 1,204 | 407/276/576/303/201, 1,329 |
-| Events row | 790/175/407/285/348, 1,599 | 791/151/409/282/343, 1,545 |
-| Inspiration line | 204/23/113/6/12 | 236/29/124/56/6 |
-| Stat cap increases | 70/13/46/0/4 | 68/13/46/0/2 |
-| Conditions | Skin Outbreak (removed) | none |
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Final stats | 1351/579/1183/681/650 | 1371/565/1203/733/642 | 1331/618/1198/695/628 |
+| Skill points | 2,803 | 2,874 | 2,944 |
+| Fans | 550,238 | 552,516 | 536,499 |
+| Rank, rating | SS, 18,723 | SS, 19,034 | SS, 18,999 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 | 76/24/72/126/24, 192 | 76/24/72/126/24, 202 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 | 24/63/131/24/24, 192 | 24/63/131/24/24, 202 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 | 27/63/140/27/27, 278 | 27/63/140/27/27, 291 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 | 114/29/74/29/29, 216 | 114/29/74/29/29, 227 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 | 43/36/72/36/36, 248 | 43/36/72/36/36, 260 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 | 123/61/87/61/61, 203 | 123/61/87/61/61, 213 |
+| Card rows, summed | 400/272/565/298/198, 1,204 | 407/276/576/303/201, 1,329 | 407/276/576/303/201, 1,395 |
+| Events row | 790/175/407/285/348, 1,599 | 791/151/409/282/343, 1,545 | 776/192/415/291/335, 1,549 |
+| Inspiration line | 204/23/113/6/12 | 236/29/124/56/6 | 171/41/109/9/0 |
+| Stat cap increases | 70/13/46/0/4 | 68/13/46/0/2 | 61/15/41/0/5 |
+| Conditions | Skin Outbreak (removed) | none | Fast Learner |
 
-- With nothing changed between the runs, card stats differed by 1.7% and card skill points by 10%:
-  each of the six cards logged between 10.2% and 10.8% more skill points in run 2, so the difference
-  is one factor for the whole run and not card by card. Run 1 had the Skin Outbreak condition.
-- The Events row repeated closely by stat (speed, power, guts and wit within 5; stamina 24 apart)
-  and its skill points differed by 54.
-- The Inspiration line differed by 93 in total. Run 2 activated the Our Grand Concert 2★ spark at
-  both events and logged 56 guts where run 1, without it, logged 6.
+- With nothing changed between the runs, the card rows move as one factor for the whole run, not
+  card by card. Card stats are the same in every cell in runs 2 and 3 and 1.7% lower in run 1.
+  Card skill points are 10.2% to 10.8% higher in run 2 than in run 1 on each of the six cards, and
+  4.7% to 5.2% higher again in run 3. Run 1 had the Skin Outbreak condition and run 3 Fast Learner;
+  the records do not show what sets either factor.
+- The Events row repeated closely by stat (speed within 15, power, guts and wit within 13, stamina
+  within 41) and its skill points stayed within 54. Run 3's lost race left its Events skill points
+  between those of the other two.
+- The Inspiration line totalled 358, 451 and 330. Run 2 activated the Our Grand Concert 2★ spark at
+  both events and logged 56 guts where runs 1 and 3, without it, logged 6 and 9.
+- The Training Log has five pages: Overview, Career, Aptitudes / Attributes, Skill Hints and
+  Inspiration. The Career page (run 3) lists each race with its place and the items obtained; the
+  scenario races are WBC in Classic Year Late Dec, SWBC in Senior Year Late Dec and Grandmasters in
+  Late Jan.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of both runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of all three runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
   Speed at level 3. Its own card row lists no hints.
 - The Learn screen (run 1) shows one hint level per skill: the sum of the levels the Skill Hints
