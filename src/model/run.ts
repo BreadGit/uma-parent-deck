@@ -464,17 +464,20 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const seed = rules?.legalSeeds.find(rules.legal);
     if (rules && seed) {
       const isLinked = (e: GoalDeckEntry) => hasLinkedCard([e], settings);
-      const linkedSeed = () => {
+      const linkedSeeds = () => {
         const order = [...rules.owned.filter(isLinked), ...rules.owned.filter((e) => !isLinked(e))];
-        const borrows = rules.borrows.length ? [...rules.borrows.filter(isLinked), ...rules.borrows.filter((e) => !isLinked(e))] : [undefined];
-        for (const b of borrows) {
-          const deck = rules.fill(order, b);
-          if (rules.legal(deck) && hasLinkedCard(deck, settings)) return [{ deck }];
-        }
-        return [];
+        const firstLegal = (borrows: (GoalDeckEntry | undefined)[]) => {
+          for (const b of borrows) {
+            const deck = rules.fill(order, b);
+            if (rules.legal(deck) && hasLinkedCard(deck, settings)) return [{ deck, linked: deck.find(isLinked)! }];
+          }
+          return [];
+        };
+        const borrows = rules.borrows.length ? rules.borrows : [undefined];
+        return [...borrows.filter((b) => b && isLinked(b)).flatMap((b) => firstLegal([b])), ...firstLegal(borrows.filter((b) => !b || !isLinked(b)))];
       };
-      const { best, note, linked } = preferLinked({ deck: seed }, linkedSeed, targets, baseCtx);
-      initial = { ...describeDeck(best.deck, targets, baseCtx), steps: [`The greedy build left a slot empty, so this deck is the first legal combination of your cards${linked ? ' with a linked card' : ''}.`, ...(note ? [note] : [])] };
+      const { best, chosen, note } = preferLinked({ deck: seed }, linkedSeeds, targets, baseCtx);
+      initial = { ...describeDeck(best.deck, targets, baseCtx), steps: [`The greedy build left a slot empty, so this deck is the first legal combination of your cards${chosen ? ' with a linked card' : ''}.`, ...(note ? [note] : [])] };
     }
   }
   const issues: string[] = [];

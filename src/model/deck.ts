@@ -163,8 +163,9 @@ export function purchaseCoverage(entries: { card: Card; lb: number }[], targets:
   const sources = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
   return resolveCoverage(stateOf(sources, targets, ctx), targets, ctx).map;
 }
-export function deckStatPower(entries: { card: Card; lb: number }[], ctx: Ctx): number {
-  return entries.reduce((sum, e, i) => sum + statsOf(e.card, e.lb, ctx, entries.filter((_, j) => i !== j)).statPower, 0);
+/** `asIs` scores an incomplete deck without the linked card it lacks, as the prediction does. */
+export function deckStatPower(entries: { card: Card; lb: number }[], ctx: Ctx, asIs = false): number {
+  return entries.reduce((sum, e, i) => sum + statsOf(e.card, e.lb, ctx, entries.filter((_, j) => i !== j), asIs).statPower, 0);
 }
 export function describeDeck(entries: { card: Card; lb: number; borrowed?: boolean }[], targets: Target[], ctx: Ctx): DeckResult {
   const sourceEntries = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
@@ -193,41 +194,37 @@ const betterValue = (a: { sparks: number; stats: number }, b: { sparks: number; 
 interface Outcome { cards: number; sparks: number; stats: number }
 function outcomeOf(entries: GoalDeckEntry[], targets: Target[], ctx: Ctx): Outcome {
   const withMine = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
-  const stats = entries.reduce((sum, e, i) => sum + statsOf(e.card, e.lb, ctx, entries.filter((_, j) => i !== j), true).statPower, 0);
-  return { cards: entries.length, sparks: total(evaluate(stateOf(withMine, targets, ctx), targets, ctx).sparks), stats };
+  return { cards: entries.length, sparks: total(evaluate(stateOf(withMine, targets, ctx), targets, ctx).sparks), stats: deckStatPower(entries, ctx, true) };
 }
 const betterOutcome = (a: Outcome, b: Outcome) => a.cards > b.cards || (a.cards === b.cards && betterValue(a, b));
 const isLinkedCard = (card: Card, ctx: Ctx) => hasLinkedCard([{ card }], ctx.settings);
-/** The deck note for a linked card chosen over `rival`, or left out because `rival` is better. */
-function linkedNote(entry: GoalDeckEntry, outcome: Outcome, rival: Outcome, chosen: boolean, ctx: Ctx): string {
+/** The deck note for a linked card, as placed, whose deck `withIt` is chosen over `without` or loses to it. */
+function linkedNote(entry: GoalDeckEntry, withIt: Outcome, without: Outcome, chosen: boolean, ctx: Ctx): string {
   const name = `${entry.card.name} (LB${entry.lb})${entry.borrowed ? ', borrowed' : ''}`;
-  const [better, worse] = chosen ? [outcome, rival] : [rival, outcome];
-  const sparks = (better.sparks - worse.sparks) * 100, stats = better.stats - worse.stats;
-  const sparkText = Math.abs(sparks) >= 0.05 ? `${chosen ? '+' : '−'}${Math.abs(sparks).toFixed(1)}% expected sparks` : '';
-  const statText = `${chosen === stats >= 0 ? '+' : '−'}${Math.abs(stats).toFixed(0)} focus-weighted stats`;
-  const change = [sparkText, statText].filter(Boolean).join(', ');
-  if (!chosen) return `${name}: not chosen, since the best deck with it would change this one by ${change}`;
+  const sparks = (withIt.sparks - without.sparks) * 100, stats = withIt.stats - without.stats;
+  const sign = (x: number) => (x < 0 ? '−' : '+');
+  const sparkText = Math.abs(sparks) > 1e-7 ? `${sign(sparks)}${Math.abs(sparks) < 0.05 ? '<0.1' : Math.abs(sparks).toFixed(1)}% expected sparks, ` : '';
+  const change = `${sparkText}${sign(stats)}${Math.abs(stats).toFixed(0)} focus-weighted stats`;
+  if (!chosen) return `${name}: not chosen, since ${withIt.cards < without.cards ? 'the deck with it would leave a slot empty' : `the deck with it would change this one by ${change}`}`;
   const share = unlinkedShare(ctx.data.model, ctx.settings.scenarioId)!;
-  return `${name}: with this ${SCENARIO_NAME[ctx.settings.scenarioId]} linked card no card is estimated at ×${share.stats.toFixed(2)} of its stats and ×${share.sp.toFixed(2)} of its SP (${change} over the best deck without it)`;
+  return `${name}: with this ${SCENARIO_NAME[ctx.settings.scenarioId]} linked card no card is estimated at ×${share.stats.toFixed(2)} of its stats and ×${share.sp.toFixed(2)} of its SP (${change} over the deck without it)`;
 }
 /**
- * `first`, or the best of `alternatives` that has a linked card for the scenario when it is a better finished deck.
- * Alternatives are only built when the scenario has an unlinked share and `first` has no linked card. `note` explains
- * why the best linked card is in the deck or not; `linked` is that card when it is.
+ * `first`, or the best of `alternatives` when it is a better finished deck. Each alternative carries a linked card for
+ * the scenario, which `linked` gives as placed. Alternatives are only made when the scenario has an unlinked share
+ * and `first` has no linked card. `note` explains why the best of them is chosen or not.
  */
-export function preferLinked<T extends { deck: GoalDeckEntry[] }>(first: T, alternatives: () => T[], targets: Target[], ctx: Ctx): { best: T; note: string | null; linked: GoalDeckEntry | null } {
-  if (!unlinkedShare(ctx.data.model, ctx.settings.scenarioId) || hasLinkedCard(first.deck, ctx.settings)) return { best: first, note: null, linked: null };
+export function preferLinked<F extends { deck: GoalDeckEntry[] }, A extends { deck: GoalDeckEntry[]; linked: GoalDeckEntry }>(first: F, alternatives: () => A[], targets: Target[], ctx: Ctx): { best: F; chosen: null; note: string | null } | { best: A; chosen: A; note: string } {
+  if (!unlinkedShare(ctx.data.model, ctx.settings.scenarioId) || hasLinkedCard(first.deck, ctx.settings)) return { best: first, chosen: null, note: null };
   const base = outcomeOf(first.deck, targets, ctx);
-  let best: { candidate: T; outcome: Outcome; linked: GoalDeckEntry } | null = null;
+  let best: { candidate: A; outcome: Outcome } | null = null;
   for (const candidate of alternatives()) {
-    const linked = candidate.deck.find((e) => isLinkedCard(e.card, ctx));
-    if (!linked) continue;
     const outcome = outcomeOf(candidate.deck, targets, ctx);
-    if (!best || betterOutcome(outcome, best.outcome)) best = { candidate, outcome, linked };
+    if (!best || betterOutcome(outcome, best.outcome)) best = { candidate, outcome };
   }
-  if (!best) return { best: first, note: null, linked: null };
-  const chosen = betterOutcome(best.outcome, base);
-  return { best: chosen ? best.candidate : first, note: linkedNote(best.linked, best.outcome, base, chosen, ctx), linked: chosen ? best.linked : null };
+  if (!best) return { best: first, chosen: null, note: null };
+  const note = linkedNote(best.candidate.linked, best.outcome, base, betterOutcome(best.outcome, base), ctx);
+  return betterOutcome(best.outcome, base) ? { best: best.candidate, chosen: best.candidate, note } : { best: first, chosen: null, note };
 }
 const why = (cs: CardScore) => (cs.marginalValue > 0
   ? `+${(cs.marginalValue * 100).toFixed(1)}% expected sparks (${cs.coverage.filter((c) => c.marginal > 0).map((c) => c.target.name).join(', ')})`
@@ -239,7 +236,6 @@ export interface BuildOptions {
   borrowFromAll?: boolean;
 }
 type Slot = 'owned' | 'borrow';
-const LINKED_STEP = 'scenario linked card';
 type PinReason = 'same character' | 'outscored' | 'trainee';
 
 /**
@@ -247,16 +243,24 @@ type PinReason = 'same character' | 'outscored' | 'trainee';
  * builds again around each usable one and keeps the best finished deck.
  */
 export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions): DeckResult {
-  const plain = buildGreedy(pool, targets, ctx, options, null);
-  const linkedIds = new Set([...pool, ...(options.borrowPool ?? [])].filter((p) => isLinkedCard(p.card, ctx) && p.card.charId !== ctx.trainee?.charId).map((p) => p.card.id));
-  const { best, note } = preferLinked(plain, () => [...linkedIds].map((id) => buildGreedy(pool, targets, ctx, options, id)), targets, ctx);
+  const plain = buildGreedy(pool, targets, ctx, options, null)!.result;
+  const linkedIds = new Set([...pool, ...(options.borrowPool ?? [])].filter((p) => isLinkedCard(p.card, ctx)).map((p) => p.card.id));
+  const builds = () => [...linkedIds].flatMap((id) => {
+    const built = buildGreedy(pool, targets, ctx, options, id);
+    return built?.linked ? [{ ...built.result, ...built.linked }] : [];
+  });
+  const { best, chosen, note } = preferLinked(plain, builds, targets, ctx);
   if (!note) return best;
-  const at = best.steps.indexOf(LINKED_STEP);
-  return { ...best, steps: at < 0 ? [...best.steps, note] : best.steps.map((s, i) => (i === at ? note : s)) };
+  if (!chosen) return { ...best, steps: [...best.steps, note] };
+  const { linked: _linked, step, ...result } = chosen;
+  return { ...result, steps: result.steps.map((s, i) => (i === step ? note : s)) };
 }
 
-/** `linkedId` takes a slot the pins leave: an owned slot if it is owned and one is open, else the friend's slot. */
-function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions, linkedId: number | null): DeckResult {
+/**
+ * `linkedId` takes a slot the pins leave: an owned slot if it is owned and one is open, else the friend's slot. Null
+ * when it cannot; otherwise `linked` is the entry as placed and `step` its index in the steps.
+ */
+function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions, linkedId: number | null): { result: DeckResult; linked?: { linked: GoalDeckEntry; step: number } } | null {
   const { pinnedIds, borrowPool = [], borrowFromAll = false } = options;
   const ownedSlots = borrowPool.length ? DECK_SIZE - BORROWED_SLOTS : DECK_SIZE;
   let existing = traineeCoverage(targets, ctx);
@@ -269,7 +273,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   const add = (cs: CardScore, note: string) => {
     deck.push(cs); usedChars.add(cs.card.charId);
     existing = addTo(existing, cs.mine, cs.card, cs.lb);
-    steps.push(note === LINKED_STEP ? note : `${cs.card.name} (LB${cs.lb})${cs.borrowed ? ', borrowed' : ''}: ${note}`);
+    steps.push(`${cs.card.name} (LB${cs.lb})${cs.borrowed ? ', borrowed' : ''}: ${note}`);
   };
   const free = (p: { card: Card }) => !usedChars.has(p.card.charId);
   const score = (p: { card: Card; lb: number }, borrowed: boolean): CardScore => ({ ...scoreCard(p.card, p.lb, targets, existing, ctx), borrowed });
@@ -282,6 +286,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   const isOwnedPin = (p: { card: Card }) => owned.has(p.card.id);
   const chosen = new Set<number>();
   let pinnedBorrow = false;
+  let linked: { linked: GoalDeckEntry; step: number } | undefined;
   const placeLinked = () => {
     if (linkedId === null || chosen.has(linkedId)) return;
     const borrowed = !owned.has(linkedId) || !ownedOpen();
@@ -289,7 +294,9 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
     if (!entry || !free(entry) || !(borrowed ? borrowOpen() : ownedOpen())) return;
     chosen.add(linkedId);
     pinnedBorrow ||= borrowed;
-    add(score(entry, borrowed), LINKED_STEP);
+    const cs = score(entry, borrowed);
+    linked = { linked: { card: cs.card, lb: cs.lb, borrowed }, step: steps.length };
+    add(cs, why(cs));
   };
   for (;;) {
     const cands: CardScore[] = [];
@@ -313,6 +320,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
     steps.push(`${p.card.name} (LB${p.lb})${isOwnedPin(p) ? '' : ', not owned'}: pinned but not chosen, ${detail}`);
   }
   placeLinked();
+  if (linkedId !== null && !linked) return null;
 
   // 2. The friend's card, if no pin took the slot.
   if (borrowPool.length) {
@@ -365,7 +373,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   }
 
   const { map: coverage, sparks, conflicts } = evaluate(stateOf(deck, targets, ctx), targets, ctx);
-  return { deck, steps, coverage, sparks, conflicts };
+  return { result: { deck, steps, coverage, sparks, conflicts }, linked };
 }
 
 export type EntryRole = 'required' | 'preferred' | 'extra';
