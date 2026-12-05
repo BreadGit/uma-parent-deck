@@ -527,7 +527,8 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
 - **Levels from data.** A training pickup adds one level plus the card's Hint Levels effect, and the
   pickups follow the Poisson count the availability already uses; a card or trainee event gives the
   level GameTora lists ("+1/+3" counts each half the time). 48 of the 51 card hints in the real runs
-  fit these two rules.
+  fit these two rules; the pickup rule is an approximation, and three of Maruzensky's level-1 hints
+  remain unexplained.
 - **Levels from records.** The Grandmasters goddess choice gives its gold skill at 3 and its white
   skill at 1 together, as every logged Grandmasters run shows. Our Grand Concert's completion gives
   the gold skill at 3, as calibration run 6 shows, and otherwise the white skill at 1: the code takes

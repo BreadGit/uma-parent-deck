@@ -48,9 +48,12 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
   Digital [Digital's Recharge Station] (2) at 3 or max, and Mihono Bourbon [Pal-Assisted Training]
   and Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪] (none) at 1 or 2. A card's event hints
   are logged under the card too, at their own level. Of the 51 card hints in the three runs, 48 fit
-  a whole number of steps, max, or steps plus one of the card's event hints. The other three are
-  Maruzensky [Sentimental Flare ♪] (Hint Levels 2) hints at level 1: Front Runner Straightaways ○ in
-  run 2, Leader's Pride and Groundwork in run 3, none of which her events give.
+  a whole number of steps, max, or steps plus one of the card's event hints. The step rule is an
+  approximation: the other three, all Maruzensky [Sentimental Flare ♪] (Hint Levels 2) hints at
+  level 1, do not fit it and stay unexplained. They are Front Runner Straightaways ○ in run 2 and
+  Leader's Pride and Groundwork in run 3, none of which her events give. Logging, for each hint
+  Maruzensky gives in a run, the turn, the level shown right after it and her bond gauge would show
+  whether the effect is missing from some pickups, for example before a bond or level threshold.
 - **Event hints** match the levels in GameTora's event data: Seiun Sky's Fast-Paced +2, the
   Progenitors and Guides outing's Divine Speed +3, and +1 for the other card and trainee events. The
   Grandmasters hints are in
