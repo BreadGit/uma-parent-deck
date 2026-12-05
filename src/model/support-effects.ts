@@ -148,7 +148,7 @@ function baseTreatment(id: number, card: Card): Treatment {
   if (id === EFFECT.hintFreq) return { ...base, status: 'approximated', reason: 'hints', outcomes: ['skills'] };
   if (id === EFFECT.hintLevels) return { ...base, status: 'omitted', reason: 'hintLevels', outcomes: ['skills'] };
   if (id === EFFECT.initialGauge) return { ...base, status: 'omitted', reason: 'initialBond', outcomes: ['stats', 'sp'] };
-  if (id === EFFECT.raceBonus) return { ...base, status: 'omitted', reason: 'raceBonus', outcomes: ['stats', 'sp'], deckDependent: true };
+  if (id === EFFECT.raceBonus) return { ...base, status: 'approximated', reason: 'raceBonus', outcomes: ['sp'] };
   const known = [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31].includes(id);
   return { ...base, status: known ? 'omitted' : 'unrecognized', reason: known ? 'notFitted' : 'unknown', outcomes: known ? ['stats', 'sp'] : ['unknown'] };
 }
@@ -167,7 +167,8 @@ export function cardEffectCoverage(card: Card, lb: number, model: StatModel): Ef
     const entry = ordinary(id, key, description);
     const original = baseTreatment(id, card);
     const omitted = original.status === 'omitted' ? original.outcomes.filter((outcome) => !entry.outcomes.includes(outcome)) : [];
-    const result: EffectCoverage[] = omitted.length ? [entry, { ...entry, ...original, key: `${key}:omitted`, outcomes: omitted }] : [entry];
+    const result: EffectCoverage[] = omitted.length ? [entry, { ...entry, ...original, key: `${key}:omitted`, outcomes: omitted }]
+      : id === EFFECT.raceBonus ? [entry, { ...entry, key: `${key}:omitted`, status: 'omitted', outcomes: ['stats'], deckDependent: true }] : [entry];
     return result.map((effect) => {
       if (effect.status !== 'omitted' || !['notFitted', 'initialBond'].includes(effect.reason)) return effect;
       const statuses = effect.outcomes.map((outcome) => outcome === 'stats' || outcome === 'sp'

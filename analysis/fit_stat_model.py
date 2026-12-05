@@ -19,7 +19,7 @@ import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
 from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
-from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, fitted_unlinked, load_runs, public_link_rows
+from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, fitted_unlinked, load_runs, public_link_rows
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
 cards = json.load(open(ROOT / 'data/cards.json'))
@@ -37,6 +37,7 @@ STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
 SECONDARY = {'speed': ['power'], 'stamina': ['guts'], 'power': ['stamina'], 'guts': ['speed', 'power'], 'wit': ['speed']}
 RACES_REF = 28
 FITTED_SCENARIO = 3
+RACE_SCHEDULE_SAMPLE_DECK = [(30078, 4), (30074, 4), (20031, 4), (20027, 4), (30084, 4), (30052, 4)]
 card_by_id = {c['id']: c for c in cards}
 # The source has one calibrated LB per row. Mixed Fuji aggregates remain in the
 # extracted source files; a median level does not establish a known-LB observation.
@@ -148,6 +149,9 @@ for R in (28, 23):
         if len(ts) >= 2:
             a = np.array(ts); sigma_res.extend((a - a.mean(axis=0)).tolist())
             sigma_groups += 1
+sample_race_bonus = deck_race_bonus(RACE_SCHEDULE_SAMPLE_DECK, card_by_id)
+event_sp_bonus = event_sp_race_bonus(event_sp, {races: sample_race_bonus for races in event_sp})
+print(f"  event SP before Race Bonus {event_sp_bonus['perRace']:.2f} a race, sample deck Race Bonus {sample_race_bonus}%")
 # Each fitted group mean consumes one degree of freedom. Residuals stay in raw gain units.
 sigma = np.sqrt(np.sum(np.array(sigma_res) ** 2, axis=0) / (len(sigma_res) - sigma_groups)).tolist() if sigma_res else [40, 60, 50, 50, 50]
 print('  run-to-run sd per stat (pooled within trainee, n=%d):' % len(sigma_res), np.round(sigma, 1).tolist())
@@ -160,11 +164,13 @@ for scenario in json.load(open(ROOT / 'data/scenarios.json')):
     if scenario['id'] == FITTED_SCENARIO or not any(r['scenarioId'] == scenario['id'] for r in scenario_runs): continue
     linked_chars = {c['charId'] for c in scenario['linkedChars']}
     link_cards = {c['id'] for c in cards if c['charId'] in linked_chars}
-    result = calibrate(scenario_runs, scenario['id'], link_cards, references,
-                       growth_of, T, RACES_REF, GROWTH_EFFECT, public_link_rows(scenario['id'], link_cards))
+    result = calibrate(scenario_runs, scenario['id'], link_cards, references, growth_of, T, RACES_REF, GROWTH_EFFECT,
+                       lambda run: deck_race_bonus([(c['id'], c['lb']) for c in run['cards']], card_by_id),
+                       public_link_rows(scenario['id'], link_cards))
     scenarios[str(scenario['id'])] = result
     print(f"{scenario['name']}: card stats x{result['cardStats']:.3f}, card SP by races {({k: round(v, 3) for k, v in result['cardSp'].items()})}, "
-          f"without the linked card {result.get('unlinked')}, event SP {({k: round(v) for k, v in result['eventSp'].items()})}")
+          f"without the linked card {result.get('unlinked')}, event SP {({k: round(v) for k, v in result['eventSp'].items()})}, "
+          f"before Race Bonus {result['eventSpRaceBonus']['perRace']:.2f} a race at {result['eventSpRaceBonus']['reference']}")
 unlinked = fitted_unlinked(references, T, RACES_REF)
 print(f"Our Grand Concert without the linked card (published no-pal runs at {unlinked['races']} races): {unlinked}")
 # Header-identified total/event/card tables describe the same runs. Use only totals.
@@ -183,12 +189,13 @@ model = dict(
     effectSlopes=effect_slopes,
     fit=dict(n=len(y), rmse=rmse, r2=float(r2), floorSd=float(np.std(floors))),
     evaluation=dict(stats=stat_evaluation, sp=sp_evaluation,
-                    raceBonus=dict(status='insufficient-data',
-                                   reason='The event baseline uses one sample deck at 23 and 28 races. It cannot isolate deck Race Bonus from the deck baseline.')),
+                    raceBonus=dict(status='events-sp-only',
+                                   reason='Race Bonus moves the Events skill points by eventSpRaceBonus. Its effect on stats cannot be separated from the event baseline, which uses one sample deck at 23 and 28 races.')),
     races=dict(reference=RACES_REF, totalTurns=float(T), spRatio23=sp_ratio),
     sp=SP,
     eventBase={str(k): v for k, v in event_base.items()},
     eventSp={str(k): v for k, v in event_sp.items()},
+    eventSpRaceBonus=event_sp_bonus,
     growthEffect=GROWTH_EFFECT,
     unlinked=unlinked,
     scenarios=scenarios,

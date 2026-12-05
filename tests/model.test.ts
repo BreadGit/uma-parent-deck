@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, isValidSetting, SETTING_SPEC, type Settings } from '../src/settings.ts';
-import { cardContribution, modelContribution, predictDeck, raceScale } from '../src/model/stats.ts';
+import { cardContribution, modelContribution, predictDeck, raceBonusSp, raceScale } from '../src/model/stats.ts';
 import { EFFECT, passives, uniqueExtras, uniqueUnlocked } from '../src/model/support-effects.ts';
 import { isGold, isNormal, isNormalOrGold, STATS, type Card, type Race, type Skill, type StatModel } from '../src/types.ts';
 import { resolveTarget, cardSourcesForTarget, combineSources, eventKeyOf, isCircle, isDebuff, isWhite, lastStageShares, eventSources, expectedHints, goldRollChance, lineageFromSides, lineageFromTotals, lineageSparks, pruneConflicts, sanitizeLineage, scenarioOptions, sparkChance, withLineageCopies, withLineageStars, type EventSource, type SkillSource } from '../src/model/sparks.ts';
@@ -101,13 +101,13 @@ test('prediction: focus multiplies the split, growth raises event stats, race lo
 test('event interpolation uses its measured race counts rather than fixed 23/28 anchors', () => {
   const model: StatModel = { ...data.model, growthEffect: 0, sigma: [0, 0, 0, 0, 0],
     eventBase: { '10': [100, 200, 300, 400, 500], '20': [200, 400, 600, 800, 1000] },
-    eventSp: { '10': 100, '20': 200 } };
+    eventSp: { '10': 100, '20': 200 }, eventSpRaceBonus: { perRace: 50, reference: { '10': 0, '20': 0 } } };
   for (const [races, expected] of [[10, 100], [15, 150], [20, 200], [30, 300]] as const) {
     const result = predictDeck([], null, races, 'balanced', 0, model, settings);
     assert.deepEqual(result.eventStats, [expected, expected * 2, expected * 3, expected * 4, expected * 5]);
     assert.equal(result.sp, expected);
   }
-  const one: StatModel = { ...model, eventBase: { '10': [100, 200, 300, 400, 500] }, eventSp: { '10': 100 } };
+  const one: StatModel = { ...model, eventBase: { '10': [100, 200, 300, 400, 500] }, eventSp: { '10': 100 }, eventSpRaceBonus: { perRace: 50, reference: { '10': 0 } } };
   assert.deepEqual(predictDeck([], null, 15, 'balanced', 0, one, settings).eventStats, [100, 200, 300, 400, 500]);
 });
 
@@ -801,7 +801,7 @@ test('deck card stats include the complete deck', () => {
   for (const d of result.deck) {
     const actual = cardContribution(d.card, d.lb, data.model, uniqueExtras(d.card, d.lb, data.model, { deck: result.deck }));
     assert.deepEqual(d.stats, actual.stats, `card ${d.card.id} must include the other five cards`);
-    assert.equal(d.sp, actual.sp);
+    assert.equal(d.sp, actual.sp + raceBonusSp(d.card, d.lb, 28, data.model, ctx.settings.scenarioId), `card ${d.card.id} SP adds the career SP of its Race Bonus`);
   }
 });
 

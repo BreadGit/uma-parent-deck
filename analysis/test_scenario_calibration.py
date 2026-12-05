@@ -3,7 +3,7 @@ import json
 import pathlib
 import tempfile
 import unittest
-from scenario_calibration import PUBLIC_ROWS, calibrate, fitted_unlinked, interpolate, load_runs, race_scale
+from scenario_calibration import PUBLIC_ROWS, calibrate, deck_race_bonus, event_sp_race_bonus, fitted_unlinked, interpolate, load_runs, race_scale
 
 TURNS, REFERENCE, GROWTH_EFFECT = 72.0, 28, 0.5
 REFERENCES = {(1, 4): ([100, 20, 40, 20, 20], 200), (2, 4): ([20, 100, 20, 40, 20], 100)}
@@ -12,7 +12,7 @@ CARD_SP = {8: 1.4, 28: 0.8}
 LINK_ROW = ([30, 30, 60, 30, 30], 240)
 
 
-def run(run_id, races, linked, events=([110, 200, 300, 400, 500], 1000), scenario=5):
+def run(run_id, races, linked, events=([110, 200, 300, 400, 500], 1000), scenario=5, race_bonus=40, lower_grades=False):
     stat_scale = CARD_STATS * race_scale(races, TURNS, REFERENCE) * (1 if linked else UNLINKED)
     sp_scale = CARD_SP[races] * (1 if linked else UNLINKED)
     cards = [dict(id=card_id, lb=lb, stats=[v * stat_scale for v in stats], sp=sp * sp_scale) for (card_id, lb), (stats, sp) in REFERENCES.items()]
@@ -20,12 +20,13 @@ def run(run_id, races, linked, events=([110, 200, 300, 400, 500], 1000), scenari
         cards.append(dict(id=LINK, lb=0, stats=[v * race_scale(races, TURNS, REFERENCE) for v in LINK_ROW[0]], sp=LINK_ROW[1] * CARD_SP[races] / CARD_SP[REFERENCE]))
     else:
         cards.append(dict(id=3, lb=4, stats=[1, 1, 1, 1, 1], sp=1))
-    return dict(id=run_id, scenarioId=scenario, races=races, traineeCardId=7, cards=cards, events=dict(stats=list(events[0]), sp=events[1]))
+    return dict(id=run_id, scenarioId=scenario, races=races, traineeCardId=7, cards=cards, events=dict(stats=list(events[0]), sp=events[1]),
+                raceBonus=race_bonus, lowerGradeRaces=lower_grades)
 
 
 class ScenarioCalibrationTests(unittest.TestCase):
     def calibrate(self, runs, public_rows=()):
-        return calibrate(runs, 5, {LINK}, REFERENCES, {7: [20, 0, 0, 0, 0]}, TURNS, REFERENCE, GROWTH_EFFECT, public_rows)
+        return calibrate(runs, 5, {LINK}, REFERENCES, {7: [20, 0, 0, 0, 0]}, TURNS, REFERENCE, GROWTH_EFFECT, lambda r: r['raceBonus'], public_rows)
 
     def test_recovers_the_multipliers_the_runs_were_built_from(self):
         runs = [run('a', 28, True), run('b', 8, True), run('c', 28, False, ([220, 0, 0, 0, 0], 3000)), run('other', 28, True, scenario=3)]
@@ -42,6 +43,25 @@ class ScenarioCalibrationTests(unittest.TestCase):
         self.assertEqual((row['cardId'], row['lb'], row['runs'], row['source']), (LINK, 0, 2, 'user runs'))
         for got, want in zip([*row['stats'], row['sp']], [*LINK_ROW[0], LINK_ROW[1]]):
             self.assertAlmostEqual(got, want)
+
+    def test_events_skill_points_carry_their_decks_race_bonus_and_leave_out_lower_grade_agendas(self):
+        runs = [run('a', 28, True, race_bonus=40), run('c', 28, False, ([110, 200, 300, 400, 500], 2000), race_bonus=50),
+                run('b', 8, True, race_bonus=30), run('d', 28, False, ([440, 200, 300, 400, 500], 9000), lower_grades=True)]
+        result = self.calibrate(runs)
+        self.assertEqual(result['eventSp'], {'8': 1000, '28': 1500})
+        self.assertAlmostEqual(result['eventBase']['28'][0], 200, msg='Events stats still use every run')
+        self.assertEqual(result['eventSpRaceBonus']['reference'], {'8': 30, '28': 45})
+        self.assertAlmostEqual(result['eventSpRaceBonus']['perRace'], 500 / (28 * 1.45 - 8 * 1.3))
+
+    def test_the_race_amount_comes_from_the_two_highest_race_counts(self):
+        bonus = event_sp_race_bonus({9: 1000, 18: 1470, 28: 2086}, {9: 35, 18: 35, 28: 35})
+        self.assertAlmostEqual(bonus['perRace'], 616 / (10 * 1.35))
+        self.assertEqual(bonus['reference'], {'9': 35, '18': 35, '28': 35})
+
+    def test_deck_race_bonus_sums_each_card_at_its_limit_break(self):
+        cards = {1: dict(effectsByLb=[{'15': 1}, {'15': 2}, {'15': 3}, {'15': 4}, {'15': 5, 'u15': 5}]), 2: dict(effectsByLb=[{}] * 5)}
+        self.assertEqual(deck_race_bonus([(1, 4), (2, 0)], cards), 10)
+        self.assertEqual(deck_race_bonus([(1, 1)], cards), 2)
 
     def test_a_race_count_only_unlinked_decks_reached_anchors_card_skill_points(self):
         CARD_SP[53] = 0.3

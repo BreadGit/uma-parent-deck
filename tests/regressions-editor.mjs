@@ -17,7 +17,7 @@ suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TE
     await observed.locator('.tip').focus();
     const tooltip = page.locator('#tooltip.show');
     assert.match(await tooltip.innerText(), /community results at LB4 from at least 10 logged runs/);
-    assert.match(await tooltip.innerText(), /Not separately modelled: .*Race Bonus \(stats, SP\)/);
+    assert.match(await tooltip.innerText(), /Not separately modelled: .*Race Bonus \(stats\)/);
     assert.ok(await rowHeight() < 60, 'the Basis tip does not change the row height');
     assert.match(await page.locator('.ranking-table th', { hasText: 'Basis' }).locator('.tip').getAttribute('data-tip'), /scales card stats and SP to your .*race schedule/);
     await assertFieldsMatchState(page, 'after focusing an observed Basis label');
@@ -31,7 +31,7 @@ suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TE
     assert.equal(await model.locator('[data-basis-label]').innerText(), 'Model estimate');
     const modelTip = await basisTip(30146);
     assert.match(modelTip, /No qualifying recorded results/);
-    assert.match(modelTip, /Not in formula: .*Race Bonus \(stats, SP\)/);
+    assert.match(modelTip, /Not in formula: .*Race Bonus \(stats\)/);
     assert.match(modelTip, /Team effect estimated.*: Unique effect "All support cards gain Initial Friendship Gauge \(5\)" \(stats, SP\)/);
     assert.equal(await model.locator('[data-formula-coverage]').count(), 0, 'a card the formula partly covers carries no warning tag');
 

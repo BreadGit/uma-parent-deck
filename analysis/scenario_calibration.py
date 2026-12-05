@@ -2,11 +2,13 @@
 
 A run's card rows are compared with the reference rows the stat model is fitted on, so a card counts only
 when it has a reference at the limit break it was run at. Card stats are assumed to follow the model's race
-scaling; card skill points and the deck-independent Events row are tabulated by race count instead.
+scaling; card skill points and the Events row are tabulated by race count instead. The Events skill points also
+carry the Race Bonus of the decks they were logged with, so the planner can move them to another deck's.
 """
 import collections
 import json
 import pathlib
+from card_effects import passives
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN_FILES = ['docs/umamusume/grandmasters-calibration-runs.json', 'docs/umamusume/grandmasters-independent-training-runs.json']
@@ -15,6 +17,7 @@ PUBLIC_VIEW = {5: 'grand-masters'}
 FITTED_NO_PAL_VIEW = 'our-grand-concert-no-pal'
 INPUT_FILES = [*RUN_FILES, PUBLIC_ROWS, 'analysis/scenario_calibration.py']
 STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
+RACE_BONUS = 15
 
 
 def mean(values):
@@ -38,6 +41,22 @@ def interpolate(table, races):
     return table[low] + (table[high] - table[low]) * (races - low) / (high - low)
 
 
+def deck_race_bonus(deck, card_by_id):
+    """Race Bonus in percent of a deck given as (card id, limit break) pairs, at each limit break's level cap."""
+    return sum(passives(card_by_id[card_id], lb, 0)[RACE_BONUS] for card_id, lb in deck)
+
+
+def event_sp_race_bonus(event_sp, reference):
+    """
+    Events skill points a race earns before Race Bonus, from the rise between the two highest measured race counts
+    with each count's races weighted by 1 + its decks' Race Bonus. The whole rise is taken as race rewards.
+    """
+    low, high = sorted(event_sp)[-2:]
+    weight = lambda races: races * (1 + reference[races] / 100)
+    return dict(perRace=(event_sp[high] - event_sp[low]) / (weight(high) - weight(low)),
+                reference={str(races): reference[races] for races in sorted(event_sp)})
+
+
 def load_runs(root=ROOT):
     """Every logged run as one flat record: scenario, races, deck rows with limit breaks, and the Events row."""
     runs = []
@@ -52,17 +71,18 @@ def load_runs(root=ROOT):
             if 'fifthCard' in run:
                 lbs[run['fifthCard']['id']] = run['fifthCard']['lb']
             runs.append(dict(id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
-                             traineeCardId=shared['traineeCardId'],
+                             traineeCardId=shared['traineeCardId'], lowerGradeRaces=shared.get('lowerGradeRaces', False),
                              cards=[dict(id=c['id'], lb=lbs.get(c['id']), stats=c['stats'], sp=c['sp']) for c in run['cards']],
                              events=run['events']))
     return runs
 
 
-def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_turns, reference_races, growth_effect, public_rows=()):
+def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_turns, reference_races, growth_effect, race_bonus, public_rows=()):
     """
     references: {(cardId, lb): (stats, sp)} at `reference_races` with the fitted scenario's linked card in the deck.
-    growth_of: {traineeCardId: growth percentages}. public_rows: published medians of the linked card in this
-    scenario, as dicts with cardId, lb, runs, stats, sp and races.
+    growth_of: {traineeCardId: growth percentages}. race_bonus: a run's deck Race Bonus in percent. public_rows:
+    published medians of the linked card in this scenario, as dicts with cardId, lb, runs, stats, sp and races.
+    Events skill points come only from runs whose agenda has no race below G1.
     """
     runs = [r for r in runs if r['scenarioId'] == scenario_id]
     linked = lambda run: any(c['id'] in link_card_ids for c in run['cards'])
@@ -101,7 +121,12 @@ def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_tur
         growth = growth_of[r['traineeCardId']]
         by_races[r['races']].append(([v / (1 + growth_effect * g / 100) for v, g in zip(r['events']['stats'], growth)], r['events']['sp']))
     event_base = {races: [mean(row[0][i] for row in rows) for i in range(len(STATS))] for races, rows in sorted(by_races.items())}
-    event_sp = {races: mean(row[1] for row in rows) for races, rows in sorted(by_races.items())}
+    g1_by_races = collections.defaultdict(list)
+    for r in runs:
+        if not r['lowerGradeRaces']:
+            g1_by_races[r['races']].append(r)
+    event_sp = {races: mean(r['events']['sp'] for r in rows) for races, rows in sorted(g1_by_races.items())}
+    sp_race_bonus = event_sp_race_bonus(event_sp, {races: mean(race_bonus(r) for r in rows) for races, rows in g1_by_races.items()})
 
     # The linked card has no reference in the fitted scenario, so its own rows are normalized to the reference race count.
     sp_at_reference = interpolate(card_sp, reference_races)
@@ -121,7 +146,7 @@ def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_tur
 
     result = dict(cardStats=card_stats, cardSp={str(k): v for k, v in sorted(card_sp.items())},
                   eventBase={str(k): v for k, v in event_base.items()}, eventSp={str(k): v for k, v in event_sp.items()},
-                  linkedCardRows=sorted(linked_rows, key=lambda row: (row['cardId'], row['lb'])),
+                  eventSpRaceBonus=sp_race_bonus, linkedCardRows=sorted(linked_rows, key=lambda row: (row['cardId'], row['lb'])),
                   runs=dict(linked=len(with_link), unlinked=len(without_link), events=len(runs)))
     if unlinked:
         result['unlinked'] = unlinked

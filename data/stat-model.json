@@ -39,15 +39,15 @@
    "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
-   "analysis/fit_stat_model.py": "ba69a93c5da1cfe33e011f87a21299be10e0732f7313fe7021b57eeb5dd97f29",
+   "analysis/fit_stat_model.py": "23697044be0392d47d55c3028d3678cf2f5b3e66bf69eb59d1f88b657c2e4a4a",
    "analysis/card_regression.py": "06dcafc8bbb767a77e056a67ed1e102431854603408fd13b6ea2228e784f7f0c",
    "analysis/card_effects.py": "e821811de8e4dc506322c0be5e88efe0a720d160cdaab943e2eae32b6629738f",
    "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9",
    "data/scenarios.json": "157376a0c18e267e1ff0464c8c7c45fef5a85d6ec7aa67229c6a6e6f401b659d",
    "docs/umamusume/grandmasters-calibration-runs.json": "5b785f7e0780310a6917223b619b369dd974e8682f57580dcc3c8f64318ff14e",
-   "docs/umamusume/grandmasters-independent-training-runs.json": "74c0918b615127c30102892f04974d658bf143eaad903901c001ffd51e3c4a02",
+   "docs/umamusume/grandmasters-independent-training-runs.json": "19cced47c14d5dcabc3e2e39877bf563982b0a8699436aacace5c2e7a48acd23",
    "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
-   "analysis/scenario_calibration.py": "71462fcf65795554a0b0e040da66c8dd47ca32ae6d8ab5e61a53ad231a9081e1"
+   "analysis/scenario_calibration.py": "14ecf50b1d1ea7ccc2cdd6a142a00bb9aba027054be4e83373e54c6719d0fad9"
   },
   "workbookRuns": {
    "28": 11,
@@ -764,8 +764,8 @@
    ]
   },
   "raceBonus": {
-   "status": "insufficient-data",
-   "reason": "The event baseline uses one sample deck at 23 and 28 races. It cannot isolate deck Race Bonus from the deck baseline."
+   "status": "events-sp-only",
+   "reason": "Race Bonus moves the Events skill points by eventSpRaceBonus. Its effect on stats cannot be separated from the event baseline, which uses one sample deck at 23 and 28 races."
   }
  },
  "races": {
@@ -826,6 +826,13 @@
   "28": 2576.7272727272725,
   "23": 2224.818181818182
  },
+ "eventSpRaceBonus": {
+  "perRace": 43.98863636363632,
+  "reference": {
+   "23": 60,
+   "28": 60
+  }
+ },
  "growthEffect": 0.31,
  "unlinked": {
   "stats": 0.6941654835818352,
@@ -875,8 +882,15 @@
    "eventSp": {
     "9": 1045.0,
     "18": 1470.0,
-    "28": 2100.0,
-    "53": 3677.0
+    "28": 2100.0
+   },
+   "eventSpRaceBonus": {
+    "perRace": 45.25862068965518,
+    "reference": {
+     "9": 35.0,
+     "18": 35.0,
+     "28": 36.5
+    }
    },
    "linkedCardRows": [
     {

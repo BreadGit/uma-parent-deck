@@ -173,7 +173,9 @@ Every card logged two thirds of its run 1 row, so the scenario-linked card gives
 pal card that is not linked does not. Light Hello itself logged 13/13/13/31/13 and 221 skill
 points; its Our Grand Concert reference at the same limit break is 21/21/21/47/21 and 360. The
 Events row was 618/246/424/307/281 with 2,114 skill points, close to run 1's, so it does not depend
-on the scenario card. The run earned 740,627 fans with 28 wins.
+on the scenario card; the 28 more skill points go with the deck's 3 points more Race Bonus
+([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)). The run earned
+740,627 fans with 28 wins.
 
 ## Calibration run 3: the scenario card at 18 races
 
@@ -204,7 +206,8 @@ Runs 1, 3 and 5 share the deck, trainee and parents. The six card rows summed, a
 Card stats follow the Our Grand Concert race scaling down to 9 races. Card skill points rise more
 slowly than card stats, and faster from 18 to 9 races than from 28 to 18.
 
-The Events row, which does not depend on the deck:
+The Events row. Its stats do not depend on the deck; its skill points move with the deck's Race
+Bonus ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)):
 
 | Races logged | Run | Events row | Stat total | Skill points |
 |---:|---|---|---:|---:|
@@ -217,7 +220,8 @@ The Events row, which does not depend on the deck:
 
 Events skill points rise by 47 per race from 9 to 18 races and by 63 per race from 18 to 28 and
 from 28 to 53. The Events stat total is level from 9 to 18 races and falls by about 15 per race
-above 18. The 53-race agendas included G2 and G3 races.
+above 18. The 53-race agendas included G2 and G3 races, and their decks had 65% Race Bonus against
+35% in runs 1, 3 and 5 and 38% in run 2.
 
 Fans against the agenda's first-place fans in `data/races.json`, which has no debut race, at the
 fan bonus the tool computes for the deck (80%, or 88% with Light Hello):
@@ -261,14 +265,11 @@ Sleeves Is Good Luck! ♪] 10, Marvelous Sunday [Dazzling Day in the Snow] 15, S
 Nishino Flower [Lifting Your Spirits] 15, Tosen Jordan [My Way] 5, Light Hello 5, all at limit
 break 4). Both totals are sums of the cards' Race Bonus in `data/cards.json`.
 
-The workbook's Events skill points rise by 70.4 a race between its 23-race and 28-race schedules,
-which is 44.0 a race before a 60% bonus. If Race Bonus multiplies a race's skill points as it does
-in a manual career, 28 races at 38% give 271 fewer than at 60%: 2,306, against the 2,255 logged.
-The Grandmasters runs give a similar amount per race: calibration runs 3 and 1, at 18 and 28 races
-with a 35% deck, differ by 61.6 a race, which is 45.6 before the bonus. This is a modeling
-inference from one run, not a measurement. The same check is not possible for the Events stats,
-which were 87 below the baseline in total: the workbook's two schedules cannot separate a race's
-stat reward from what the turn would otherwise have given.
+Run 6 logged 322 fewer Events skill points than the workbook's 28-race schedule with 22 points less
+Race Bonus, which fits Race Bonus multiplying each race's skill points
+([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)). The same check
+is not possible for the Events stats, which were 87 below the baseline in total: the workbook's two
+schedules cannot separate a race's stat reward from what the turn would otherwise have given.
 
 The run earned 720,816 fans; the agenda's races at the 88% fan bonus give 557,608, leaving 163,208
 for the debut and the three scenario races, against 183,019 for the same deck in Grandmasters run 2.
@@ -323,6 +324,57 @@ Yasuda Kinen.
 - Gold skills bought leave sparks named for their white forms. Run 1 bought Escape Artist, Divine
   Speed and Wisdom of the Sun and got Fast-Paced, High Speed and Sun's Blessing sparks, and its Learn
   screen marks both forms Obtained. Run 2 got Sun's Blessing from Wisdom of the Sun.
+
+## Race Bonus and the Events skill points
+
+The Events row's skill points against the deck's Race Bonus, the sum of the cards' Race Bonus at
+their limit breaks in `data/cards.json`. The fan runs' borrowed cards show level 50, read as limit
+break 4. Race counts are as logged and include the three scenario races.
+
+| Runs | Scenario | Races logged | Race Bonus | Events skill points |
+|---|---|---:|---:|---:|
+| Loopacord workbook sample deck, 11 runs | Our Grand Concert | 23 | 60% | 2,225 (mean) |
+| Loopacord workbook sample deck, 11 runs | Our Grand Concert | 28 | 60% | 2,577 (mean) |
+| Calibration run 6 | Our Grand Concert | 28 | 38% | 2,255 |
+| Calibration run 5 | Grandmasters | 9 | 35% | 1,045 |
+| Calibration run 3 | Grandmasters | 18 | 35% | 1,470 |
+| Calibration run 1 | Grandmasters | 28 | 35% | 2,086 |
+| Calibration run 2 | Grandmasters | 28 | 38% | 2,114 |
+| Real runs 1 and 2 | Grandmasters | 21 | 25% | 1,599 and 1,545 |
+| Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
+
+The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
+Sleeves Is Good Luck! ♪] 10, Marvelous Sunday [Dazzling Day in the Snow] 15, Shinko Windy
+[///WARNING GATE///] 10, Nishino Flower [Lifting Your Spirits] 15, Tosen Jordan [My Way] 5 and Light
+Hello [From the Ground Up] 5, all at limit break 4.
+
+The [game overview](../GAMEPLAY.md#supports-and-skills) says Race Bonus raises a race's stat and
+skill point rewards in a manual career. If it multiplies each race's skill points, a deck's Events
+skill points change by the races logged × the skill points a race gives before the bonus × the
+difference in Race Bonus. Reading the rise between two race counts at one Race Bonus as race rewards
+alone gives the amount a race gives before the bonus:
+
+- Our Grand Concert, 23 to 28 races at 60%: 70.4 a race, 44.0 before the bonus.
+- Grandmasters, calibration runs 3 and 1, 18 to 28 races at 35%: 61.6 a race, 45.6 before the bonus.
+- Grandmasters, calibration runs 5 and 3, 9 to 18 races at 35%: 47.2 a race, 35.0 before the bonus.
+  The rise per race is not constant, so the reading is approximate, more so at low race counts.
+
+Pairs at one race count with different Race Bonus, against what 44 to 46 a race predicts:
+
+- Calibration runs 1 and 2: 3 points more, 28 more logged; the reading gives 38.
+- Calibration run 6 against the workbook's 28-race schedule: 22 points less, 322 fewer; the reading
+  gives 271.
+- The real runs against calibration runs 3 and 1 interpolated to 21 races (1,659 at 35%): 10 points
+  less, 60 and 114 fewer; the reading gives 95.
+
+The fan runs do not test it. Their Events skill points rise by 63 a race from 28 to 53 races where
+the reading expects about 75 for G1 races at 65%, and their agendas' G2 and G3 races, whose rewards
+the records do not give, could account for the difference.
+
+Fujikiseki's [report](../fujikiseki-insights-2026-09-04.html) lists 0.538 for "Race bonus vs skill
+points from events" over 1,127 runs, against 0.085 for "Race bonus vs races run", so the link does
+not come from decks with more Race Bonus racing more. The page does not say which correlation it is,
+and it mixes scenarios, trainees and agendas.
 
 ## Grandmasters skill hints
 
@@ -508,9 +560,12 @@ and 2.61 for 3★, and 58.6/12.4/0/21.2/0 for this lineage, against logged avera
 - The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
   gives whole-run totals only. The Grandmasters rows by race count and one Our Grand Concert row
   are above.
-- Whether Race Bonus scales the Events skill points. Calibration run 6 fits that reading
-  (Calibration run 6) but is one run; runs of one setup with decks of different Race Bonus would
-  settle it. The two 53-race runs do not test it, because their agendas include G2 and G3 races.
+- How Race Bonus moves the Events skill points. Four comparisons in two scenarios fit it
+  multiplying each race's skill points (Race Bonus and the Events skill points), but none isolates
+  the amount a race gives, which races it applies to (the debut and the scenario races as well as
+  the agenda's), or how a race's skill points depend on its grade. Runs of one setup and agenda with
+  decks of widely different Race Bonus would measure it. Whether it moves the Events stats is not
+  known either.
 - Why calibration run 6 logged more card skill points than the Our Grand Concert references while
   its card stats matched them exactly.
 - The exact stats a scenario spark gives, and how a 1★ blue spark rolls; no logged run has either

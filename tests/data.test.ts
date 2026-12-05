@@ -210,6 +210,10 @@ test('model coefficients, reference conditions and observed provenance are usabl
     assert.ok(isNum(m.eventSp[races]) && m.eventSp[races]! >= 0, `event SP at ${races} races`);
   }
   assert.deepEqual(Object.keys(m.eventSp).sort(), Object.keys(m.eventBase).sort(), 'event stats and SP are measured at the same race counts');
+  for (const events of [m, ...Object.values(m.scenarios ?? {})]) {
+    assert.deepEqual(Object.keys(events.eventSpRaceBonus.reference).sort(), Object.keys(events.eventSp).sort(), 'each career SP row records its decks\' Race Bonus');
+    assert.ok(Object.values(events.eventSpRaceBonus.reference).every((v) => isNum(v) && v >= 0) && isNum(events.eventSpRaceBonus.perRace) && events.eventSpRaceBonus.perRace > 0, 'career SP Race Bonus');
+  }
   const seen = new Set<string>();
   for (const observation of m.observed) {
     const key = `${observation.cardId}:${observation.lb}`;

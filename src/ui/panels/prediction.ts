@@ -2,8 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { perStat, STATS, type StatValues } from '../../types.ts';
 import type { RunPlan } from '../../model/run.ts';
 import { SCENARIO_NAME } from '../../model/rules.ts';
-import { BLUE_STAR_BANDS, hasLinkedCard, raceScale, runContribution, scenarioModel } from '../../model/stats.ts';
-import { EFFECT, passives } from '../../model/support-effects.ts';
+import { BLUE_STAR_BANDS, deckRaceBonus, eventSp, hasLinkedCard, raceScale, runContribution, scenarioModel } from '../../model/stats.ts';
 import { data, store } from '../context.ts';
 import { TITLE } from '../copy.ts';
 import { basisLabel } from '../effect-coverage.ts';
@@ -16,7 +15,8 @@ export function statBreakdown(c: RunPlan) {
   const scale = raceScale(c.ctx.races, data.model, store.settings);
   const focusMul = data.model.focus[store.settings.focus];
   const scenario = scenarioModel(data.model, store.settings.scenarioId), scenarioName = SCENARIO_NAME[store.settings.scenarioId];
-  const eventRaces = Object.keys((scenario ?? data.model).eventSp).join(', ');
+  const events = scenario ?? data.model;
+  const eventRaces = Object.keys(events.eventBase).join(', '), spRaces = Object.keys(events.eventSp).join(', ');
   const row = (label: TemplateResult | string, vals: StatValues, cls = '') => html`<tr class="${cls}"><td>${label}</td>${vals.map((v) => html`<td class="num">${num(v)}</td>`)}<td class="num">${num(vals.reduce((a, b) => a + b, 0))}</td></tr>`;
   const cardRows = d.deck.map((cs) => {
     const cc = runContribution(cs.card, cs.lb, d.deck, c.ctx.races, data.model, store.settings, c.ctx.fansBefore);
@@ -24,17 +24,20 @@ export function statBreakdown(c: RunPlan) {
   });
   const base: StatValues = c.trainee?.baseStats ?? [0, 0, 0, 0, 0];
   const penalty = store.settings.lossPenalty * c.sum.expectedLosses;
-  const raceBonus = d.deck.reduce((a, cs) => a + (passives(cs.card, cs.lb)[EFFECT.raceBonus] ?? 0), 0);
+  const raceBonus = deckRaceBonus(d.deck);
+  const perPoint = eventSp(raceBonus + 1, c.ctx.races, data.model, store.settings.scenarioId) - eventSp(raceBonus, c.ctx.races, data.model, store.settings.scenarioId);
+  const measuredBonus = [...new Set(Object.values(events.eventSpRaceBonus.reference).map((v) => Number(v.toFixed(1))))].sort((a, b) => a - b);
+  const measuredText = measuredBonus.length > 1 ? `${measuredBonus[0]}% to ${measuredBonus.at(-1)}%` : `${measuredBonus[0]}%`;
   const capped = !!c.statCaps && c.statCaps.capped.some(Boolean);
   const rating = c.skillRating, unverified = rating.unverified.length;
   const fittedUnlinked = scenario ? undefined : data.model.unlinked;
   const method = [
     ...(fittedUnlinked ? [`A deck without the scenario's linked card is estimated at ×${fittedUnlinked.stats.toFixed(2)} of the card stats and ×${fittedUnlinked.sp.toFixed(2)} of the card SP${hasLinkedCard(d.deck, store.settings) ? '' : ', which applies to this deck'}. These shares come from ${fittedUnlinked.runs} published ${scenarioName} runs with no pal card in the deck, all by one player at ${fittedUnlinked.races} races, so they are a rough estimate: they are applied at every race count, and whether another pal in the linked card's place changes them is not measured.`] : []),
     ...(scenario ? [`${scenarioName} is measured from ${scenario.runs.events} logged runs with one trainee. Card stats are ×${scenario.cardStats.toFixed(2)} of the card references, which were measured in another scenario, and card SP follows the scenario's own measurements by race count.${scenario.unlinked ? ` A deck without the scenario's linked card logged ×${scenario.unlinked.stats.toFixed(2)} of the card stats and ×${scenario.unlinked.sp.toFixed(2)} of the card SP${hasLinkedCard(d.deck, store.settings) ? '' : ', which applies to this deck'}.` : ''} The run-to-run spread and the focus multipliers come from those references, not from ${scenarioName} runs.`] : []),
-    `Card stats${scenario ? '' : ' and SP'} use a race scaling of ×${scale.toFixed(2)} for ${c.ctx.races} races against the model's ${data.model.races.reference}-race reference. Career rewards use a separate estimate based on measurements at ${eventRaces} races. Both card and career stats include the ${store.settings.focus} focus multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}); SP does not.`,
+    `Card stats${scenario ? '' : ' and SP'} use a race scaling of ×${scale.toFixed(2)} for ${c.ctx.races} races against the model's ${data.model.races.reference}-race reference. Career rewards use a separate estimate based on measurements at ${eventRaces} races${spRaces === eventRaces ? '' : ` (SP at ${spRaces} only, whose agendas had no G2 or G3 races)`}. Both card and career stats include the ${store.settings.focus} focus multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}); SP does not.`,
     `Rank assumes all estimated SP is spent, averaging ${rating.pointsPerSp.toFixed(2)} rating points per SP. ${rating.fallback ? 'No obtainable skill has a known positive price.' : 'Obtainable skills contribute when their full-price value beats the reference rate. Availability limits their contribution, and inefficient optional skills or upgrades can be skipped.'} About ${Math.round(rating.referenceSp).toLocaleString()} SP uses a reference rate of ${rating.referenceRate.toFixed(2)} points per SP, derived from released white skills and the trainee's aptitudes independently of the deck. This rate is a planning assumption, not calibrated spending data. Fractional expected purchases approximate availability; shared outcomes and actual purchase budgets can differ. The full-price cost of the targets is checked separately, using each family's highest obtainable form with prerequisites, and the listed extras are priced apart from it. Goal spark chances assume the target forms are bought even when their cost exceeds estimated SP. Hint discounts, Fast Learner and SP variation are not modeled. ${unverified ? `${unverified} skill forms lack a verified individual rating and use rarity estimates. ` : ''}The skill-score spread describes uncertainty in spending efficiency; it is not a calibrated success rate.`,
     `The spread uses raw gains between logged runs, with a sample-variance correction and estimated inspiration variance. The full total is converted above 1,200 before caps and rating. Correlated stats and errors in the predicted mean are not measured by this spread. The card formula's fitting error is ${data.model.fit.rmse.toFixed(1)} per stat over ${data.model.fit.n} observations; this is not an accuracy guarantee for new cards. Race scaling comes from the measured 23-race and 28-race schedules, and focus multipliers come from one measured deck.`,
-    `Career rewards include race rewards measured with the reference deck's Race Bonus. The baseline does not adjust for this deck's ${raceBonus}% Race Bonus, so comparisons between decks may miss that difference.${capped ? ' A stat is clamped to the scenario cap plus the blue sparks\' uncaps: fixed at the start, and expected from their rolls at the two inspiration events. Green sparks that activate at an inspiration event also raise caps; they are left out because the tool has no field for them and the amount per star is unmeasured.' : ''}`,
+    `Career SP follows this deck's ${raceBonus}% Race Bonus, against ${measuredText} on average in the runs it was measured from: each point of Race Bonus adds about ${perPoint.toFixed(1)} SP over these ${c.ctx.races} races, on the reading that Race Bonus multiplies every race's SP. Career stats are not adjusted for Race Bonus, so comparisons between decks may miss that difference in stats.${capped ? ' A stat is clamped to the scenario cap plus the blue sparks\' uncaps: fixed at the start, and expected from their rolls at the two inspiration events. Green sparks that activate at an inspiration event also raise caps; they are left out because the tool has no field for them and the amount per star is unmeasured.' : ''}`,
   ];
   return html`<div class="scroll-x" data-stat-breakdown><table class="small"><thead><tr><th>Source</th>${STATS.map((st) => html`<th class="num">${st}</th>`)}<th class="num">total</th></tr></thead><tbody>
       ${cardRows}

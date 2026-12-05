@@ -139,15 +139,10 @@ unique's benefit. The app keeps those values as references and does not add gues
 to reconstruct the original deck. More inputs do not change this priority.
 
 The event baseline comes from the workbook's `Race Schedule` sheet, which uses one sample
-deck at 23 and 28 races. Those observations can measure a race-count relationship but cannot
-separate deck Race Bonus from the deck's baseline. The workbook has no explicit Race Bonus
-measurement column. No Race Bonus coefficient is added to stat or SP rewards. Multiplying
-the entire event baseline would also multiply non-race rewards. Estimating that relationship
-needs comparable event-stat and SP measurements across decks with known Race Bonus values.
-One logged run at 38% Race Bonus, against the sample deck's 60%, is consistent with race skill
-points scaling by it
-([calibration run 6](umamusume/refs/independent-training-scenarios.md#calibration-run-6-the-same-setup-in-our-grand-concert)).
-A single run does not establish a coefficient.
+deck, with 60% Race Bonus, at 23 and 28 races. Those observations measure a race-count
+relationship but cannot separate the deck's Race Bonus from the rest of the baseline, so the
+Events stats take no Race Bonus adjustment. The Events skill points do, as
+[Race Bonus and career skill points](#race-bonus-and-career-skill-points) describes.
 
 ## Workbook run calibration
 
@@ -219,8 +214,10 @@ A card row counts only when the card has a reference row at the limit break it w
 - A deck without the linked card keeps a measured share of every card's stats and skill points,
   from a run that differs from a linked run only in that card. Race counts that only unlinked
   decks reached are divided by that share to extend the skill point table.
-- The Events row is averaged per race count over every run of the scenario, with the trainee's
-  growth divided out by the fitted growth factor.
+- The Events stats are averaged per race count over every run of the scenario, with the trainee's
+  growth divided out by the fitted growth factor. The Events skill points are averaged per race
+  count over the runs whose agenda has no race below G1, with those runs' mean deck Race Bonus
+  ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)).
 - The linked card has no Our Grand Concert reference. Its rows are the user's runs normalized to
   28 races, and Fujikiseki's per-limit-break medians for the limit breaks the user did not run.
 
@@ -258,9 +255,10 @@ accuracy estimate for a new deck or trainee. The Our Grand Concert run is not us
 Two runs that were not part of any fit, with one setup: another trainee (Seiun Sky at 4★, front
 runner), Sprint focus, 21 logged races and a deck sharing two cards with the calibration deck (Agnes
 Digital and Progenitors and Guides) ([the record](umamusume/grandmasters-real-runs.json)). The
-prediction was made before run 1 and `tests/calibration.test.ts` reproduces it from the record. The
-parents' blue sparks given to the planner match their screenshots. Values are
-speed/stamina/power/guts/wit; percentages are the prediction against the log.
+prediction was made before run 1; the two rows marked "with Race Bonus" are the current model's,
+which `tests/calibration.test.ts` reproduces from the record. The parents' blue sparks given to the
+planner match their screenshots. Values are speed/stamina/power/guts/wit; percentages are the
+prediction against the log.
 
 | | Predicted | Run 1 | Run 2 |
 |---|---|---|---|
@@ -273,21 +271,23 @@ speed/stamina/power/guts/wit; percentages are the prediction against the log.
 | Card skill points | 1,284 | 1,204 (+6.6%) | 1,329 (-3.4%) |
 | Events skill points | 1,659 | 1,599 (+3.8%) | 1,545 (+7.4%) |
 | Skill points | 2,943 | 2,803 (+5.0%) | 2,874 (+2.4%) |
+| Events skill points, with Race Bonus | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) |
+| Skill points, with Race Bonus | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) |
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) |
 | Rating | 18,024 ± 501 | 18,723 (-3.7%) | 19,034 (-5.3%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in both. Skill points are inside the 3% mark in run 2 and outside it in run 1.
+in both. Skill points were inside the 3% mark in run 2 and outside it in run 1; with Race Bonus they
+are inside it in both.
 
 - Card skill points are one factor per run. Each card logged 10.2% to 10.8% more in run 2 than in
   run 1 with nothing changed, and the prediction sits between the two, 1.4% above their mean. One
   run cannot show a deck effect of that size, and the two together do not ask for one.
 - Events skill points were below the prediction in both runs. The deck had 25% Race Bonus against
-  the calibration deck's 35%. Scaling the Events skill points by Race Bonus, as
-  [calibration run 6](umamusume/refs/independent-training-scenarios.md#calibration-run-6-the-same-setup-in-our-grand-concert)
-  suggests, would have predicted 1,563: 2.3% low and 1.2% high, against 3.8% and 7.4% high without
-  it. With run 6 that is three runs in two scenarios that fit Race Bonus scaling and do not fit the
-  unscaled baseline.
+  the calibration decks' 35% to 38%. The model now moves the Events skill points with Race Bonus
+  ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)), which gives 1,558.
+- Lower skill points lower the rank score: 17,826 with Race Bonus against 17,962 without, by the
+  same calculation, so the rating is under-predicted a little more.
 - The Events row is right in total and off by stat the same way in both runs: speed 55 and guts 65
   above the prediction, stamina 64 below (means of the two). The deck has a guts card and no stamina
   card, where the calibration deck had a stamina card and no guts card; the focus also differs
@@ -296,6 +296,60 @@ in both. Skill points are inside the 3% mark in run 2 and outside it in run 1.
   2★ scenario spark at both events and logged 56 guts against an allowance of 11, which put its
   final guts 2.7 standard deviations above the prediction.
 - The rating was under-predicted in both runs.
+
+## Race Bonus and career skill points
+
+The planner moves each scenario's Events skill points to the planned deck's Race Bonus, on the
+reading that Race Bonus multiplies every race's skill points. The evidence and its limits are in
+[Race Bonus and the Events skill points](umamusume/refs/independent-training-scenarios.md#race-bonus-and-the-events-skill-points).
+
+Each measured row moves by races × the amount a race gives before the bonus × (the deck's Race Bonus
+− the row's Race Bonus) / 100, and the moved rows are interpolated by race count as before
+(`eventSp()` in `src/model/stats.ts`). A deck at a row's own Race Bonus gets the measured value. The
+amount and each row's Race Bonus are `eventSpRaceBonus` in `data/stat-model.json`, written by
+`npm run fit` (`event_sp_race_bonus()` in `analysis/scenario_calibration.py`), and
+`tests/calibration.test.ts` recomputes them from the recorded runs and the workbook's sample deck.
+
+- **Amount a race gives.** The rise between the two highest measured race counts, divided by the
+  difference of races × (1 + Race Bonus): 44.0 in Our Grand Concert (23 and 28 races at 60%) and
+  45.3 in Grandmasters (18 races at 35%; 28 races at 36.5%, the mean of calibration runs 1 and 2).
+  Each scenario keeps its own amount, measured the same way from its own baseline. A shared value
+  would move career SP by under 10 for a 20-point difference in Race Bonus at 28 races.
+- **Races it applies to.** Every logged race, including the debut and the three scenario races,
+  since the baseline's rise is measured against that count. Applying it to the agenda's G1 races only
+  would put run 6 4.0% high instead of 2.3%; the real runs fit either.
+- **Rows with lower-grade races.** The 53-race Grandmasters runs had G2 and G3 races and 65% Race
+  Bonus, and the records cannot separate the two. They give no career SP row, so above 28 races the
+  18-to-28 rise continues. Moving their row from 65% with the G1 amount would cut that rise to 35 a
+  race, below anything measured for G1 agendas. Their Events stats still form the 53-race stat row.
+- **Card ranking and deck search.** A card's SP in the ranking includes the career SP its Race Bonus
+  adds, its Race Bonus × the amount × the races / 100. The deck search scores rank through the
+  plan's SP, which includes it.
+- **Events stats** take no Race Bonus adjustment.
+
+Career skill points, predicted against logged. Calibration runs 1 to 5 are in the fit; run 6 and the
+real runs are not, and the amounts come from the baselines alone, not from these residuals.
+
+| Run | Scenario | Races | Race Bonus | Logged | Without Race Bonus | With Race Bonus |
+|---|---|---:|---:|---:|---:|---:|
+| Calibration run 5 | Grandmasters | 9 | 35% | 1,045 | 1,045 (0%) | 1,045 (0%) |
+| Calibration run 3 | Grandmasters | 18 | 35% | 1,470 | 1,470 (0%) | 1,470 (0%) |
+| Calibration run 1 | Grandmasters | 28 | 35% | 2,086 | 2,100 (+0.7%) | 2,081 (-0.2%) |
+| Calibration run 2 | Grandmasters | 28 | 38% | 2,114 | 2,100 (-0.7%) | 2,119 (+0.2%) |
+| Calibration run 6 | Our Grand Concert | 28 | 38% | 2,255 | 2,577 (+14.3%) | 2,306 (+2.3%) |
+| Real run 1 | Grandmasters | 21 | 25% | 1,599 | 1,659 (+3.8%) | 1,558 (-2.5%) |
+| Real run 2 | Grandmasters | 21 | 25% | 1,545 | 1,659 (+7.4%) | 1,558 (+0.9%) |
+
+Whole-run skill points move from 3,947 (+4.6%) to 3,676 (-2.6%) for run 6, and from 2,943 to
+2,842 for the real runs (+1.4% and -1.1%).
+
+Limits:
+
+- The rise from 9 to 18 races is 35.0 a race before the bonus, so at low race counts the rule may
+  overstate a deck's difference by about a quarter: 41 SP for 10 points at 9 races against 32.
+- The amount is the whole rise between race counts, which also includes what the replaced training
+  turns would have given; if those turns gave skill points, the true amount a race gives is larger.
+- No logged run has a G1 agenda above 28 races in Grandmasters.
 
 ## Hint availability and calibration
 

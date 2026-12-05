@@ -103,6 +103,32 @@ function atRaces(measured: Record<string, number>, races: number): number {
   return Math.max(0, measured[low]! + (measured[high]! - measured[low]!) * weight);
 }
 
+/** A race count outside this range takes the Events row at the nearer end. */
+const eventRaces = (races: number) => Math.max(8, Math.min(40, races));
+
+/** The deck's Race Bonus in percent. */
+export function deckRaceBonus(deck: DeckInput[]): number {
+  return deck.reduce((sum, d) => sum + (passives(d.card, d.lb)[EFFECT.raceBonus] ?? 0), 0);
+}
+
+/** Events skill points with this Race Bonus: each measured row moved from its decks' Race Bonus by `perRace` per race, then interpolated. */
+export function eventSp(raceBonus: number, races: number, model: StatModel, scenarioId: number): number {
+  const events = scenarioModel(model, scenarioId) ?? model;
+  const { perRace, reference } = events.eventSpRaceBonus;
+  const rows = Object.fromEntries(Object.entries(events.eventSp).map(([count, sp]) => {
+    const from = reference[count];
+    if (from === undefined) throw new Error(`no Race Bonus recorded for the Events skill points at ${count} races`);
+    return [count, sp + Number(count) * perRace * (raceBonus - from) / 100];
+  }));
+  return atRaces(rows, eventRaces(races));
+}
+
+/** The Events skill points a card's Race Bonus adds to a deck. */
+export function raceBonusSp(card: Card, lb: number, races: number, model: StatModel, scenarioId: number): number {
+  const bonus = deckRaceBonus([{ card, lb }]);
+  return bonus ? eventSp(bonus, races, model, scenarioId) - eventSp(0, races, model, scenarioId) : 0;
+}
+
 /** Whether the deck carries the scenario's linked card, which every other card's contribution depends on. */
 export function hasLinkedCard(deck: { card: Card }[], settings: Settings): boolean {
   return deck.some((d) => d.card.charId === SCENARIO_LINK_CHAR[settings.scenarioId]);
@@ -141,15 +167,14 @@ export function predictDeck(deck: DeckInput[], trainee: Character | null, races:
   }
   const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
   const events = scenarioModel(model, settings.scenarioId) ?? model;
-  const { low, high, weight } = raceSegment(events.eventSp, Math.max(8, Math.min(40, races)));
-  const mix = (atLow: number, atHigh: number) => atLow + (atHigh - atLow) * weight;
-  const eventBase = perStat((_, i) => mix(events.eventBase[low]![i], events.eventBase[high]![i]));
+  const { low, high, weight } = raceSegment(events.eventBase, eventRaces(races));
+  const eventBase = perStat((_, i) => events.eventBase[low]![i] + (events.eventBase[high]![i] - events.eventBase[low]![i]) * weight);
   const eventStats = perStat((_, i) => eventBase[i] * (1 + model.growthEffect * growth[i] / 100));
   const focusMul = model.focus[focus];
   const penalty = settings.lossPenalty * expectedLosses;
   const mean = perStat((_, i) => Math.max(0, (cardStats[i] + eventStats[i]) * focusMul[i] - penalty / STATS.length));
   const sd: StatValues = [...model.sigma];
-  const sp = cardSp + mix(events.eventSp[low]!, events.eventSp[high]!);
+  const sp = cardSp + eventSp(deckRaceBonus(deck), races, model, settings.scenarioId);
   const base: StatValues = trainee?.baseStats ?? [0, 0, 0, 0, 0];
   const out = { mean, sd, cardStats, eventStats, sp, cardSp, finalMean: perStat((_, i) => mean[i] + base[i]) };
   for (const v of [...out.mean, ...out.sd, ...out.finalMean, out.sp]) if (!Number.isFinite(v)) throw new Error('prediction produced a non-finite number');

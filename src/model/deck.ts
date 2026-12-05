@@ -1,6 +1,6 @@
 import { isGold, STAT_INDEXES, type Card, type Character, type Data, type StatValues } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { hasLinkedCard, runContribution, type Contribution } from './stats.ts';
+import { hasLinkedCard, raceBonusSp, runContribution, type Contribution } from './stats.ts';
 import { BORROWED_SLOTS, DECK_SIZE } from './rules.ts';
 import type { RaceWins } from './races.ts';
 import type { PreparedRunSources } from './run-sources.ts';
@@ -64,7 +64,7 @@ export interface CardScore {
   card: Card;
   lb: number;
   stats: StatValues;    // contribution at the chosen race count
-  sp: number;
+  sp: number;           // the card's own SP and the Events skill points its Race Bonus adds
   statPower: number;    // stat contribution weighted by the training focus multipliers
   source: Contribution['source'];
   runs?: number;
@@ -115,7 +115,8 @@ function minesOf(card: Card, lb: number, targets: Target[], ctx: Ctx): Map<numbe
 }
 /**
  * Unique effects that depend on the deck or the agenda are evaluated against `others` and `ctx.fansBefore`. A deck
- * with open slots is scored as if the scenario's linked card joins it.
+ * with open slots is scored as if the scenario's linked card joins it. SP includes the Events skill points the card's
+ * Race Bonus adds.
  */
 function statsOf(card: Card, lb: number, ctx: Ctx, others: { card: Card; lb: number }[]): { contrib: Contribution; stats: StatValues; statPower: number; sp: number } {
   const deck = [...others, { card, lb }];
@@ -124,7 +125,7 @@ function statsOf(card: Card, lb: number, ctx: Ctx, others: { card: Card; lb: num
   const focusMul = ctx.data.model.focus[ctx.settings.focus];
   let statPower = 0;
   for (const i of STAT_INDEXES) statPower += stats[i] * focusMul[i];
-  return { contrib, stats, statPower, sp };
+  return { contrib, stats, statPower, sp: sp + raceBonusSp(card, lb, ctx.races, ctx.data.model, ctx.settings.scenarioId) };
 }
 
 export function scoreCard(card: Card, lb: number, targets: Target[], existing: Existing, ctx: Ctx): CardScore {
