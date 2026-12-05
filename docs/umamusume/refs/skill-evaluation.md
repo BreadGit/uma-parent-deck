@@ -42,7 +42,9 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
   level, or at full price when unhinted: run 1 bought Firm Conditions ○ and ◎ at level 0 for Firm
   Course Menace, and High Speed at level 0 for Divine Speed.
 - **Run 1's whole spend.** Its bought skills and their prerequisites at these levels cost 2,774,
-  exactly its 2,803 skill points less the 29 left.
+  exactly its 2,803 skill points less the 29 left. Runs 2 and 4, whose Learn screens were not
+  captured, price the same way at 2,846 of 2,874 and 2,756 of 2,843 skill points, taking run 4's
+  Breakaway Scheme as Escape Artist bought with Fast-Paced.
 - **Training hints** come in steps of one level plus the card's Hint Levels effect (GameTora's card
   data): Shinko Windy [Onwards, Demon Queen Lackeys!] (Hint Levels 3) hinted at 4 or max, Agnes
   Digital [Digital's Recharge Station] (2) at 3 or max, and Mihono Bourbon [Pal-Assisted Training]
@@ -54,6 +56,8 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
   Leader's Pride and Groundwork in run 3, none of which her events give. Logging, for each hint
   Maruzensky gives in a run, the turn, the level shown right after it and her bond gauge would show
   whether the effect is missing from some pickups, for example before a bond or level threshold.
+  Run 4's 16 card hints fit the rule except one, again Maruzensky's: Leader's Pride at level 4, a
+  step of 3 and 1 more.
 - **Event hints** match the levels in GameTora's event data: Seiun Sky's Fast-Paced +2, the
   Progenitors and Guides outing's Divine Speed +3, and +1 for the other card and trainee events. The
   Grandmasters hints are in

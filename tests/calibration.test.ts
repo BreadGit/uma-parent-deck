@@ -250,6 +250,16 @@ test('the skills run 1 bought, with their prerequisites at their hint levels, co
   assert.equal(spent, run1.skillPoints - must(run1.skillPointsLeft));
 });
 
+test('a run without Fast Learner could afford the skills it bought at their hint levels', () => {
+  const bought = (run: RealRun) => run.skills.slice(1).map((name) => (name === 'Breakaway Scheme' ? 'Escape Artist' : name));
+  const spent = (run: RealRun) => sum(bought(run).flatMap((name) => {
+    const { target, forms } = withPrerequisites(name);
+    return forms.map((form) => hintPrice(must(form.cost), levelFor(learnLevels(run), form, target)));
+  }));
+  const priced = realRuns.runs.filter((run) => !run.conditions.includes('Fast Learner')).map((run) => [run.id, spent(run), run.skillPoints] as const);
+  assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843]]);
+});
+
 /** What the logged rating leaves after the stat score, the unique skill and the bought skills' ratings. */
 function unexplainedRating(run: RealRun) {
   const bought = run.skills.slice(1).map(skillNamed);
