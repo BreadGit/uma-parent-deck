@@ -226,7 +226,7 @@ function unexplainedRating(run: RealRun) {
     unrated: bought.filter((s) => s.rating === undefined).map((s) => s.name) };
 }
 
-test('the predicted skill part of the rating matches the real runs, allowing for the two gold skills without a rating', () => {
+test('the skills the estimate buys match the real runs\' skill part of the rating, which keeps about 250 below it for the two gold skills without a rating', () => {
   const [first, second] = [run1, must(realRuns.runs.find((r) => r.id === 'real-run-2'))].map(unexplainedRating);
   assert.deepEqual(first!.unrated, ['Divine Speed', 'Wisdom of the Sun']);
   assert.deepEqual(second, first, 'runs 1 and 2 leave the same amount, with the same unrated skills');

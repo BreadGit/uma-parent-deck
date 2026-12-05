@@ -141,7 +141,7 @@ function spendingSegments(options: SpendingPoint[], probability: number): Spendi
 
 interface Reference { rate: number; unverified: number[] }
 const referenceCache = new WeakMap<Skill[], Map<string, Reference>>();
-/** Rating per SP over every purchasable white skill at hint level 1, the lowest a hint gives. Cached because the deck search evaluates thousands of candidates against it. */
+/** Rating per SP over every purchasable white skill at full price. Cached because the deck search evaluates thousands of candidates against it. */
 function referenceRate(skills: Skill[], apt: Aptitudes): Reference {
   const key = JSON.stringify(apt);
   const byApt = referenceCache.get(skills) ?? new Map<string, Reference>();
@@ -152,7 +152,7 @@ function referenceRate(skills: Skill[], apt: Aptitudes): Reference {
   const unverified: number[] = [];
   for (const skill of skills) {
     if (!isPurchasable(skill) || !isWhite(skill) || skill.cost == null || skill.cost <= 0) continue;
-    points += skillScore(skill, apt); cost += hintPrice(skill.cost, 1);
+    points += skillScore(skill, apt); cost += skill.cost;
     if (skill.rating === undefined) unverified.push(skill.id);
   }
   const reference = { rate: cost > 0 ? points / cost : 0, unverified };
@@ -164,7 +164,7 @@ function referenceRate(skills: Skill[], apt: Aptitudes): Reference {
  * Spend on optional forms above a deck-independent reference rate, then value the remaining SP at that rate.
  * Each availability outcome supplies a fractional, probability-weighted spending envelope. This is an expected
  * capacity approximation, not a literal shopping list: shared availability and realized budgets are not simulated.
- * Forms are priced at the hint levels their sources give; the reference rate at level 1.
+ * Forms are priced at the hint levels their sources give; the reference rate at full price.
  */
 export function ratingFromCoverage(targets: Target[], coverage: Map<number, SkillSource[]>, sp: number, apt: Aptitudes, skills: Skill[]): SkillRating {
   const reference = referenceRate(skills, apt);

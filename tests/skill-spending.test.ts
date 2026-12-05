@@ -18,8 +18,7 @@ const focus = resolveTarget(200432, data)!;
 /** A hint at level 0, so these tests price skills in full; the discount tests set their own levels. */
 const hint = (skillId: number, pObtain: number, level = 0): SkillSource => ({ kind: 'hint', skillId, pObtain, hintLevels: atHintLevel(level), isChoice: false, gold: false, circle: false, detail: 'Test hint' });
 
-/** One rating point per SP: 90 points for 90 SP at hint level 1. */
-const reference = { ...focus.white!, tags: [], cost: 100, rating: 90 };
+const reference = { ...focus.white!, tags: [], cost: 100, rating: 100 };
 
 test('rank limits skill purchases by availability and spends the remaining SP at the reference rate', () => {
   const a = { ...focus, white: { ...focus.white!, tags: [], cost: 20, rating: 100 }, circle: null, gold: { ...focus.gold!, tags: [], cost: 80, rating: 260 } };
@@ -74,7 +73,7 @@ test('rank includes unlisted hints while target cost includes only obtainable go
   const ctx = makeCtx({ data: fixture, settings: DEFAULT_SETTINGS, races: 20, totalTurns: 72, trainee: null, priority: [a!.id] });
   const deck = [{ card, lb: 4 }];
   const rating = estimateSkillRating(deck, ctx, 1000, apt);
-  assert.equal(rating.referenceRate, 500 / 270, 'the reference uses the same released skill data at hint level 1 regardless of deck');
+  assert.equal(rating.referenceRate, 5 / 3, 'the reference uses the same released skill data regardless of deck');
   assert.ok(rating.score > 1000 * rating.referenceRate, 'the high-value unlisted hint adds value');
   assert.ok(rating.score < 1000 * rating.referenceRate + 300, 'a possible hint cannot be bought repeatedly');
   const cost = estimatePurchases(deck, [a!, absent!], ctx);
@@ -89,9 +88,9 @@ test('rank includes unlisted hints while target cost includes only obtainable go
 });
 
 test('rank discloses its reference pool when no obtainable form has a known price', () => {
-  const skill = { ...focus.white!, cost: 100, rating: 135, tags: [] };
+  const skill = { ...focus.white!, cost: 100, rating: 150, tags: [] };
   const rating = ratingFromCoverage([], new Map(), 1000, apt, [skill]);
-  assert.deepEqual(rating, { score: 1500, pointsPerSp: 1.5, referenceRate: 1.5, referenceSp: 1000, fallback: true, unverified: [] }, '135 points for 90 SP at hint level 1');
+  assert.deepEqual(rating, { score: 1500, pointsPerSp: 1.5, referenceRate: 1.5, referenceSp: 1000, fallback: true, unverified: [] });
 });
 
 test('with no target to list and no extra added, the empty list steers no choice rewards', () => {

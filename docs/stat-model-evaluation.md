@@ -302,9 +302,11 @@ below the mean of the three.
   of it the Events row's guts offset.
 - The rating is under-predicted by 366 to 677. By the planner's stat score the logged stats are
   worth 12,674, 13,120 and 12,678 against 12,501 predicted, so 173, 619 and 177 of the gap is
-  stats. That leaves 6,049, 5,914 and 6,321 for skills against 5,856 predicted. About 250 of each
-  run's skill gap is the two gold skills without a rating
-  ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating)).
+  stats. That leaves 6,049, 5,914 and 6,321 for skills against 5,856 predicted. The estimate counts
+  the two gold skills without a rating at 508 each, and runs 1 and 2 suggest they are worth about
+  250 more together
+  ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating));
+  allowing that, the skill part is off by -57, -192 and +215, -11 on average.
   Before the rank estimate expected the April unique-skill check and priced skills at their hint
   levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)), it predicted
   17,826, with 5,325 for skills.
@@ -438,7 +440,7 @@ The upper concave envelope allows inefficient upgrades to be skipped and include
 costs when an upgrade is worth buying. Each availability outcome scales the curve's spending
 capacity by its probability. The estimator spends on the highest marginal rating per SP first.
 
-Remaining SP uses a reference rate: total rating divided by total cost at hint level 1 across released, priced,
+Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are
 debuffs: × forms and the negative event skills (Gatekept, Wallflower, Running Idle and the like),
 which GameTora marks with an icon id ending in 4 and which the game never sells. A debuff a card or
@@ -521,9 +523,11 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   at a level mixed by their chances. An inherited white spark gives level 1, the lowest a hint gives:
   the real runs' single 2★ activations gave 1 to max, so this understates discounts on skills the
   lineage supplies. A gold form's white prerequisites take the white sources' levels as if they were
-  independent of the gold source. SP valued at the reference rate is priced at level 1: a skill must
-  be hinted to be bought, and the modeled innate and awakening skills are the only exception. Fast
-  Learner is left out: its chance and size are not measured.
+  independent of the gold source. SP valued at the reference rate stays at full price, a lower bound:
+  any skill bought with it needs a hint, but the reference stands for skills no modeled source
+  supplies and buys without limit, so a level-1 price would displace modeled hinted skills worth
+  between the two rates, and no record tests it. Fast Learner is left out: its chance and size are
+  not measured.
 
 Effect on the predicted rank score. With the real runs' deck and trainee, the agendas give 14, 20,
 21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
@@ -536,13 +540,12 @@ for these trainees.
 | Real-run deck, Seiun Sky | 20 | +442 | +476 |
 | Real-run deck, Seiun Sky | 21 | +446 | +479 |
 | Real-run deck, Seiun Sky | 28 | +477 | +495 |
-| Calibration deck, Oguri Cap | 9 | +420 | |
-| Calibration deck, Oguri Cap | 18 | +422 | |
-| Calibration deck, Oguri Cap | 28 | +474 (run 1), +430 (run 2) | +566 (run 6) |
+| Calibration deck, Oguri Cap | 9 | +417 | |
+| Calibration deck, Oguri Cap | 18 | +410 | |
+| Calibration deck, Oguri Cap | 28 | +426 (run 1), +370 (run 2) | +347 (run 6) |
 
-The gain stays at 420 to 570 across race counts. At 21 races the real runs' points per SP rise from
-1.60 to 1.76, about 10%. The Oguri Cap plans leave 500 to 2,150 SP to the reference rate, whose
-level-1 price adds part of their gain; the real-run deck's plans leave none. The Oguri Cap runs bought no skills, so their logged
+The gain stays at 350 to 500 across race counts. At 21 races the real runs' points per SP rise from
+1.60 to 1.76, about 10%. The Oguri Cap runs bought no skills, so their logged
 ratings do not test the skill part.
 
 ### Repeatable deck selection
