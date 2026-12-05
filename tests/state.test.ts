@@ -298,6 +298,15 @@ test('saves holding the old midpoint blue spark rolls take the measured defaults
   assert.deepEqual(migrate({ settings: { version: 3, blueInspirationGainMean: midpoints } }, data).settings.blueInspirationGainMean, DEFAULT_SETTINGS.blueInspirationGainMean, 'legacy blobs too');
 });
 
+test('saves holding the placeholder April bond rate take the measured default, and an edited rate stays', () => {
+  assert.notEqual(DEFAULT_SETTINGS.uniqueAprilBondRate, 0.5);
+  const saved = (version: number, uniqueAprilBondRate: number) => migrate({ current: { version, settings: { uniqueAprilBondRate } } }, data).settings.uniqueAprilBondRate;
+  assert.equal(saved(27, 0.5), DEFAULT_SETTINGS.uniqueAprilBondRate);
+  assert.equal(saved(27, 0.8), 0.8, 'an edited value is the user\'s');
+  assert.equal(saved(STATE_VERSION, 0.5), 0.5, 'a placeholder entered after the change is the user\'s');
+  assert.equal(migrate({ settings: { version: 3, uniqueAprilBondRate: 0.5 } }, data).settings.uniqueAprilBondRate, DEFAULT_SETTINGS.uniqueAprilBondRate, 'legacy blobs too');
+});
+
 test('legacy blobs without an inventory take the bundled inventory before their old defaults fill the rest', () => {
   const fallback: Inventory = { [first('SR')]: 1, [first('SSR')]: null };
   const legacy = migrate({ state: {}, settings: { version: 3, defaultLb: { R: 4, SR: 4, SSR: 4 } } }, data, fallback);

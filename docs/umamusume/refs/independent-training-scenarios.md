@@ -326,6 +326,27 @@ Yasuda Kinen.
   Speed and Wisdom of the Sun and got Fast-Paced, High Speed and Sun's Blessing sparks, and its Learn
   screen marks both forms Obtained. Run 2 got Sun's Blessing from Wisdom of the Sun.
 
+## Unique skill level and the rating
+
+The rating is the stat score, the bought skills' ratings and the unique skill's level-based
+rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that split as follows.
+
+- The real runs show the unique skill at Lvl 5 for a 4★ trainee: the initial level 2 and all
+  three fan checks, including the April check that needs the chairperson bond.
+- Calibration runs 1, 2, 3, 5 and 6 (9 to 28 races, both scenarios) bought no skills
+  (`skillsBought` is false in [their records](../grandmasters-calibration-runs.json)). Each logs a
+  rating exactly 680 above the stat score of its final stats, 4 × 170: unique level 4 for a 3★
+  trainee, the initial level 1 and all three checks. Fan run 2 (53 races,
+  [records](../grandmasters-independent-training-runs.json)) records no skills and its rating is
+  also 680 above its stat score, which leaves nothing for bought skills; fan run 1 logs no rating.
+  The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
+- With the unique skill at level 5 and each bought skill's top form rated for the logged
+  aptitudes, real runs 1 and 2 each come out 250 below their logged ratings. Both bought Divine
+  Speed and Wisdom of the Sun, the two gold skills without an individual rating
+  ([skill evaluation](skill-evaluation.md)), which the rarity estimate puts at 508 each; if nothing
+  else differs, the two are worth 1,266 together. Run 3 bought both too, and Breakaway Scheme, an
+  evolved skill.
+
 ## Race Bonus and the Events skill points
 
 The Events row's skill points against the deck's Race Bonus, the sum of the cards' Race Bonus at

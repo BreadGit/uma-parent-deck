@@ -14,7 +14,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export interface UiState { sortKey: string; theme: Theme; showUnowned: boolean; inputsHidden: boolean }
 export interface AppState { version: number; run: RunInput; settings: Settings; inventory: Inventory; ui: UiState; missions: MissionState; recommendation?: SavedRecommendation }
 
-export const STATE_VERSION = 27;
+export const STATE_VERSION = 28;
 export const STATE_KEY = 'uma-parent-deck.v4'; // the key name stays; the version field inside tells the shapes apart
 /** A save this app could not read is moved here when the page loads, until the user removes it. */
 export const UNREADABLE_KEY = `${STATE_KEY}.unreadable`;
@@ -168,6 +168,12 @@ function adoptMeasuredBlueRolls(state: AppState): void {
   }
 }
 
+/** The April bond pass rate every save held before version 28 unless the user had edited it. */
+const PLACEHOLDER_APRIL_BOND_RATE = 0.5;
+function adoptMeasuredAprilBondRate(state: AppState): void {
+  if (state.settings.uniqueAprilBondRate === PLACEHOLDER_APRIL_BOND_RATE) state.settings.uniqueAprilBondRate = DEFAULT_SETTINGS.uniqueAprilBondRate;
+}
+
 export function migrate(saved: { current?: unknown; state?: unknown; settings?: unknown; inventory?: unknown; theme?: unknown }, data: Data, fallbackInventory: Inventory = {}): AppState {
   const base = defaultState(data);
   if (isSave(saved.current)) {
@@ -193,6 +199,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
     };
     if (c.version < 25) keepLegacyOwnership(state, settings.defaultLb, data);
     if (c.version < 27) adoptMeasuredBlueRolls(state);
+    if (c.version < 28) adoptMeasuredAprilBondRate(state);
     return state;
   }
   const settings = isPlainObject(saved.settings) ? sanitizeSettings(saved.settings) : base.settings;
@@ -211,6 +218,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
     keepLegacyOwnership(state, isPlainObject(saved.settings) ? legacyBlobDefaultLb(saved.settings) : undefined, data);
   }
   adoptMeasuredBlueRolls(state);
+  adoptMeasuredAprilBondRate(state);
   return state;
 }
 const isTheme = (v: unknown): v is Theme => v === 'system' || v === 'light' || v === 'dark';

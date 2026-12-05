@@ -8,6 +8,7 @@ import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
+import { statScore, uniqueSkillScore } from '../src/model/rank.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
@@ -152,6 +153,18 @@ test('a real run with another trainee and deck is predicted within the pass mark
   const { plan } = replayReal(sameSetup[0]!);
   within(plan.pred.cardSp, mean((run) => sum(run.cards.map((c) => c.sp))), 0.03, 'card SP against the mean of the runs sharing a setup');
   within(plan.pred.sp, mean((run) => run.skillPoints), 0.02, 'SP against the mean of the runs sharing a setup');
+});
+
+test('the predicted unique skill level is the one each logged rating shows', () => {
+  for (const run of realRuns.runs) {
+    assert.ok(run.skills[0]!.endsWith('(Lvl 5)'));
+    assert.equal(replayReal(run).plan.rank.uniqueLevel, 5, run.id);
+  }
+  for (const run of recorded.runs) {
+    const { plan } = replay(run);
+    const unrated = run.rating - sum(run.stats.map(statScore));
+    assert.equal(uniqueSkillScore(DEFAULT_RUN.traineeStars, plan.rank.uniqueLevel), unrated, `${run.id}: a run that bought no skills rates its stats and its unique skill`);
+  }
 });
 
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */

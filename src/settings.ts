@@ -82,7 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lineageSparkMultiplier: 1.1,
   blueInspirationGainMean: [5.5, 10.5, 18.5],
   raceScenarioSparkStats: [9, 2, 0, 11, 1],
-  uniqueAprilBondRate: 0.5,
+  uniqueAprilBondRate: 1,
   lossPenalty: 0,
   skillScoreSd: 400,
   totalTurnsOverride: null,
@@ -196,7 +196,7 @@ type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 5 of 5 logged runs gave ${event}.`;
 const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
 const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
-const aprilBond = (fansCounted: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes. The rate is a placeholder.`;
+const aprilBond = (fansCounted: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in all nine logged runs whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
 
 /**
  * User-facing note per advanced setting: what it does and where the default comes from. A setting whose meaning or

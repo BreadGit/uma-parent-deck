@@ -101,7 +101,7 @@ test('the dirt fan thresholds follow the character, so an aptitude override on t
   const fans = p.ctx.fansBefore!;
   assert.equal(p.rank.uniqueLevel, uniqueSkillLevel(3, sw.aptitudes, fans, strict), 'the plan uses her own table');
   const lowFans = (slot: number) => slot < 54 ? 50000 : slot < 71 ? 65000 : 90000;
-  assert.equal(uniqueSkillLevel(3, p.apt, lowFans, strict), 3.5, 'an overridden dirt table would use lower thresholds');
+  assert.equal(uniqueSkillLevel(3, p.apt, lowFans, { ...strict, uniqueAprilBondRate: 0.5 }), 3.5, 'an overridden dirt table would use lower thresholds');
   assert.equal(uniqueSkillLevel(3, sw.aptitudes, lowFans, strict), 1, 'her own turf table does not pass these checks');
 });
 
