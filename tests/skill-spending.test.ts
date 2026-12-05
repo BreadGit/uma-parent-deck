@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { makeCtx, purchaseCoverage } from '../src/model/deck.ts';
-import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, ratingFromCoverage, targetSpCost } from '../src/model/skill-purchases.ts';
+import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, ratingFromCoverage, targetSpCost, whiteHintLevels } from '../src/model/skill-purchases.ts';
 import { isGold } from '../src/types.ts';
-import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
+import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, scenarioCompletionSources, scenarioOptions, scenarioSources, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import { raceWinKey } from '../src/model/races.ts';
 import { prepareRunSources } from '../src/model/run-sources.ts';
 import { planRun } from '../src/model/run.ts';
 import { defaultState } from '../src/state.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 
 const data = loadData();
 const apt = data.characters[0]!.aptitudes;
@@ -276,4 +277,40 @@ test('rank prices each form at its hint level: the ◎ form at the white form\'s
   assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, 400 + (1000 - 100 - 70), 'unhinted white at full price, gold at level 3');
   coverage.set(plain.id, [{ ...hint(golden.gold.id, 1, 3), gold: true }, hint(plain.id, .5, 1)]);
   assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, 400 + (1000 - (.5 * 100 + .5 * 90) - 70), 'a white hint half the time');
+});
+
+test('hints from one shared outcome price a gold and its prerequisite together', () => {
+  const sun = resolveTarget(210261, data)!;
+  const goldPrice = (sources: SkillSource[]) => {
+    const white = whiteHintLevels(sources).withGold, gold = hintLevelsOf(sources.filter((s) => s.gold)).given;
+    return white.reduce((a, q, l) => a + q * hintPrice(sun.white!.cost!, l), 0) + gold.reduce((a, q, l) => a + q * hintPrice(sun.gold!.cost!, l), 0);
+  };
+  const gm = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, scenarioPickRate: .5 };
+  const goddess = scenarioSources(sun, scenarioOptions(data, gm, new Set()), data, gm);
+  assert.deepEqual(goddess.map((s) => s.skillId).sort(), [210261, 210262], 'the goddess option hints Wisdom of the Sun and Sun\'s Blessing');
+  assert.equal(goldPrice(goddess), 180 + 140, 'Sun\'s Blessing at level 1 whenever Wisdom of the Sun comes at level 3');
+
+  const concert = resolveTarget(210071, data)!;
+  const ogc = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT, scenarioSongsRate: .5 };
+  const completion = scenarioCompletionSources(concert, data, ogc);
+  assert.equal(completion.length, 2);
+  near(whiteHintLevels(completion).withGold, [1, 0, 0, 0, 0, 0], 'the completion hints the white form only when the gold does not come');
+  near(whiteHintLevels(completion).alone, [0, 1, 0, 0, 0, 0], 'fewer songs hint the white form at level 1');
+  assert.equal(concert.white!.cost! + hintPrice(concert.gold!.cost!, 3), 200 + 140);
+});
+
+test('a white hint shared with the gold in some outcomes and independent elsewhere mixes its levels by state', () => {
+  const sun = resolveTarget(210261, data)!;
+  const reward = (skillId: number, gold: boolean) => ({ skillId, gold, circle: false, rolled: false, share: 1 });
+  const roll = { pFire: .5, outcomes: [[[reward(210261, true)], [reward(210262, false)]], [[reward(210262, false)]]] };
+  const event = { key: 'test', label: 'Test event', option: '', optionIndex: 0 };
+  const sources: SkillSource[] = [
+    { kind: 'random', skillId: 210261, gold: true, circle: false, pObtain: .25, hintLevels: atHintLevel(3), isChoice: false, event, roll, detail: 'Test event' },
+    { kind: 'random', skillId: 210262, gold: false, circle: false, pObtain: .5, hintLevels: atHintLevel(1), isChoice: false, event, roll, detail: 'Test event' },
+    hint(210262, .5, 2),
+  ];
+  assert.equal(sun.white!.id, 210262);
+  const levels = whiteHintLevels(sources);
+  near(levels.withGold, [0, .5, 0, .5, 0, 0], 'the gold always comes with the event\'s level-1 white hint, half the time also the level-2 pickup');
+  near(levels.alone, [0, .25, .5, .25, 0, 0], 'the white form alone: event only, event and pickup, or pickup only');
 });

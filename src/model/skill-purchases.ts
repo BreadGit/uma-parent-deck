@@ -1,7 +1,7 @@
 import type { Card, Skill } from '../types.ts';
 import { purchaseCoverage, type Ctx } from './deck.ts';
 import { jointSkillForms, type FormDistribution } from './goal-skills.ts';
-import { combineSources, isDebuff, isEventSource, isWhite, NO_HINT, purchasedOwnership, resolveTarget, sourceHintLevels, type SkillSource, type Target } from './sparks.ts';
+import { combineSources, isDebuff, isEventSource, isWhite, NO_HINT, purchasedOwnership, resolveEventSources, resolveTarget, sourceHintLevels, type SkillSource, type Target } from './sparks.ts';
 import { skillScore } from './rank.ts';
 import type { Aptitudes } from './races.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_DISCOUNT_PERCENT, HINT_LEVEL_MAX, SCENARIO_COMPLETION_SKILLS } from './rules.ts';
@@ -32,6 +32,20 @@ const formsOf = (t: Target) => [t.white, t.circle, t.gold] as const;
 export const hintPrice = (cost: number, level: number): number => Math.floor(cost * (100 - HINT_DISCOUNT_PERCENT[Math.min(HINT_LEVEL_MAX, level)]!) / 100);
 
 export interface HintLevels { given: number[]; overall: number[] }
+/** Sources that yield as one: an event option's, or a chain's; every other source alone. */
+function sourceGroups(sources: SkillSource[]): SkillSource[][] {
+  const groups = new Map<string, SkillSource[]>();
+  sources.forEach((s, i) => {
+    const key = isEventSource(s) ? (s.chain ? `chain:${s.chain.key}` : `${s.event.key}#${s.event.optionIndex}`) : `plain:${i}`;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  });
+  return [...groups.values()];
+}
+const mixedLevels = (group: SkillSource[]): number[] => {
+  const weight = group.reduce((a, s) => a + s.pObtain, 0);
+  return weight > 0 ? NO_HINT.map((_, l) => group.reduce((a, s) => a + s.pObtain * sourceHintLevels(s)[l]!, 0) / weight) : [...NO_HINT];
+};
+
 /**
  * The hint level of sources that share one level: `given` assumes at least one yields the skill, `overall` puts the runs
  * where none does at level 0. Levels add up to the cap. An event's sources, or a chain's, are one source whose level
@@ -39,18 +53,13 @@ export interface HintLevels { given: number[]; overall: number[] }
  */
 export function hintLevelsOf(sources: SkillSource[]): HintLevels {
   if (!sources.length) return { given: [...NO_HINT], overall: [...NO_HINT] };
-  const groups = new Map<string, SkillSource[]>();
-  sources.forEach((s, i) => {
-    const key = isEventSource(s) ? (s.chain ? `chain:${s.chain.key}` : `${s.event.key}#${s.event.optionIndex}`) : `plain:${i}`;
-    groups.set(key, [...(groups.get(key) ?? []), s]);
-  });
+  const groups = sourceGroups(sources);
   let none = 1;
   let yielded = NO_HINT.map(() => 0);
-  for (const group of groups.values()) {
+  for (const group of groups) {
     const p = group.length === 1 ? group[0]!.pObtain : combineSources(group).pAny;
-    const weight = group.reduce((a, s) => a + s.pObtain, 0);
-    if (p <= 0 || weight <= 0) continue;
-    const levels = NO_HINT.map((_, l) => group.reduce((a, s) => a + s.pObtain * sourceHintLevels(s)[l]!, 0) / weight);
+    if (p <= 0) continue;
+    const levels = mixedLevels(group);
     const next = yielded.map((q) => q * (1 - p));
     levels.forEach((q, l) => {
       next[l]! += none * p * q;
@@ -61,6 +70,64 @@ export function hintLevelsOf(sources: SkillSource[]): HintLevels {
   }
   const pAny = 1 - none;
   return { given: pAny > 0 ? yielded.map((q) => q / pAny) : [...NO_HINT], overall: yielded.map((q, l) => q + (l === 0 ? none : 0)) };
+}
+
+/** Chances that one group of sources yields the gold form, the white or ◎ form, both, or neither. */
+interface GroupYield { gold: number; white: number; both: number }
+function groupYield(group: SkillSource[]): GroupYield {
+  const golds = group.filter((s) => s.gold), whites = group.filter((s) => !s.gold);
+  const events = group.every(isEventSource) ? resolveEventSources(group) : [];
+  if (events.length === 1 && !events[0]!.chain) {
+    const { roll } = events[0]!;
+    let gold = 0, white = 0, both = 0;
+    for (const outcome of roll.outcomes) {
+      let noGold = 1, noWhite = 1, neither = 1;
+      for (const draw of outcome) {
+        const g = draw.reduce((a, r) => a + (r.gold ? r.share : 0), 0), w = draw.reduce((a, r) => a + (r.gold ? 0 : r.share), 0);
+        noGold *= 1 - g; noWhite *= 1 - w; neither *= Math.max(0, 1 - g - w);
+      }
+      gold += noWhite - neither; white += noGold - neither; both += 1 - noGold - noWhite + neither;
+    }
+    const scale = roll.pFire / Math.max(1, roll.outcomes.length);
+    return { gold: gold * scale, white: white * scale, both: both * scale };
+  }
+  const g = golds.length ? combineSources(golds).pAny : 0, w = whites.length ? combineSources(whites).pAny : 0;
+  return { gold: g * (1 - w), white: w * (1 - g), both: g * w };
+}
+
+/**
+ * The white form's hint level (which the ◎ form shares) in the two outcomes that price it: the best form is white or ◎
+ * (`alone`), or gold, bought after its prerequisites (`withGold`, level 0 when no white hint came). Sources from one
+ * shared outcome yield together or exclusively, as their event does; separate groups are independent.
+ */
+export function whiteHintLevels(sources: SkillSource[]): { alone: number[]; withGold: number[] } {
+  type State = { gold: 0 | 1; white: 0 | 1; levels: number[] };
+  let states: State[] = [{ gold: 0, white: 0, levels: [...NO_HINT] }];
+  for (const group of sourceGroups(sources)) {
+    const y = groupYield(group);
+    const levels = mixedLevels(group.filter((s) => !s.gold));
+    const next = new Map<string, State>();
+    const add = (gold: 0 | 1, white: 0 | 1, from: number[], p: number, added: number[] | null) => {
+      if (p <= 0) return;
+      const key = `${gold}${white}`;
+      const state = next.get(key) ?? { gold, white, levels: NO_HINT.map(() => 0) };
+      from.forEach((q, m) => {
+        if (!added) state.levels[m]! += q * p;
+        else added.forEach((a, l) => { state.levels[Math.min(HINT_LEVEL_MAX, m + l)]! += q * p * a; });
+      });
+      next.set(key, state);
+    };
+    for (const s of states) {
+      add(s.gold, s.white, s.levels, 1 - y.gold - y.white - y.both, null);
+      add(1, s.white, s.levels, y.gold, null);
+      add(s.gold, 1, s.levels, y.white, levels);
+      add(1, 1, s.levels, y.both, levels);
+    }
+    states = [...next.values()];
+  }
+  const sumOf = (pick: (s: State) => boolean) => states.filter(pick).reduce((acc, s) => acc.map((v, l) => v + s.levels[l]!), NO_HINT.map(() => 0));
+  const normal = (levels: number[]) => { const total = levels.reduce((a, b) => a + b, 0); return total > 0 ? levels.map((q) => q / total) : [...NO_HINT]; };
+  return { alone: normal(sumOf((s) => s.gold === 0 && s.white === 1)), withGold: normal(sumOf((s) => s.gold === 1)) };
 }
 
 const expectedPrice = (skill: Skill, levels: readonly number[]) => levels.reduce((a, q, l) => a + q * hintPrice(skill.cost!, l), 0);
@@ -172,10 +239,10 @@ export function ratingFromCoverage(targets: Target[], coverage: Map<number, Skil
   for (const t of [...new Map(targets.map((t) => [t.id, t])).values()].sort((a, b) => a.id - b.id)) {
     const sources = coverage.get(t.id) ?? [];
     const own = purchasedOwnership(t, combineSources(sources));
-    const white = hintLevelsOf(sources.filter((s) => !s.gold)), gold = hintLevelsOf(sources.filter((s) => s.gold));
+    const white = whiteHintLevels(sources), gold = hintLevelsOf(sources.filter((s) => s.gold));
     [own.pWhite, own.pCircle, own.pGold].forEach((probability, best) => {
       if (probability <= 0) return;
-      const whiteLevels = best === 2 ? white.overall : white.given;
+      const whiteLevels = best === 2 ? white.withGold : white.alone;
       const options: SpendingPoint[] = [];
       formsOf(t).slice(0, best + 1).forEach((skill, i) => {
         const cost = hintedCostAt(t, i + 1, whiteLevels, gold.given);

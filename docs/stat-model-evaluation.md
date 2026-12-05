@@ -517,17 +517,22 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   level GameTora lists ("+1/+3" counts each half the time). 48 of the 51 card hints in the real runs
   fit these two rules.
 - **Levels from records.** The Grandmasters goddess choice gives its gold skill at 3 and its white
-  skill at 1, as every logged Grandmasters run shows; Our Grand Concert's completion gold skill at 3, as calibration
-  run 6 shows. Innate and awakening skills have none. Other scenario hints give 1, as GameTora lists.
+  skill at 1 together, as every logged Grandmasters run shows. Our Grand Concert's completion gives
+  the gold skill at 3, as calibration run 6 shows, and otherwise the white skill at 1: the code takes
+  GameTora's two finale events as exclusive by songs learned, although run 6 logged both hints and
+  the records do not show where its white hint came from
+  ([Our Grand Concert's completion hints](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)).
+  Innate and awakening skills have none. Other scenario hints give 1, as GameTora lists.
 - **Approximations.** Separate sources are independent; an event's or a chain's sources count once,
-  at a level mixed by their chances. An inherited white spark gives level 1, the lowest a hint gives:
-  the real runs' single 2★ activations gave 1 to max, so this understates discounts on skills the
-  lineage supplies. A gold form's white prerequisites take the white sources' levels as if they were
-  independent of the gold source. SP valued at the reference rate stays at full price, a lower bound:
-  any skill bought with it needs a hint, but the reference stands for skills no modeled source
-  supplies and buys without limit, so a level-1 price would displace modeled hinted skills worth
-  between the two rates, and no record tests it. Fast Learner is left out: its chance and size are
-  not measured.
+  at a level mixed by their chances. A gold form's white prerequisites are priced in the runs where
+  the gold comes: hints that one event outcome gives together, such as the goddess choice's, come
+  together, and the completion's exclusive white hint never comes with its gold. An inherited white
+  spark gives level 1, the lowest a hint gives: the real runs' single 2★ activations gave 1 to max,
+  so this understates discounts on skills the lineage supplies. SP valued at the reference rate stays at full price.
+  That is an assumption, not a bound: any skill bought with it needs a hint, but the reference also
+  values SP a run might leave unspent, and it stands for skills no modeled source supplies and buys
+  without limit, so a level-1 price would displace modeled hinted skills worth between the two
+  rates. No record tests it. Fast Learner is left out: its chance and size are not measured.
 
 Effect on the predicted rank score. With the real runs' deck and trainee, the agendas give 14, 20,
 21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
@@ -536,13 +541,13 @@ for these trainees.
 
 | Plan | Races | Grandmasters | Our Grand Concert |
 |---|---:|---:|---:|
-| Real-run deck, Seiun Sky | 14 | +436 | +464 |
-| Real-run deck, Seiun Sky | 20 | +442 | +476 |
-| Real-run deck, Seiun Sky | 21 | +446 | +479 |
-| Real-run deck, Seiun Sky | 28 | +477 | +495 |
+| Real-run deck, Seiun Sky | 14 | +436 | +462 |
+| Real-run deck, Seiun Sky | 20 | +442 | +474 |
+| Real-run deck, Seiun Sky | 21 | +446 | +476 |
+| Real-run deck, Seiun Sky | 28 | +478 | +492 |
 | Calibration deck, Oguri Cap | 9 | +417 | |
 | Calibration deck, Oguri Cap | 18 | +410 | |
-| Calibration deck, Oguri Cap | 28 | +426 (run 1), +370 (run 2) | +347 (run 6) |
+| Calibration deck, Oguri Cap | 28 | +426 (run 1), +370 (run 2) | +345 (run 6) |
 
 The gain stays at 350 to 500 across race counts. At 21 races the real runs' points per SP rise from
 1.60 to 1.76, about 10%. The Oguri Cap runs bought no skills, so their logged
