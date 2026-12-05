@@ -7,7 +7,7 @@ import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
-import { deckRaceBonus, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
+import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
@@ -204,4 +204,18 @@ test('career SP moves with the deck\'s Race Bonus by the measured amount a race 
       close(b.career - a.career, races * events.eventSpRaceBonus.perRace * 10 / 100, `scenario ${scenarioId}: 10 points of Race Bonus at ${races} races`);
     }
   }
+});
+
+test('career SP between rows measured at different Race Bonus blends the moved rows, and an agenda over 40 races is read at 40', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS));
+  const moved = (events: typeof gm | typeof data.model, races: number, raceBonus: number) =>
+    must(events.eventSp[races]) + races * events.eventSpRaceBonus.perRace * (raceBonus - must(events.eventSpRaceBonus.reference[races])) / 100;
+  assert.notEqual(gm.eventSpRaceBonus.reference[18], gm.eventSpRaceBonus.reference[28]);
+  const at21 = moved(gm, 18, 25) + (moved(gm, 28, 25) - moved(gm, 18, 25)) * (21 - 18) / (28 - 18);
+  close(eventSp(25, 21, data.model, GRANDMASTERS), at21, 'Grandmasters at 21 races and 25%');
+  assert.equal(Math.round(at21), 1558);
+
+  const at40 = moved(data.model, 23, 60) + (moved(data.model, 28, 60) - moved(data.model, 23, 60)) * (40 - 23) / (28 - 23);
+  close(eventSp(60, 43, data.model, OUR_GRAND_CONCERT), at40, 'Our Grand Concert at 43 races and 60%');
+  assert.equal(Math.round(at40), 3421);
 });

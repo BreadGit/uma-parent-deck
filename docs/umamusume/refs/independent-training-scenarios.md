@@ -206,8 +206,10 @@ Runs 1, 3 and 5 share the deck, trainee and parents. The six card rows summed, a
 Card stats follow the Our Grand Concert race scaling down to 9 races. Card skill points rise more
 slowly than card stats, and faster from 18 to 9 races than from 28 to 18.
 
-The Events row. Its stats do not depend on the deck; its skill points move with the deck's Race
-Bonus ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)):
+The Events row. Its skill points move with the deck's Race Bonus
+([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)). Whether its
+stats depend on the deck is not tested: the two 28-race runs differ in both the fifth card and the
+Race Bonus, and their stat totals are 1,820 and 1,876.
 
 | Races logged | Run | Events row | Stat total | Skill points |
 |---:|---|---|---:|---:|
@@ -373,9 +375,10 @@ their agendas' G2 and G3 races, whose rewards the records do not give, could acc
 difference.
 
 Fujikiseki's [report](../fujikiseki-insights-2026-09-04.html) lists 0.538 for "Race bonus vs skill
-points from events" over 1,127 runs, against 0.085 for "Race bonus vs races run", so the link does
-not come from decks with more Race Bonus racing more. The page does not say which correlation it is,
-and it mixes scenarios, trainees and agendas.
+points from events" and 0.378 for "Race bonus vs stats from events" over 1,127 runs, and 0.085 for
+"Race bonus vs races run" over 1,126. The page does not say which correlation it is, and the figures
+are unadjusted over runs that mix scenarios, trainees and agendas, so they do not show what causes
+either link.
 
 ## Grandmasters skill hints
 
@@ -558,8 +561,8 @@ and 2.61 for 3★, and 58.6/12.4/0/21.2/0 for this lineage, against logged avera
   - whether the Events stats change; the skill points show no sign of a drop.
 - How card rows scale above 28 races in Grandmasters. The public Grand Masters runs are all 25 to
   29 races and the calibration runs cover 9 to 28.
-- The deck-independent part of a run (the log's Events row) by scenario. Fujikiseki's scenario table
-  gives whole-run totals only. The Grandmasters rows by race count and one Our Grand Concert row
+- The log's Events row by scenario, and whether its stats depend on the deck. Fujikiseki's scenario
+  table gives whole-run totals only. The Grandmasters rows by race count and one Our Grand Concert row
   are above.
 - How Race Bonus moves the Events skill points. Four comparisons in two scenarios fit it
   multiplying each race's skill points (Race Bonus and the Events skill points), but none isolates

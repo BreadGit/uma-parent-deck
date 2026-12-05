@@ -325,7 +325,11 @@ amount and each row's Race Bonus are `eventSpRaceBonus` in `data/stat-model.json
 - **Card ranking and deck search.** A card's SP in the ranking includes the career SP its Race Bonus
   adds, its Race Bonus × the amount × the races / 100. The deck search scores rank through the
   plan's SP, which includes it.
-- **Events stats** take no Race Bonus adjustment.
+- **Race counts outside the rows.** The race count is first held to 8 to 40, then read on the line
+  through the two nearest rows, or the outermost two beyond them. Our Grand Concert at 43 races and
+  60% is read at 40 races: 3,421, not the 28-race row's 2,577.
+- **Events stats** take no Race Bonus adjustment. That they do not depend on the deck is a modelling
+  assumption; the records do not test it.
 
 Career skill points, predicted against logged. Calibration runs 1, 2, 3 and 5 are in the fit; run 6 and the
 real runs are not, and the amounts come from the baselines alone, not from these residuals.

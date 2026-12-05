@@ -103,7 +103,7 @@ function atRaces(measured: Record<string, number>, races: number): number {
   return Math.max(0, measured[low]! + (measured[high]! - measured[low]!) * weight);
 }
 
-/** A race count outside this range takes the Events row at the nearer end. */
+/** The Events row is read at a race count held to this range, on the line through the nearest measured counts. */
 const eventRaces = (races: number) => Math.max(8, Math.min(40, races));
 
 /** The deck's Race Bonus in percent. */
