@@ -13,7 +13,7 @@ import { combineSources, pruneConflicts, resolveTarget, scenarioOptions, type Ev
 import { displayedStat, statMasses } from '../src/model/stat-outcomes.ts';
 import { BORROWED_LB, GRANDMASTERS, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
 import { hasLinkedCard, raceScale } from '../src/model/stats.ts';
-import { buildDeck, steeredEvents, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
+import { buildDeck, deckStatPower, steeredEvents, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
 import { goalDeckConstraints } from '../src/model/goal-deck.ts';
 import type { Target } from '../src/model/sparks.ts';
 
@@ -534,7 +534,7 @@ test('the legal-deck fallback borrows the linked card when the deck is better wi
   const otherFuku = must(data.cards.find((c) => c.charId === must(data.cardById.get(fukukitaru)).charId && c.id !== fukukitaru));
   const plan = planRun({ ...empty, traineeCardId: 100101, pinnedIds: [otherFuku.id] }, settings, ownedAt4(fiveCharacters), data, { search: false });
   assert.deepEqual(plan.issues, []);
-  assert.ok(plan.deckResult.steps[0]!.includes('first legal combination of your cards with a linked card'), plan.deckResult.steps.join('\n'));
+  assert.equal(plan.deckResult.steps[0], 'The greedy build left a slot empty, so this deck is a legal combination of your cards with the same pins and a linked card.', plan.deckResult.steps.join('\n'));
   const linked = linkedEntry(plan, OUR_GRAND_CONCERT);
   assert.ok(linked.borrowed && linked.card.id === lightHello, 'the best of the linked borrows');
   assert.ok(plan.deckResult.steps.some((s) => s.includes(linkedChosenNote(OUR_GRAND_CONCERT))));
@@ -554,4 +554,62 @@ test('an owned linked card at a low LB is noted as placed when the build then bo
   const name = must(data.cardById.get(lightHello)).name;
   assert.ok(plan.deckResult.steps.some((s) => s.startsWith(`${name} (LB1): ${linkedChosenNote(OUR_GRAND_CONCERT)}`)), plan.deckResult.steps.join('\n'));
   assert.ok(plan.deckResult.steps.some((s) => s.startsWith(`Borrow ${name} (LB4) instead of your own copy at LB1`)));
+});
+
+test('the legal-deck fallback keeps the pin the first legal combination kept', () => {
+  const fiveCharacters = [fukukitaru, 30117, 20005, 30045, 30074];
+  const fukukitaruSr = 20016, silenceSuzukaR = 10002;
+  const plan = planRun({ ...empty, traineeCardId: 100101, pinnedIds: [fukukitaruSr, silenceSuzukaR, lightHello] }, settings, ownedAt4(fiveCharacters), data, { search: false });
+  assert.ok(plan.deckResult.deck.some((d) => d.card.id === silenceSuzukaR && d.borrowed), plan.deckResult.deck.map((d) => d.card.name).join(', '));
+  assert.equal(plan.deckResult.steps[0], 'The greedy build left a slot empty, so this deck is the first legal combination of your cards.');
+  assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(OUR_GRAND_CONCERT))));
+});
+
+test('a pinned linked card whose owned copy finds no owned slot is borrowed, and the steps say so instead of skipping it', () => {
+  const plan = planRun({ ...empty, pinnedIds: [...strongSticks, lightHello], borrowFromAll: true }, settings, ownedAt4(strongSticks, { [lightHello]: 0 }), data);
+  assert.ok(plan.deckResult.deck.some((d) => d.card.id === lightHello && d.borrowed && d.lb === BORROWED_LB));
+  const name = must(data.cardById.get(lightHello)).name;
+  const about = plan.deckResult.steps.filter((s) => s.startsWith(name));
+  assert.equal(about.length, 1, about.join('\n'));
+  assert.ok(about[0]!.startsWith(`${name} (LB4), borrowed: your own copy at LB0 has no owned slot left, so this copy is borrowed; ${linkedChosenNote(OUR_GRAND_CONCERT)}`), about.join("\n"));
+});
+
+test("without a trainee, the linked card's stat gain in its note is the gain each deck's own fans give", () => {
+  const naritaTopRoad = 30086;
+  const owned = [naritaTopRoad, 30030, 30019, 30109, superCreek];
+  const plan = planRun({ ...empty, pinnedIds: [naritaTopRoad] }, settings, ownedAt4(owned), data);
+  const without = planRun({ ...empty, pinnedIds: [naritaTopRoad], ignoredIds: linkedIds(OUR_GRAND_CONCERT) }, settings, ownedAt4(owned), data);
+  assert.ok(hasLinkedCard(plan.deckResult.deck, settings) && !hasLinkedCard(without.deckResult.deck, settings));
+  const gain = deckStatPower(plan.deckResult.deck, plan.ctx) - deckStatPower(without.deckResult.deck, without.ctx);
+  assert.ok(plan.deckResult.steps.some((s) => s.includes(`(+${gain.toFixed(0)} focus-weighted stats over the deck without it)`)), `${gain}\n${plan.deckResult.steps.join('\n')}`);
+});
+
+const preferredTargets = (names: string[]) => names.map((n) => ({ id: byName(n).id, role: 'preferred' as const, stars: 2, priority: 0 }));
+for (const [scenarioId, names] of [[OUR_GRAND_CONCERT, ['Speed Eater', 'Final Push', 'Slipstream']], [GRANDMASTERS, ['Focus']]] as const) {
+  test(`${SCENARIO_NAME[scenarioId]}: with a trainee, the parent goal chance decides for the linked card even when it costs expected sparks`, () => {
+    const scenario = { ...settings, scenarioId };
+    const input = { ...empty, targets: preferredTargets([...names]) };
+    assert.ok(!hasLinkedCard(planRun(input, scenario, inventory, data).deckResult.deck, scenario), 'without a trainee the builder keeps the sparks');
+    const plan = planRun({ ...input, traineeCardId: 100101 }, scenario, inventory, data, { search: false });
+    const linked = linkedEntry(plan, scenarioId);
+    const note = must(plan.deckResult.steps.find((s) => s.startsWith(linked.card.name)));
+    const [, withIt, without] = must(/parent goal chance (\d+\.\d+)% against (\d+\.\d+)% without it/.exec(note), note);
+    assert.ok(Number(withIt) > Number(without), note);
+  });
+}
+
+test('with a trainee, the parent goal chance can keep the linked card out, and the deck says so', () => {
+  const required = ['Speed Eater', 'Final Push', 'Slipstream'].map((n) => ({ id: byName(n).id, role: 'required' as const, stars: 2, priority: 0 }));
+  const plan = planRun({ ...empty, traineeCardId: 100101, targets: required }, settings, inventory, data, { search: false });
+  assert.ok(!hasLinkedCard(plan.deckResult.deck, settings));
+  assert.ok(plan.deckResult.steps.some((s) => /: not chosen, since the parent goal chance with it is [\d.]+% against [\d.]+% for this deck/.test(s)), plan.deckResult.steps.join('\n'));
+  assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(OUR_GRAND_CONCERT))));
+});
+
+test('the searched deck is never below the suggested deck by the parent goal chance', () => {
+  const input = { ...empty, traineeCardId: 100101, targets: preferredTargets(['Speed Eater', 'Final Push', 'Slipstream']) };
+  const suggested = planRun(input, settings, inventory, data, { search: false });
+  const searched = planRun(input, settings, inventory, data, { budget: 1 });
+  assert.ok(searched.search);
+  assert.ok(must(searched.goalEstimate.probability) >= must(suggested.goalEstimate.probability) * (1 - settings.goalTieTolerance) - 1e-12);
 });

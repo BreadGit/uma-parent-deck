@@ -3,10 +3,10 @@ import type { InventoryOverrides, Settings } from '../settings.ts';
 import { goalFamily, goalWithTargets, type ParentGoal, type PinkSpark, type ResolvedGoal, type WhiteTarget } from './goal-input.ts';
 import { startingAptitudes } from './pink-inherit.ts';
 import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimate, type GoalEstimate, type GoalStats } from './goal.ts';
-import { buildDeck, deckStatPower, describeDeck, evaluate as evaluateSources, preferLinked, rankCards, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry } from './deck.ts';
+import { builderChoice, deckOptions, deckStatPower, describeDeck, evaluate as evaluateSources, linkedNote, rankCards, withNote, type DeckOption, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry } from './deck.ts';
 import { chooseGoal, goalSources, scoreGoal, type GoalScore } from './goal-objective.ts';
 import { EXPLORE_SAMPLES, SCREENED_DECKS, SCREEN_SAMPLES } from './goal-population.ts';
-import { goalDeckConstraints, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
+import { goalDeckConstraints, goalDeckKey, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
 import { chooseOption, defaultOption, lineageCount, resolveTarget, type Lineage, type Offer, type Target } from './sparks.ts';
 import { BLUE_STAR_BANDS, hasLinkedCard, predictDeck, totalTurns, unlinkedShare, type Prediction } from './stats.ts';
 import { buildSchedule, goalRaces, racePopularity, raceWinChances, scheduleSummary, traineeAptitudes, type Aptitudes, type ScheduledRace } from './races.ts';
@@ -408,6 +408,42 @@ export function predictRunDeck(deck: { card: Card; lb: number }[], input: RunInp
   return finishPrediction(prediction, input, ctx, basis.pSS);
 }
 
+function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, settings: Settings): string {
+  if (withIt.count !== without.count) {
+    return `${chosen ? 'it' : 'the deck with it'} can meet ${withIt.count} of ${withIt.total} parent goal parts against ${without.count} ${chosen ? 'without it' : 'for this one'}`;
+  }
+  const chance = (s: GoalScore, digits: number) => {
+    const low = `${(s.probability * 100).toFixed(digits)}%`, high = `${(s.upperProbability * 100).toFixed(digits)}%`;
+    return low === high ? low : `${low} to ${high}`;
+  };
+  let digits = 1;
+  while (digits < 3 && chance(withIt, digits) === chance(without, digits)) digits++;
+  const winner = chosen ? withIt : without, loser = chosen ? without : withIt;
+  const byPreferred = winner.comparison <= loser.comparison
+    ? `; preferred sparks decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance` : '';
+  return chosen ? `parent goal chance ${chance(withIt, digits)} against ${chance(without, digits)} without it${byPreferred}`
+    : `the parent goal chance with it is ${chance(withIt, digits)} against ${chance(without, digits)} for this deck${byPreferred}`;
+}
+
+/**
+ * The deck option with the best parent goal chance, by the deck search's own measure, among those with as many cards
+ * as the builder's pick. The builder's pick wins exact ties and stands when every option has the same goal score.
+ */
+function goalChoice(options: DeckOption[], builderPick: { index: number; note: string | null }, evaluate: (entries: GoalDeckEntry[]) => { score: GoalScore; statPower: number }, settings: Settings, ctx: Ctx): { index: number; note: string | null } {
+  if (options.length < 2) return builderPick;
+  const cards = options[builderPick.index]!.result.deck.length;
+  const scored = options.flatMap((o, i) => o.result.deck.length === cards ? [{ i, key: i === builderPick.index ? '0' : String(i + 1), ...evaluate(o.result.deck) }] : []);
+  const same = (a: GoalScore, b: GoalScore) => a.count === b.count && a.comparison === b.comparison && a.preferred === b.preferred;
+  if (scored.every((c) => same(c.score, scored[0]!.score))) return builderPick;
+  const winner = chooseGoal(scored, settings.goalTieTolerance);
+  const linkedWins = !!options[winner.i]!.linked;
+  const rivals = scored.filter((c) => !!options[c.i]!.linked !== linkedWins);
+  if (!rivals.length) return { index: winner.i, note: winner.i === builderPick.index ? builderPick.note : null };
+  const rival = chooseGoal(rivals, settings.goalTieTolerance);
+  const [withIt, without] = linkedWins ? [winner, rival] : [rival, winner];
+  return { index: winner.i, note: linkedNote(options[withIt.i]!, linkedWins, goalReason(withIt.score, without.score, linkedWins, settings), ctx) };
+}
+
 /** Plan the whole run: schedule, deck, prediction, rank estimate and prioritized skills. Pure; the app memoizes it. */
 export function planRun(input: RunInput, settings: Settings, inventory: Inventory, data: Data, options: RunOptions = {}): RunPlan {
   const traineeCard = input.traineeCardId != null ? data.charByCardId.get(input.traineeCardId) ?? null : null;
@@ -456,37 +492,64 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     traineeId: trainee?.charId ?? null });
   const retained = options.search === false && trainee && goal.blueStats.length > 0 && previous && deckRules()?.legal(previous) ? previous : undefined;
   const complete = (deck: { borrowed?: boolean }[]) => deck.filter((d) => !d.borrowed).length === DECK_SIZE - BORROWED_SLOTS && deck.filter((d) => d.borrowed).length === BORROWED_SLOTS;
+  const deckCtx = (entries: GoalDeckEntry[]): Ctx => {
+    const fans = estimateFans(schedule, canonicalDeck(entries), settings);
+    return { ...baseCtx, fansBefore: (slot) => fansBeforeSlot(fans, slot) };
+  };
+  const isLinked = (e: GoalDeckEntry) => hasLinkedCard([e], settings);
+  const pinsIn = (deck: GoalDeckEntry[]) => deck.filter((e) => pinnedIds.includes(e.card.id)).map((e) => e.card.id).sort().join();
+  /** Legal decks with a linked card that keep the pins of `seed`: one per linked borrow, and one with an owned linked card. */
+  const linkedSeeds = (rules: NonNullable<ReturnType<typeof deckRules>>, seed: GoalDeckEntry[]) => {
+    const order = [...rules.owned.filter(isLinked), ...rules.owned.filter((e) => !isLinked(e))];
+    const firstLegal = (borrows: (GoalDeckEntry | undefined)[]) => {
+      for (const b of borrows) {
+        const deck = rules.fill(order, b);
+        if (rules.legal(deck) && hasLinkedCard(deck, settings) && pinsIn(deck) === pinsIn(seed)) return [deck];
+      }
+      return [];
+    };
+    const borrows = rules.borrows.length ? rules.borrows : [undefined];
+    return [...borrows.filter((b) => b && isLinked(b)).flatMap((b) => firstLegal([b])), ...firstLegal(borrows.filter((b) => !b || !isLinked(b)))];
+  };
+  /** Decks to choose from when the page suggests one: the deck without a linked card first. */
+  let deckChoices: DeckOption[] = [];
+  let builderPick = { index: 0, note: null as string | null };
+  let fallback = false;
   let initial = options.selection ? describeDeck(options.selection.map((e) => ({ card: data.cardById.get(e.id)!, lb: e.lb, borrowed: e.borrowed })), targets, baseCtx)
-    : retained ? describeDeck(retained, targets, baseCtx) : buildDeck(deckPool, targets, baseCtx, build);
-  if (!options.selection && !retained && !complete(initial.deck)) {
-    // The greedy build can miss a legal deck in a small inventory. The search's own rules find one whenever one exists.
-    const rules = deckRules();
-    const seed = rules?.legalSeeds.find(rules.legal);
-    if (rules && seed) {
-      const isLinked = (e: GoalDeckEntry) => hasLinkedCard([e], settings);
-      const linkedSeeds = () => {
-        const order = [...rules.owned.filter(isLinked), ...rules.owned.filter((e) => !isLinked(e))];
-        const firstLegal = (borrows: (GoalDeckEntry | undefined)[]) => {
-          for (const b of borrows) {
-            const deck = rules.fill(order, b);
-            if (rules.legal(deck) && hasLinkedCard(deck, settings)) return [{ deck, linked: deck.find(isLinked)! }];
-          }
-          return [];
-        };
-        const borrows = rules.borrows.length ? rules.borrows : [undefined];
-        return [...borrows.filter((b) => b && isLinked(b)).flatMap((b) => firstLegal([b])), ...firstLegal(borrows.filter((b) => !b || !isLinked(b)))];
-      };
-      const { best, chosen, note } = preferLinked({ deck: seed }, linkedSeeds, targets, baseCtx);
-      initial = { ...describeDeck(best.deck, targets, baseCtx), steps: [`The greedy build left a slot empty, so this deck is the first legal combination of your cards${chosen ? ' with a linked card' : ''}.`, ...(note ? [note] : [])] };
+    : retained ? describeDeck(retained, targets, baseCtx) : null;
+  if (!initial) {
+    deckChoices = deckOptions(deckPool, targets, baseCtx, { ...build, deckCtx });
+    builderPick = builderChoice(deckChoices, targets, deckCtx);
+    if (!complete(deckChoices[builderPick.index]!.result.deck)) {
+      // The greedy build can miss a legal deck in a small inventory. The search's own rules find one whenever one exists.
+      const rules = deckRules();
+      const seed = rules?.legalSeeds.find(rules.legal);
+      if (rules && seed) {
+        fallback = true;
+        deckChoices = [{ result: describeDeck(seed, targets, baseCtx), linked: null }, ...linkedSeeds(rules, seed).map((deck) =>
+          ({ result: describeDeck(deck, targets, baseCtx), linked: { entry: deck.find(isLinked)!, step: -1, placement: '' } }))];
+        builderPick = builderChoice(deckChoices, targets, deckCtx);
+      }
     }
   }
   const issues: string[] = [];
-  const ownedCount = initial.deck.filter((d) => !d.borrowed).length;
-  const borrowedCount = initial.deck.filter((d) => d.borrowed).length;
-  if (!complete(initial.deck)) {
+  const suggested = (initial ?? deckChoices[builderPick.index]!.result).deck;
+  const ownedCount = suggested.filter((d) => !d.borrowed).length;
+  const borrowedCount = suggested.filter((d) => d.borrowed).length;
+  if (!complete(suggested)) {
     issues.push(`Incomplete deck. Choose ${DECK_SIZE - BORROWED_SLOTS} owned cards from different characters and ${BORROWED_SLOTS} borrowed card. The current deck has ${ownedCount} owned and ${borrowedCount} borrowed.`);
   }
+  const fullEvaluations = new Map<string, ReturnType<typeof evaluateDeck>>();
   const evaluateCandidate = (entries: GoalDeckEntry[], sampleCount = FINAL_GOAL_SAMPLES, display = false) => {
+    if (sampleCount !== FINAL_GOAL_SAMPLES || display) return evaluateDeck(entries, sampleCount, display);
+    const key = goalDeckKey(entries);
+    const cached = fullEvaluations.get(key);
+    if (cached) return cached;
+    const evaluated = evaluateDeck(entries, sampleCount, display);
+    fullEvaluations.set(key, evaluated);
+    return evaluated;
+  };
+  function evaluateDeck(entries: GoalDeckEntry[], sampleCount: number, display: boolean) {
     const scoringEntries = canonicalDeck(entries);
     const fans = estimateFans(schedule, scoringEntries, settings);
     const candidateCtx: Ctx = { ...baseCtx, fansBefore: (slot) => fansBeforeSlot(fans, slot) };
@@ -505,7 +568,13 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     // Shared outcomes, required star thresholds and fallback subsets use the same scorer as the deck search.
     const { key: _order, ...chosen } = chooseGoal(evaluated, 0);
     return chosen;
-  };
+  }
+  if (!initial) {
+    const { index, note } = trainee ? goalChoice(deckChoices, builderPick, (entries) => evaluateCandidate(entries), settings, baseCtx) : builderPick;
+    const picked = withNote(deckChoices[index]!, note);
+    initial = fallback ? { ...picked, steps: [index === 0 ? 'The greedy build left a slot empty, so this deck is the first legal combination of your cards.'
+      : 'The greedy build left a slot empty, so this deck is a legal combination of your cards with the same pins and a linked card.', ...picked.steps] } : picked;
+  }
   let chosen = evaluateCandidate(initial.deck, FINAL_GOAL_SAMPLES, true);
   let search: GoalSearchSummary | null = options.summary ?? null;
   if (options.search !== false && !options.selection && trainee && goal.blueStats.length && !issues.length) {
@@ -526,14 +595,19 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const summarize = (found: GoalSearchResult<typeof chosen.value>): GoalSearchSummary =>
       ({ score: found.best.score, evaluated: found.evaluated, screened: found.screened, exhaustive: found.exhaustive, unavailableWhiteIds });
     const found = searchGoalDeck({ owned: deckPool, borrows: borrowPool, ownedOrders: orders(baseRanking), borrowOrders: orders(borrowRanking),
-      seeds: [initial.deck], pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: trainee.charId,
+      seeds: [deckChoices[builderPick.index]?.result.deck ?? initial.deck], pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: trainee.charId,
       tolerance: settings.goalTieTolerance, budget: options.budget, evaluate: evaluateCandidate,
       explore: (entries) => { const { score, statPower } = evaluateCandidate(entries, EXPLORE_SAMPLES); return { score, statPower }; },
       screen: (entries) => { const { score, statPower } = evaluateCandidate(entries, SCREEN_SAMPLES); return { score, statPower }; },
       screenBudget: options.budget === undefined ? SCREENED_DECKS : options.budget * 8,
     });
     // Re-evaluate with the user's extras (display).
-    if (found) { chosen = evaluateCandidate(found.best.value.entries, FINAL_GOAL_SAMPLES, true); search = summarize(found); }
+    if (found) {
+      // A deck option the bounded search did not reach still counts when its goal score is better.
+      const options = deckChoices.map((o) => o.result.deck).filter(found.legal).map((entries, i) => ({ key: String(i + 1), ...evaluateCandidate(entries) }));
+      const best = chooseGoal([{ ...found.best, key: '0' }, ...options], settings.goalTieTolerance);
+      chosen = evaluateCandidate(best.value.entries, FINAL_GOAL_SAMPLES, true); search = summarize(found);
+    }
   }
   const { entries, ctx, fans, goalStats, basis, sources, list } = chosen.value;
   const prediction = finishPrediction(chosen.value.prediction, input, ctx, basis.pSS);
