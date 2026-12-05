@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { makeCtx, purchaseCoverage } from '../src/model/deck.ts';
 import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, ratingFromCoverage, targetSpCost } from '../src/model/skill-purchases.ts';
 import { isGold } from '../src/types.ts';
-import { atHintLevel, cardSourcesForTarget, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
+import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import { raceWinKey } from '../src/model/races.ts';
 import { prepareRunSources } from '../src/model/run-sources.ts';
@@ -227,10 +227,11 @@ test('a training hint adds one level plus the card\'s Hint Levels each pickup, f
 });
 
 test('event hints give the level GameTora lists, and the trainee\'s innate and awakening skills have none', () => {
-  near(rewardHintLevels(['+1']), [0, 1, 0, 0, 0, 0], '+1');
-  near(rewardHintLevels(['+1/+3']), [0, .5, 0, .5, 0, 0], 'either level');
-  near(rewardHintLevels(['+2', '+3']), [0, 0, .5, .5, 0, 0], 'two equally likely rewards');
-  near(rewardHintLevels([undefined]), [0, 1, 0, 0, 0, 0], 'a hint without a listed level');
+  near(rewardHintLevels([{ v: '+1', weight: 1 }]), [0, 1, 0, 0, 0, 0], '+1');
+  near(rewardHintLevels([{ v: '+1/+3', weight: 1 }]), [0, .5, 0, .5, 0, 0], 'either level');
+  near(rewardHintLevels([{ v: '+2', weight: 1 }, { v: '+3', weight: 1 }]), [0, 0, .5, .5, 0, 0], 'two rewards that always drop');
+  near(rewardHintLevels([{ v: '+1', weight: .25 }, { v: '+3', weight: 1 }]), [0, .2, 0, .8, 0, 0], 'a reward that drops a quarter of the time weighs a quarter');
+  near(rewardHintLevels([{ weight: 1 }]), [0, 1, 0, 0, 0, 0], 'a hint without a listed level');
   const group = data.cardById.get(30137)!;
   const divine = resolveTarget(data.skills.find((s) => s.name === 'Divine Speed')!.id, data)!;
   const divineSources = cardSourcesForTarget(group, 0, divine, 21, 78, data, DEFAULT_SETTINGS).filter((s) => s.gold);
@@ -244,6 +245,20 @@ test('event hints give the level GameTora lists, and the trainee\'s innate and a
   const secret = own.filter((s) => s.kind === 'secret' && s.skillId === fastPaced.white!.id);
   assert.equal(secret.length, 1, 'her Triple Crown secret event');
   near(secret[0]!.hintLevels!, [0, 0, 1, 0, 0, 0], 'her event gives +2');
+});
+
+test('an event\'s hint level counts each outcome by its chance of dropping the skill', () => {
+  // Ines Fujin [Watch My Star Fly!], chain event 3: one outcome rolls Restless +1 against its white form, the other gives Restless +3.
+  const card = data.cardById.get(30011)!;
+  const restless = resolveTarget(201281, data)!;
+  assert.equal(restless.gold!.cost, 180);
+  assert.equal(goldRollChance(DEFAULT_SETTINGS.goldRollStat), .75);
+  const [source] = cardSourcesForTarget(card, 4, restless, 21, 78, data, DEFAULT_SETTINGS).filter((s) => s.skillId === 201281 && s.kind === 'chain');
+  near(source!.hintLevels!, [0, 3 / 7, 0, 4 / 7, 0, 0], '.75 of a drop at +1 against a certain drop at +3');
+  const given = hintLevelsOf([source!]).given;
+  const expected = 3 / 7 * 162 + 4 / 7 * 126;
+  assert.ok(Math.abs(expected - 141.43) < .005);
+  assert.ok(Math.abs(given.reduce((a, q, l) => a + q * hintPrice(180, l), 0) - expected) < 1e-9, 'the 180 SP gold at about 141.43');
 });
 
 test('rank prices each form at its hint level: the ◎ form at the white form\'s, a gold form at its own with unhinted prerequisites in full', () => {

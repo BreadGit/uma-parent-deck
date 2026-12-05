@@ -90,13 +90,17 @@ export function pickupHintLevels(mean: number, perPickup: number): number[] {
   return out;
 }
 
-/** Equally likely rewards, each a GameTora level such as "+1"; "+1/+3" gives either level with even chance. */
-export function rewardHintLevels(values: (string | undefined)[]): number[] {
+/**
+ * Hint levels given that the skill drops: each reward weighted by its chance of dropping it, with GameTora's level such as
+ * "+1"; "+1/+3" gives either level with even chance, and a reward without a level gives 1.
+ */
+export function rewardHintLevels(rewards: { v?: string; weight: number }[]): number[] {
   const out = atHintLevel(0).fill(0);
-  const rewards = values.length ? values : [undefined];
-  for (const v of rewards) {
+  const total = rewards.reduce((a, r) => a + r.weight, 0);
+  if (total <= 0) return atHintLevel(1);
+  for (const { v, weight } of rewards) {
     const levels = (v?.match(/\d+/g) ?? ['1']).map(Number);
-    for (const level of levels) out[Math.min(HINT_LEVEL_MAX, level)]! += 1 / levels.length / rewards.length;
+    for (const level of levels) out[Math.min(HINT_LEVEL_MAX, level)]! += weight / total / levels.length;
   }
   return out;
 }
@@ -220,8 +224,12 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
       const cur = perSkill.get(reward.skillId);
       perSkill.set(reward.skillId, { p: cur?.p ?? rollChance(roll, (r) => r.skillId === reward.skillId), rolled: reward.rolled || !!cur?.rolled });
     }
-    const levels = (id: number) => rewardHintLevels(choice.outcomes.flat().flatMap((reward) =>
-      reward.t === 'sk' && reward.d === id ? [reward.v] : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.filter((skill) => skill.d === id).map((skill) => skill.v) : []));
+    const levels = (id: number) => rewardHintLevels(choice.outcomes.flat().flatMap((reward) => {
+      if (reward.t !== 'sk' && reward.t !== 'sr') return [];
+      const weight = outcomeSkillShares([reward], data, settings).get(id)?.share ?? 0;
+      if (weight <= 0) return [];
+      return [{ v: reward.t === 'sk' ? reward.v : Array.isArray(reward.d) ? reward.d.find((skill) => skill.d === id)?.v : undefined, weight }];
+    }));
     const flagged = choice.outcomes.flat().filter((reward) => reward.r).flatMap((reward) =>
       reward.t === 'sk' && typeof reward.d === 'number' ? [reward.d] : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.map((skill) => skill.d) : []);
     return { nOut, perSkill, roll, flagged, levels };
