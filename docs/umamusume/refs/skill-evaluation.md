@@ -27,7 +27,7 @@ a separate level-based evaluation value.
 
 ## Hint levels in completed runs
 
-The user's three real runs ([records](../grandmasters-real-runs.json), the Skill Hints pages by
+The user's first three real runs ([records](../grandmasters-real-runs.json), the Skill Hints pages by
 source and, for run 1, the Learn screen after buying) show how the levels arise and what they cost.
 
 - **Summing.** The Learn screen shows one level per skill, the sum of its sources' levels capped at
@@ -47,7 +47,7 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
   data): Shinko Windy [Onwards, Demon Queen Lackeys!] (Hint Levels 3) hinted at 4 or max, Agnes
   Digital [Digital's Recharge Station] (2) at 3 or max, and Mihono Bourbon [Pal-Assisted Training]
   and Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪] (none) at 1 or 2. A card's event hints
-  are logged under the card too, at their own level. Of the 51 card hints in the three runs, 48 fit
+  are logged under the card too, at their own level. Of the 51 card hints in those three runs, 48 fit
   a whole number of steps, max, or steps plus one of the card's event hints. The step rule is an
   approximation: the other three, all Maruzensky [Sentimental Flare ♪] (Hint Levels 2) hints at
   level 1, do not fit it and stay unexplained. They are Front Runner Straightaways ○ in run 2 and
@@ -73,7 +73,7 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
 - **Innate and awakening skills** are offered with no hint level, at full price: Hesitant Pace
   Chasers 130, Keeping the Lead 160, Front Runner Savvy ◎ 130.
 - **Inheritance hints** vary: a single activation of a 2★ white spark gave levels from 1 to max
-  across the three runs (Groundwork 1, Ignited Spirit WIT 2, Fast-Paced 3, Uma Stan 4, Front Runner
+  across those three runs (Groundwork 1, Ignited Spirit WIT 2, Fast-Paced 3, Uma Stan 4, Front Runner
   Straightaways ○ max). The records do not show what sets the level.
 - **Fast Learner** (run 3) lowers prices further. At the hint prices run 3's purchases would cost
   3,302 against its 2,944 skill points, taking Breakaway Scheme (脱出大作戦, shown as evolved) as
