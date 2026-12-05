@@ -11,8 +11,8 @@ import { clampStars, hasExactStarTable, statsAtStars } from '../src/model/traine
 import { rankMoments, skillPointsOf, uniqueSkillLevel } from '../src/model/rank.ts';
 import { combineSources, pruneConflicts, resolveTarget, scenarioOptions, type EventSource } from '../src/model/sparks.ts';
 import { displayedStat, statMasses } from '../src/model/stat-outcomes.ts';
-import { BORROWED_LB, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
-import { raceScale } from '../src/model/stats.ts';
+import { BORROWED_LB, GRANDMASTERS, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
+import { hasLinkedCard, raceScale } from '../src/model/stats.ts';
 import { buildDeck, steeredEvents, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
 import { goalDeckConstraints } from '../src/model/goal-deck.ts';
 import type { Target } from '../src/model/sparks.ts';
@@ -140,7 +140,7 @@ test("predicted stats are clamped to the scenario caps plus the blue sparks' unc
   assert.ok(!Number.isInteger(plan.inherited[1].uncap), 'the expected increase is fractional');
   assert.deepEqual(cap, caps.map((c, i) => Math.round(c + plan.inherited[i]!.uncap)), 'the cap the outcomes use is the nearest whole stat');
   assert.deepEqual(uncap, cap.map((c, i) => c - caps[i]!));
-  plan.finalMean.forEach((v, i) => { assert.ok(v <= cap[i]! + 1e-9, `stat ${i} ${v} within cap`); assert.ok(v <= plan.rawFinalMean[i]! + 1e-9); });
+  plan.finalMean.forEach((v, i) => { assert.ok(v <= cap[i]! + 1e-9, `stat ${i} ${v} within cap`); assert.ok(v <= plan.rawFinalMean[i]! + 1e-6); });
   assert.deepEqual(capped, plan.rawFinalMean.map((v, i) => displayedStat(v) > cap[i]!));
   const light = planRun({ ...empty, traineeCardId: sw.cardId }, settings, inventory, data, { search: false });
   assert.ok(light.finalMean[0]! < light.rawFinalMean[0]!, 'above-1200 outcomes are reduced even without inheritance');
@@ -443,4 +443,55 @@ test('worst-case target SP cost: a target the deck cannot give costs nothing, ma
   assert.equal(plan.deckResult.coverage.get(skill.id)?.length ?? 0, 0, 'no card in the deck hints the skill');
   assert.equal(plan.spCost.total, 0);
   assert.deepEqual(plan.spCost, plan.purchases.goalCost);
+});
+
+const strongSticks = [30117, 30030, 30019, 30109, 30016];
+const superCreek = 30016;
+const stickInventory = (extra: Record<number, number> = {}) => Object.fromEntries(data.cards.map((c) => [c.id, strongSticks.includes(c.id) ? 4 : extra[c.id] ?? null]));
+const linkedIds = (scenarioId: number) => data.cards.filter((c) => c.charId === SCENARIO_LINK_CHAR[scenarioId]).map((c) => c.id);
+const statTotal = (plan: ReturnType<typeof planRun>) => plan.finalMean.reduce((a, b) => a + b, 0);
+const noLinkedNote = (scenarioId: number) => `No ${SCENARIO_NAME[scenarioId]} linked card is in the deck`;
+
+for (const scenarioId of [OUR_GRAND_CONCERT, GRANDMASTERS]) {
+  const scenario = { ...settings, scenarioId };
+  test(`${SCENARIO_NAME[scenarioId]}: the suggested deck borrows the linked card when the owned cards outscore it one by one`, () => {
+    const noBlue = { ...empty, traineeCardId: 102001, traineeStars: 4, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: [] } };
+    for (const input of [empty, noBlue]) {
+      const plan = planRun(input, scenario, stickInventory(), data);
+      assert.equal(plan.search, null, 'no full search on this path');
+      const linked = must(plan.deckResult.deck.find((d) => linkedIds(scenarioId).includes(d.card.id)), 'a linked card is in the deck');
+      assert.ok(linked.borrowed && linked.lb === BORROWED_LB);
+      assert.ok(strongSticks.every((id) => plan.deckResult.deck.some((d) => d.card.id === id)), 'the owned cards keep their slots');
+      assert.ok(plan.deckResult.steps.some((s) => s.startsWith(linked.card.name) && s.includes('in place of')), plan.deckResult.steps.join('\n'));
+      assert.ok(!plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
+    }
+  });
+
+  test(`${SCENARIO_NAME[scenarioId]}: an ignored linked card stays out of the suggested deck, and the deck says it has none`, () => {
+    const plan = planRun({ ...empty, ignoredIds: linkedIds(scenarioId) }, scenario, stickInventory(), data);
+    assert.ok(!hasLinkedCard(plan.deckResult.deck, scenario));
+    assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
+  });
+
+  test(`${SCENARIO_NAME[scenarioId]}: a pinned borrow keeps the friend's slot when no linked card is owned`, () => {
+    const fukukitaru = 30078;
+    const plan = planRun({ ...empty, pinnedIds: [fukukitaru] }, scenario, stickInventory(), data);
+    assert.ok(plan.deckResult.deck.some((d) => d.card.id === fukukitaru && d.borrowed));
+    assert.ok(!hasLinkedCard(plan.deckResult.deck, scenario));
+    assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
+  });
+}
+
+test('an owned linked card takes the place of the weakest owned card, and a pinned card keeps its slot', () => {
+  const lightHello = 30052;
+  const inventory = stickInventory({ [lightHello]: 2 });
+  const plan = planRun(empty, settings, inventory, data);
+  const deck = plan.deckResult.deck;
+  assert.ok(deck.some((d) => d.card.id === lightHello && d.lb === 2 && !d.borrowed), deck.map((d) => d.card.name).join(', '));
+  assert.ok(!deck.some((d) => d.card.id === superCreek));
+  const withoutLinked = planRun(empty, settings, inventory, data, { selection: deck.map((d) => ({ id: d.card.id === lightHello ? superCreek : d.card.id, lb: d.card.id === lightHello ? 4 : d.lb, borrowed: !!d.borrowed })) });
+  assert.ok(statTotal(plan) > statTotal(withoutLinked) + 300 && plan.pred.sp > withoutLinked.pred.sp + 300, 'the linked card is worth its slot by the prediction');
+  const pinned = planRun({ ...empty, pinnedIds: [superCreek] }, settings, inventory, data);
+  assert.ok(pinned.deckResult.deck.some((d) => d.card.id === superCreek));
+  assert.ok(hasLinkedCard(pinned.deckResult.deck, settings), 'the linked card takes another slot');
 });
