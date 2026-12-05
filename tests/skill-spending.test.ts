@@ -7,6 +7,7 @@ import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, rating
 import { isGold } from '../src/types.ts';
 import { atHintLevel, cardSourcesForTarget, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
+import { raceWinKey } from '../src/model/races.ts';
 import { prepareRunSources } from '../src/model/run-sources.ts';
 import { planRun } from '../src/model/run.ts';
 import { defaultState } from '../src/state.ts';
@@ -17,7 +18,8 @@ const focus = resolveTarget(200432, data)!;
 /** A hint at level 0, so these tests price skills in full; the discount tests set their own levels. */
 const hint = (skillId: number, pObtain: number, level = 0): SkillSource => ({ kind: 'hint', skillId, pObtain, hintLevels: atHintLevel(level), isChoice: false, gold: false, circle: false, detail: 'Test hint' });
 
-const reference = { ...focus.white!, tags: [], cost: 100, rating: 100 };
+/** One rating point per SP: 90 points for 90 SP at hint level 1. */
+const reference = { ...focus.white!, tags: [], cost: 100, rating: 90 };
 
 test('rank limits skill purchases by availability and spends the remaining SP at the reference rate', () => {
   const a = { ...focus, white: { ...focus.white!, tags: [], cost: 20, rating: 100 }, circle: null, gold: { ...focus.gold!, tags: [], cost: 80, rating: 260 } };
@@ -72,7 +74,7 @@ test('rank includes unlisted hints while target cost includes only obtainable go
   const ctx = makeCtx({ data: fixture, settings: DEFAULT_SETTINGS, races: 20, totalTurns: 72, trainee: null, priority: [a!.id] });
   const deck = [{ card, lb: 4 }];
   const rating = estimateSkillRating(deck, ctx, 1000, apt);
-  assert.equal(rating.referenceRate, 5 / 3, 'the reference uses the same released skill data regardless of deck');
+  assert.equal(rating.referenceRate, 500 / 270, 'the reference uses the same released skill data at hint level 1 regardless of deck');
   assert.ok(rating.score > 1000 * rating.referenceRate, 'the high-value unlisted hint adds value');
   assert.ok(rating.score < 1000 * rating.referenceRate + 300, 'a possible hint cannot be bought repeatedly');
   const cost = estimatePurchases(deck, [a!, absent!], ctx);
@@ -87,9 +89,9 @@ test('rank includes unlisted hints while target cost includes only obtainable go
 });
 
 test('rank discloses its reference pool when no obtainable form has a known price', () => {
-  const skill = { ...focus.white!, cost: 100, rating: 150, tags: [] };
+  const skill = { ...focus.white!, cost: 100, rating: 135, tags: [] };
   const rating = ratingFromCoverage([], new Map(), 1000, apt, [skill]);
-  assert.deepEqual(rating, { score: 1500, pointsPerSp: 1.5, referenceRate: 1.5, referenceSp: 1000, fallback: true, unverified: [] });
+  assert.deepEqual(rating, { score: 1500, pointsPerSp: 1.5, referenceRate: 1.5, referenceSp: 1000, fallback: true, unverified: [] }, '135 points for 90 SP at hint level 1');
 });
 
 test('with no target to list and no extra added, the empty list steers no choice rewards', () => {
@@ -237,9 +239,12 @@ test('event hints give the level GameTora lists, and the trainee\'s innate and a
   for (const s of divineSources) near(s.hintLevels!, [0, 0, 0, 1, 0, 0], 'Divine Speed +3');
   const seiun = data.charByCardId.get(102001)!;
   const fastPaced = resolveTarget(data.skills.find((s) => s.name === 'Fast-Paced')!.id, data)!;
-  const own = traineeSources(seiun, fastPaced, data, DEFAULT_SETTINGS, new Map());
+  const tripleCrown = new Map([1005, 1010, 1015].map((raceId) => [raceWinKey(raceId, 2), 1]));
+  const own = traineeSources(seiun, fastPaced, data, DEFAULT_SETTINGS, tripleCrown);
   assert.deepEqual(own.filter((s) => s.kind === 'innate').map((s) => s.hintLevels), [NO_HINT]);
-  for (const s of own.filter((s) => s.kind !== 'innate' && s.kind !== 'awakening' && s.skillId === fastPaced.white!.id)) near(s.hintLevels!, [0, 0, 1, 0, 0, 0], 'her event gives +2');
+  const secret = own.filter((s) => s.kind === 'secret' && s.skillId === fastPaced.white!.id);
+  assert.equal(secret.length, 1, 'her Triple Crown secret event');
+  near(secret[0]!.hintLevels!, [0, 0, 1, 0, 0, 0], 'her event gives +2');
 });
 
 test('rank prices each form at its hint level: the ◎ form at the white form\'s, a gold form at its own with unhinted prerequisites in full', () => {

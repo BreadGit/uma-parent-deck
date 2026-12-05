@@ -343,8 +343,8 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
 - With the unique skill at level 5 and each bought skill's top form rated for the logged
   aptitudes, real runs 1 and 2 each come out 250 below their logged ratings. Both bought Divine
   Speed and Wisdom of the Sun, the two gold skills without an individual rating
-  ([skill evaluation](skill-evaluation.md)), which the rarity estimate puts at 508 each; if nothing
-  else differs, the two are worth 1,266 together. Run 3 bought both too, and Breakaway Scheme, an
+  ([skill evaluation](skill-evaluation.md)), counted here at 508 each, the rating of In Body and Mind
+  and Escape Artist. If nothing else differs, the two are worth 1,266 together. Run 3 bought both too, and Breakaway Scheme, an
   evolved skill.
 
 ## Race Bonus and the Events skill points

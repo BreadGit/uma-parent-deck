@@ -196,7 +196,7 @@ type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 5 of 5 logged runs gave ${event}.`;
 const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
 const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
-const aprilBond = (fansCounted: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in all nine logged runs whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
+const aprilBond = (fansCounted: string, evidence: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in ${evidence} whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
 
 /**
  * User-facing note per advanced setting: what it does and where the default comes from. A setting whose meaning or
@@ -245,8 +245,8 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   blueInspirationGainMean: `Assumed average stat gain when a 1★ / 2★ / 3★ blue spark procs at an inspiration event. The game rolls a random value between ${blueRollPhrase} respectively, and the distribution is not published. The 2★ and 3★ defaults are the averages of 40 and 20 rolls in five of the user's logged runs with one lineage, after taking out the stats its race and scenario sparks gave; both are above the midpoints of their ranges, 8.5 and 14.5. No 1★ roll has been logged, so its default is the midpoint of its range, an assumption.`,
   raceScenarioSparkStats: 'Stat points added for the race and scenario sparks of the lineage, which give stats when they activate at an inspiration event, in the order speed, stamina, power, guts, wit. The tool has no field for these sparks, so every plan gets the same average: what they gave per run over five of the user\'s logged runs with one lineage, 9 to 46 points a run, mostly from one scenario spark (speed and guts). A lineage with other race and scenario sparks gets other stats.',
   uniqueAprilBondRate: {
-    [OUR_GRAND_CONCERT]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus and earlier concerts'),
-    [GRANDMASTERS]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus'),
+    [OUR_GRAND_CONCERT]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus and earlier concerts', 'the one logged run'),
+    [GRANDMASTERS]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus', 'all eight logged runs'),
   },
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
   skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
