@@ -87,7 +87,8 @@ function eitherYield(a: GroupYield, b: GroupYield): GroupYield {
 function rollYield(roll: EventRoll): GroupYield {
   const total = roll.outcomes.reduce((acc, outcome) => {
     const y = outcome.reduce((acc, draw) => {
-      const g = draw.reduce((a, r) => a + (r.gold ? r.share : 0), 0), w = draw.reduce((a, r) => a + (r.gold ? 0 : r.share), 0);
+      const g = Math.min(1, draw.reduce((a, r) => a + (r.gold ? r.share : 0), 0));
+      const w = Math.min(1 - g, draw.reduce((a, r) => a + (r.gold ? 0 : r.share), 0));
       return eitherYield(acc, { gold: g, white: w, both: 0 });
     }, NO_YIELD);
     return { gold: acc.gold + y.gold, white: acc.white + y.white, both: acc.both + y.both };

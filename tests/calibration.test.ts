@@ -123,7 +123,7 @@ const releasedSkill = (name: string) => data.skills.find((s) => s.name === name 
 type Factor = { name_en_gl?: string; name_en?: string; effects: { type: number; value_1: number[] }[] };
 const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
 const factorName = (factor: Factor) => factor.name_en_gl ?? factor.name_en ?? '';
-/** A skill spark's effect 41 hands over its skill's hint. Race sparks, which roll at lower rates, are left out. */
+/** The skill each skill spark hints, from its effect 41. Race sparks are not lineage input. */
 const hintedBySpark = new Map(must(factors.skill).flatMap((factor) => factor.effects.filter((e) => e.type === 41).map((e) => [factorName(factor), e.value_1[0]!] as const)));
 const whiteSparks = () => realSetup.parents.flatMap((parent, side) => [parent, ...parent.legacyOrigins].flatMap((member, origin) =>
   member.sparks.filter((s) => s.kind === 'white').map((spark) => ({ ...spark, slot: side * 3 + origin }))));

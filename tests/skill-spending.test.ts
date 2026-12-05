@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { makeCtx, purchaseCoverage } from '../src/model/deck.ts';
 import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, ratingFromCoverage, targetSpCost, whiteHintLevels } from '../src/model/skill-purchases.ts';
 import { isGold } from '../src/types.ts';
-import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, scenarioCompletionSources, scenarioOptions, scenarioSources, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
+import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, isEventSource, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, scenarioCompletionSources, scenarioOptions, scenarioSources, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import { raceWinKey } from '../src/model/races.ts';
 import { prepareRunSources } from '../src/model/run-sources.ts';
@@ -327,4 +327,13 @@ test('a chain stage that gives the white form in one outcome and the gold in the
   const pickup = sources.find((s) => s.kind === 'hint')!;
   const p = pickup.pObtain, levels = pickup.hintLevels!;
   near(whiteHintLevels(sources).withGold, levels.map((q, l) => p * q + (l === 0 ? 1 - p : 0)), 'with the gold, the white form is hinted only by the training pickups');
+});
+
+test('a gold from a later chain stage comes with an earlier stage\'s white hint only as often as that stage gives it', () => {
+  const tannhauser = data.cardById.get(30103)!;
+  const itsOn = resolveTarget(200461, data)!;
+  const chain = cardSourcesForTarget(tannhauser, 4, itsOn, 21, 78, data, DEFAULT_SETTINGS).filter((s) => s.kind === 'chain');
+  assert.deepEqual(chain.map((s) => [s.gold, isEventSource(s) ? s.chain?.stage : null]), [[false, 1], [true, 3]], 'stage 1: the white +1 in one of two outcomes; stage 3: the gold');
+  near(whiteHintLevels(chain).withGold, [.5, .5, 0, 0, 0, 0], 'reaching stage 3 means stage 1 was reached, which hinted the white form half the time');
+  near(whiteHintLevels(chain).alone, [0, 1, 0, 0, 0, 0], 'the white form alone at level 1');
 });

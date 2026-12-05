@@ -262,7 +262,8 @@ the replay enters the skill sparks of both parents and their legacy origins (35 
 lineage and ranks skills with Wet Conditions ○ as the one prioritized skill, as the runs did. The
 planner, given the same lineage, would also list two lineage families for their events and shows
 18,541. Race sparks that hint a skill are left out: the planner has no input for them, and they
-activate at a third of a white spark's rate.
+activate at a third of a white spark's rate
+([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
 
 | | Predicted | Run 1 | Run 2 | Run 3 |
