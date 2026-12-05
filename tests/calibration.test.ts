@@ -6,9 +6,12 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
-import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { hintPrice } from '../src/model/skill-purchases.ts';
+import { resolveTarget } from '../src/model/sparks.ts';
+import type { Aptitudes } from '../src/model/races.ts';
 import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
-import { statScore, uniqueSkillScore } from '../src/model/rank.ts';
+import { skillScore, statScore, uniqueSkillScore } from '../src/model/rank.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
@@ -165,6 +168,81 @@ test('the predicted unique skill level is the one each logged rating shows', () 
     const unrated = run.rating - sum(run.stats.map(statScore));
     assert.equal(uniqueSkillScore(DEFAULT_RUN.traineeStars, plan.rank.uniqueLevel), unrated, `${run.id}: a run that bought no skills rates its stats and its unique skill`);
   }
+});
+
+type RealRun = (typeof realRuns.runs)[number];
+type LoggedLevel = number | 'max' | null;
+const skillNamed = (name: string) => must(data.skills.find((s) => s.name === name && !s.unreleasedEn), name);
+const levelOf = (level: LoggedLevel) => (level === 'max' ? HINT_LEVEL_MAX : level ?? 0);
+/** The level the Learn screen shows for each hinted skill: every source's levels added up, capped. */
+function learnLevels(run: RealRun): Map<string, number> {
+  const levels = new Map<string, number>();
+  const sources = [...run.hints.inspiration, ...Object.values(run.hints.cards).flat(), ...run.hints.event] as [string, LoggedLevel][];
+  for (const [name, level] of sources) levels.set(name, Math.min(HINT_LEVEL_MAX, (levels.get(name) ?? 0) + levelOf(level)));
+  return levels;
+}
+const run1 = must(realRuns.runs.find((r) => r.id === 'real-run-1'));
+
+/** A bought skill's form and the lower forms the game requires first. */
+function withPrerequisites(name: string) {
+  const skill = skillNamed(name), target = must(resolveTarget(skill.id, data));
+  const forms = skill.id === target.gold?.id ? [target.white, target.circle, skill] : skill.id === target.circle?.id ? [target.white, skill] : [skill];
+  return { skill, target, forms: forms.filter((form): form is NonNullable<typeof form> => !!form && !form.unreleasedEn) };
+}
+/** The ◎ form has no hints of its own on the Skill Hints pages; it shows the white form's level. */
+const levelFor = (levels: Map<string, number>, form: { name: string; id: number }, target: { circle: { id: number } | null; white: { name: string } | null }) =>
+  levels.get(form.id === target.circle?.id ? target.white!.name : form.name) ?? 0;
+
+test('the Learn screen prices a skill and any lower form not yet bought at full price less each one\'s hint discount, at the summed level', () => {
+  const levels = learnLevels(run1);
+  const owned = new Set(run1.skills.slice(1).flatMap((name) => withPrerequisites(name).forms.map((form) => form.id)));
+  const offered = run1.notBought as [string, LoggedLevel, number][];
+  assert.equal(offered.length, 29);
+  const unpriced: string[] = [];
+  for (const [name, shown, price] of offered) {
+    const { skill, target, forms } = withPrerequisites(name);
+    assert.equal(levelOf(shown), levelFor(levels, skill, target), `${name}: the shown level is the sum of its sources`);
+    const needed = forms.filter((form) => !owned.has(form.id));
+    if (needed.some((form) => form.cost == null)) { unpriced.push(name); continue; }
+    assert.equal(sum(needed.map((form) => hintPrice(form.cost!, levelFor(levels, form, target)))), price, name);
+  }
+  assert.deepEqual(unpriced, ['Barcarole of Blessings', 'Lights of Vaudeville'], 'only the inherited unique skills, which the data does not price');
+});
+
+test('the skills run 1 bought, with their prerequisites at their hint levels, cost the skill points it spent', () => {
+  const levels = learnLevels(run1);
+  const spent = sum(run1.skills.slice(1).flatMap((name) => {
+    const { target, forms } = withPrerequisites(name);
+    return forms.map((form) => hintPrice(must(form.cost), levelFor(levels, form, target)));
+  }));
+  assert.equal(spent, run1.skillPoints - must(run1.skillPointsLeft));
+});
+
+/** What the logged rating leaves after the stat score, the unique skill and the bought skills' ratings. */
+function unexplainedRating(run: RealRun) {
+  const bought = run.skills.slice(1).map(skillNamed);
+  const unique = uniqueSkillScore(realRuns.setups['seiun-sky-front'].traineeStars, 5);
+  return { rest: run.rating - sum(run.stats.map(statScore)) - unique - sum(bought.map((s) => skillScore(s, run.aptitudes as Aptitudes))),
+    unrated: bought.filter((s) => s.rating === undefined).map((s) => s.name) };
+}
+
+test('the predicted skill part of the rating matches the real runs, allowing for the two gold skills without a rating', () => {
+  const [first, second] = [run1, must(realRuns.runs.find((r) => r.id === 'real-run-2'))].map(unexplainedRating);
+  assert.deepEqual(first!.unrated, ['Divine Speed', 'Wisdom of the Sun']);
+  assert.deepEqual(second, first, 'runs 1 and 2 leave the same amount, with the same unrated skills');
+  const unrated = first!.rest;
+  assert.equal(unrated, 250);
+
+  const logged = realRuns.runs.map((run) => run.rating - sum(run.stats.map(statScore)));
+  const mean = sum(logged) / logged.length;
+  const spread = Math.sqrt(sum(logged.map((v) => (v - mean) ** 2)) / (logged.length - 1));
+  const predicted = realRuns.runs.map((run) => replayReal(run).plan.rank.skillPts);
+  realRuns.runs.forEach((run, i) => {
+    const miss = logged[i]! - predicted[i]! - unrated;
+    assert.ok(Math.abs(miss) <= 2 * spread, `${run.id}: skill part ${Math.round(predicted[i]!)} + ${unrated} unrated against ${logged[i]} logged (allowed ${Math.round(2 * spread)})`);
+  });
+  const meanMiss = mean - sum(predicted) / predicted.length - unrated;
+  assert.ok(Math.abs(meanMiss) <= spread / Math.sqrt(logged.length), `mean of the runs: ${Math.round(meanMiss)} off (allowed ${Math.round(spread / Math.sqrt(logged.length))})`);
 });
 
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */

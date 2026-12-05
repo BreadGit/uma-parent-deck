@@ -1,10 +1,10 @@
 import type { Card, Skill } from '../types.ts';
 import { purchaseCoverage, type Ctx } from './deck.ts';
 import { jointSkillForms, type FormDistribution } from './goal-skills.ts';
-import { combineSources, isDebuff, isWhite, purchasedOwnership, resolveTarget, type SkillSource, type Target } from './sparks.ts';
+import { combineSources, isDebuff, isEventSource, isWhite, NO_HINT, purchasedOwnership, resolveTarget, sourceHintLevels, type SkillSource, type Target } from './sparks.ts';
 import { skillScore } from './rank.ts';
 import type { Aptitudes } from './races.ts';
-import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, SCENARIO_COMPLETION_SKILLS } from './rules.ts';
+import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_DISCOUNT_PERCENT, HINT_LEVEL_MAX, SCENARIO_COMPLETION_SKILLS } from './rules.ts';
 
 export interface SkillRating {
   score: number;
@@ -27,11 +27,52 @@ export interface Purchases {
 const isPurchasable = (s: Skill | null | undefined): s is Skill => !!s && !s.unreleasedEn && !isDebuff(s);
 /** A family's forms in purchase order; form n of a state string is the nth of these. */
 const formsOf = (t: Target) => [t.white, t.circle, t.gold] as const;
-/** Full price of a form with its prerequisites, or null when a price is unknown. */
-function costAt(t: Target, form: number): number | null {
+
+/** A skill's price at a hint level, rounded down as the game does. */
+export const hintPrice = (cost: number, level: number): number => Math.floor(cost * (100 - HINT_DISCOUNT_PERCENT[Math.min(HINT_LEVEL_MAX, level)]!) / 100);
+
+export interface HintLevels { given: number[]; overall: number[] }
+/**
+ * The hint level of sources that share one level: `given` assumes at least one yields the skill, `overall` puts the runs
+ * where none does at level 0. Levels add up to the cap. An event's sources, or a chain's, are one source whose level
+ * mixes its members'; separate sources are independent.
+ */
+export function hintLevelsOf(sources: SkillSource[]): HintLevels {
+  if (!sources.length) return { given: [...NO_HINT], overall: [...NO_HINT] };
+  const groups = new Map<string, SkillSource[]>();
+  sources.forEach((s, i) => {
+    const key = isEventSource(s) ? (s.chain ? `chain:${s.chain.key}` : `${s.event.key}#${s.event.optionIndex}`) : `plain:${i}`;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  });
+  let none = 1;
+  let yielded = NO_HINT.map(() => 0);
+  for (const group of groups.values()) {
+    const p = group.length === 1 ? group[0]!.pObtain : combineSources(group).pAny;
+    const weight = group.reduce((a, s) => a + s.pObtain, 0);
+    if (p <= 0 || weight <= 0) continue;
+    const levels = NO_HINT.map((_, l) => group.reduce((a, s) => a + s.pObtain * sourceHintLevels(s)[l]!, 0) / weight);
+    const next = yielded.map((q) => q * (1 - p));
+    levels.forEach((q, l) => {
+      next[l]! += none * p * q;
+      yielded.forEach((y, m) => { next[Math.min(HINT_LEVEL_MAX, m + l)]! += y * p * q; });
+    });
+    yielded = next;
+    none *= 1 - p;
+  }
+  const pAny = 1 - none;
+  return { given: pAny > 0 ? yielded.map((q) => q / pAny) : [...NO_HINT], overall: yielded.map((q, l) => q + (l === 0 ? none : 0)) };
+}
+
+const expectedPrice = (skill: Skill, levels: readonly number[]) => levels.reduce((a, q, l) => a + q * hintPrice(skill.cost!, l), 0);
+
+/**
+ * Expected price of a form with its prerequisites at the run's hint levels, or null when a price is unknown. The ◎ form
+ * shares the white form's hint level; a gold form has its own, and its white prerequisites keep theirs, level 0 when unhinted.
+ */
+function hintedCostAt(t: Target, form: number, white: readonly number[], gold: readonly number[]): number | null {
   const needed = formsOf(t).slice(0, form).filter(isPurchasable);
   if (!needed.length || needed.some((s) => s.cost == null)) return null;
-  return needed.reduce((a, s) => a + s.cost!, 0);
+  return needed.reduce((a, s) => a + expectedPrice(s, s === t.gold ? gold : white), 0);
 }
 
 /**
@@ -123,19 +164,26 @@ function referenceRate(skills: Skill[], apt: Aptitudes): Reference {
  * Spend on optional forms above a deck-independent reference rate, then value the remaining SP at that rate.
  * Each availability outcome supplies a fractional, probability-weighted spending envelope. This is an expected
  * capacity approximation, not a literal shopping list: shared availability and realized budgets are not simulated.
+ * Forms are priced at the hint levels their sources give; the reference rate is at full price.
  */
 export function ratingFromCoverage(targets: Target[], coverage: Map<number, SkillSource[]>, sp: number, apt: Aptitudes, skills: Skill[]): SkillRating {
   const reference = referenceRate(skills, apt);
   const segments: SpendingSegment[] = [];
   for (const t of [...new Map(targets.map((t) => [t.id, t])).values()].sort((a, b) => a.id - b.id)) {
-    const own = purchasedOwnership(t, combineSources(coverage.get(t.id) ?? []));
-    const options: SpendingPoint[] = [];
-    [own.pWhite, own.pCircle, own.pGold].forEach((probability, i) => {
-      const skill = formsOf(t)[i], cost = costAt(t, i + 1);
-      if (isPurchasable(skill) && cost !== null && cost > 0) {
-        options.push({ cost, points: skillScore(skill, apt), unverified: skill.rating === undefined ? [skill.id] : [] });
-      }
-      if (probability > 0) segments.push(...spendingSegments(options, probability));
+    const sources = coverage.get(t.id) ?? [];
+    const own = purchasedOwnership(t, combineSources(sources));
+    const white = hintLevelsOf(sources.filter((s) => !s.gold)), gold = hintLevelsOf(sources.filter((s) => s.gold));
+    [own.pWhite, own.pCircle, own.pGold].forEach((probability, best) => {
+      if (probability <= 0) return;
+      const whiteLevels = best === 2 ? white.overall : white.given;
+      const options: SpendingPoint[] = [];
+      formsOf(t).slice(0, best + 1).forEach((skill, i) => {
+        const cost = hintedCostAt(t, i + 1, whiteLevels, gold.given);
+        if (isPurchasable(skill) && cost !== null && cost > 0) {
+          options.push({ cost, points: skillScore(skill, apt), unverified: skill.rating === undefined ? [skill.id] : [] });
+        }
+      });
+      segments.push(...spendingSegments(options, probability));
     });
   }
   const budget = Math.max(0, sp);

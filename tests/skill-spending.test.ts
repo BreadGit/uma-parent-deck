@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { makeCtx, purchaseCoverage } from '../src/model/deck.ts';
-import { estimatePurchases, estimateSkillRating, ratingFromCoverage, targetSpCost } from '../src/model/skill-purchases.ts';
+import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, ratingFromCoverage, targetSpCost } from '../src/model/skill-purchases.ts';
 import { isGold } from '../src/types.ts';
-import { isDebuff, resolveTarget, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
+import { atHintLevel, cardSourcesForTarget, isDebuff, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
+import { EFFECT } from '../src/model/support-effects.ts';
 import { prepareRunSources } from '../src/model/run-sources.ts';
 import { planRun } from '../src/model/run.ts';
 import { defaultState } from '../src/state.ts';
@@ -13,7 +14,8 @@ import { defaultState } from '../src/state.ts';
 const data = loadData();
 const apt = data.characters[0]!.aptitudes;
 const focus = resolveTarget(200432, data)!;
-const hint = (skillId: number, pObtain: number): SkillSource => ({ kind: 'hint', skillId, pObtain, isChoice: false, gold: false, circle: false, detail: 'Test hint' });
+/** A hint at level 0, so these tests price skills in full; the discount tests set their own levels. */
+const hint = (skillId: number, pObtain: number, level = 0): SkillSource => ({ kind: 'hint', skillId, pObtain, hintLevels: atHintLevel(level), isChoice: false, gold: false, circle: false, detail: 'Test hint' });
 
 const reference = { ...focus.white!, tags: [], cost: 100, rating: 100 };
 
@@ -183,4 +185,76 @@ test('purchases separate the goal targets from the listed extras and share the w
   assert.equal(purchases.goalCost.total, targetSpCost([a!], purchaseCoverage([{ card, lb: 4 }], [a!], ctx)).total, 'the target part is the Target coverage rule');
   const unpriced = estimatePurchases([{ card, lb: 4 }], [{ ...a!, white: { ...a!.white!, cost: null } }], ctx);
   assert.deepEqual([unpriced.goalCost.incomplete, unpriced.extrasCost.incomplete], [true, false], 'an unknown goal price does not mark the extras as a lower bound');
+});
+
+const near = (actual: readonly number[], expected: number[], what: string) =>
+  actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]!) < 1e-9, `${what}: level ${i} has ${v}, expected ${expected[i]}`));
+
+test('a hint level discounts the price by 0, 10, 20, 30, 35 or 40 percent, rounded down, and stops at level 5', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((level) => hintPrice(110, level)), [110, 99, 88, 77, 71, 66, 66]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((level) => hintPrice(170, level)), [170, 153, 136, 119, 110, 102]);
+});
+
+test('hint levels from separate sources add up to level 5, and only runs where a source yields count as hinted', () => {
+  const at = (level: number, p: number) => hint(1, p, level);
+  near(hintLevelsOf([at(3, 1)]).given, [0, 0, 0, 1, 0, 0], 'one certain source');
+  const two = hintLevelsOf([at(1, .5), at(3, .5)]);
+  near(two.overall, [.25, .25, 0, .25, .25, 0], 'neither, one, the other or both');
+  near(two.given, [0, 1 / 3, 0, 1 / 3, 1 / 3, 0], 'given at least one');
+  near(hintLevelsOf([at(3, 1), at(4, 1)]).given, [0, 0, 0, 0, 0, 1], 'capped at 5');
+  near(hintLevelsOf([{ kind: 'innate', skillId: 1, pObtain: 1, hintLevels: NO_HINT, isChoice: false, gold: false, circle: false, detail: 'Innate' }, at(1, .5)]).given, [.5, .5, 0, 0, 0, 0], 'an innate skill is available without a hint');
+  near(hintLevelsOf([]).overall, [1, 0, 0, 0, 0, 0], 'no source');
+  const event = (optionIndex: number, level: number): EventSource => ({ kind: 'chain', skillId: 1, gold: false, circle: false, pObtain: .5, hintLevels: atHintLevel(level), isChoice: false,
+    detail: 'Test chain', event: { key: 'test', label: 'Test', option: '', optionIndex }, chain: { key: 'test-chain', stage: optionIndex + 1, pReach: .5 } });
+  near(hintLevelsOf([event(0, 1), event(1, 3)]).given, [0, .5, 0, .5, 0, 0], 'two stages of one chain yield the skill once');
+});
+
+test('a training hint adds one level plus the card\'s Hint Levels each pickup, from a Poisson count of pickups', () => {
+  const mean = .5, e = Math.exp(-mean), pAny = 1 - e;
+  const poisson = (k: number) => e * mean ** k / [1, 1, 2, 6, 24][k]! / pAny;
+  near(pickupHintLevels(mean, 1), [0, poisson(1), poisson(2), poisson(3), poisson(4), 1 - poisson(1) - poisson(2) - poisson(3) - poisson(4)], 'one level a pickup');
+  near(pickupHintLevels(mean, 3), [0, 0, 0, poisson(1), 0, 1 - poisson(1)], 'a second pickup reaches the cap');
+  near(pickupHintLevels(mean, 5), [0, 0, 0, 0, 0, 1], 'one pickup reaches the cap');
+
+  const shinko = data.cardById.get(30117)!;
+  assert.equal(shinko.effectsByLb[4]![String(EFFECT.hintLevels)], 3);
+  const wet = resolveTarget(200162, data)!;
+  assert.equal(wet.white!.name, 'Wet Conditions ○');
+  const [source] = cardSourcesForTarget(shinko, 4, wet, 21, 78, data, DEFAULT_SETTINGS);
+  const given = source!.hintLevels!;
+  assert.ok(given[4]! > .5 && given[4]! + given[5]! > 1 - 1e-9, 'a pickup gives level 4, two give the cap');
+});
+
+test('event hints give the level GameTora lists, and the trainee\'s innate and awakening skills have none', () => {
+  near(rewardHintLevels(['+1']), [0, 1, 0, 0, 0, 0], '+1');
+  near(rewardHintLevels(['+1/+3']), [0, .5, 0, .5, 0, 0], 'either level');
+  near(rewardHintLevels(['+2', '+3']), [0, 0, .5, .5, 0, 0], 'two equally likely rewards');
+  near(rewardHintLevels([undefined]), [0, 1, 0, 0, 0, 0], 'a hint without a listed level');
+  const group = data.cardById.get(30137)!;
+  const divine = resolveTarget(data.skills.find((s) => s.name === 'Divine Speed')!.id, data)!;
+  const divineSources = cardSourcesForTarget(group, 0, divine, 21, 78, data, DEFAULT_SETTINGS).filter((s) => s.gold);
+  assert.ok(divineSources.length > 0);
+  for (const s of divineSources) near(s.hintLevels!, [0, 0, 0, 1, 0, 0], 'Divine Speed +3');
+  const seiun = data.charByCardId.get(102001)!;
+  const fastPaced = resolveTarget(data.skills.find((s) => s.name === 'Fast-Paced')!.id, data)!;
+  const own = traineeSources(seiun, fastPaced, data, DEFAULT_SETTINGS, new Map());
+  assert.deepEqual(own.filter((s) => s.kind === 'innate').map((s) => s.hintLevels), [NO_HINT]);
+  for (const s of own.filter((s) => s.kind !== 'innate' && s.kind !== 'awakening' && s.skillId === fastPaced.white!.id)) near(s.hintLevels!, [0, 0, 1, 0, 0, 0], 'her event gives +2');
+});
+
+test('rank prices each form at its hint level: the ◎ form at the white form\'s, a gold form at its own with unhinted prerequisites in full', () => {
+  const white = { ...focus.white!, tags: [], cost: 100, rating: 200 };
+  const plain = { ...focus, white, circle: null, gold: null };
+  const coverage = new Map([[plain.id, [hint(plain.id, 1, 3)]]]);
+  assert.equal(ratingFromCoverage([plain], coverage, 1000, apt, [reference]).score, 200 + (1000 - 70), 'white at level 3 costs 70');
+
+  const circled = { ...plain, circle: { ...white, id: 999001, name: 'Test ◎', cost: 110, rating: 400 } };
+  coverage.set(plain.id, [hint(plain.id, 1, 2)]);
+  assert.equal(ratingFromCoverage([circled], coverage, 1000, apt, [reference]).score, 400 + (1000 - 80 - 88), 'the ◎ upgrade takes the white hint\'s level 2');
+
+  const golden = { ...plain, white: { ...white, rating: 50 }, gold: { ...focus.gold!, tags: [], cost: 100, rating: 400 } };
+  coverage.set(plain.id, [{ ...hint(golden.gold.id, 1, 3), gold: true }]);
+  assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, 400 + (1000 - 100 - 70), 'unhinted white at full price, gold at level 3');
+  coverage.set(plain.id, [{ ...hint(golden.gold.id, 1, 3), gold: true }, hint(plain.id, .5, 1)]);
+  assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, 400 + (1000 - (.5 * 100 + .5 * 90) - 70), 'a white hint half the time');
 });

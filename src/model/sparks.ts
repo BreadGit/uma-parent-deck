@@ -2,7 +2,7 @@ import { isGold, isNormal, type Card, type CardEvent, type Character, type Data,
 import type { Settings } from '../settings.ts';
 import { EFFECT, passives } from './support-effects.ts';
 import { raceWinKey, type RaceWins } from './races.ts';
-import { GOLD_ROLL_BY_STAT, INSPIRATION_EVENTS, LINEAGE_MAX_PER_SIDE, LINEAGE_SLOTS, PARENTS, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, SCENARIO_COMPLETION_SKILLS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
+import { GOLD_ROLL_BY_STAT, INSPIRATION_EVENTS, LINEAGE_MAX_PER_SIDE, LINEAGE_SLOTS, PARENTS, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, SCENARIO_COMPLETION_SKILLS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
 import { affinityMultiplier } from './inherit.ts';
 
 /** A target as the user picked it, resolved to its skill family. */
@@ -54,6 +54,7 @@ export interface ChainRef { key: string; stage: number; pReach: number }
 interface SourceBase extends SkillForm {
   skillId: number;
   pObtain: number;       // chance this source yields the skill during a run
+  hintLevels?: readonly number[]; // chance of each hint level from 0 to the cap when it yields the skill; absent: level 1
   detail: string;
   cardName?: string;     // absent for trainee sources
 }
@@ -68,6 +69,37 @@ export type SkillSource = PlainSource | EventSource;
 export const isChoiceSource = (s: SkillSource): s is EventSource & { isChoice: true } => s.isChoice;
 export const isEventSource = (s: SkillSource): s is EventSource => 'event' in s;
 export const eventKeyOf = (s: SkillSource): string | null => (isEventSource(s) ? s.event.key : null);
+
+/** All the chance on one hint level, capped. */
+export const atHintLevel = (level: number): number[] => Array.from({ length: HINT_LEVEL_MAX + 1 }, (_, l) => (l === Math.min(HINT_LEVEL_MAX, level) ? 1 : 0));
+export const NO_HINT = atHintLevel(0);
+export const sourceHintLevels = (s: SkillSource): readonly number[] => s.hintLevels ?? atHintLevel(1);
+
+/** Hint levels from a Poisson count of training pickups with this mean, given at least one, each adding `perPickup` levels. */
+export function pickupHintLevels(mean: number, perPickup: number): number[] {
+  const out = atHintLevel(0).fill(0);
+  const pAny = -Math.expm1(-mean);
+  if (pAny <= 0) return atHintLevel(perPickup);
+  let term = Math.exp(-mean), below = 0;
+  for (let k = 1; k * perPickup < HINT_LEVEL_MAX; k++) {
+    term *= mean / k;
+    out[k * perPickup]! += term / pAny;
+    below += term / pAny;
+  }
+  out[HINT_LEVEL_MAX]! += 1 - below;
+  return out;
+}
+
+/** Equally likely rewards, each a GameTora level such as "+1"; "+1/+3" gives either level with even chance. */
+export function rewardHintLevels(values: (string | undefined)[]): number[] {
+  const out = atHintLevel(0).fill(0);
+  const rewards = values.length ? values : [undefined];
+  for (const v of rewards) {
+    const levels = (v?.match(/\d+/g) ?? ['1']).map(Number);
+    for (const level of levels) out[Math.min(HINT_LEVEL_MAX, level)]! += 1 / levels.length / rewards.length;
+  }
+  return out;
+}
 
 export function expectedHints(card: Card, lb: number, races: number, totalTurns: number, settings: Settings): number {
   const hf = passives(card, lb)[EFFECT.hintFreq] ?? 0;
@@ -188,15 +220,17 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
       const cur = perSkill.get(reward.skillId);
       perSkill.set(reward.skillId, { p: cur?.p ?? rollChance(roll, (r) => r.skillId === reward.skillId), rolled: reward.rolled || !!cur?.rolled });
     }
+    const levels = (id: number) => rewardHintLevels(choice.outcomes.flat().flatMap((reward) =>
+      reward.t === 'sk' && reward.d === id ? [reward.v] : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.filter((skill) => skill.d === id).map((skill) => skill.v) : []));
     const flagged = choice.outcomes.flat().filter((reward) => reward.r).flatMap((reward) =>
       reward.t === 'sk' && typeof reward.d === 'number' ? [reward.d] : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.map((skill) => skill.d) : []);
-    return { nOut, perSkill, roll, flagged };
+    return { nOut, perSkill, roll, flagged, levels };
   });
-  perChoice.forEach(({ nOut, perSkill, roll, flagged }, ci) => {
+  perChoice.forEach(({ nOut, perSkill, roll, flagged, levels }, ci) => {
     for (const [id, { p, rolled }] of perSkill) {
       const inAll = perChoice.every((c) => c.perSkill.has(id));
       const how = [nOut > 1 ? `one of ${nOut} outcomes` : '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : ''].filter(Boolean).join(', ');
-      out.push({ kind: ev.kind, skillId: id, gold: false, circle: false, pObtain: pFire * p, isChoice: nChoices > 1 && !inAll,
+      out.push({ kind: ev.kind, skillId: id, gold: false, circle: false, pObtain: pFire * p, hintLevels: levels(id), isChoice: nChoices > 1 && !inAll,
         event: { key: `${keyPrefix}:${ev.kind}:${ev.index}`, label: `${owner}'s ${name.charAt(0).toLowerCase()}${name.slice(1)}`, option: `option ${ci + 1}`, optionIndex: ci },
         detail: `${name}${how ? ` (${how})` : ''}`, roll, ...extra });
     }
@@ -228,7 +262,8 @@ export function cardSourcesForTarget(card: Card, lb: number, target: Target, rac
     const pool = Math.max(1, card.hintSkills.length);
     // Poisson pickup counts split uniformly across skills. The mean is not a fixed number of draws.
     const pEach = -Math.expm1(-eh / pool);
-    for (const id of hintsInFamily) out.push({ kind: 'hint', skillId: id, ...formOf(id, data), pObtain: pEach, isChoice: false, detail: `Hint (${eh.toFixed(1)} hints/run over ${pool} skills)`, cardName: card.name });
+    const hintLevels = pickupHintLevels(eh / pool, 1 + (passives(card, lb)[EFFECT.hintLevels] ?? 0));
+    for (const id of hintsInFamily) out.push({ kind: 'hint', skillId: id, ...formOf(id, data), pObtain: pEach, hintLevels, isChoice: false, detail: `Hint (${eh.toFixed(1)} hints/run over ${pool} skills)`, cardName: card.name });
   }
   for (const src of eventSources(card, settings, data)) {
     if (target.familyIds.has(src.skillId)) out.push({ ...src, ...formOf(src.skillId, data) });
@@ -288,8 +323,8 @@ function computeTraineeEventSources(trainee: Character, wins: RaceWins, settings
 
 export function traineeSources(trainee: Character, target: Target, data: Data, settings: Settings, wins: RaceWins): SkillSource[] {
   const out: SkillSource[] = [];
-  for (const id of trainee.innateSkills) if (target.familyIds.has(id)) out.push({ kind: 'innate', skillId: id, ...formOf(id, data), pObtain: 1, isChoice: false, detail: 'Innate skill' });
-  for (const id of trainee.awakeningSkills) if (target.familyIds.has(id)) out.push({ kind: 'awakening', skillId: id, ...formOf(id, data), pObtain: 1, isChoice: false, detail: 'Awakening skill' });
+  for (const id of trainee.innateSkills) if (target.familyIds.has(id)) out.push({ kind: 'innate', skillId: id, ...formOf(id, data), pObtain: 1, hintLevels: NO_HINT, isChoice: false, detail: 'Innate skill' });
+  for (const id of trainee.awakeningSkills) if (target.familyIds.has(id)) out.push({ kind: 'awakening', skillId: id, ...formOf(id, data), pObtain: 1, hintLevels: NO_HINT, isChoice: false, detail: 'Awakening skill' });
   for (const src of traineeEventSources(trainee, wins, settings, data)) if (target.familyIds.has(src.skillId)) out.push({ ...src, ...formOf(src.skillId, data) });
   return out;
 }
@@ -361,7 +396,7 @@ const GODDESS_NAMES = ['Darley Arabian', 'Godolphin Barb', 'Byerley Turk'];
  * character is in the run (the trainee or any deck card) and its normal version otherwise; the unaffiliated option
  * yields its rare hint. A Grandmasters goddess option hints `hintedTogether`, her gold skill and its white form, at once.
  */
-export interface ScenarioOption { skillId: number; event: EventRef; detail: string; linkedCharId?: number; hintedTogether?: number[] }
+export interface ScenarioOption { skillId: number; event: EventRef; detail: string; linkedCharId?: number; hintedTogether?: number[]; hintLevel?: number }
 
 const scenarioOptionCache = new WeakMap<Data, { linked: Map<number, Set<number>>; options: Map<string, ScenarioOption[]> }>();
 
@@ -392,7 +427,8 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
       const hintedTogether = [o.gold, o.white];
       for (const skillId of hintedTogether) {
         const other = data.skillById.get(skillId === o.gold ? o.white : o.gold)?.name ?? 'its other form';
-        out.push({ skillId, event, hintedTogether, detail: `Goddess choice, ${goddess}'s option (also hints ${other})` });
+        const hintLevel = skillId === o.gold ? GRANDMASTERS_GODDESS_EVENT.hintLevels.gold : GRANDMASTERS_GODDESS_EVENT.hintLevels.white;
+        out.push({ skillId, event, hintedTogether, hintLevel, detail: `Goddess choice, ${goddess}'s option (also hints ${other})` });
       }
     });
     return out;
@@ -422,7 +458,7 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
 
 export function scenarioSources(target: Target, options: ScenarioOption[], data: Data, settings: Settings): SkillSource[] {
   return options.filter((o) => target.familyIds.has(o.skillId))
-    .map((o) => ({ kind: 'scenario' as const, skillId: o.skillId, ...formOf(o.skillId, data), pObtain: settings.scenarioPickRate, isChoice: true, event: o.event, detail: o.detail, roll: decodeEventRoll({ pFire: settings.scenarioPickRate, outcomes: [(o.hintedTogether ?? [o.skillId]).map((d) => ({ t: 'sk', d }))] }, data, settings), ...(o.linkedCharId != null ? { linkedCharId: o.linkedCharId } : {}) }));
+    .map((o) => ({ kind: 'scenario' as const, skillId: o.skillId, ...formOf(o.skillId, data), pObtain: settings.scenarioPickRate, hintLevels: atHintLevel(o.hintLevel ?? 1), isChoice: true, event: o.event, detail: o.detail, roll: decodeEventRoll({ pFire: settings.scenarioPickRate, outcomes: [(o.hintedTogether ?? [o.skillId]).map((d) => ({ t: 'sk', d }))] }, data, settings), ...(o.linkedCharId != null ? { linkedCharId: o.linkedCharId } : {}) }));
 }
 
 /** The gold and white completion rewards are one outcome roll, not two independent sources. */
@@ -442,8 +478,8 @@ export function scenarioCompletionSources(target: Target, data: Data, settings: 
   const event: EventRef = { key: `scenario:${settings.scenarioId}:completion`, label: "Our Grand Concert's completion reward", option: '', optionIndex: 0 };
   const out: SkillSource[] = [];
   const p = settings.scenarioSongsRate;
-  if (target.familyIds.has(spec.gold) && data.skillById.has(spec.gold)) out.push({ kind: 'scenario', skillId: spec.gold, ...formOf(spec.gold, data), pObtain: p, isChoice: false, event, detail: `Scenario completion (${spec.songsForGold} or more songs learned)` });
-  if (target.familyIds.has(spec.white) && data.skillById.has(spec.white)) out.push({ kind: 'scenario', skillId: spec.white, ...formOf(spec.white, data), pObtain: 1 - p, isChoice: false, event, detail: `Scenario completion (fewer than ${spec.songsForGold} songs learned)` });
+  if (target.familyIds.has(spec.gold) && data.skillById.has(spec.gold)) out.push({ kind: 'scenario', skillId: spec.gold, ...formOf(spec.gold, data), pObtain: p, hintLevels: atHintLevel(spec.hintLevels.gold), isChoice: false, event, detail: `Scenario completion (${spec.songsForGold} or more songs learned)` });
+  if (target.familyIds.has(spec.white) && data.skillById.has(spec.white)) out.push({ kind: 'scenario', skillId: spec.white, ...formOf(spec.white, data), pObtain: 1 - p, hintLevels: atHintLevel(spec.hintLevels.white), isChoice: false, event, detail: `Scenario completion (fewer than ${spec.songsForGold} songs learned)` });
   return out;
 }
 

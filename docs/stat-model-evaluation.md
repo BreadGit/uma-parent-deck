@@ -272,7 +272,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) | 1,549 (+0.6%) |
 | Skill points | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) | 2,944 (-3.5%) |
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
-| Rating | 17,826 ± 501 | 18,723 (-4.8%) | 19,034 (-6.3%) | 18,999 (-6.2%) |
+| Rating | 18,357 ± 501 | 18,723 (-2.0%) | 19,034 (-3.6%) | 18,999 (-3.4%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
 in all three. Skill points are inside the 3% mark in runs 1 and 2 and 3.5% low in run 3, and 1.1%
@@ -300,13 +300,14 @@ below the mean of the three.
   activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
   allowance of 11; its final guts was 2.7 standard deviations above the prediction, more than half
   of it the Events row's guts offset.
-- The rating was under-predicted by 900 to 1,200 in every run. By the planner's stat score the
-  logged stats are worth 12,674, 13,120 and 12,678 against 12,501 predicted, which leaves 6,049,
-  5,914 and 6,321 for skills against 5,325 predicted: on average 320 of the gap is stats and 770
-  skills.
-  The unique skill reached level 5 in each run where the model expects 4.5. The rest fits hint
-  discounts, which the rank estimate leaves out: it prices every skill in full, and run 1 spent
-  2,774 of its 2,803 skill points.
+- The rating is under-predicted by 366 to 677. By the planner's stat score the logged stats are
+  worth 12,674, 13,120 and 12,678 against 12,501 predicted, so 173, 619 and 177 of the gap is
+  stats. That leaves 6,049, 5,914 and 6,321 for skills against 5,856 predicted, about 250 of which
+  is the two gold skills without a rating
+  ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating)).
+  Before the rank estimate expected the April unique-skill check and priced skills at their hint
+  levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)), it predicted
+  17,826, with 5,325 for skills.
 
 ## Race Bonus and career skill points
 
@@ -382,7 +383,9 @@ This is a probability-model correction, not a fit to new independent-training me
 The existing rates remain assumptions. Facility selection, competition between cards, stat
 rewards in place of skills, and whether priorities affect training-hint pickup need measurement.
 Hint availability affects target acquisition and Rank; it does not change a fixed deck's earned
-SP prediction. Hint-level discounts remain unmodeled, and the displayed cost stays full price.
+SP prediction. The rank estimate prices skills at the hint levels their sources give
+([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)); the displayed cost
+stays full price.
 
 To check how those assumptions affect a recommendation, use the same share code, exported
 inventory and settings that the app uses. In Inventory & settings, open Advanced settings and
@@ -416,9 +419,7 @@ Mark missing logs explicitly rather than treating them as zero pickups.
 First repeat an unchanged setup to measure variability. To test whether priorities change
 pickup, alternate matched setups that differ only in the priority of the skill being measured.
 Compare observed acquisition frequencies and hint-level distributions with predictions, reserving
-separate runs to validate fitted rates. Add source-specific discounts after retaining and checking
-hint-level rewards, repeated pickups and inheritance; a single assumed discount for every skill
-would hide those differences. No completed-run hint dataset is currently used to fit these rates.
+separate runs to validate fitted rates. No completed-run hint dataset is currently used to fit these rates.
 
 ## Skill purchases and rating
 
@@ -452,7 +453,6 @@ skill or upgrade cannot lower Rank when other inputs and source probabilities st
 Known skills have finite expected capacity and cannot be bought repeatedly to exhaust the budget.
 The prediction explains how much SP uses the reference rate, including when all of it does.
 Forms with unknown prices are omitted. The unique skill adds its level-based rating separately.
-Hint discounts and Fast Learner are not assumed.
 
 The curves use fractional expected capacities, not realized shopping lists. This approximation
 can overestimate feasible spending, especially with rare or mutually exclusive sources and tight
@@ -499,6 +499,48 @@ factor affects the displayed complete-goal probability but cancels when comparin
 decks for the same inputs. Preferred extras break near ties after required-goal success.
 The card-ranking table remains a separate view of each card's own sources at assumed SS;
 its standalone percentages are not the deck search objective.
+
+### Hint discounts in the rank estimate
+
+Rank prices each form at the hint levels its modeled sources give (`ratingFromCoverage()` in
+`src/model/skill-purchases.ts`). The evidence for each rule is in
+[hint levels in completed runs](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs).
+
+- **Game rules.** The discount table (0, 10, 20, 30, 35 and 40% at levels 0 to 5) and rounding down;
+  levels from several sources add up to 5; the ◎ form takes the white form's level; a gold form has
+  its own, and its white and ◎ prerequisites are bought first at theirs. Run 1's Learn screen and its
+  whole spend (2,774 of 2,803) reproduce these exactly (`tests/calibration.test.ts`).
+- **Levels from data.** A training pickup adds one level plus the card's Hint Levels effect, and the
+  pickups follow the Poisson count the availability already uses; a card or trainee event gives the
+  level GameTora lists ("+1/+3" counts each half the time). 48 of the 51 card hints in the real runs
+  fit the pickup rule.
+- **Levels from records.** The Grandmasters goddess choice gives its gold skill at 3 and its white
+  skill at 1, as every logged Grandmasters run shows; Our Grand Concert's completion gold skill at 3, as calibration
+  run 6 shows. Innate and awakening skills have none. Other scenario hints give 1, as GameTora lists.
+- **Approximations.** Separate sources are independent; an event's or a chain's sources count once,
+  at a level mixed by their chances. An inherited white spark gives level 1, the lowest a hint gives:
+  the real runs' single 2★ activations gave 1 to max, so this understates discounts on skills the
+  lineage supplies. SP valued at the reference rate stays at full price, since its skills and their
+  sources are unknown. Fast Learner is left out: its chance and size are not measured.
+
+Effect on the predicted rank score. With the real runs' deck and trainee, the agendas give 14, 20,
+21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
+and 28. Each figure is the change from discounts alone; the April unique-skill check adds 85 to each
+for these trainees.
+
+| Plan | Races | Grandmasters | Our Grand Concert |
+|---|---:|---:|---:|
+| Real-run deck, Seiun Sky | 14 | +436 | +464 |
+| Real-run deck, Seiun Sky | 20 | +442 | +476 |
+| Real-run deck, Seiun Sky | 21 | +446 | +479 |
+| Real-run deck, Seiun Sky | 28 | +477 | +495 |
+| Calibration deck, Oguri Cap | 9 | +417 | |
+| Calibration deck, Oguri Cap | 18 | +410 | |
+| Calibration deck, Oguri Cap | 28 | +426 (run 1), +370 (run 2) | +347 (run 6) |
+
+The gain stays at 350 to 500 across race counts, about 10% more rating per SP. At 21 races the real
+runs' points per SP rise from 1.60 to 1.76. The Oguri Cap runs bought no skills, so their logged
+ratings do not test the skill part.
 
 ### Repeatable deck selection
 

@@ -54,13 +54,20 @@ export const SCENARIO_STAT_CAPS: Record<number, StatValues> = { [OUR_GRAND_CONCE
 export const GRANDMASTERS_GODDESS_EVENT = {
   eventId: 6840,
   options: [{ charId: 9040, gold: 210261, white: 210262 }, { charId: 9041, gold: 210271, white: 210272 }, { charId: 9042, gold: 210281, white: 210282 }],
+  hintLevels: { gold: 3, white: 1 },
 };
 /** Grandmasters hints for winning all three of its races, and for every goddess at wisdom level 3 or higher. */
 export const GRANDMASTERS_REWARD_SKILLS = { allRacesWon: 200511, allWisdom: 200154 };
 /** Our Grand Concert's completion reward: `songsForGold` songs learned by late December of the Senior year give the gold skill. */
-export const SCENARIO_COMPLETION_SKILLS: Record<number, { gold: number; white: number; songsForGold: number }> = {
-  [OUR_GRAND_CONCERT]: { gold: 210071 /* I Wanna Win with You */, white: 210072 /* On the Way to Our Dream */, songsForGold: 18 },
+export const SCENARIO_COMPLETION_SKILLS: Record<number, { gold: number; white: number; songsForGold: number; hintLevels: { gold: number; white: number } }> = {
+  [OUR_GRAND_CONCERT]: { gold: 210071 /* I Wanna Win with You */, white: 210072 /* On the Way to Our Dream */, songsForGold: 18, hintLevels: { gold: 3, white: 1 } },
 };
+/**
+ * SP discount in percent at hint levels 0 to 5; the discounted price is rounded down. Hint levels from several sources
+ * add up to the cap. See refs/skill-evaluation.md for these and the levels each source gives.
+ */
+export const HINT_DISCOUNT_PERCENT = [0, 10, 20, 30, 35, 40];
+export const HINT_LEVEL_MAX = HINT_DISCOUNT_PERCENT.length - 1;
 
 /** Combined support bond a "per N total bond" unique effect (type 109) tops out at: 20% at 600 for Ikuno Dictus. */
 export const UNIQUE_TOTAL_BOND_CAP = 600;

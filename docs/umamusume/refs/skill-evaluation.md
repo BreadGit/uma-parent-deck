@@ -25,6 +25,48 @@ the final rating counts the highest bought form rather than adding every prerequ
 The trainee's ordinary innate and awakening skills consume SP too. Her own unique skill has
 a separate level-based evaluation value.
 
+## Hint levels in completed runs
+
+The user's three real runs ([records](../grandmasters-real-runs.json), the Skill Hints pages by
+source and, for run 1, the Learn screen after buying) show how the levels arise and what they cost.
+
+- **Summing.** The Learn screen shows one level per skill, the sum of its sources' levels capped at
+  5 ("max"). Every one of the 29 skills it still offered in run 1 shows that sum.
+- **Prices.** Each offered price is the full price at that level, rounded down, plus the same for
+  any lower form not yet bought: Vanguard Spirit costs 320 because its white form, Keeping the Lead,
+  160 at level 0, was not bought. The two inherited unique skills, Barcarole of Blessings and Lights
+  of Vaudeville, cost 120 at max and 130 at level 4: 200 before the discount.
+- **◎ forms** have no hints of their own and show the white form's level: Summer Runner ◎ at 3 from
+  Maruzensky's Summer Runner ○ hint, Inner Post Proficiency ◎ at 1.
+- **Gold forms** have their own level. Their white and ◎ forms must be bought first, at their own
+  level, or at full price when unhinted: run 1 bought Firm Conditions ○ and ◎ at level 0 for Firm
+  Course Menace, and High Speed at level 0 for Divine Speed.
+- **Run 1's whole spend.** Its bought skills and their prerequisites at these levels cost 2,774,
+  exactly its 2,803 skill points less the 29 left.
+- **Training hints** come in steps of one level plus the card's Hint Levels effect (GameTora's card
+  data): Shinko Windy [Onwards, Demon Queen Lackeys!] (Hint Levels 3) hinted at 4 or max, Agnes
+  Digital [Digital's Recharge Station] (2) at 3 or max, and Mihono Bourbon [Pal-Assisted Training]
+  and Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪] (none) at 1 or 2. A card's event hints
+  are logged under the card too, at their own level. Of the 51 card hints in the three runs, 48 fit
+  a whole number of steps, max, or steps plus one of the card's event hints. The other three are
+  Maruzensky [Sentimental Flare ♪] (Hint Levels 2) hints at level 1: Front Runner Straightaways ○ in
+  run 2, Leader's Pride and Groundwork in run 3, none of which her events give.
+- **Event hints** match the levels in GameTora's event data: Seiun Sky's Fast-Paced +2, the
+  Progenitors and Guides outing's Divine Speed +3, and +1 for the other card and trainee events. The
+  Grandmasters hints are in
+  [Grandmasters skill hints](independent-training-scenarios.md#grandmasters-skill-hints). In Our Grand
+  Concert, calibration run 6 logged I Wanna Win with You at 3 and On the Way to Our Dream at 1, the
+  completion events' +3 and +1 rows.
+- **Innate and awakening skills** are offered with no hint level, at full price: Hesitant Pace
+  Chasers 130, Keeping the Lead 160, Front Runner Savvy ◎ 130.
+- **Inheritance hints** vary: a single activation of a 2★ white spark gave levels from 1 to max
+  across the three runs (Groundwork 1, Ignited Spirit WIT 2, Fast-Paced 3, Uma Stan 4, Front Runner
+  Straightaways ○ max). The records do not show what sets the level.
+- **Fast Learner** (run 3) lowers prices further. At the hint prices run 3's purchases would cost
+  3,302 against its 2,944 skill points, taking Breakaway Scheme (脱出大作戦, shown as evolved) as
+  Escape Artist (脱出術) bought with Fast-Paced. 10 more points of discount give 2,899, and 10% off
+  the discounted prices 2,964, which it could not have afforded. The records do not fix the size.
+
 UmaTools' combined CSV can substitute an SP cost for a missing evaluation value. Such rows
 are not evidence of a skill's actual rating. Its direct GameWith export distinguishes sourced
 evaluation values from these fallbacks. Japanese names and rarity must agree when matching
