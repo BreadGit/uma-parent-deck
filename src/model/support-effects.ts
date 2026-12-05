@@ -139,6 +139,11 @@ function ordinaryTreatment(id: number, card: Card, model: StatModel): Treatment 
   ])] };
 }
 
+/** Effects the formula covers for some outcomes and leaves out for the others listed here. */
+const PARTLY_OMITTED: Readonly<Partial<Record<number, Treatment>>> = {
+  [EFFECT.raceBonus]: { status: 'omitted', reason: 'raceBonus', outcomes: ['stats'], deckDependent: true },
+};
+
 function baseTreatment(id: number, card: Card): Treatment {
   const base = { deckDependent: false, outcomes: ['stats'] as EffectCoverage['outcomes'] };
   if (id >= EFFECT.initialStat && id < EFFECT.initialGauge) return { ...base, status: 'calculated', reason: 'direct' };
@@ -167,8 +172,9 @@ export function cardEffectCoverage(card: Card, lb: number, model: StatModel): Ef
     const entry = ordinary(id, key, description);
     const original = baseTreatment(id, card);
     const omitted = original.status === 'omitted' ? original.outcomes.filter((outcome) => !entry.outcomes.includes(outcome)) : [];
+    const partly = PARTLY_OMITTED[id];
     const result: EffectCoverage[] = omitted.length ? [entry, { ...entry, ...original, key: `${key}:omitted`, outcomes: omitted }]
-      : id === EFFECT.raceBonus ? [entry, { ...entry, key: `${key}:omitted`, status: 'omitted', outcomes: ['stats'], deckDependent: true }] : [entry];
+      : partly ? [entry, { ...entry, ...partly, key: `${key}:omitted` }] : [entry];
     return result.map((effect) => {
       if (effect.status !== 'omitted' || !['notFitted', 'initialBond'].includes(effect.reason)) return effect;
       const statuses = effect.outcomes.map((outcome) => outcome === 'stats' || outcome === 'sp'

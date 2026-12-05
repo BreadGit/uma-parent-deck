@@ -260,10 +260,9 @@ Grandmasters runs at 28 races average 648/237/396/277/291 with 2,100.
 
 Race Bonus differs between run 6's deck and the deck behind that baseline. Run 6's deck has 38%
 (Shinko Windy 10, Fine Motion 10, Silence Suzuka 5, Agnes Digital 5, Kitasan Black 5, Light Hello
-at limit break 2, 3). The Loopacord workbook's sample deck has 60% (Matikanefukukitaru [Touching
-Sleeves Is Good Luck! ♪] 10, Marvelous Sunday [Dazzling Day in the Snow] 15, Shinko Windy 10,
-Nishino Flower [Lifting Your Spirits] 15, Tosen Jordan [My Way] 5, Light Hello 5, all at limit
-break 4). Both totals are sums of the cards' Race Bonus in `data/cards.json`.
+at limit break 2, 3). The Loopacord workbook's sample deck has 60%
+([its cards](#race-bonus-and-the-events-skill-points)). Both totals are sums of the cards' Race Bonus
+in `data/cards.json`.
 
 Run 6 logged 322 fewer Events skill points than the workbook's 28-race schedule with 22 points less
 Race Bonus, which fits Race Bonus multiplying each race's skill points
@@ -364,12 +363,14 @@ Pairs at one race count with different Race Bonus, against what 44 to 46 a race 
 - Calibration runs 1 and 2: 3 points more, 28 more logged; the reading gives 38.
 - Calibration run 6 against the workbook's 28-race schedule: 22 points less, 322 fewer; the reading
   gives 271.
-- The real runs against calibration runs 3 and 1 interpolated to 21 races (1,659 at 35%): 10 points
-  less, 60 and 114 fewer; the reading gives 95.
+- The real runs against the Grandmasters baseline at 21 races, 1,659, interpolated between run 3
+  (35%) and the mean of runs 1 and 2 (36.5%): 10 to 11.5 points less, 60 and 114 fewer; the reading
+  gives 101.
 
-The fan runs do not test it. Their Events skill points rise by 63 a race from 28 to 53 races where
-the reading expects about 75 for G1 races at 65%, and their agendas' G2 and G3 races, whose rewards
-the records do not give, could account for the difference.
+The fan runs do not test it. Their Events skill points rise by 63 a race from 28 to 53 races, where
+the reading expects about 89 for G1 races given their 65% Race Bonus against 36.5% at 28 races, and
+their agendas' G2 and G3 races, whose rewards the records do not give, could account for the
+difference.
 
 Fujikiseki's [report](../fujikiseki-insights-2026-09-04.html) lists 0.538 for "Race bonus vs skill
 points from events" over 1,127 runs, against 0.085 for "Race bonus vs races run", so the link does

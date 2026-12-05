@@ -11,7 +11,6 @@ import { cardContribution, deckRaceBonus, eventSp, hasLinkedCard, predictDeck, r
 import { defaultOption, isEventSource, resolveEventSources, resolveTarget, scenarioCompletionSources, scenarioOptions, scenarioSources } from '../src/model/sparks.ts';
 import { DEFAULT_RUN, defaultPins, defaultState, scenarioLinkCardIds } from '../src/state.ts';
 import { decodeRewards } from '../scripts/event-import.ts';
-import { EFFECT } from '../src/model/support-effects.ts';
 
 const data = loadData();
 const scenarios = scenariosJson as { id: number; linkedChars: { charId: number }[] }[];
@@ -77,7 +76,7 @@ test('the Grandmasters linked card uses its own rows at every limit break, in Gr
   assert.equal(cardContribution(linkCard, 0, data.model).source, 'model', 'no reference outside Grandmasters');
 });
 
-test('a Grandmasters deck without the linked card keeps the measured share of every card, and career rewards do not change', () => {
+test('a Grandmasters deck without the linked card keeps the measured share of every card, and career rewards change only with the Race Bonus', () => {
   const gm = must(scenarioModel(data.model, GRANDMASTERS)), unlinked = must(gm.unlinked);
   assert.ok(hasLinkedCard(linkedDeck, masters) && !hasLinkedCard(others, masters));
   const { card, lb } = others[1]!;
@@ -154,31 +153,6 @@ test('Grandmasters career rewards come from its own measurements at each measure
   for (const races of Object.keys(gm.eventBase).map(Number).filter((n) => n <= 40)) assert.deepEqual(predictDeck([], null, races, 'balanced', 0, data.model, masters).eventStats, gm.eventBase[races]);
   for (const races of Object.keys(gm.eventSp).map(Number)) close(eventSp(gm.eventSpRaceBonus.reference[races]!, races, data.model, GRANDMASTERS), gm.eventSp[races]!, `career SP at ${races} races with the measured decks' Race Bonus`);
   assert.notDeepEqual(predictDeck([], null, 28, 'balanced', 0, data.model, masters).eventStats, predictDeck([], null, 28, 'balanced', 0, data.model, concert).eventStats);
-});
-
-test('career SP moves with the deck\'s Race Bonus by the measured amount a race in each scenario, and a deck at the measured Race Bonus keeps the measured value', () => {
-  const deckOf = (ids: [number, number][]) => ids.map(([id, lb]) => ({ card: must(data.cardById.get(id)), lb }));
-  const workbookSample = deckOf([[30078, 4], [30074, 4], [20031, 4], [20027, 4], [30084, 4], [30052, 4]]);
-  const calibration = deckOf([[20031, 4], [30062, 4], [20005, 4], [30010, 4], [30137, 0], [30028, 4]]);
-  const careerSp = (deck: typeof others, races: number, settings: Settings) => {
-    const p = predictDeck(deck, null, races, 'balanced', 0, data.model, settings);
-    return { career: p.sp - p.cardSp, cardSp: p.cardSp };
-  };
-  for (const [settings, deck, measured] of [[concert, workbookSample, [23, 28]], [masters, calibration, [9, 18]]] as const) {
-    const events = scenarioModel(data.model, settings.scenarioId) ?? data.model;
-    assert.equal(deckRaceBonus(deck), events.eventSpRaceBonus.reference[measured[0]]);
-    for (const races of measured) close(careerSp(deck, races, settings).career, events.eventSp[races]!, `${SCENARIO_NAME[settings.scenarioId]} at ${races} races`);
-    const [first, ...rest] = deck;
-    const boosted = structuredClone(first!.card);
-    boosted.effectsByLb[first!.lb]![String(EFFECT.raceBonus)] = (boosted.effectsByLb[first!.lb]![String(EFFECT.raceBonus)] ?? 0) + 10;
-    const more = [{ card: boosted, lb: first!.lb }, ...rest];
-    assert.equal(deckRaceBonus(more), deckRaceBonus(deck) + 10);
-    for (const races of [9, 18, 21, 23, 28]) {
-      const a = careerSp(deck, races, settings), b = careerSp(more, races, settings);
-      assert.equal(b.cardSp, a.cardSp, 'the card rows do not change');
-      close(b.career - a.career, races * events.eventSpRaceBonus.perRace * 10 / 100, `${SCENARIO_NAME[settings.scenarioId]}: 10 points of Race Bonus at ${races} races`);
-    }
-  }
 });
 
 test('the goddess choice hints each goddess\'s gold skill with its white form and takes the top option unless another is listed', () => {

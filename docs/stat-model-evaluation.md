@@ -237,7 +237,7 @@ evidence is silent:
 
 - The share holds at every race count, though it was measured at 43 races only.
 - Another pal in Light Hello's place does not change it.
-- The Events row does not change.
+- The Events row does not change, apart from the career SP that follows the deck's Race Bonus.
 - Light Hello's R card counts as the linked card, as does every card of a scenario's linked
   character.
 
@@ -286,8 +286,8 @@ are inside it in both.
 - Events skill points were below the prediction in both runs. The deck had 25% Race Bonus against
   the calibration decks' 35% to 38%. The model now moves the Events skill points with Race Bonus
   ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)), which gives 1,558.
-- Lower skill points lower the rank score: 17,826 with Race Bonus against 17,962 without, by the
-  same calculation, so the rating is under-predicted a little more.
+- Lower skill points lower the rank score: 17,826 with Race Bonus against 17,962 from the current
+  code with the Race Bonus adjustment off, so the rating is under-predicted a little more.
 - The Events row is right in total and off by stat the same way in both runs: speed 55 and guts 65
   above the prediction, stamina 64 below (means of the two). The deck has a guts card and no stamina
   card, where the calibration deck had a stamina card and no guts card; the focus also differs
@@ -320,14 +320,14 @@ amount and each row's Race Bonus are `eventSpRaceBonus` in `data/stat-model.json
   would put run 6 4.0% high instead of 2.3%; the real runs fit either.
 - **Rows with lower-grade races.** The 53-race Grandmasters runs had G2 and G3 races and 65% Race
   Bonus, and the records cannot separate the two. They give no career SP row, so above 28 races the
-  18-to-28 rise continues. Moving their row from 65% with the G1 amount would cut that rise to 35 a
-  race, below anything measured for G1 agendas. Their Events stats still form the 53-race stat row.
+  18-to-28 rise continues. Moving their row from 65% with the G1 amount would cut that rise to about
+  36 a race, below anything measured for G1 agendas. Their Events stats still form the 53-race stat row.
 - **Card ranking and deck search.** A card's SP in the ranking includes the career SP its Race Bonus
   adds, its Race Bonus × the amount × the races / 100. The deck search scores rank through the
   plan's SP, which includes it.
 - **Events stats** take no Race Bonus adjustment.
 
-Career skill points, predicted against logged. Calibration runs 1 to 5 are in the fit; run 6 and the
+Career skill points, predicted against logged. Calibration runs 1, 2, 3 and 5 are in the fit; run 6 and the
 real runs are not, and the amounts come from the baselines alone, not from these residuals.
 
 | Run | Scenario | Races | Race Bonus | Logged | Without Race Bonus | With Race Bonus |

@@ -7,7 +7,8 @@ import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
-import { deckRaceBonus, runContribution, scenarioModel } from '../src/model/stats.ts';
+import { deckRaceBonus, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
+import { EFFECT } from '../src/model/support-effects.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import fanRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
@@ -147,14 +148,17 @@ test('a real run with another trainee and deck is predicted within the pass mark
   }
 });
 
+/** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */
+const workbookSample = [30078, 30074, 20031, 20027, 30084, 30052].map((id) => ({ card: must(data.cardById.get(id)), lb: 4 }));
+const deckOf = (cards: { id: number; lb: number }[]) => cards.map((c) => ({ card: must(data.cardById.get(c.id)), lb: c.lb }));
+const close = (actual: number, expected: number, what: string) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual} against ${expected}`);
+
 test('the Race Bonus behind each career SP row and the amount a race earns come from the recorded runs and the workbook\'s sample deck', () => {
   const perRace = (sp: Record<string, number>, reference: Record<string, number>) => {
     const [low, high] = Object.keys(sp).map(Number).sort((a, b) => a - b).slice(-2) as [number, number];
     const weight = (races: number) => races * (1 + reference[races]! / 100);
     return (sp[high]! - sp[low]!) / (weight(high) - weight(low));
   };
-  const close = (actual: number, expected: number, what: string) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual} against ${expected}`);
-  const deckOf = (cards: { id: number; lb: number }[]) => cards.map((c) => ({ card: must(data.cardById.get(c.id)), lb: c.lb }));
 
   const gm = must(scenarioModel(data.model, GRANDMASTERS));
   assert.equal(fanRuns.shared.lowerGradeRaces, true);
@@ -167,11 +171,37 @@ test('the Race Bonus behind each career SP row and the amount a race earns come 
   }
   close(gm.eventSpRaceBonus.perRace, perRace(gm.eventSp, gm.eventSpRaceBonus.reference), 'Grandmasters SP a race');
 
-  const sample = deckOf([30078, 30074, 20031, 20027, 30084, 30052].map((id) => ({ id, lb: 4 })));
   const fitted = data.model;
   assert.deepEqual(Object.keys(fitted.eventSpRaceBonus.reference).sort(), Object.keys(fitted.eventSp).sort());
-  for (const bonus of Object.values(fitted.eventSpRaceBonus.reference)) assert.equal(bonus, deckRaceBonus(sample));
-  assert.equal(deckRaceBonus(sample), 60);
+  for (const bonus of Object.values(fitted.eventSpRaceBonus.reference)) assert.equal(bonus, deckRaceBonus(workbookSample));
+  assert.equal(deckRaceBonus(workbookSample), 60);
   close(fitted.eventSpRaceBonus.perRace, perRace(fitted.eventSp, fitted.eventSpRaceBonus.reference), 'Our Grand Concert SP a race');
   assert.ok(Math.abs(fitted.eventSpRaceBonus.perRace - 44.0) < 0.05 && Math.abs(gm.eventSpRaceBonus.perRace - 45.3) < 0.05, 'the amounts the docs state');
+});
+
+test('career SP moves with the deck\'s Race Bonus by the measured amount a race in each scenario, and a deck at the measured Race Bonus keeps the measured value', () => {
+  const run1 = must(grandmasters.find((r) => r.id === 'run-1'));
+  const calibrationDeck = deckOf([...shared.fixedDeck, run1.fifthCard, shared.borrowed]);
+  const careerSp = (deck: typeof calibrationDeck, races: number, scenarioId: number) => {
+    const p = predictDeck(deck, null, races, 'balanced', 0, data.model, { ...DEFAULT_SETTINGS, scenarioId });
+    return { career: p.sp - p.cardSp, cardSp: p.cardSp };
+  };
+  for (const [scenarioId, deck, measured] of [[OUR_GRAND_CONCERT, workbookSample, [23, 28]], [GRANDMASTERS, calibrationDeck, [9, 18]]] as const) {
+    const events = scenarioModel(data.model, scenarioId) ?? data.model;
+    for (const races of measured) {
+      assert.equal(deckRaceBonus(deck), events.eventSpRaceBonus.reference[races]);
+      close(careerSp(deck, races, scenarioId).career, events.eventSp[races]!, `scenario ${scenarioId} at ${races} races`);
+    }
+    const [first, ...rest] = deck;
+    const boosted = structuredClone(first!.card);
+    const raceBonus = String(EFFECT.raceBonus);
+    boosted.effectsByLb[first!.lb]![raceBonus] = (boosted.effectsByLb[first!.lb]![raceBonus] ?? 0) + 10;
+    const more = [{ card: boosted, lb: first!.lb }, ...rest];
+    assert.equal(deckRaceBonus(more), deckRaceBonus(deck) + 10);
+    for (const races of [9, 18, 21, 23, 28]) {
+      const a = careerSp(deck, races, scenarioId), b = careerSp(more, races, scenarioId);
+      assert.equal(b.cardSp, a.cardSp, 'the card rows do not change');
+      close(b.career - a.career, races * events.eventSpRaceBonus.perRace * 10 / 100, `scenario ${scenarioId}: 10 points of Race Bonus at ${races} races`);
+    }
+  }
 });
