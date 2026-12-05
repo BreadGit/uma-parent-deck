@@ -1,7 +1,7 @@
 import type { Card, Skill } from '../types.ts';
 import { purchaseCoverage, type Ctx } from './deck.ts';
 import { jointSkillForms, type FormDistribution } from './goal-skills.ts';
-import { combineSources, isDebuff, isEventSource, isWhite, NO_HINT, purchasedOwnership, resolveEventSources, resolveTarget, sourceHintLevels, type SkillSource, type Target } from './sparks.ts';
+import { combineSources, isDebuff, isEventSource, isWhite, lastStageShares, NO_HINT, purchasedOwnership, resolveEventSources, resolveTarget, sourceHintLevels, type EventRoll, type SkillSource, type Target } from './sparks.ts';
 import { skillScore } from './rank.ts';
 import type { Aptitudes } from './races.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_DISCOUNT_PERCENT, HINT_LEVEL_MAX, SCENARIO_COMPLETION_SKILLS } from './rules.ts';
@@ -72,27 +72,49 @@ export function hintLevelsOf(sources: SkillSource[]): HintLevels {
   return { given: pAny > 0 ? yielded.map((q) => q / pAny) : [...NO_HINT], overall: yielded.map((q, l) => q + (l === 0 ? none : 0)) };
 }
 
-/** Chances that one group of sources yields the gold form, the white or ◎ form, both, or neither. */
+/** Chances that one group of sources yields the gold form only, the white or ◎ form only, or both. */
 interface GroupYield { gold: number; white: number; both: number }
+const NO_YIELD: GroupYield = { gold: 0, white: 0, both: 0 };
+const scaleYield = (y: GroupYield, p: number): GroupYield => ({ gold: y.gold * p, white: y.white * p, both: y.both * p });
+/** Either of two independent yields. */
+function eitherYield(a: GroupYield, b: GroupYield): GroupYield {
+  const noGold = (y: GroupYield) => 1 - y.gold - y.both, noWhite = (y: GroupYield) => 1 - y.white - y.both;
+  const neither = (y: GroupYield) => 1 - y.gold - y.white - y.both;
+  const n = neither(a) * neither(b), ng = noGold(a) * noGold(b), nw = noWhite(a) * noWhite(b);
+  return { gold: nw - n, white: ng - n, both: 1 - ng - nw + n };
+}
+/** An event's yield once it fires: outcomes equally likely, draws independent, rewards within a draw exclusive. */
+function rollYield(roll: EventRoll): GroupYield {
+  const total = roll.outcomes.reduce((acc, outcome) => {
+    const y = outcome.reduce((acc, draw) => {
+      const g = draw.reduce((a, r) => a + (r.gold ? r.share : 0), 0), w = draw.reduce((a, r) => a + (r.gold ? 0 : r.share), 0);
+      return eitherYield(acc, { gold: g, white: w, both: 0 });
+    }, NO_YIELD);
+    return { gold: acc.gold + y.gold, white: acc.white + y.white, both: acc.both + y.both };
+  }, NO_YIELD);
+  return scaleYield(total, 1 / Math.max(1, roll.outcomes.length));
+}
 function groupYield(group: SkillSource[]): GroupYield {
-  const golds = group.filter((s) => s.gold), whites = group.filter((s) => !s.gold);
-  const events = group.every(isEventSource) ? resolveEventSources(group) : [];
-  if (events.length === 1 && !events[0]!.chain) {
-    const { roll } = events[0]!;
-    let gold = 0, white = 0, both = 0;
-    for (const outcome of roll.outcomes) {
-      let noGold = 1, noWhite = 1, neither = 1;
-      for (const draw of outcome) {
-        const g = draw.reduce((a, r) => a + (r.gold ? r.share : 0), 0), w = draw.reduce((a, r) => a + (r.gold ? 0 : r.share), 0);
-        noGold *= 1 - g; noWhite *= 1 - w; neither *= Math.max(0, 1 - g - w);
-      }
-      gold += noWhite - neither; white += noGold - neither; both += 1 - noGold - noWhite + neither;
-    }
-    const scale = roll.pFire / Math.max(1, roll.outcomes.length);
-    return { gold: gold * scale, white: white * scale, both: both * scale };
+  if (!group.every(isEventSource)) {
+    const s = group[0]!;
+    return s.gold ? { ...NO_YIELD, gold: s.pObtain } : { ...NO_YIELD, white: s.pObtain };
   }
-  const g = golds.length ? combineSources(golds).pAny : 0, w = whites.length ? combineSources(whites).pAny : 0;
-  return { gold: g * (1 - w), white: w * (1 - g), both: g * w };
+  const events = resolveEventSources(group);
+  const chained = events.filter((e) => e.chain);
+  if (!chained.length) return events.reduce((acc, { roll }) => eitherYield(acc, scaleYield(rollYield(roll), roll.pFire)), NO_YIELD);
+  const stages = new Map<number, { pReach: number; y: GroupYield }>();
+  for (const { chain, roll } of chained) {
+    stages.set(chain!.stage, { pReach: chain!.pReach, y: eitherYield(stages.get(chain!.stage)?.y ?? NO_YIELD, rollYield(roll)) });
+  }
+  const ordered = [...stages].sort((a, b) => a[0] - b[0]).map(([, stage]) => stage);
+  const shares = lastStageShares(ordered.map((stage) => stage.pReach));
+  let reached = NO_YIELD, total = NO_YIELD;
+  ordered.forEach(({ y }, i) => {
+    reached = eitherYield(reached, y);
+    const deepest = scaleYield(reached, shares[i]!);
+    total = { gold: total.gold + deepest.gold, white: total.white + deepest.white, both: total.both + deepest.both };
+  });
+  return total;
 }
 
 /**

@@ -283,7 +283,8 @@ test('hints from one shared outcome price a gold and its prerequisite together',
   const sun = resolveTarget(210261, data)!;
   const goldPrice = (sources: SkillSource[]) => {
     const white = whiteHintLevels(sources).withGold, gold = hintLevelsOf(sources.filter((s) => s.gold)).given;
-    return white.reduce((a, q, l) => a + q * hintPrice(sun.white!.cost!, l), 0) + gold.reduce((a, q, l) => a + q * hintPrice(sun.gold!.cost!, l), 0);
+    const [whiteForm, goldForm] = [sources.find((s) => !s.gold)!, sources.find((s) => s.gold)!].map((s) => data.skillById.get(s.skillId)!);
+    return white.reduce((a, q, l) => a + q * hintPrice(whiteForm!.cost!, l), 0) + gold.reduce((a, q, l) => a + q * hintPrice(goldForm!.cost!, l), 0);
   };
   const gm = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, scenarioPickRate: .5 };
   const goddess = scenarioSources(sun, scenarioOptions(data, gm, new Set()), data, gm);
@@ -296,7 +297,7 @@ test('hints from one shared outcome price a gold and its prerequisite together',
   assert.equal(completion.length, 2);
   near(whiteHintLevels(completion).withGold, [1, 0, 0, 0, 0, 0], 'the completion hints the white form only when the gold does not come');
   near(whiteHintLevels(completion).alone, [0, 1, 0, 0, 0, 0], 'fewer songs hint the white form at level 1');
-  assert.equal(concert.white!.cost! + hintPrice(concert.gold!.cost!, 3), 200 + 140);
+  assert.equal(goldPrice(completion), 200 + 140, 'On the Way to Our Dream at full price under I Wanna Win with You at level 3');
 });
 
 test('a white hint shared with the gold in some outcomes and independent elsewhere mixes its levels by state', () => {
@@ -313,4 +314,17 @@ test('a white hint shared with the gold in some outcomes and independent elsewhe
   const levels = whiteHintLevels(sources);
   near(levels.withGold, [0, .5, 0, .5, 0, 0], 'the gold always comes with the event\'s level-1 white hint, half the time also the level-2 pickup');
   near(levels.alone, [0, .25, .5, .25, 0, 0], 'the white form alone: event only, event and pickup, or pickup only');
+});
+
+test('a chain stage that gives the white form in one outcome and the gold in the other never prices the gold\'s prerequisite at the chain\'s level', () => {
+  const special = data.cardById.get(30001)!;
+  const inBodyAndMind = resolveTarget(data.skills.find((s) => s.name === 'In Body and Mind')!.id, data)!;
+  const sources = cardSourcesForTarget(special, 4, inBodyAndMind, 21, 78, data, DEFAULT_SETTINGS);
+  const chain = sources.filter((s) => s.kind === 'chain');
+  assert.deepEqual(chain.map((s) => [s.gold, s.hintLevels]), [[false, atHintLevel(1)], [true, atHintLevel(3)]], 'stage 3: Homestretch Haste +1 or In Body and Mind +3');
+  near(whiteHintLevels(chain).withGold, [1, 0, 0, 0, 0, 0], 'the white hint never comes with the gold');
+  near(whiteHintLevels(chain).alone, [0, 1, 0, 0, 0, 0], 'the white form alone at the chain\'s level 1');
+  const pickup = sources.find((s) => s.kind === 'hint')!;
+  const p = pickup.pObtain, levels = pickup.hintLevels!;
+  near(whiteHintLevels(sources).withGold, levels.map((q, l) => p * q + (l === 0 ? 1 - p : 0)), 'with the gold, the white form is hinted only by the training pickups');
 });
