@@ -63,7 +63,8 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
   event data (`data/raw/training_events__scenario.json`, fetched 2026-12-02) lists them in two
   finale events gated on songs learned: event 6838 (1 to 17 songs) gives On the Way to Our Dream +1,
   and event 6839 (18 to 22 songs) gives I Wanna Win with You +1 at 18 to 21 songs and +3 at 22. By
-  that data a run gets one or the other, and the +3 says run 6 learned 22 songs. No card or
+  that data a run gets one or the other, and the +3 says run 6 learned 22 songs. Run 6 is the only
+  record of the gold's level, so none shows the +1 at 18 to 21 songs or how often runs reach 22. No card or
   character event in the data gives On the Way to Our Dream, and run 6 does not log its song count,
   so the records do not show where its level-1 hint came from: the finale events may not be
   exclusive in play, or another source gave it. A run that logs its song count and whether the

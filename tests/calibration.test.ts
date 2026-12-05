@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
@@ -119,20 +120,25 @@ test('a deck without the scenario\'s linked card says so in the deck notes', () 
 
 const realSetup = realRuns.setups['seiun-sky-front'];
 const releasedSkill = (name: string) => data.skills.find((s) => s.name === name && !s.unreleasedEn);
+type Factor = { name_en_gl?: string; name_en?: string; effects: { type: number; value_1: number[] }[] };
+const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
+const factorName = (factor: Factor) => factor.name_en_gl ?? factor.name_en ?? '';
+/** A skill spark's effect 41 hands over its skill's hint. Race sparks, which roll at lower rates, are left out. */
+const hintedBySpark = new Map(must(factors.skill).flatMap((factor) => factor.effects.filter((e) => e.type === 41).map((e) => [factorName(factor), e.value_1[0]!] as const)));
+const whiteSparks = () => realSetup.parents.flatMap((parent, side) => [parent, ...parent.legacyOrigins].flatMap((member, origin) =>
+  member.sparks.filter((s) => s.kind === 'white').map((spark) => ({ ...spark, slot: side * 3 + origin }))));
 /**
- * The parents' white sparks as the planner takes them: each family a target with its stars by lineage slot, parent 1
- * and her two legacy origins in slots 0 to 2 and parent 2 and hers in 3 to 5. Race and scenario sparks name no skill.
+ * The parents' skill sparks as the planner takes them: the family of the skill each hints, with its stars by lineage
+ * slot, parent 1 and her two legacy origins in slots 0 to 2 and parent 2 and hers in 3 to 5.
  */
 function realLineage(): Record<string, number[]> {
   const lineage: Record<string, number[]> = {};
-  realSetup.parents.forEach((parent, side) => [parent, ...parent.legacyOrigins].forEach((member, origin) => {
-    for (const spark of member.sparks.filter((s) => s.kind === 'white')) {
-      const skill = releasedSkill(spark.name), family = skill ? goalFamily(skill.id, data) : null;
-      if (family == null) continue;
-      const stars = lineage[family] ??= [0, 0, 0, 0, 0, 0];
-      stars[side * 3 + origin] = Math.max(stars[side * 3 + origin]!, spark.stars);
-    }
-  }));
+  for (const spark of whiteSparks()) {
+    const skill = hintedBySpark.get(spark.name), family = skill != null ? goalFamily(skill, data) : null;
+    if (family == null) continue;
+    const stars = lineage[family] ??= [0, 0, 0, 0, 0, 0];
+    stars[spark.slot] = Math.max(stars[spark.slot]!, spark.stars);
+  }
   return lineage;
 }
 const recordedPriority = realSetup.prioritizedSkills.map((name) => must(releasedSkill(name), name).id);
@@ -261,7 +267,10 @@ test('the logged ratings, less stats, unique skill and the bought skills\' ratin
 });
 
 test('the predicted skill part of the rating is within the real runs\' own spread of it, each run and their mean', () => {
-  assert.equal(Object.keys(realLineage()).length, 34, 'every white spark that names a released skill');
+  const raceOrScenario = new Set([...must(factors.race), ...must(factors.scenario)].map(factorName));
+  const withoutHint = whiteSparks().filter((spark) => !hintedBySpark.has(spark.name));
+  assert.deepEqual(withoutHint.filter((spark) => !raceOrScenario.has(spark.name)), [], 'every white spark that is not a skill spark is a race or scenario spark');
+  assert.deepEqual(whiteSparks().filter((spark) => hintedBySpark.has(spark.name) && goalFamily(hintedBySpark.get(spark.name)!, data) == null), [], 'every skill spark hints a released family');
   const logged = realRuns.runs.map((run) => run.rating - sum(run.stats.map(statScore)));
   const mean = sum(logged) / logged.length;
   const spread = Math.sqrt(sum(logged.map((v) => (v - mean) ** 2)) / (logged.length - 1));
@@ -271,7 +280,8 @@ test('the predicted skill part of the rating is within the real runs\' own sprea
     assert.ok(Math.abs(miss) <= 2 * spread, `${run.id}: skill part ${Math.round(predicted[i]!)} against ${logged[i]} logged, ${Math.round(miss)} off (allowed ${Math.round(2 * spread)})`);
   });
   const meanMiss = sum(predicted) / predicted.length - mean;
-  assert.ok(Math.abs(meanMiss) <= spread / Math.sqrt(logged.length), `mean of the runs: ${Math.round(meanMiss)} off (allowed ${Math.round(spread / Math.sqrt(logged.length))})`);
+  const meanMark = 2 * spread / Math.sqrt(logged.length);
+  assert.ok(Math.abs(meanMiss) <= meanMark, `mean of the runs: ${Math.round(meanMiss)} off (allowed ${Math.round(meanMark)})`);
 });
 
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */

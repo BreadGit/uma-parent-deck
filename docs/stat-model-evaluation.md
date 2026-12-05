@@ -258,8 +258,11 @@ Digital and Progenitors and Guides) ([the record](umamusume/grandmasters-real-ru
 Predicted column is the current model's, which `tests/calibration.test.ts` reproduces from the
 record. The prediction made before run 1 had no Race Bonus rule and gave 1,659 Events skill points
 and 2,943 skill points. The parents' blue sparks given to the planner match their screenshots, and
-the replay enters the white sparks of both parents and their legacy origins (34 skill families) as
-lineage and Wet Conditions ○ as the one prioritized skill, as the runs did.
+the replay enters the skill sparks of both parents and their legacy origins (35 skill families) as
+lineage and ranks skills with Wet Conditions ○ as the one prioritized skill, as the runs did. The
+planner, given the same lineage, would also list two lineage families for their events and shows
+18,541. Race sparks that hint a skill are left out: the planner has no input for them, and they
+activate at a third of a white spark's rate.
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
 
 | | Predicted | Run 1 | Run 2 | Run 3 |
@@ -304,11 +307,11 @@ below the mean of the three.
   of it the Events row's guts offset.
 - The rating is under-predicted by 193 to 504. By the planner's stat score the logged stats are
   worth 12,674, 13,120 and 12,678 against 12,501 predicted, so 173, 619 and 177 of the gap is
-  stats. That leaves 6,049, 5,914 and 6,321 for skills, the unique skill included, against 6,029
-  predicted: off by -20, +115 and -292, -66 on average. The prediction spends all its SP on skills
+  stats. That leaves 6,049, 5,914 and 6,321 for skills, the unique skill included, against 6,028
+  predicted: off by -21, +114 and -293, -66 on average. The prediction spends all its SP on skills
   its sources supply, none at the reference rate. The test holds each run to twice the spread of
-  the three logged skill parts (207, so 415) and their mean to the spread over √3 (120); the three
-  runs share every input, so that spread is what the model cannot predict. Priced at full price,
+  the three logged skill parts (207, so 415) and their mean to twice its standard error (239); the
+  three runs share every input, so that spread is what the model cannot predict. Priced at full price,
   the skill part is 5,568, 527 low on average, and the test fails.
 - What the skill part leaves out: the estimate values Wisdom of the Sun, a gold skill without a
   rating, at the rarity fallback of 508, and runs 1 and 2 suggest it and Divine Speed are worth
@@ -321,7 +324,7 @@ below the mean of the three.
   Before the rank estimate expected the April unique-skill check, priced skills at their hint
   levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)) and the
   replay entered the lineage, it predicted 17,826, with 5,325 for skills. The lineage and prioritized
-  skill add 173 to the skill part.
+  skill add 172 to the skill part.
 
 ## Race Bonus and career skill points
 
@@ -531,7 +534,9 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   remain unexplained.
 - **Levels from records.** The Grandmasters goddess choice gives its gold skill at 3 and its white
   skill at 1 together, as every logged Grandmasters run shows. Our Grand Concert's completion gives
-  the gold skill at 3, as calibration run 6 shows, and otherwise the white skill at 1: the code takes
+  the gold skill at 3, as calibration run 6 shows, and otherwise the white skill at 1. GameTora lists
+  +3 only at 22 songs and +1 at 18 to 21, so a run that stops short of 22 gets less discount than
+  modeled; the one logged run does not show how often runs reach 22. The code takes
   GameTora's two finale events as exclusive by songs learned, although run 6 logged both hints and
   the records do not show where its white hint came from
   ([Our Grand Concert's completion hints](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)).
@@ -539,7 +544,8 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
 - **Approximations.** Separate sources are independent; an event's or a chain's sources count once,
   at a level mixed by their chances. A gold form's white prerequisites are priced in the runs where
   the gold comes: hints that one event outcome gives together, such as the goddess choice's, come
-  together, and the completion's exclusive white hint never comes with its gold. An inherited white
+  together, and a hint exclusive with the gold, such as the completion's white hint or a chain
+  stage's white outcome, never comes with it. An inherited white
   spark gives level 1, the lowest a hint gives: the real runs' single 2★ activations gave 1 to max,
   so this understates discounts on skills the lineage supplies. SP valued at the reference rate stays at full price.
   That is an assumption, not a bound: any skill bought with it needs a hint, but the reference also
@@ -557,7 +563,7 @@ for these trainees.
 | Real-run deck, Seiun Sky | 14 | +436 | +462 |
 | Real-run deck, Seiun Sky | 20 | +442 | +474 |
 | Real-run deck, Seiun Sky | 21 | +446 | +476 |
-| Real-run deck, Seiun Sky | 28 | +478 | +492 |
+| Real-run deck, Seiun Sky | 28 | +477 | +492 |
 | Calibration deck, Oguri Cap | 9 | +417 | |
 | Calibration deck, Oguri Cap | 18 | +410 | |
 | Calibration deck, Oguri Cap | 28 | +426 (run 1), +370 (run 2) | +345 (run 6) |
