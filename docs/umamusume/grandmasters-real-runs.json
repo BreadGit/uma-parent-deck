@@ -1,5 +1,5 @@
 {
- "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Each run records its own setup.",
+ "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Runs sharing a trainee, deck, agenda and parents share one entry in setups.",
  "statOrder": [
   "speed",
   "stamina",
@@ -12,169 +12,732 @@
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
   "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max."
  },
+ "setups": {
+  "seiun-sky-front": {
+   "traineeCardId": 102001,
+   "trainee": "Seiun Sky [Reeling in the Big One]",
+   "traineeStars": 4,
+   "potentialLevel": 5,
+   "runningStyle": "Front",
+   "focus": "Sprint",
+   "prioritizedSkills": [
+    "Wet Conditions ○"
+   ],
+   "eventBoost": false,
+   "deck": [
+    {
+     "id": 30117,
+     "name": "Shinko Windy [Onwards, Demon Queen Lackeys!]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 20009,
+     "name": "Mihono Bourbon [Pal-Assisted Training]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 20005,
+     "name": "Agnes Digital [Digital's Recharge Station]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 30107,
+     "name": "Maruzensky [Sentimental Flare ♪]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 30137,
+     "name": "Progenitors and Guides [Chasing Eternal Glory]",
+     "lb": 0,
+     "level": 30
+    },
+    {
+     "id": 30078,
+     "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+     "lb": 4,
+     "level": 50,
+     "borrowed": true
+    }
+   ],
+   "agenda": [
+    [
+     11,
+     "Junior Make Debut"
+    ],
+    [
+     22,
+     "Asahi Hai Futurity Stakes"
+    ],
+    [
+     23,
+     "Hopeful Stakes"
+    ],
+    [
+     30,
+     "Satsuki Sho"
+    ],
+    [
+     32,
+     "NHK Mile Cup"
+    ],
+    [
+     33,
+     "Tokyo Yushun (Japanese Derby)"
+    ],
+    [
+     43,
+     "Kikuka Sho"
+    ],
+    [
+     44,
+     "Queen Elizabeth II Cup"
+    ],
+    [
+     45,
+     "Japan Cup"
+    ],
+    [
+     47,
+     "Arima Kinen"
+    ],
+    [
+     53,
+     "Osaka Hai"
+    ],
+    [
+     55,
+     "Tenno Sho (Spring)"
+    ],
+    [
+     56,
+     "Victoria Mile"
+    ],
+    [
+     58,
+     "Yasuda Kinen"
+    ],
+    [
+     59,
+     "Takarazuka Kinen"
+    ],
+    [
+     67,
+     "Tenno Sho (Autumn)"
+    ],
+    [
+     69,
+     "Mile Championship"
+    ],
+    [
+     71,
+     "Arima Kinen"
+    ]
+   ],
+   "agendaNote": "Turn slot and race, as the planner listed them; the user entered that agenda. The Final Confirmation screenshot shows G1 17, G2 0, G3 0, Scheduled 17, with Asahi Hai Futurity Stakes first and Arima Kinen last. The debut is not counted there.",
+   "parents": [
+    {
+     "name": "T.M. Opera O",
+     "title": "[New Year, Same Radiance!]",
+     "rank": "SS",
+     "rating": 18603,
+     "sparks": [
+      {
+       "kind": "blue",
+       "name": "Speed",
+       "stars": 3
+      },
+      {
+       "kind": "pink",
+       "name": "Medium",
+       "stars": 3
+      },
+      {
+       "kind": "green",
+       "name": "Barcarole of Blessings",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Osaka Hai",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Queen Elizabeth II Cup",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Asahi Hai F.S.",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Standard Distance ○",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Focus",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Prudent Positioning",
+       "stars": 1
+      },
+      {
+       "kind": "white",
+       "name": "Steadfast",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Medium Corners ○",
+       "stars": 1
+      },
+      {
+       "kind": "white",
+       "name": "Front Runner Straightaways ○",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Front Runner Corners ○",
+       "stars": 1
+      },
+      {
+       "kind": "white",
+       "name": "Groundwork",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Playtime's Over!",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Ignited Spirit WIT",
+       "stars": 2
+      }
+     ],
+     "guest": true,
+     "legacyOrigins": [
+      {
+       "sparks": [
+        {
+         "kind": "blue",
+         "name": "Speed",
+         "stars": 3
+        },
+        {
+         "kind": "pink",
+         "name": "Long",
+         "stars": 2
+        },
+        {
+         "kind": "green",
+         "name": "Bring on the Banquet!",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Yasuda Kinen",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Japan C.",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Hopeful S.",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Firm Conditions ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Spring Runner ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Prudent Positioning",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Fast-Paced",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Up-Tempo",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Front Runner Straightaways ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Groundwork",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Playtime's Over!",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Ignited Spirit WIT",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Ignited Spirit: Stamina +",
+         "stars": 2
+        }
+       ]
+      },
+      {
+       "sparks": [
+        {
+         "kind": "blue",
+         "name": "Speed",
+         "stars": 3
+        },
+        {
+         "kind": "pink",
+         "name": "Front Runner",
+         "stars": 2
+        },
+        {
+         "kind": "green",
+         "name": "Angling and Scheming",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Takarazuka Kinen",
+         "stars": 3
+        },
+        {
+         "kind": "white",
+         "name": "Tenno Sho (Autumn)",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Queen Elizabeth II Cup",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Firm Conditions ○",
+         "stars": 3
+        },
+        {
+         "kind": "white",
+         "name": "Focus",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Early Lead",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Productive Plan",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Oi Racecourse ○",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Front Runner Straightaways ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Front Runner Corners ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Uma Stan",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Playtime's Over!",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Ignited Spirit WIT",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Racing Spirit: Stamina",
+         "stars": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Fuji Kiseki",
+     "title": "[Shooting Star Revue]",
+     "rank": "SS",
+     "rating": 17903,
+     "sparks": [
+      {
+       "kind": "blue",
+       "name": "Power",
+       "stars": 3
+      },
+      {
+       "kind": "pink",
+       "name": "Medium",
+       "stars": 2
+      },
+      {
+       "kind": "green",
+       "name": "Lights of Vaudeville",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Takarazuka Kinen",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Winter Runner ○",
+       "stars": 1
+      },
+      {
+       "kind": "white",
+       "name": "Focus",
+       "stars": 1
+      },
+      {
+       "kind": "white",
+       "name": "Preferred Position",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Sprint Straightaways ○",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Front Runner Straightaways ○",
+       "stars": 1
+      },
+      {
+       "kind": "white",
+       "name": "Leader's Pride",
+       "stars": 3
+      },
+      {
+       "kind": "white",
+       "name": "Groundwork",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Playtime's Over!",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Ignited Spirit WIT",
+       "stars": 2
+      },
+      {
+       "kind": "white",
+       "name": "Our Grand Concert",
+       "stars": 2
+      }
+     ],
+     "guest": false,
+     "legacyOrigins": [
+      {
+       "sparks": [
+        {
+         "kind": "blue",
+         "name": "Stamina",
+         "stars": 2
+        },
+        {
+         "kind": "pink",
+         "name": "Medium",
+         "stars": 1
+        },
+        {
+         "kind": "green",
+         "name": "Victory Cheer!",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Victoria Mile",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Takarazuka Kinen",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Queen Elizabeth II Cup",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Japan C.",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Hopeful S.",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Non-Standard Distance ○",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Groundwork",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Playtime's Over!",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Ignited Spirit WIT",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Unity Cup",
+         "stars": 2
+        }
+       ]
+      },
+      {
+       "sparks": [
+        {
+         "kind": "blue",
+         "name": "Power",
+         "stars": 3
+        },
+        {
+         "kind": "pink",
+         "name": "Medium",
+         "stars": 2
+        },
+        {
+         "kind": "green",
+         "name": "Barcarole of Blessings",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "February S.",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Satsuki Sho",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Japanese Derby",
+         "stars": 3
+        },
+        {
+         "kind": "white",
+         "name": "Yasuda Kinen",
+         "stars": 3
+        },
+        {
+         "kind": "white",
+         "name": "Mile Ch.",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Asahi Hai F.S.",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Arima Kinen",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Hopeful S.",
+         "stars": 3
+        },
+        {
+         "kind": "white",
+         "name": "J.D. Derby",
+         "stars": 1
+        },
+        {
+         "kind": "white",
+         "name": "Kawasaki Kinen",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Right-Handed ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Standard Distance ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Fall Runner ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Maverick ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Corner Recovery ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Straightaway Acceleration",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Prudent Positioning",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Ramp Up",
+         "stars": 3
+        },
+        {
+         "kind": "white",
+         "name": "Long Straightaways ○",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Dodging Danger",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Groundwork",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Feature Act",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Firm Resolve",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Ignited Spirit WIT",
+         "stars": 2
+        },
+        {
+         "kind": "white",
+         "name": "Racing Spirit: Stamina",
+         "stars": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "parentNote": "Sparks of each parent and her two legacy origins, from Umamusume Details screenshots taken after the runs. T.M. Opera O was a guest parent. The Fuji Kiseki list may continue past the last screenshot.",
+   "parentBlueSparks": [
+    [
+     [
+      "speed",
+      3
+     ],
+     [
+      "speed",
+      3
+     ],
+     [
+      "speed",
+      3
+     ]
+    ],
+    [
+     [
+      "power",
+      3
+     ],
+     [
+      "stamina",
+      2
+     ],
+     [
+      "power",
+      3
+     ]
+    ]
+   ]
+  }
+ },
  "runs": [
   {
    "id": "real-run-1",
    "date": "2026-12-04",
    "scenarioId": 5,
    "scenario": "Grandmasters",
-   "setup": {
-    "traineeCardId": 102001,
-    "trainee": "Seiun Sky [Reeling in the Big One]",
-    "traineeStars": 4,
-    "potentialLevel": 5,
-    "runningStyle": "Front",
-    "focus": "Sprint",
-    "prioritizedSkills": [
-     "Wet Conditions ○"
-    ],
-    "eventBoost": false,
-    "parentBlueSparks": [
-     [
-      [
-       "speed",
-       3
-      ],
-      [
-       "speed",
-       3
-      ],
-      [
-       "speed",
-       3
-      ]
-     ],
-     [
-      [
-       "power",
-       3
-      ],
-      [
-       "power",
-       3
-      ],
-      [
-       "stamina",
-       2
-      ]
-     ]
-    ],
-    "parentNote": "Blue sparks as entered in the planner: parent, grandparent, grandparent on each side. Legacy 1 was a guest parent.",
-    "deck": [
-     {
-      "id": 30117,
-      "name": "Shinko Windy [Onwards, Demon Queen Lackeys!]",
-      "lb": 4,
-      "level": 50
-     },
-     {
-      "id": 20009,
-      "name": "Mihono Bourbon [Pal-Assisted Training]",
-      "lb": 4,
-      "level": 45
-     },
-     {
-      "id": 20005,
-      "name": "Agnes Digital [Digital's Recharge Station]",
-      "lb": 4,
-      "level": 45
-     },
-     {
-      "id": 30107,
-      "name": "Maruzensky [Sentimental Flare ♪]",
-      "lb": 4,
-      "level": 50
-     },
-     {
-      "id": 30137,
-      "name": "Progenitors and Guides [Chasing Eternal Glory]",
-      "lb": 0,
-      "level": 30
-     },
-     {
-      "id": 30078,
-      "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
-      "lb": 4,
-      "level": 50,
-      "borrowed": true
-     }
-    ],
-    "agenda": [
-     [
-      11,
-      "Junior Make Debut"
-     ],
-     [
-      22,
-      "Asahi Hai Futurity Stakes"
-     ],
-     [
-      23,
-      "Hopeful Stakes"
-     ],
-     [
-      30,
-      "Satsuki Sho"
-     ],
-     [
-      32,
-      "NHK Mile Cup"
-     ],
-     [
-      33,
-      "Tokyo Yushun (Japanese Derby)"
-     ],
-     [
-      43,
-      "Kikuka Sho"
-     ],
-     [
-      44,
-      "Queen Elizabeth II Cup"
-     ],
-     [
-      45,
-      "Japan Cup"
-     ],
-     [
-      47,
-      "Arima Kinen"
-     ],
-     [
-      53,
-      "Osaka Hai"
-     ],
-     [
-      55,
-      "Tenno Sho (Spring)"
-     ],
-     [
-      56,
-      "Victoria Mile"
-     ],
-     [
-      58,
-      "Yasuda Kinen"
-     ],
-     [
-      59,
-      "Takarazuka Kinen"
-     ],
-     [
-      67,
-      "Tenno Sho (Autumn)"
-     ],
-     [
-      69,
-      "Mile Championship"
-     ],
-     [
-      71,
-      "Arima Kinen"
-     ]
-    ],
-    "agendaNote": "Turn slot and race, as the planner listed them; the user entered that agenda. The Final Confirmation screenshot shows G1 17, G2 0, G3 0, Scheduled 17, with Asahi Hai Futurity Stakes first and Arima Kinen last. The debut is not counted there."
-   },
+   "setupId": "seiun-sky-front",
    "races": 21,
    "wins": 21,
    "fans": 550238,
@@ -790,10 +1353,501 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,803. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1503/579/1183/681/650; speed above 1,200 counts half, which gives the logged 1,351. Logged races are the 17 agenda races, the debut and the three scenario races; none was lost."
+  },
+  {
+   "id": "real-run-2",
+   "date": "2026-12-05",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front",
+   "races": 21,
+   "wins": 21,
+   "fans": 552516,
+   "stats": [
+    1371,
+    565,
+    1203,
+    733,
+    642
+   ],
+   "skillPoints": 2874,
+   "rank": "SS",
+   "rating": 19034,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "A",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "none",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    236,
+    29,
+    124,
+    56,
+    6
+   ],
+   "inspirationCapIncrease": [
+    68,
+    13,
+    46,
+    0,
+    2
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      76,
+      24,
+      72,
+      126,
+      24
+     ],
+     "sp": 192
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      63,
+      131,
+      24,
+      24
+     ],
+     "sp": 192
+    },
+    {
+     "id": 20005,
+     "stats": [
+      27,
+      63,
+      140,
+      27,
+      27
+     ],
+     "sp": 278
+    },
+    {
+     "id": 30107,
+     "stats": [
+      114,
+      29,
+      74,
+      29,
+      29
+     ],
+     "sp": 216
+    },
+    {
+     "id": 30137,
+     "stats": [
+      43,
+      36,
+      72,
+      36,
+      36
+     ],
+     "sp": 248
+    },
+    {
+     "id": 30078,
+     "stats": [
+      123,
+      61,
+      87,
+      61,
+      61
+     ],
+     "sp": 203
+    }
+   ],
+   "events": {
+    "stats": [
+     791,
+     151,
+     409,
+     282,
+     343
+    ],
+    "sp": 1545
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Fall Runner ○",
+      2
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Preferred Position",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Kawasaki Kinen",
+      2
+     ],
+     [
+      "Our Grand Concert",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Preferred Position",
+      2
+     ],
+     [
+      "Steadfast",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Osaka Hai",
+      2
+     ],
+     [
+      "Our Grand Concert",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Speed",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Medium",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Osaka Hai",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Japanese Derby",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Autumn)",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Standard Distance ○",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Firm Conditions ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Corners ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Uma Stan",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "All I've Got",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Sun's Blessing",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Grandmasters",
+     "stars": 3
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Standard Distance ◎",
+    "Firm Conditions ◎",
+    "Competitive Spirit ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Early Lead",
+    "Escape Artist",
+    "Medium Straightaways ◎",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Leader's Pride",
+    "Front Runner Savvy ○",
+    "Uma Stan",
+    "Tail Held High",
+    "All I've Got",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      3
+     ],
+     [
+      "Barcarole of Blessings",
+      4
+     ],
+     [
+      "Focus",
+      "max"
+     ],
+     [
+      "Front Runner Straightaways ○",
+      3
+     ],
+     [
+      "Fast-Paced",
+      3
+     ],
+     [
+      "Preferred Position",
+      "max"
+     ],
+     [
+      "Ignited Spirit WIT",
+      "max"
+     ],
+     [
+      "Fall Runner ○",
+      1
+     ],
+     [
+      "Kawasaki Racecourse ○",
+      1
+     ],
+     [
+      "Steadfast",
+      2
+     ],
+     [
+      "Standard Distance ○",
+      1
+     ]
+    ],
+    "cards": {
+     "30117": [
+      [
+       "Full Tilt",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ],
+      [
+       "Competitive Spirit ○",
+       "max"
+      ],
+      [
+       "Muddy ○",
+       4
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Front Runner Corners ○",
+       1
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ],
+      [
+       "Early Lead",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Late Surger Straightaways ○",
+       "max"
+      ],
+      [
+       "Medium Straightaways ○",
+       3
+      ],
+      [
+       "Lay Low",
+       3
+      ]
+     ],
+     "30107": [
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ],
+      [
+       "Early Lead",
+       4
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "Triple 7s",
+       1
+      ],
+      [
+       "Late Surger Corners ○",
+       1
+      ],
+      [
+       "Calm in a Crowd",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Highlander",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,874. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1543/565/1207/733/642; speed and power above 1,200 count half, which gives the logged 1,371 and 1,203. The Learn screen was not captured, so the skill points left are unknown."
   }
  ],
  "unknowns": [
   "Which goddess option was taken; the hints match the top option, as in the calibration runs.",
-  "The parents' full spark lists; only their blue sparks were entered in the planner."
+  "The second page of the Training Log, which no screenshot shows."
  ]
 }

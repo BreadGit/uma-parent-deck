@@ -906,15 +906,16 @@ test('settings at the ends of their accepted ranges keep every chance a probabil
 });
 
 test('each real run\'s Training Log rows add up to its logged stats and skill points', () => {
-  assert.ok(realRuns.runs.length >= 1);
+  assert.equal(realRuns.runs.length, 2);
   for (const run of realRuns.runs) {
-    const trainee = must(data.characters.find((c) => c.cardId === run.setup.traineeCardId), `${run.id} trainee`);
-    const base = statsAtStars(trainee, run.setup.traineeStars);
-    assert.deepEqual(run.cards.map((c) => c.id).sort(), run.setup.deck.map((c) => c.id).sort(), `${run.id}: one row per deck card`);
-    for (const card of run.setup.deck) assert.ok(data.cardById.has(card.id), `${run.id}: card ${card.id}`);
+    const setup = must(realRuns.setups[run.setupId as keyof typeof realRuns.setups], `${run.id} setup`);
+    const trainee = must(data.characters.find((c) => c.cardId === setup.traineeCardId), `${run.id} trainee`);
+    const base = statsAtStars(trainee, setup.traineeStars);
+    assert.deepEqual(run.cards.map((c) => c.id).sort(), setup.deck.map((c) => c.id).sort(), `${run.id}: one row per deck card`);
+    for (const card of setup.deck) assert.ok(data.cardById.has(card.id), `${run.id}: card ${card.id}`);
     assert.equal(run.cards.reduce((a, c) => a + c.sp, 0) + run.events.sp, run.skillPoints, `${run.id} skill points`);
     const raw = STATS.map((_, i) => base[i]! + run.cards.reduce((a, c) => a + c.stats[i]!, 0) + run.events.stats[i]! + run.inspirationStats[i]!);
     assert.deepEqual(raw.map(displayedStat), run.stats, `${run.id} stats`);
-    assert.equal(run.races, run.setup.agenda.length + 3, `${run.id}: the agenda with the debut, and three scenario races`);
+    assert.equal(run.races, setup.agenda.length + 3, `${run.id}: the agenda with the debut, and three scenario races`);
   }
 });

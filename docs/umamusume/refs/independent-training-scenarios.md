@@ -225,38 +225,48 @@ stat reward from what the turn would otherwise have given.
 The run earned 720,816 fans; the agenda's races at the 88% fan bonus give 557,608, leaving 163,208
 for the debut and the three scenario races, against 183,019 for the same deck in Grandmasters run 2.
 
-## Real run 1: another trainee and deck at 21 races
+## Real runs 1 and 2: another trainee and deck at 21 races
 
-The first run made to train a parent, recorded in
+Two runs made to train a parent, with one setup, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
 4★ as a front runner, Sprint focus, 17 G1 races, and a deck with Progenitors and Guides at limit
-break 0 and 25% Race Bonus. It logged 21 races, 21 wins and 550,238 fans, and finished at
-1351/579/1183/681/650 with 2,803 skill points and an SS rank (18,723).
+break 0 and 25% Race Bonus. Both logged 21 races and 21 wins.
 
-| Card | Stats, skill points |
-|---|---|
-| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 |
-| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 |
-| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 |
-| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 |
-| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 |
-| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 |
+| | Run 1 | Run 2 |
+|---|---|---|
+| Final stats | 1351/579/1183/681/650 | 1371/565/1203/733/642 |
+| Skill points | 2,803 | 2,874 |
+| Fans | 550,238 | 552,516 |
+| Rank, rating | SS, 18,723 | SS, 19,034 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 | 76/24/72/126/24, 192 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 | 24/63/131/24/24, 192 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 | 27/63/140/27/27, 278 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 | 114/29/74/29/29, 216 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 | 43/36/72/36/36, 248 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 | 123/61/87/61/61, 203 |
+| Card rows, summed | 400/272/565/298/198, 1,204 | 407/276/576/303/201, 1,329 |
+| Events row | 790/175/407/285/348, 1,599 | 791/151/409/282/343, 1,545 |
+| Inspiration line | 204/23/113/6/12 | 236/29/124/56/6 |
+| Stat cap increases | 70/13/46/0/4 | 68/13/46/0/2 |
+| Conditions | Skin Outbreak (removed) | none |
 
-The Events row was 790/175/407/285/348 with 1,599 skill points. The Inspiration line was
-204/23/113/6/12, with cap increases of 70/13/46/0/4. The run had the Skin Outbreak condition, later
-removed.
-
-- Progenitors and Guides logged 42/36/70/36/36 with 225 skill points at 21 races, between its rows
-  at 18 and 28 races in the calibration runs.
-- The Event hints again hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind and Firm
-  Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine Speed at
-  level 3. Its own card row lists no hints.
-- The Learn screen shows one hint level per skill: the sum of the levels the Skill Hints pages list
-  by source, capped at max. Leader's Pride had level 3 from inspiration and 1 from an event and shows
-  4; Early Lead had 1 and 3 from two cards and 1 from an event and shows max.
-- Three gold skills were bought (Escape Artist, Divine Speed, Wisdom of the Sun). The run's own white
-  sparks name their white forms (Fast-Paced, High Speed, Sun's Blessing), and the Learn screen marks
-  both forms Obtained.
+- With nothing changed between the runs, card stats differed by 1.7% and card skill points by 10%:
+  each of the six cards logged between 10.2% and 10.8% more skill points in run 2, so the difference
+  is one factor for the whole run and not card by card. Run 1 had the Skin Outbreak condition.
+- The Events row repeated closely by stat (speed, power, guts and wit within 5; stamina 24 apart)
+  and its skill points differed by 54.
+- The Inspiration line differed by 93 in total. Run 2 activated the Our Grand Concert 2★ spark at
+  both events and logged 56 guts where run 1, without it, logged 6.
+- Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
+- The Event hints of both runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+  and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
+  Speed at level 3. Its own card row lists no hints.
+- The Learn screen (run 1) shows one hint level per skill: the sum of the levels the Skill Hints
+  pages list by source, capped at max. Leader's Pride had level 3 from inspiration and 1 from an
+  event and shows 4; Early Lead had 1 and 3 from two cards and 1 from an event and shows max.
+- Gold skills bought leave sparks named for their white forms. Run 1 bought Escape Artist, Divine
+  Speed and Wisdom of the Sun and got Fast-Paced, High Speed and Sun's Blessing sparks, and its Learn
+  screen marks both forms Obtained. Run 2 got Sun's Blessing from Wisdom of the Sun.
 
 ## Grandmasters skill hints
 

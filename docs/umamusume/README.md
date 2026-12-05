@@ -19,8 +19,8 @@ rule applies to Global or JP. The [curated reference index](refs/README.md) desc
   53-race runs without the scenario card, with each card's contribution, the Events row and every hint.
 - [Grandmasters calibration runs](grandmasters-calibration-runs.json): user-reported runs with one
   fixed deck, parents and trainee, varying the fifth card, the agenda and the scenario.
-- [Grandmasters real runs](grandmasters-real-runs.json): user-reported parent-training runs, each with
-  its own trainee, deck, agenda and running style, and the skills bought.
+- [Grandmasters real runs](grandmasters-real-runs.json): user-reported parent-training runs with their
+  trainee, deck, agenda, running style and parents' sparks, and the skills learned.
 - [Fujikiseki scenario views](fujikiseki-scenarios-2026-12-03/): the insights page filtered by
   scenario, saved 2026-12-03, and its card rows as `cards.json`.
 - [Loopacord workbook](loopacord-independent-training-research.xlsx) and
