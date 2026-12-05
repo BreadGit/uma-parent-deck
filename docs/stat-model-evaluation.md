@@ -257,7 +257,9 @@ runner), Sprint focus, 21 logged races and a deck sharing two cards with the cal
 Digital and Progenitors and Guides) ([the record](umamusume/grandmasters-real-runs.json)). The
 Predicted column is the current model's, which `tests/calibration.test.ts` reproduces from the
 record. The prediction made before run 1 had no Race Bonus rule and gave 1,659 Events skill points
-and 2,943 skill points. The parents' blue sparks given to the planner match their screenshots.
+and 2,943 skill points. The parents' blue sparks given to the planner match their screenshots, and
+the replay enters the white sparks of both parents and their legacy origins (34 skill families) as
+lineage and Wet Conditions ○ as the one prioritized skill, as the runs did.
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
 
 | | Predicted | Run 1 | Run 2 | Run 3 |
@@ -272,7 +274,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) | 1,549 (+0.6%) |
 | Skill points | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) | 2,944 (-3.5%) |
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
-| Rating | 18,357 ± 501 | 18,723 (-2.0%) | 19,034 (-3.6%) | 18,999 (-3.4%) |
+| Rating | 18,530 ± 501 | 18,723 (-1.0%) | 19,034 (-2.6%) | 18,999 (-2.5%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
 in all three. Skill points are inside the 3% mark in runs 1 and 2 and 3.5% low in run 3, and 1.1%
@@ -300,16 +302,26 @@ below the mean of the three.
   activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
   allowance of 11; its final guts was 2.7 standard deviations above the prediction, more than half
   of it the Events row's guts offset.
-- The rating is under-predicted by 366 to 677. By the planner's stat score the logged stats are
+- The rating is under-predicted by 193 to 504. By the planner's stat score the logged stats are
   worth 12,674, 13,120 and 12,678 against 12,501 predicted, so 173, 619 and 177 of the gap is
-  stats. That leaves 6,049, 5,914 and 6,321 for skills against 5,856 predicted. The estimate counts
-  the two gold skills without a rating at 508 each, and runs 1 and 2 suggest they are worth about
-  250 more together
+  stats. That leaves 6,049, 5,914 and 6,321 for skills, the unique skill included, against 6,029
+  predicted: off by -20, +115 and -292, -66 on average. The prediction spends all its SP on skills
+  its sources supply, none at the reference rate. The test holds each run to twice the spread of
+  the three logged skill parts (207, so 415) and their mean to the spread over √3 (120); the three
+  runs share every input, so that spread is what the model cannot predict. Priced at full price,
+  the skill part is 5,568, 527 low on average, and the test fails.
+- What the skill part leaves out: the estimate values Wisdom of the Sun, a gold skill without a
+  rating, at the rarity fallback of 508, and runs 1 and 2 suggest it and Divine Speed are worth
+  about 250 more together
   ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating));
-  allowing that, the skill part is off by -57, -192 and +215, -11 on average.
-  Before the rank estimate expected the April unique-skill check and priced skills at their hint
-  levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)), it predicted
-  17,826, with 5,325 for skills.
+  the records cannot split that between the two, so no allowance is added. The estimate does not
+  buy Divine Speed, the evolved skill run 3 bought (Breakaway Scheme), or anything Fast Learner made
+  affordable in run 3 ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)).
+  Run 3, the furthest under, is the one with all three.
+  Before the rank estimate expected the April unique-skill check, priced skills at their hint
+  levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)) and the
+  replay entered the lineage, it predicted 17,826, with 5,325 for skills. The lineage and prioritized
+  skill add 173 to the skill part.
 
 ## Race Bonus and career skill points
 
@@ -534,7 +546,7 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   without limit, so a level-1 price would displace modeled hinted skills worth between the two
   rates. No record tests it. Fast Learner is left out: its chance and size are not measured.
 
-Effect on the predicted rank score. With the real runs' deck and trainee, the agendas give 14, 20,
+Effect on the predicted rank score. With the real runs' deck and trainee and no lineage, the agendas give 14, 20,
 21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
 and 28. Each figure is the change from discounts alone; the April unique-skill check adds 85 to each
 for these trainees.
