@@ -253,6 +253,48 @@ skill points, career rewards, final stats and fans with the log. The Grandmaster
 ones the calibration is fitted on, so that comparison guards against regressions; it is not an
 accuracy estimate for a new deck or trainee. The Our Grand Concert run is not used in any fit.
 
+### Real run 1
+
+The first run that was not part of any fit: another trainee (Seiun Sky at 4★, front runner), Sprint
+focus, 21 logged races and a deck sharing two cards with the calibration deck (Agnes Digital and
+Progenitors and Guides)
+([the record](umamusume/grandmasters-real-runs.json)). The prediction was made before the run and
+`tests/calibration.test.ts` reproduces it from the record. Values are speed/stamina/power/guts/wit.
+
+| | Predicted | Logged | Predicted against logged |
+|---|---|---|---|
+| Logged races, wins | 21, 20.5 | 21, 21 | |
+| Final stats | 1319/606/1199/643/666 | 1351/579/1183/681/650 | total -0.2%, each within 1.5 standard deviations |
+| Card rows, summed | 402/274/572/296/202 | 400/272/565/298/198 | +0.8% |
+| Events row | 735/227/393/218/352 | 790/175/407/285/348 | total -4.0% |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 204/23/113/6/12 | total -3.4% |
+| Stat cap increases | 64/12/42/0/0 | 70/13/46/0/4 | |
+| Card skill points | 1,284 | 1,204 | +6.6% |
+| Events skill points | 1,659 | 1,599 | +3.8% |
+| Skill points | 2,943 | 2,803 | +5.0% |
+| Fans | 543,309 | 550,238 | -1.3% |
+| Rating | 18,024 ± 501 | 18,723 | -3.7% |
+
+Final stats and fans are inside the marks set before the run (2.5% on the stat total, 2% on fans).
+Skill points are outside the 3% mark. The Events row's stats are right in total and wrong by stat:
+guts 67 above the prediction and stamina 52 below, in a deck with a guts card where the calibration
+deck had none.
+
+Every card logged fewer skill points than predicted: 3.5% fewer for Agnes Digital and 6% to 8% fewer
+for the other five, including Progenitors and Guides, whose row was measured in Grandmasters itself.
+The Grandmasters card skill point factors come from one deck. In its Our Grand Concert control run
+that deck logged 10.9% more card skill points than the references (1,519 against 1,370), so the
+factors carry that deck's surplus. Dividing them by 1.109 would have predicted 1,158, which is 3.8%
+too low. The direction fits a deck effect; its size for another deck is not known from one run.
+
+The deck had 25% Race Bonus against the calibration deck's 35%. Scaling the Events skill points by
+Race Bonus, as [calibration run 6](umamusume/refs/independent-training-scenarios.md#calibration-run-6-the-same-setup-in-our-grand-concert)
+suggests, would have predicted 1,563, which is 2.3% too low, against 3.8% too high without it. One
+run does not separate the two.
+
+The model is unchanged after this run. A second real run with a different deck decides whether card
+skill points need a deck term and whether Events skill points scale with Race Bonus.
+
 ## Hint availability and calibration
 
 The expected number of training-hint pickups still uses non-racing turns, the assumed facility

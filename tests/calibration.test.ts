@@ -11,6 +11,7 @@ import { runContribution } from '../src/model/stats.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import fanRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
+import realRuns from '../docs/umamusume/grandmasters-real-runs.json' with { type: 'json' };
 
 const data = loadData();
 const shared = recorded.shared;
@@ -88,12 +89,12 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const name = (id: number) => must(data.skillById.get(id), `skill ${id}`).name;
   const sun = GRANDMASTERS_GODDESS_EVENT.options[0]!;
   const scenarioHints = [sun.gold, sun.white, ...Object.values(GRANDMASTERS_REWARD_SKILLS)].map(name);
-  const logs = [...grandmasters, ...fanRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Set(run.hints.event.map(([skill]) => skill)) }));
-  assert.equal(logs.length, 6);
+  const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Set(run.hints.event.map(([skill]) => skill)) }));
+  assert.equal(logs.length, 7);
   for (const run of logs) for (const hint of scenarioHints) assert.ok(run.hints.has(hint), `${run.id}: ${hint}`);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 3);
+  assert.equal(withGroupCard.length, 4);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
@@ -107,4 +108,40 @@ test('a deck without the scenario\'s linked card says so in the deck notes', () 
   assert.ok(replay(withLightHello).plan.deckResult.steps.some((step) => note.test(step)));
   assert.ok(!replay(withScenarioCard).plan.deckResult.steps.some((step) => note.test(step)));
   assert.ok(!replay(must(concert[0])).plan.deckResult.steps.some((step) => /linked card/.test(step)));
+});
+
+/** The plan for a real run: its own trainee, deck, agenda, focus and parents' blue sparks. */
+function replayReal(run: (typeof realRuns.runs)[number]) {
+  const { setup } = run;
+  const raceOverrides = Object.fromEntries(data.races.filter((r) => !r.unreleasedEn)
+    .map((r) => [r.calendarId, setup.agenda.some(([slot, name]) => slot === slotOf(r) && name === r.name)]));
+  const selection = setup.deck.map((c) => ({ id: c.id, lb: c.lb, borrowed: 'borrowed' in c && c.borrowed === true }));
+  const own = selection.filter((c) => !c.borrowed);
+  const parentSparks = setup.parentBlueSparks.map((side) => side.map(([stat, stars]) => ({ stat, stars }))) as ParentSparks[];
+  const input: RunInput = { ...structuredClone(DEFAULT_RUN), traineeCardId: setup.traineeCardId, traineeStars: setup.traineeStars, pinnedIds: own.map((c) => c.id), raceOverrides, parentSparks };
+  const settings = { ...DEFAULT_SETTINGS, scenarioId: run.scenarioId, focus: setup.focus.toLowerCase() as typeof DEFAULT_SETTINGS.focus };
+  const plan = planRun(input, settings, Object.fromEntries(own.map((c) => [c.id, c.lb])), data, { selection, search: false });
+  assert.deepEqual(plan.issues, [], run.id);
+  assert.equal(plan.ctx.races, run.races, `${run.id}: the agenda logs the recorded race count`);
+  const deck = plan.deckResult.deck.map((d) => ({ card: d.card, lb: d.lb }));
+  const cards = run.cards.map((logged) => {
+    const entry = must(deck.find((d) => d.card.id === logged.id), `${run.id}: card ${logged.id} in the deck`);
+    return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, data.model, settings, plan.ctx.fansBefore) };
+  });
+  return { plan, cards };
+}
+
+test('a real run with another trainee and deck is predicted within the pass marks for stats and fans, and within the known gap in skill points', () => {
+  for (const run of realRuns.runs) {
+    const { plan, cards } = replayReal(run);
+    for (const { logged, predicted } of cards) predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 6, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
+    within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.01, `${run.id} card stats`);
+    plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
+    within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
+    within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
+    within(sum(plan.pred.eventStats), sum(run.events.stats), 0.05, `${run.id} career stats`);
+    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.07, `${run.id} card SP`);
+    within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.04, `${run.id} career SP`);
+    within(plan.pred.sp, run.skillPoints, 0.05, `${run.id} SP`);
+  }
 });
