@@ -4,8 +4,8 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { makeCtx, purchaseCoverage } from '../src/model/deck.ts';
 import { estimatePurchases, estimateSkillRating, hintLevelsOf, hintPrice, ratingFromCoverage, targetSpCost, whiteHintLevels } from '../src/model/skill-purchases.ts';
-import { isGold } from '../src/types.ts';
-import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, isEventSource, NO_HINT, pickupHintLevels, resolveTarget, rewardHintLevels, scenarioCompletionSources, scenarioOptions, scenarioSources, traineeSources, type SkillSource, type EventSource, type Target } from '../src/model/sparks.ts';
+import { isGold, type Reward } from '../src/types.ts';
+import { atHintLevel, cardSourcesForTarget, goldRollChance, isDebuff, isEventSource, NO_HINT, pickupHintLevels, resolveTarget, optionHintLevels, rewardHintLevels, scenarioCompletionSources, scenarioOptions, scenarioSources, traineeSources, type SkillSource, type EventSource, type EventRoll, type Target } from '../src/model/sparks.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import { raceWinKey } from '../src/model/races.ts';
 import { prepareRunSources } from '../src/model/run-sources.ts';
@@ -262,6 +262,17 @@ test('an event\'s hint level counts each outcome by its chance of dropping the s
   assert.ok(Math.abs(given.reduce((a, q, l) => a + q * hintPrice(180, l), 0) - expected) < 1e-9, 'the 180 SP gold at about 141.43');
 });
 
+test('a repeated reward row in one outcome is one draw for the hint level, as it is for the chance', () => {
+  const id = 200331;
+  assert.equal(data.skillById.get(id)!.cost, 180);
+  const outcomes = [[{ t: 'sk', v: '+1', d: id }, { t: 'sk', v: '+1', d: id }], [{ t: 'sk', v: '+3', d: id }]] as Reward[][];
+  const levels = optionHintLevels(outcomes, id, data, DEFAULT_SETTINGS);
+  near(levels, [0, .5, 0, .5, 0, 0], 'one draw at +1 and one at +3, equally likely');
+  assert.equal(levels.reduce((a, q, l) => a + q * hintPrice(180, l), 0), (162 + 126) / 2);
+  near(optionHintLevels([[{ t: 'sk', v: '+3', d: id }, { t: 'sk', v: '+2', d: id }, { t: 'sk', v: '+1', d: id }]] as Reward[][], id, data, DEFAULT_SETTINGS),
+    [0, 1 / 3, 1 / 3, 1 / 3, 0, 0], 'different levels in one draw keep equal weights');
+});
+
 test('rank prices each form at its hint level: the ◎ form at the white form\'s, a gold form at its own with unhinted prerequisites in full', () => {
   const white = { ...focus.white!, tags: [], cost: 100, rating: 200 };
   const plain = { ...focus, white, circle: null, gold: null };
@@ -277,6 +288,25 @@ test('rank prices each form at its hint level: the ◎ form at the white form\'s
   assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, 400 + (1000 - 100 - 70), 'unhinted white at full price, gold at level 3');
   coverage.set(plain.id, [{ ...hint(golden.gold.id, 1, 3), gold: true }, hint(plain.id, .5, 1)]);
   assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, 400 + (1000 - (.5 * 100 + .5 * 90) - 70), 'a white hint half the time');
+});
+
+test('rank prices a gold\'s white prerequisite at the level it has in the runs that bring the gold', () => {
+  const white = { ...focus.white!, tags: [], cost: 100, rating: 50 };
+  const plain = { ...focus, white, circle: null, gold: null };
+  const golden = { ...plain, gold: { ...focus.gold!, tags: [], cost: 100, rating: 400 } };
+  const coverage = new Map<number, SkillSource[]>();
+  const event = { key: 'test', label: 'Test event', option: '', optionIndex: 0 };
+  const reward = (skillId: number, gold: boolean) => ({ skillId, gold, circle: false, rolled: false, share: 1 });
+  const fromRoll = (roll: EventRoll, pGold: number, pWhite: number): SkillSource[] => [
+    { kind: 'random', skillId: golden.gold.id, gold: true, circle: false, pObtain: pGold, hintLevels: atHintLevel(3), isChoice: false, event, roll, detail: 'Test event' },
+    { kind: 'random', skillId: plain.id, gold: false, circle: false, pObtain: pWhite, hintLevels: atHintLevel(1), isChoice: false, event, roll, detail: 'Test event' },
+  ];
+  coverage.set(plain.id, fromRoll({ pFire: .5, outcomes: [[[reward(golden.gold.id, true)], [reward(plain.id, false)]]] }, .5, .5));
+  assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, .5 * 400 + (1000 - .5 * (90 + 70)),
+    'half the runs get the gold with the white hint in the same outcome: white at level 1');
+  coverage.set(plain.id, fromRoll({ pFire: 1, outcomes: [[[reward(golden.gold.id, true)]], [[reward(plain.id, false)]]] }, .5, .5));
+  assert.equal(ratingFromCoverage([golden], coverage, 1000, apt, [reference]).score, .5 * 400 + (1000 - .5 * (100 + 70)),
+    'the gold or the white hint, never both: white at full price under the gold, and the white form alone is not worth its 90');
 });
 
 test('hints from one shared outcome price a gold and its prerequisite together', () => {

@@ -139,16 +139,31 @@ export function outcomeSkillShares(outcome: Reward[], data: Data, settings: Sett
   return out;
 }
 
+/** An outcome's skill draws: reward rows with the same skills at the same shares are one draw. */
+function outcomeDraws(outcome: Reward[], data: Data, settings: Settings): { shares: [number, { share: number; rolled: boolean }][]; rows: Reward[] }[] {
+  const draws = new Map<string, { shares: [number, { share: number; rolled: boolean }][]; rows: Reward[] }>();
+  for (const reward of outcome) {
+    const shares = [...outcomeSkillShares([reward], data, settings)].sort(([a], [b]) => a - b);
+    if (!shares.length) continue;
+    const key = JSON.stringify(shares);
+    draws.set(key, { shares, rows: [...(draws.get(key)?.rows ?? []), reward] });
+  }
+  return [...draws.values()];
+}
+
 /** Duplicate reward draws count once. */
 export function decodeEventRoll(raw: { pFire: number; outcomes: Reward[][] }, data: Data, settings: Settings): EventRoll {
-  return { pFire: raw.pFire, outcomes: raw.outcomes.map((outcome) => {
-    const draws = new Map<string, SkillReward[]>();
-    for (const reward of outcome) {
-      const shares = [...outcomeSkillShares([reward], data, settings)].sort(([a], [b]) => a - b);
-      if (shares.length) draws.set(JSON.stringify(shares), shares.map(([skillId, chance]) => ({ skillId, ...chance, ...formOf(skillId, data) })));
-    }
-    return [...draws.values()];
-  }) };
+  return { pFire: raw.pFire, outcomes: raw.outcomes.map((outcome) => outcomeDraws(outcome, data, settings)
+    .map(({ shares }) => shares.map(([skillId, chance]) => ({ skillId, ...chance, ...formOf(skillId, data) })))) };
+}
+
+/** A skill's hint level from an option's outcomes: each draw weighs by its share of the skill, its rows equally within it. */
+export function optionHintLevels(outcomes: Reward[][], id: number, data: Data, settings: Settings): number[] {
+  const levelOf = (reward: Reward) => reward.t === 'sk' ? reward.v : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.find((skill) => skill.d === id)?.v : undefined;
+  return rewardHintLevels(outcomes.flatMap((outcome) => outcomeDraws(outcome, data, settings).flatMap(({ shares, rows }) => {
+    const share = shares.find(([skillId]) => skillId === id)?.[1].share ?? 0;
+    return share > 0 ? rows.map((reward) => ({ v: levelOf(reward), weight: share / rows.length })) : [];
+  })));
 }
 
 /** Conditional chance of any matching skill, retaining both shared outcomes and independent draws. */
@@ -224,12 +239,7 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
       const cur = perSkill.get(reward.skillId);
       perSkill.set(reward.skillId, { p: cur?.p ?? rollChance(roll, (r) => r.skillId === reward.skillId), rolled: reward.rolled || !!cur?.rolled });
     }
-    const levels = (id: number) => rewardHintLevels(choice.outcomes.flat().flatMap((reward) => {
-      if (reward.t !== 'sk' && reward.t !== 'sr') return [];
-      const weight = outcomeSkillShares([reward], data, settings).get(id)?.share ?? 0;
-      if (weight <= 0) return [];
-      return [{ v: reward.t === 'sk' ? reward.v : Array.isArray(reward.d) ? reward.d.find((skill) => skill.d === id)?.v : undefined, weight }];
-    }));
+    const levels = (id: number) => optionHintLevels(choice.outcomes, id, data, settings);
     const flagged = choice.outcomes.flat().filter((reward) => reward.r).flatMap((reward) =>
       reward.t === 'sk' && typeof reward.d === 'number' ? [reward.d] : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.map((skill) => skill.d) : []);
     return { nOut, perSkill, roll, flagged, levels };
