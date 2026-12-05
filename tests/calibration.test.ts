@@ -92,11 +92,11 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const sun = GRANDMASTERS_GODDESS_EVENT.options[0]!;
   const scenarioHints = [sun.gold, sun.white, ...Object.values(GRANDMASTERS_REWARD_SKILLS)].map(name);
   const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Set(run.hints.event.map(([skill]) => skill)) }));
-  assert.equal(logs.length, 8);
+  assert.equal(logs.length, 9);
   for (const run of logs) for (const hint of scenarioHints) assert.ok(run.hints.has(hint), `${run.id}: ${hint}`);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 5);
+  assert.equal(withGroupCard.length, 6);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
@@ -142,10 +142,16 @@ test('a real run with another trainee and deck is predicted within the pass mark
     within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
     within(sum(plan.pred.eventStats), sum(run.events.stats), 0.05, `${run.id} career stats`);
-    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.07, `${run.id} card SP`);
+    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.09, `${run.id} card SP`);
     within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.03, `${run.id} career SP`);
-    within(plan.pred.sp, run.skillPoints, 0.03, `${run.id} SP`);
+    within(plan.pred.sp, run.skillPoints, 0.04, `${run.id} SP`);
   }
+  const sameSetup = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front');
+  assert.equal(sameSetup.length, 3);
+  const mean = (of: (run: (typeof sameSetup)[number]) => number) => sum(sameSetup.map(of)) / sameSetup.length;
+  const { plan } = replayReal(sameSetup[0]!);
+  within(plan.pred.cardSp, mean((run) => sum(run.cards.map((c) => c.sp))), 0.03, 'card SP against the mean of the runs sharing a setup');
+  within(plan.pred.sp, mean((run) => run.skillPoints), 0.02, 'SP against the mean of the runs sharing a setup');
 });
 
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */

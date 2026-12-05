@@ -250,52 +250,63 @@ skill points, career rewards, final stats and fans with the log. The Grandmaster
 ones the calibration is fitted on, so that comparison guards against regressions; it is not an
 accuracy estimate for a new deck or trainee. The Our Grand Concert run is not used in any fit.
 
-### Real runs 1 and 2
+### Real runs
 
-Two runs that were not part of any fit, with one setup: another trainee (Seiun Sky at 4★, front
+Three runs that were not part of any fit, with one setup: another trainee (Seiun Sky at 4★, front
 runner), Sprint focus, 21 logged races and a deck sharing two cards with the calibration deck (Agnes
 Digital and Progenitors and Guides) ([the record](umamusume/grandmasters-real-runs.json)). The
-prediction was made before run 1; the two rows marked "with Race Bonus" are the current model's,
-which `tests/calibration.test.ts` reproduces from the record. The parents' blue sparks given to the
-planner match their screenshots. Values are speed/stamina/power/guts/wit; percentages are the
-prediction against the log.
+Predicted column is the current model's, which `tests/calibration.test.ts` reproduces from the
+record. The prediction made before run 1 had no Race Bonus rule and gave 1,659 Events skill points
+and 2,943 skill points. The parents' blue sparks given to the planner match their screenshots.
+Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
 
-| | Predicted | Run 1 | Run 2 |
-|---|---|---|---|
-| Logged races, wins | 21, 20.5 | 21, 21 | 21, 21 |
-| Final stats | 1319/606/1199/643/666 | 1351/579/1183/681/650 (-0.2%) | 1371/565/1203/733/642 (-1.8%) |
-| Card rows, summed | 402/274/572/296/202 | 400/272/565/298/198 (+0.8%) | 407/276/576/303/201 (-0.9%) |
-| Events row | 735/227/393/218/352 | 790/175/407/285/348 (-4.0%) | 791/151/409/282/343 (-2.6%) |
-| Inspiration line, with the spark allowance | 183/35/116/11/1 | 204/23/113/6/12 (-3.4%) | 236/29/124/56/6 (-23%) |
-| Stat cap increases | 64/12/42/0/0 | 70/13/46/0/4 | 68/13/46/0/2 |
-| Card skill points | 1,284 | 1,204 (+6.6%) | 1,329 (-3.4%) |
-| Events skill points | 1,659 | 1,599 (+3.8%) | 1,545 (+7.4%) |
-| Skill points | 2,943 | 2,803 (+5.0%) | 2,874 (+2.4%) |
-| Events skill points, with Race Bonus | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) |
-| Skill points, with Race Bonus | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) |
-| Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) |
-| Rating | 18,024 ± 501 | 18,723 (-3.7%) | 19,034 (-5.3%) |
+| | Predicted | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|
+| Logged races, wins | 21, 20.5 | 21, 21 | 21, 21 | 21, 20 |
+| Final stats | 1319/606/1199/643/666 | 1351/579/1183/681/650 (-0.2%) | 1371/565/1203/733/642 (-1.8%) | 1331/618/1198/695/628 (-0.8%) |
+| Card rows, summed | 402/274/572/296/202 | 400/272/565/298/198 (+0.8%) | 407/276/576/303/201 (-0.9%) | 407/276/576/303/201 (-0.9%) |
+| Events row | 741/209/404/229/364 | 790/175/407/285/348 (-2.9%) | 791/151/409/282/343 (-1.5%) | 776/192/415/291/335 (-3.1%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 204/23/113/6/12 (-3.4%) | 236/29/124/56/6 (-23%) | 171/41/109/9/0 (+4.8%) |
+| Stat cap increases | 64/12/42/0/0 | 70/13/46/0/4 | 68/13/46/0/2 | 61/15/41/0/5 |
+| Card skill points | 1,284 | 1,204 (+6.6%) | 1,329 (-3.4%) | 1,395 (-8.0%) |
+| Events skill points | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) | 1,549 (+0.6%) |
+| Skill points | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) | 2,944 (-3.5%) |
+| Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
+| Rating | 17,826 ± 501 | 18,723 (-4.8%) | 19,034 (-6.3%) | 18,999 (-6.2%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in both. Skill points were inside the 3% mark in run 2 and outside it in run 1; with Race Bonus they
-are inside it in both.
+in all three. Skill points are inside the 3% mark in runs 1 and 2 and 3.5% low in run 3, and 1.1%
+below the mean of the three.
 
-- Card skill points are one factor per run. Each card logged 10.2% to 10.8% more in run 2 than in
-  run 1 with nothing changed, and the prediction sits between the two, 1.4% above their mean. One
-  run cannot show a deck effect of that size, and the two together do not ask for one.
-- Events skill points were below the prediction in both runs. The deck had 25% Race Bonus against
-  the calibration decks' 35% to 38%. The model now moves the Events skill points with Race Bonus
-  ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)), which gives 1,558.
-- Lower skill points lower the rank score: 17,826 with Race Bonus against 17,962 from the current
-  code with the Race Bonus adjustment off, so the rating is under-predicted a little more.
-- The Events row is right in total and off by stat the same way in both runs: speed 55 and guts 65
-  above the prediction, stamina 64 below (means of the two). The deck has a guts card and no stamina
-  card, where the calibration deck had a stamina card and no guts card; the focus also differs
-  (Sprint against Balanced). These runs cannot tell the two causes apart.
-- The Inspiration line varies more than the spread allows for. Run 2 activated the Our Grand Concert
-  2★ scenario spark at both events and logged 56 guts against an allowance of 11, which put its
-  final guts 2.7 standard deviations above the prediction.
-- The rating was under-predicted in both runs.
+- Card skill points are one factor per run. With nothing changed, the six cards together logged
+  1,204, 1,329 and 1,395, each card moving by the same share, and the prediction is 1.9% below their
+  mean. A single run can therefore miss the 3% skill point mark with a correct model; the test holds
+  each run to 4% and the mean of the three to 2%.
+- Events skill points are within 2.5% in all three. Before the Race Bonus rule
+  ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)) the prediction was
+  3.8% to 7.4% high: the deck had 25% Race Bonus against the calibration decks' 35% to 38%.
+- The Events row is right in total and off by stat the same way in all three runs. The mean logged
+  row is 786/173/410/286/342: speed 45 and guts 57 above the prediction, stamina 36 and wit 22
+  below. The speed and wit differences are the size of the growth adjustment. The model divides the
+  calibration trainee's growth rates (Oguri Cap, speed 20% and power 10%) out of the baseline and
+  applies the planned trainee's (Seiun Sky, stamina 10% and wit 20%) at the factor 0.31 fitted on
+  Our Grand Concert. The calibration rows with no growth adjustment, interpolated to 21 races under
+  the Sprint multipliers, give 787/203/416/229/343: speed, power and wit within 6 of the logged
+  mean, stamina 30 above it and guts 57 below. The real runs differ from the calibration runs in
+  trainee and in focus (Sprint against Balanced), so they cannot say which of the two the offsets
+  come from; a run with this setup under the Balanced focus would.
+- The final stats of the three runs spread less than the predicted standard deviations: 20/27/10/27/11
+  logged against 22/40/17/33/23. The Inspiration line itself totalled 358, 451 and 330. Run 2
+  activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
+  allowance of 11; its final guts was 2.7 standard deviations above the prediction, more than half
+  of it the Events row's guts offset.
+- The rating was under-predicted by 900 to 1,200 in every run. By the planner's stat score the
+  logged stats are worth 12,674, 13,120 and 12,678 against 12,501 predicted, which leaves 6,049,
+  5,914 and 6,321 for skills against 5,325 predicted: on average 320 of the gap is stats and 770
+  skills.
+  The unique skill reached level 5 in each run where the model expects 4.5. The rest fits hint
+  discounts, which the rank estimate leaves out: it prices every skill in full, and run 1 spent
+  2,774 of its 2,803 skill points.
 
 ## Race Bonus and career skill points
 
@@ -343,9 +354,10 @@ real runs are not, and the amounts come from the baselines alone, not from these
 | Calibration run 6 | Our Grand Concert | 28 | 38% | 2,255 | 2,577 (+14.3%) | 2,306 (+2.3%) |
 | Real run 1 | Grandmasters | 21 | 25% | 1,599 | 1,659 (+3.8%) | 1,558 (-2.5%) |
 | Real run 2 | Grandmasters | 21 | 25% | 1,545 | 1,659 (+7.4%) | 1,558 (+0.9%) |
+| Real run 3 | Grandmasters | 21 | 25% | 1,549 | 1,659 (+7.1%) | 1,558 (+0.6%) |
 
 Whole-run skill points move from 3,947 (+4.6%) to 3,676 (-2.6%) for run 6, and from 2,943 to
-2,842 for the real runs (+1.4% and -1.1%).
+2,842 for the real runs (+1.4%, -1.1% and -3.5%).
 
 Limits:
 

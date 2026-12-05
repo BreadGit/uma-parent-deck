@@ -341,7 +341,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Calibration run 3 | Grandmasters | 18 | 35% | 1,470 |
 | Calibration run 1 | Grandmasters | 28 | 35% | 2,086 |
 | Calibration run 2 | Grandmasters | 28 | 38% | 2,114 |
-| Real runs 1 and 2 | Grandmasters | 21 | 25% | 1,599 and 1,545 |
+| Real runs 1 to 3 | Grandmasters | 21 | 25% | 1,599, 1,545 and 1,549 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -366,7 +366,7 @@ Pairs at one race count with different Race Bonus, against what 44 to 46 a race 
 - Calibration run 6 against the workbook's 28-race schedule: 22 points less, 322 fewer; the reading
   gives 271.
 - The real runs against the Grandmasters baseline at 21 races, 1,659, interpolated between run 3
-  (35%) and the mean of runs 1 and 2 (36.5%): 10 to 11.5 points less, 60 and 114 fewer; the reading
+  (35%) and the mean of runs 1 and 2 (36.5%): 10 to 11.5 points less, 60, 114 and 110 fewer; the reading
   gives 101.
 
 The fan runs do not test it. Their Events skill points rise by 63 a race from 28 to 53 races, where
