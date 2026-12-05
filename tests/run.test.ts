@@ -446,52 +446,95 @@ test('worst-case target SP cost: a target the deck cannot give costs nothing, ma
 });
 
 const strongSticks = [30117, 30030, 30019, 30109, 30016];
-const superCreek = 30016;
-const stickInventory = (extra: Record<number, number> = {}) => Object.fromEntries(data.cards.map((c) => [c.id, strongSticks.includes(c.id) ? 4 : extra[c.id] ?? null]));
+const superCreek = 30016, fukukitaru = 30078, lightHello = 30052;
+const ownedAt4 = (ids: number[], extra: Record<number, number> = {}) => Object.fromEntries(data.cards.map((c) => [c.id, ids.includes(c.id) ? 4 : extra[c.id] ?? null]));
 const linkedIds = (scenarioId: number) => data.cards.filter((c) => c.charId === SCENARIO_LINK_CHAR[scenarioId]).map((c) => c.id);
 const statTotal = (plan: ReturnType<typeof planRun>) => plan.finalMean.reduce((a, b) => a + b, 0);
 const noLinkedNote = (scenarioId: number) => `No ${SCENARIO_NAME[scenarioId]} linked card is in the deck`;
+const linkedChosenNote = (scenarioId: number) => `with this ${SCENARIO_NAME[scenarioId]} linked card no card is estimated at`;
+const linkedEntry = (plan: ReturnType<typeof planRun>, scenarioId: number) => must(plan.deckResult.deck.find((d) => linkedIds(scenarioId).includes(d.card.id)), `a linked card in ${plan.deckResult.deck.map((d) => d.card.name).join(', ')}`);
 
 for (const scenarioId of [OUR_GRAND_CONCERT, GRANDMASTERS]) {
   const scenario = { ...settings, scenarioId };
-  test(`${SCENARIO_NAME[scenarioId]}: the suggested deck borrows the linked card when the owned cards outscore it one by one`, () => {
+  test(`${SCENARIO_NAME[scenarioId]}: without a full search, the suggested deck borrows the linked card when none is owned`, () => {
     const noBlue = { ...empty, traineeCardId: 102001, traineeStars: 4, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: [] } };
     for (const input of [empty, noBlue]) {
-      const plan = planRun(input, scenario, stickInventory(), data);
-      assert.equal(plan.search, null, 'no full search on this path');
-      const linked = must(plan.deckResult.deck.find((d) => linkedIds(scenarioId).includes(d.card.id)), 'a linked card is in the deck');
+      const plan = planRun(input, scenario, ownedAt4(strongSticks), data);
+      assert.equal(plan.search, null);
+      const linked = linkedEntry(plan, scenarioId);
       assert.ok(linked.borrowed && linked.lb === BORROWED_LB);
-      assert.ok(strongSticks.every((id) => plan.deckResult.deck.some((d) => d.card.id === id)), 'the owned cards keep their slots');
-      assert.ok(plan.deckResult.steps.some((s) => s.startsWith(linked.card.name) && s.includes('in place of')), plan.deckResult.steps.join('\n'));
+      assert.ok(plan.deckResult.steps.some((s) => s.startsWith(linked.card.name) && s.includes(linkedChosenNote(scenarioId))), plan.deckResult.steps.join('\n'));
       assert.ok(!plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
     }
   });
 
-  test(`${SCENARIO_NAME[scenarioId]}: an ignored linked card stays out of the suggested deck, and the deck says it has none`, () => {
-    const plan = planRun({ ...empty, ignoredIds: linkedIds(scenarioId) }, scenario, stickInventory(), data);
-    assert.ok(!hasLinkedCard(plan.deckResult.deck, scenario));
-    assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
+  test(`${SCENARIO_NAME[scenarioId]}: borrowing the linked card frees the slot of the card the build would borrow for its owned copy`, () => {
+    const plan = planRun(empty, scenario, ownedAt4([...strongSticks, fukukitaru]), data);
+    assert.ok(linkedEntry(plan, scenarioId).borrowed);
+    assert.ok(plan.deckResult.deck.some((d) => d.card.id === fukukitaru && !d.borrowed), plan.deckResult.deck.map((d) => d.card.name).join(', '));
+  });
+
+  test(`${SCENARIO_NAME[scenarioId]}: an incomplete deck borrows the linked card too`, () => {
+    const plan = planRun(empty, scenario, ownedAt4(strongSticks.slice(0, 3)), data);
+    assert.equal(plan.issues.length, 1, 'the deck is reported incomplete');
+    assert.ok(linkedEntry(plan, scenarioId).borrowed);
+  });
+
+  test(`${SCENARIO_NAME[scenarioId]}: an ignored linked card stays out of the suggested deck, owned or borrowed, and the deck says it has none`, () => {
+    const owningAll = ownedAt4([...strongSticks, ...linkedIds(scenarioId)]);
+    for (const inventory of [ownedAt4(strongSticks), owningAll]) {
+      const plan = planRun({ ...empty, ignoredIds: linkedIds(scenarioId) }, scenario, inventory, data);
+      assert.ok(!hasLinkedCard(plan.deckResult.deck, scenario));
+      assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
+    }
+    const borrowIgnored = planRun({ ...empty, ignoredIds: linkedIds(scenarioId), borrowIgnored: true }, scenario, owningAll, data);
+    assert.ok(linkedEntry(borrowIgnored, scenarioId).borrowed, 'an ignored card can still be borrowed when the user allows it');
   });
 
   test(`${SCENARIO_NAME[scenarioId]}: a pinned borrow keeps the friend's slot when no linked card is owned`, () => {
-    const fukukitaru = 30078;
-    const plan = planRun({ ...empty, pinnedIds: [fukukitaru] }, scenario, stickInventory(), data);
+    const plan = planRun({ ...empty, pinnedIds: [fukukitaru] }, scenario, ownedAt4(strongSticks), data);
     assert.ok(plan.deckResult.deck.some((d) => d.card.id === fukukitaru && d.borrowed));
     assert.ok(!hasLinkedCard(plan.deckResult.deck, scenario));
     assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(scenarioId))));
   });
 }
 
-test('an owned linked card takes the place of the weakest owned card, and a pinned card keeps its slot', () => {
-  const lightHello = 30052;
-  const inventory = stickInventory({ [lightHello]: 2 });
+test('an owned linked card replaces the weakest owned card, and a pinned card keeps its slot', () => {
+  const inventory = ownedAt4(strongSticks, { [lightHello]: 2 });
   const plan = planRun(empty, settings, inventory, data);
   const deck = plan.deckResult.deck;
   assert.ok(deck.some((d) => d.card.id === lightHello && d.lb === 2 && !d.borrowed), deck.map((d) => d.card.name).join(', '));
   assert.ok(!deck.some((d) => d.card.id === superCreek));
   const withoutLinked = planRun(empty, settings, inventory, data, { selection: deck.map((d) => ({ id: d.card.id === lightHello ? superCreek : d.card.id, lb: d.card.id === lightHello ? 4 : d.lb, borrowed: !!d.borrowed })) });
   assert.ok(statTotal(plan) > statTotal(withoutLinked) + 300 && plan.pred.sp > withoutLinked.pred.sp + 300, 'the linked card is worth its slot by the prediction');
-  const pinned = planRun({ ...empty, pinnedIds: [superCreek] }, settings, inventory, data);
-  assert.ok(pinned.deckResult.deck.some((d) => d.card.id === superCreek));
-  assert.ok(hasLinkedCard(pinned.deckResult.deck, settings), 'the linked card takes another slot');
+  const pinned = planRun({ ...empty, pinnedIds: [superCreek] }, settings, inventory, data).deckResult.deck;
+  assert.ok(pinned.some((d) => d.card.id === superCreek));
+  assert.ok(pinned.some((d) => d.card.id === lightHello && !d.borrowed), 'Light Hello takes an unpinned slot');
+});
+
+test('a pinned borrow keeps the friend\'s slot from a pinned linked card, and an owned linked card takes an owned slot', () => {
+  const kitasanBlack = 30028, lightHelloR = 10083;
+  const plan = planRun({ ...empty, pinnedIds: [lightHello, kitasanBlack] }, { ...settings, inventoryOverrides: { R: 4, SR: null, SSR: null } }, {}, data);
+  const deck = plan.deckResult.deck;
+  assert.ok(deck.some((d) => d.card.id === kitasanBlack && d.borrowed), deck.map((d) => d.card.name).join(', '));
+  assert.ok(deck.some((d) => d.card.id === lightHelloR && !d.borrowed));
+  assert.ok(plan.deckResult.steps.some((s) => s.startsWith(must(data.cardById.get(lightHello)).name) && s.includes('pinned but not chosen')));
+});
+
+test('a linked card that would cost expected sparks is left out, and the deck says what it would cost', () => {
+  const targets = ['Speed Eater', 'Final Push', 'Slipstream'].map((n) => ({ id: byName(n).id, role: 'preferred' as const, stars: 2, priority: 0 }));
+  const plan = planRun({ ...empty, targets }, settings, inventory, data);
+  assert.ok(!hasLinkedCard(plan.deckResult.deck, settings));
+  assert.ok(plan.deckResult.steps.some((s) => /linked|Light Hello/.test(s) && /not chosen, since the best deck with it would change this one by −\d+\.\d% expected sparks, \+\d+ focus-weighted stats/.test(s)), plan.deckResult.steps.join('\n'));
+  assert.ok(plan.deckResult.steps.some((s) => s.startsWith(noLinkedNote(OUR_GRAND_CONCERT))));
+});
+
+test('the legal-deck fallback borrows the linked card when the deck is better with it', () => {
+  const fiveCharacters = [fukukitaru, 30117, 20005, 30045, 30074];
+  const otherFuku = must(data.cards.find((c) => c.charId === must(data.cardById.get(fukukitaru)).charId && c.id !== fukukitaru));
+  const plan = planRun({ ...empty, traineeCardId: 100101, pinnedIds: [otherFuku.id] }, settings, ownedAt4(fiveCharacters), data, { search: false });
+  assert.deepEqual(plan.issues, []);
+  assert.ok(plan.deckResult.steps[0]!.includes('first legal combination of your cards with a linked card'), plan.deckResult.steps.join('\n'));
+  assert.ok(linkedEntry(plan, OUR_GRAND_CONCERT).borrowed);
+  assert.ok(plan.deckResult.steps.some((s) => s.includes(linkedChosenNote(OUR_GRAND_CONCERT))));
 });

@@ -3,7 +3,7 @@ import type { InventoryOverrides, Settings } from '../settings.ts';
 import { goalFamily, goalWithTargets, type ParentGoal, type PinkSpark, type ResolvedGoal, type WhiteTarget } from './goal-input.ts';
 import { startingAptitudes } from './pink-inherit.ts';
 import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimate, type GoalEstimate, type GoalStats } from './goal.ts';
-import { buildDeck, deckStatPower, describeDeck, evaluate as evaluateSources, linkedCardChoice, rankCards, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry } from './deck.ts';
+import { buildDeck, deckStatPower, describeDeck, evaluate as evaluateSources, preferLinked, rankCards, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry } from './deck.ts';
 import { chooseGoal, goalSources, scoreGoal, type GoalScore } from './goal-objective.ts';
 import { EXPLORE_SAMPLES, SCREENED_DECKS, SCREEN_SAMPLES } from './goal-population.ts';
 import { goalDeckConstraints, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
@@ -462,13 +462,19 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     // The greedy build can miss a legal deck in a small inventory. The search's own rules find one whenever one exists.
     const rules = deckRules();
     const seed = rules?.legalSeeds.find(rules.legal);
-    if (seed) {
-      const linked = linkedCardChoice(seed, { pool: deckPool, borrowPool, pinnedIds }, targets, baseCtx);
-      const swap = linked?.swap;
-      const swapped = swap ? seed.map((e, i) => i === swap.index ? swap.to : e) : null;
-      const legalSwap = !!swapped && rules!.legal(swapped);
-      const linkedStep = linked && (legalSwap || !swap) ? [linked.step] : [];
-      initial = { ...describeDeck(legalSwap ? swapped! : seed, targets, baseCtx), steps: ['The greedy build left a slot empty, so this deck is the first legal combination of your cards.', ...linkedStep] };
+    if (rules && seed) {
+      const isLinked = (e: GoalDeckEntry) => hasLinkedCard([e], settings);
+      const linkedSeed = () => {
+        const order = [...rules.owned.filter(isLinked), ...rules.owned.filter((e) => !isLinked(e))];
+        const borrows = rules.borrows.length ? [...rules.borrows.filter(isLinked), ...rules.borrows.filter((e) => !isLinked(e))] : [undefined];
+        for (const b of borrows) {
+          const deck = rules.fill(order, b);
+          if (rules.legal(deck) && hasLinkedCard(deck, settings)) return [{ deck }];
+        }
+        return [];
+      };
+      const { best, note, linked } = preferLinked({ deck: seed }, linkedSeed, targets, baseCtx);
+      initial = { ...describeDeck(best.deck, targets, baseCtx), steps: [`The greedy build left a slot empty, so this deck is the first legal combination of your cards${linked ? ' with a linked card' : ''}.`, ...(note ? [note] : [])] };
     }
   }
   const issues: string[] = [];
