@@ -67,8 +67,9 @@ source and, for run 1, the Learn screen after buying) show how the levels arise 
   record of the gold's level, so none shows the +1 at 18 to 21 songs or how often runs reach 22. No card or
   character event in the data gives On the Way to Our Dream, and run 6 does not log its song count,
   so the records do not show where its level-1 hint came from: the finale events may not be
-  exclusive in play, or another source gave it. A run that logs its song count and whether the
-  white hint appears with fewer than 22 songs would settle it.
+  exclusive in play, or another source gave it. Runs that log their song count and every source of
+  the white hint would narrow it down. The planner prices the completion gold at +3 whenever it is
+  awarded: on this 200 SP gold that is 140 SP, 40 below the 180 of a +1 hint.
 - **Innate and awakening skills** are offered with no hint level, at full price: Hesitant Pace
   Chasers 130, Keeping the Lead 160, Front Runner Savvy ◎ 130.
 - **Inheritance hints** vary: a single activation of a 2★ white spark gave levels from 1 to max

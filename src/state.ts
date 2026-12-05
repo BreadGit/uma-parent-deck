@@ -168,7 +168,6 @@ function adoptMeasuredBlueRolls(state: AppState): void {
   }
 }
 
-/** The April bond pass rate every save held before version 28 unless the user had edited it. */
 const PLACEHOLDER_APRIL_BOND_RATE = 0.5;
 function adoptMeasuredAprilBondRate(state: AppState): void {
   if (state.settings.uniqueAprilBondRate === PLACEHOLDER_APRIL_BOND_RATE) state.settings.uniqueAprilBondRate = DEFAULT_SETTINGS.uniqueAprilBondRate;

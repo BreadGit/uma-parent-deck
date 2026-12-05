@@ -546,13 +546,29 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   at a level mixed by their chances. A gold form's white prerequisites are priced in the runs where
   the gold comes: hints that one event outcome gives together, such as the goddess choice's, come
   together, and a hint exclusive with the gold, such as the completion's white hint or a chain
-  stage's white outcome, never comes with it. An inherited white
-  spark gives level 1, the lowest a hint gives: the real runs' single 2★ activations gave 1 to max,
-  so this understates discounts on skills the lineage supplies. SP valued at the reference rate stays at full price.
+  stage's white outcome, never comes with it. A family in the lineage gives one level 1 hint if
+  any of its sparks activates at either inspiration event, however many activate. Level 1 is the
+  lowest a hint gives, and the real runs' single 2★ activations gave 1 to max, so this understates
+  discounts on skills the lineage supplies. SP valued at the reference rate stays at full price.
   That is an assumption, not a bound: any skill bought with it needs a hint, but the reference also
   values SP a run might leave unspent, and it stands for skills no modeled source supplies and buys
   without limit, so a level-1 price would displace modeled hinted skills worth between the two
   rates. No record tests it. Fast Learner is left out: its chance and size are not measured.
+- **Shared outcomes decide whether, not at what level.** A shared outcome sets whether the white
+  hint comes with the gold, but the white level in both states is the event's mix over all its
+  white rewards. Example: an event gives the gold and the white +1 in one of two outcomes and the
+  white +3 in the other, and a training pickup gives the white +4 half the time. With the gold, the
+  200 SP white form costs 180 or, with the pickup, 120 (level 5): 150 on average. In the white-only
+  outcome it costs 140 or 120: 130. The code mixes +1 and +3 in both states and prices both at 140
+  (half 120, a quarter 180, a quarter 140), 10 SP off each way on one skill.
+- **Chain finales that depend on earlier stages.** Matikanetannhauser [Machitan☆Adventure]'s stage
+  3 gives It's On! +3 when both earlier stages went well, +2 when one did and +1 when neither did.
+  With equally likely outcomes that is 1/4, 1/2 and 1/4; the code weights the three levels 1/3
+  each, and does not tie stage 1's Ramp Up +1 (its white form, in stage 1's good outcome) to the
+  +2 and +3 paths. Here neither changes the expected price: levels 1 to 3 cost 153, 136 and 119 SP,
+  136 on average both ways, and the gold with its prerequisite averages 297.5 SP either way
+  (272, 289, 306 and 323 over the four paths). The level spread differs, which matters only when
+  other hints push the total past level 3, where the steps shrink to 5%.
 
 Effect on the predicted rank score. With the real runs' deck and trainee and no lineage, the agendas give 14, 20,
 21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
