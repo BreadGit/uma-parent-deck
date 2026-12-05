@@ -1,5 +1,5 @@
 {
- "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Runs sharing a trainee, deck, agenda and parents share one entry in setups.",
+ "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Runs sharing a trainee, deck, agenda, prioritized skills and parents share one entry in setups; each run records the focus it was started with.",
  "statOrder": [
   "speed",
   "stamina",
@@ -11,7 +11,7 @@
   "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
   "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max.",
-  "scenarioRaces": "The Career page of the Training Log (run 3 on): turn, race and course of the three scenario races."
+  "scenarioRaces": "The Career page of the Training Log (run 3): turn, race and course of the three scenario races."
  },
  "setups": {
   "seiun-sky-front": {
@@ -20,7 +20,6 @@
    "traineeStars": 4,
    "potentialLevel": 5,
    "runningStyle": "Front",
-   "focus": "Sprint",
    "prioritizedSkills": [
     "Wet Conditions ○"
    ],
@@ -739,6 +738,7 @@
    "scenarioId": 5,
    "scenario": "Grandmasters",
    "setupId": "seiun-sky-front",
+   "focus": "Sprint",
    "races": 21,
    "wins": 21,
    "fans": 550238,
@@ -1361,6 +1361,7 @@
    "scenarioId": 5,
    "scenario": "Grandmasters",
    "setupId": "seiun-sky-front",
+   "focus": "Sprint",
    "races": 21,
    "wins": 21,
    "fans": 552516,
@@ -1852,6 +1853,7 @@
    "scenarioId": 5,
    "scenario": "Grandmasters",
    "setupId": "seiun-sky-front",
+   "focus": "Sprint",
    "races": 21,
    "wins": 20,
    "losses": [
@@ -2389,6 +2391,508 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,944. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1463/618/1198/695/628; speed above 1,200 counts half, which gives the logged 1,331. The Career page lists the 17 agenda races, the debut and the three scenario races, with Yasuda Kinen the one loss. The Learn screen was not captured, so the skill points left are unknown. Breakaway Scheme is shown as an evolved skill."
+  },
+  {
+   "id": "real-run-4",
+   "date": "2026-12-05",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front",
+   "focus": "Balanced",
+   "races": 21,
+   "wins": 21,
+   "fans": 550745,
+   "stats": [
+    1365,
+    645,
+    1138,
+    628,
+    612
+   ],
+   "skillPoints": 2843,
+   "rank": "SS",
+   "rating": 18396,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "Medium A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    180,
+    17,
+    109,
+    0,
+    2
+   ],
+   "inspirationCapIncrease": [
+    68,
+    13,
+    42,
+    0,
+    2
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      76,
+      24,
+      72,
+      126,
+      24
+     ],
+     "sp": 189
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      63,
+      131,
+      24,
+      24
+     ],
+     "sp": 189
+    },
+    {
+     "id": 20005,
+     "stats": [
+      27,
+      63,
+      140,
+      27,
+      27
+     ],
+     "sp": 273
+    },
+    {
+     "id": 30107,
+     "stats": [
+      114,
+      29,
+      74,
+      29,
+      29
+     ],
+     "sp": 213
+    },
+    {
+     "id": 30137,
+     "stats": [
+      43,
+      36,
+      72,
+      36,
+      36
+     ],
+     "sp": 244
+    },
+    {
+     "id": 30078,
+     "stats": [
+      123,
+      61,
+      87,
+      61,
+      61
+     ],
+     "sp": 200
+    }
+   ],
+   "events": {
+    "stats": [
+     835,
+     243,
+     355,
+     233,
+     317
+    ],
+    "sp": 1535
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Standard Distance ○",
+      2
+     ],
+     [
+      "Fall Runner ○",
+      2
+     ],
+     [
+      "Corner Recovery ○",
+      2
+     ],
+     [
+      "Straightaway Acceleration",
+      2
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Steadfast",
+      2
+     ],
+     [
+      "Sprint Straightaways ○",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Standard Distance ○",
+      2
+     ],
+     [
+      "Corner Recovery ○",
+      2
+     ],
+     [
+      "Productive Plan",
+      2
+     ],
+     [
+      "Medium Corners ○",
+      1
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Firm Resolve",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Stamina",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Front Runner",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Osaka Hai",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Spring)",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Mile Ch.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Asahi Hai F.S.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Competitive Spirit ○",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Fast-Paced",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tail Held High",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Playtime's Over!",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Firm Conditions ◎",
+    "Competitive Spirit ◎",
+    "Corner Recovery ○",
+    "Focus",
+    "Early Lead",
+    "Breakaway Scheme",
+    "Medium Straightaways ◎",
+    "Front Runner Straightaways ◎",
+    "Front Runner Corners ◎",
+    "Leader's Pride",
+    "Front Runner Savvy ○",
+    "Tail Held High",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Standard Distance ○",
+      "max"
+     ],
+     [
+      "Steadfast",
+      4
+     ],
+     [
+      "Ignited Spirit WIT",
+      3
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Sprint Straightaways ○",
+      3
+     ],
+     [
+      "Fall Runner ○",
+      1
+     ],
+     [
+      "Corner Recovery ○",
+      "max"
+     ],
+     [
+      "Straightaway Acceleration",
+      4
+     ],
+     [
+      "Medium Corners ○",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      4
+     ],
+     [
+      "Productive Plan",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      3
+     ],
+     [
+      "Firm Resolve",
+      2
+     ]
+    ],
+    "cards": {
+     "30117": [
+      [
+       "Full Tilt",
+       4
+      ],
+      [
+       "Wet Conditions ○",
+       "max"
+      ],
+      [
+       "Oppression",
+       4
+      ],
+      [
+       "Competitive Spirit ○",
+       4
+      ]
+     ],
+     "20009": [
+      [
+       "Early Lead",
+       2
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Medium Straightaways ○",
+       "max"
+      ],
+      [
+       "Late Surger Straightaways ○",
+       3
+      ]
+     ],
+     "30107": [
+      [
+       "Leader's Pride",
+       4
+      ],
+      [
+       "Focus",
+       3
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "Late Surger Corners ○",
+       1
+      ],
+      [
+       "Calm in a Crowd",
+       1
+      ],
+      [
+       "Hakodate Racecourse ○",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Fast-Paced",
+      3
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,843. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1531/645/1138/628/612; speed above 1,200 counts half, which gives the logged 1,365. The Final Confirmation screenshot shows Balanced selected, G1 17, Scheduled 17, Wet Conditions ○ prioritized and Event Boost off. All 21 races were won. The Career page and the Learn screen were not captured, so the scenario races' courses and the skill points left are unknown, and the Overview page may list a condition below the one shown. Breakaway Scheme is shown as an evolved skill."
   }
  ],
  "unknowns": [

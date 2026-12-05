@@ -252,18 +252,18 @@ accuracy estimate for a new deck or trainee. The Our Grand Concert run is not us
 
 ### Real runs
 
-Three runs that were not part of any fit, with one setup: another trainee (Seiun Sky at 4★, front
-runner), Sprint focus, 21 logged races and a deck sharing two cards with the calibration deck (Agnes
-Digital and Progenitors and Guides) ([the record](umamusume/grandmasters-real-runs.json)). The
-Predicted column is the current model's, which `tests/calibration.test.ts` reproduces from the
-record. The prediction made before run 1 had no Race Bonus rule and gave 1,659 Events skill points
-and 2,943 skill points. The parents' blue sparks given to the planner match their screenshots, and
-the replay enters the skill sparks of both parents and their legacy origins (35 skill families) as
-lineage and ranks skills with Wet Conditions ○ as the one prioritized skill, as the runs did. The
-planner, given the same lineage, would also list two lineage families for their events and shows
-18,541. Race sparks that hint a skill are left out: the planner has no input for them, and they
-activate at a third of a white spark's rate
-([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
+Four runs that were not part of any fit, with one setup: another trainee (Seiun Sky at 4★, front
+runner), 21 logged races and a deck sharing two cards with the calibration deck (Agnes Digital and
+Progenitors and Guides) ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 3 used the
+Sprint focus and run 4 the Balanced focus. The Predicted columns are the current model's, which
+`tests/calibration.test.ts` reproduces from the record. The prediction made before run 1 had no
+Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The parents' blue sparks
+given to the planner match their screenshots, and the replay enters the skill sparks of both
+parents and their legacy origins (35 skill families) as lineage and ranks skills with Wet
+Conditions ○ as the one prioritized skill, as the runs did. The planner, given the same lineage,
+would also list two lineage families for their events and shows 18,541 under Sprint. Race sparks
+that hint a skill are left out: the planner has no input for them, and they activate at a third of
+a white spark's rate ([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
 
 | | Predicted | Run 1 | Run 2 | Run 3 |
@@ -280,47 +280,76 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
 | Rating | 18,530 ± 501 | 18,723 (-1.0%) | 19,034 (-2.6%) | 18,999 (-2.5%) |
 
+| | Predicted, Balanced | Run 4 |
+|---|---|---|
+| Logged races, wins | 21, 20.5 | 21, 21 |
+| Final stats | 1314/645/1177/617/648 | 1365/645/1138/628/612 (+0.3%) |
+| Card rows, summed | 402/274/572/296/202 | 407/276/576/303/201 (-0.9%) |
+| Events row | 735/227/393/218/352 | 835/243/355/233/317 (-2.9%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 180/17/109/0/2 (+12%) |
+| Stat cap increases | 64/12/42/0/0 | 68/13/42/0/2 |
+| Card skill points | 1,284 | 1,308 (-1.8%) |
+| Events skill points | 1,558 | 1,535 (+1.5%) |
+| Skill points | 2,842 | 2,843 (0.0%) |
+| Fans | 543,309 | 550,745 (-1.4%) |
+| Rating | 18,314 ± 507 | 18,396 (-0.4%) |
+
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in all three. Skill points are inside the 3% mark in runs 1 and 2 and 3.5% low in run 3, and 1.1%
-below the mean of the three.
+in all four. Skill points are inside the 3% mark in runs 1, 2 and 4 and 3.5% low in run 3, and 1.1%
+below the mean of the three Sprint runs.
 
 - Card skill points are one factor per run. With nothing changed, the six cards together logged
   1,204, 1,329 and 1,395, each card moving by the same share, and the prediction is 1.9% below their
-  mean. A single run can therefore miss the 3% skill point mark with a correct model; the test holds
+  mean. Run 4 logged 1,308. A single run can therefore miss the 3% skill point mark with a correct model; the test holds
   each run to 4% and the mean of the three to 2%.
-- Events skill points are within 2.5% in all three. Before the Race Bonus rule
+- Events skill points are within 2.5% in all four. Before the Race Bonus rule
   ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)) the prediction was
   3.8% to 7.4% high: the deck had 25% Race Bonus against the calibration decks' 35% to 38%.
-- The Events row is right in total and off by stat the same way in all three runs. The mean logged
+- The Events row is right in total and off by stat the same way in the three Sprint runs. The mean logged
   row is 786/173/410/286/342: speed 45 and guts 57 above the prediction, stamina 36 and wit 22
   below. The speed and wit differences are the size of the growth adjustment. The model divides the
   calibration trainee's growth rates (Oguri Cap, speed 20% and power 10%) out of the baseline and
   applies the planned trainee's (Seiun Sky, stamina 10% and wit 20%) at the factor 0.31 fitted on
   Our Grand Concert. The calibration rows with no growth adjustment, interpolated to 21 races under
   the Sprint multipliers, give 787/203/416/229/343: speed, power and wit within 6 of the logged
-  mean, stamina 30 above it and guts 57 below. The real runs differ from the calibration runs in
-  trainee and in focus (Sprint against Balanced), so they cannot say which of the two the offsets
-  come from; a run with this setup under the Balanced focus would.
-- The final stats of the three runs spread less than the predicted standard deviations: 20/27/10/27/11
+  mean, stamina 30 above it and guts 57 below. The Sprint runs differ from the calibration runs
+  in trainee and in focus (Sprint against Balanced).
+- The focus moves only the Events row, and by more than the multipliers. Run 4's card rows equal
+  those of runs 2 and 3 in every cell. Its Events row is 835/243/355/233/317 against the Sprint
+  mean of 786/173/410/286/342: from Balanced to Sprint the row moved -49/-70/+55/+53/+25 and its
+  total by 14. The multipliers, applied to the card rows and the Events row together, move the
+  prediction +9/-39/+27/+26/+19: the same direction at about half the size in stamina, power, guts
+  and wit, and the other direction in speed. This rests on one Balanced run. The three Sprint
+  Events rows have a standard deviation of 8/21/4/5/7; the three calibration runs at 28 races,
+  Balanced with a different fifth card each, logged speed from 618 to 677 and power from 367 to 456.
+- Run 4 does not settle the growth adjustment. Against the calibration rows with no growth
+  adjustment (780/220/405/218/332 at 21 races) its Events row is +55/+23/-50/+15/-15, and against
+  the prediction +100/+16/-38/+15/-35. Wit, where Seiun Sky has 20% growth, logged at or below the
+  unadjusted row under both focuses (317 against 332, and a mean of 342 against 343), so neither
+  shows the bonus the model adds to wit. Stamina, with 10% growth, logged above the unadjusted row
+  under Balanced and below it under Sprint. Speed and power under Balanced are 50 or more from both
+  rows.
+- The final stats of the three Sprint runs spread less than the predicted standard deviations: 20/27/10/27/11
   logged against 22/40/17/33/23. The Inspiration line itself totalled 358, 451 and 330. Run 2
   activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
   allowance of 11; its final guts was 2.7 standard deviations above the prediction, more than half
   of it the Events row's guts offset.
-- The rating is under-predicted by 193 to 504. By the planner's stat score the logged stats are
-  worth 12,674, 13,120 and 12,678 against 12,501 predicted, so 173, 619 and 177 of the gap is
-  stats. That leaves 6,049, 5,914 and 6,321 for skills, the unique skill included, against 6,028
-  predicted: off by -21, +114 and -293, -66 on average. The prediction spends all its SP on skills
-  its sources supply, none at the reference rate. The test holds each run to twice the spread of
-  the three logged skill parts (207, so 415) and their mean to twice its standard error (239); the
-  three runs share every input, so that spread is what the model cannot predict. Priced at full price,
-  the skill part is 5,568, 527 low on average, and the test fails.
+- The rating is under-predicted by 82 to 504. By the planner's stat score the logged stats are
+  worth 12,674, 13,120, 12,678 and 12,421 against 12,501 predicted under Sprint and 12,285 under
+  Balanced, so 173, 619, 177 and 136 of the gap is stats. That leaves 6,049, 5,914, 6,321 and 5,975
+  for skills, the unique skill included, against 6,028 predicted under either focus: off by -21,
+  +114, -293 and +53, -36 on average. The prediction spends all its SP on skills its sources
+  supply, none at the reference rate. The test holds each run to twice the spread of the four
+  logged skill parts (180, so 359) and their mean to twice its standard error (180); the runs share
+  every input to the skill part, so that spread is what the model cannot predict. Priced at full
+  price, the skill part is 5,568, 497 low on average, and the test fails.
 - What the skill part leaves out: the estimate values Wisdom of the Sun, a gold skill without a
   rating, at the rarity fallback of 508, and runs 1 and 2 suggest it and Divine Speed are worth
   about 250 more together
   ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating));
   the records cannot split that between the two, so no allowance is added. The estimate does not
-  buy Divine Speed, the evolved skill run 3 bought (Breakaway Scheme), or anything Fast Learner made
-  affordable in run 3 ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)).
+  buy Divine Speed, the evolved skill runs 3 and 4 bought (Breakaway Scheme), or anything Fast
+  Learner made affordable in run 3 ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)).
   Run 3, the furthest under, is the one with all three.
   Before the rank estimate expected the April unique-skill check, priced skills at their hint
   levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)) and the

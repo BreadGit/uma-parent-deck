@@ -277,46 +277,50 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Three runs made to train a parent, with one setup, recorded in
+Four runs made to train a parent, with one setup, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
-4★ as a front runner, Sprint focus, 17 G1 races, and a deck with Progenitors and Guides at limit
-break 0 and 25% Race Bonus. Each logged 21 races. Runs 1 and 2 won all 21; run 3 was second in the
-Yasuda Kinen.
+4★ as a front runner, 17 G1 races, and a deck with Progenitors and Guides at limit break 0 and 25%
+Race Bonus. Runs 1 to 3 used the Sprint focus and run 4 the Balanced focus. Each logged 21 races.
+Runs 1, 2 and 4 won all 21; run 3 was second in the Yasuda Kinen.
 
-| | Run 1 | Run 2 | Run 3 |
-|---|---|---|---|
-| Final stats | 1351/579/1183/681/650 | 1371/565/1203/733/642 | 1331/618/1198/695/628 |
-| Skill points | 2,803 | 2,874 | 2,944 |
-| Fans | 550,238 | 552,516 | 536,499 |
-| Rank, rating | SS, 18,723 | SS, 19,034 | SS, 18,999 |
-| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 | 76/24/72/126/24, 192 | 76/24/72/126/24, 202 |
-| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 | 24/63/131/24/24, 192 | 24/63/131/24/24, 202 |
-| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 | 27/63/140/27/27, 278 | 27/63/140/27/27, 291 |
-| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 | 114/29/74/29/29, 216 | 114/29/74/29/29, 227 |
-| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 | 43/36/72/36/36, 248 | 43/36/72/36/36, 260 |
-| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 | 123/61/87/61/61, 203 | 123/61/87/61/61, 213 |
-| Card rows, summed | 400/272/565/298/198, 1,204 | 407/276/576/303/201, 1,329 | 407/276/576/303/201, 1,395 |
-| Events row | 790/175/407/285/348, 1,599 | 791/151/409/282/343, 1,545 | 776/192/415/291/335, 1,549 |
-| Inspiration line | 204/23/113/6/12 | 236/29/124/56/6 | 171/41/109/9/0 |
-| Stat cap increases | 70/13/46/0/4 | 68/13/46/0/2 | 61/15/41/0/5 |
-| Conditions | Skin Outbreak (removed) | none | Fast Learner |
+| | Run 1 | Run 2 | Run 3 | Run 4 |
+|---|---|---|---|---|
+| Final stats | 1351/579/1183/681/650 | 1371/565/1203/733/642 | 1331/618/1198/695/628 | 1365/645/1138/628/612 |
+| Skill points | 2,803 | 2,874 | 2,944 | 2,843 |
+| Fans | 550,238 | 552,516 | 536,499 | 550,745 |
+| Rank, rating | SS, 18,723 | SS, 19,034 | SS, 18,999 | SS, 18,396 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 174 | 76/24/72/126/24, 192 | 76/24/72/126/24, 202 | 76/24/72/126/24, 189 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 174 | 24/63/131/24/24, 192 | 24/63/131/24/24, 202 | 24/63/131/24/24, 189 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 251 | 27/63/140/27/27, 278 | 27/63/140/27/27, 291 | 27/63/140/27/27, 273 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 196 | 114/29/74/29/29, 216 | 114/29/74/29/29, 227 | 114/29/74/29/29, 213 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 225 | 43/36/72/36/36, 248 | 43/36/72/36/36, 260 | 43/36/72/36/36, 244 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 184 | 123/61/87/61/61, 203 | 123/61/87/61/61, 213 | 123/61/87/61/61, 200 |
+| Card rows, summed | 400/272/565/298/198, 1,204 | 407/276/576/303/201, 1,329 | 407/276/576/303/201, 1,395 | 407/276/576/303/201, 1,308 |
+| Events row | 790/175/407/285/348, 1,599 | 791/151/409/282/343, 1,545 | 776/192/415/291/335, 1,549 | 835/243/355/233/317, 1,535 |
+| Inspiration line | 204/23/113/6/12 | 236/29/124/56/6 | 171/41/109/9/0 | 180/17/109/0/2 |
+| Stat cap increases | 70/13/46/0/4 | 68/13/46/0/2 | 61/15/41/0/5 | 68/13/42/0/2 |
+| Conditions | Skin Outbreak (removed) | none | Fast Learner | none shown |
 
 - With nothing changed between the runs, the card rows move as one factor for the whole run, not
   card by card. Card stats are the same in every cell in runs 2 and 3 and 1.7% lower in run 1.
   Card skill points are 10.2% to 10.8% higher in run 2 than in run 1 on each of the six cards, and
   4.7% to 5.2% higher again in run 3. Run 1 had the Skin Outbreak condition and run 3 Fast Learner;
   the records do not show what sets either factor.
-- The Events row repeated closely by stat (speed within 15, power, guts and wit within 13, stamina
-  within 41) and its skill points stayed within 54. Run 3's lost race left its Events skill points
-  between those of the other two.
-- The Inspiration line totalled 358, 451 and 330. Run 2 activated the Our Grand Concert 2★ spark at
-  both events and logged 56 guts where runs 1 and 3, without it, logged 6 and 9.
+- The focus does not change the card rows. Run 4, under Balanced, logged the card stats of runs 2
+  and 3 in every cell, and card skill points 1.4% to 1.8% below run 2 on each card. Its Events row
+  differs from the Sprint runs by more than they differ from each other: 835/243/355/233/317 against
+  a Sprint mean of 786/173/410/286/342, with nearly the same total (1,983 against 1,997).
+- Under Sprint the Events row repeated closely by stat (speed within 15, power, guts and wit within
+  13, stamina within 41) and its skill points stayed within 54. Run 3's lost race left its Events
+  skill points between those of the other two.
+- The Inspiration line totalled 358, 451, 330 and 308. Run 2 activated the Our Grand Concert 2★
+  spark at both events and logged 56 guts where runs 1, 3 and 4, without it, logged 6, 9 and 0.
 - The Training Log has five pages: Overview, Career, Aptitudes / Attributes, Skill Hints and
   Inspiration. The Career page (run 3) lists each race with its place and the items obtained; the
   scenario races are WBC in Classic Year Late Dec, SWBC in Senior Year Late Dec and Grandmasters in
   Late Jan.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of all three runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of all four runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
   Speed at level 3. Its own card row lists no hints.
 - The Learn screen (run 1) shows one hint level per skill: the sum of the levels the Skill Hints
@@ -324,7 +328,9 @@ Yasuda Kinen.
   event and shows 4; Early Lead had 1 and 3 from two cards and 1 from an event and shows max.
 - Gold skills bought leave sparks named for their white forms. Run 1 bought Escape Artist, Divine
   Speed and Wisdom of the Sun and got Fast-Paced, High Speed and Sun's Blessing sparks, and its Learn
-  screen marks both forms Obtained. Run 2 got Sun's Blessing from Wisdom of the Sun.
+  screen marks both forms Obtained. Run 2 got Sun's Blessing from Wisdom of the Sun. Run 4 got a
+  Fast-Paced spark with neither Fast-Paced nor Escape Artist in its skill list, which holds the
+  evolved skill Breakaway Scheme.
 
 ## Unique skill level and the rating
 
@@ -344,8 +350,11 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
   aptitudes, real runs 1 and 2 each come out 250 below their logged ratings. Both bought Divine
   Speed and Wisdom of the Sun, the two gold skills without an individual rating
   ([skill evaluation](skill-evaluation.md)), counted here at 508 each, the rating of In Body and Mind
-  and Escape Artist. If nothing else differs, the two are worth 1,266 together. Run 3 bought both too, and Breakaway Scheme, an
-  evolved skill.
+  and Escape Artist. If nothing else differs, the two are worth 1,266 together.
+- Real runs 3 and 4 bought both too, and Breakaway Scheme, an evolved skill without a rating,
+  in place of Escape Artist. With Breakaway Scheme counted at 200, each comes out 726 below its
+  logged rating. If Divine Speed and Wisdom of the Sun are worth the same in all four runs,
+  Breakaway Scheme is worth 676.
 
 ## Race Bonus and the Events skill points
 
