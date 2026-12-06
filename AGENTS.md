@@ -155,11 +155,12 @@ Styling: colours come from CSS variables in the two theme blocks at the top of `
 else. A theme block may set variables; it may not restyle a base class such as `.tag` (that override
 outranks every variant and has bitten us twice). No inline styles in templates; add a utility class.
 
-Data: `npm run fetch` is the only thing that talks to GameTora (one request a second, generic user
-agent, no identifying headers, manifest-hash cached; per-card and per-character page JSON cached in
-`data/raw`). `npm run recover:data` rebuilds `data/*.json` from `data/raw` without a request, refits the
-stat model and runs `npm run check:data`, as `npm run fetch` does after downloading. After another data
-change, run `npm run fit` and `npm run check:data`.
+Data: `npm run fetch` is the automatic game data update (the scheduled Update game data workflow runs it)
+and the only thing that talks to the data sources. It updates all game data the tool vendors, skill data
+included: GameTora's data and GameWith's skill ratings. A new game data source joins it, with a load policy
+in `scripts/source-request.ts`, and caches its responses in `data/raw`. `npm run recover:data` rebuilds
+`data/*.json` from `data/raw` without a request, refits the stat model and runs `npm run check:data`, as
+`npm run fetch` does after downloading. After another data change, run `npm run fit` and `npm run check:data`.
 Names shown in the tool are the official Global names wherever the data has one: skills use `name` with
 GameTora's translation as `altName`, and a support card uses GameTora's `name_en_gl` over its `char_name`
 (Progenitors and Guides, not Ancestors & Guides).

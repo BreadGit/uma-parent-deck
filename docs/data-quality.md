@@ -8,7 +8,9 @@ The shapes of `data/*.json` are the types in `src/types.ts`; `tests/data.test.ts
 ## Updating data
 
 `npm run fetch` downloads the static GameTora sources, refreshes page data, normalizes the
-complete set, refits the model, and runs `npm run check:data`. A failed stage stops the command.
+complete set, refreshes the skill ratings, refits the model, and runs `npm run check:data`. A failed
+stage stops the command, except the skill ratings, which keep their saved data with a warning (see
+[GameWith skill ratings](#gamewith-skill-ratings)).
 Python with NumPy and openpyxl is required for fitting and the measurement checks.
 
 For an offline rebuild of the saved snapshots, run `npm run recover:data`.
@@ -38,6 +40,16 @@ their first online refresh establishes revision records. Once those records exis
 refreshes cannot be normalized as a complete snapshot. Cache validation does not prove an
 unchanged upstream page is correct. Explicit forced page refreshes remain available with
 `node scripts/fetch-event-names.ts --force`.
+
+## GameWith skill ratings
+
+`scripts/fetch-skill-ratings.ts` saves the skill tables of GameWith's evaluation simulator in
+`data/raw/gamewith-skills.json` and rebuilds `data/skill-ratings.json` from them. It parses the
+page's embedded data as literals and never runs the page's code. A request that fails or is refused,
+a bot check, a page whose tables have changed shape, or a rebuild that would drop more than a tenth
+of the current ratings keeps the saved page and ratings and prints a warning; a refusal or bot check
+also says to stop requesting the page until someone has looked. The page's structure and what the
+import leaves out are in [skill evaluation](umamusume/refs/skill-evaluation.md#gamewiths-skill-tables).
 
 Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
 that the source was fetched again.

@@ -495,6 +495,10 @@ test('rating: the UmaTools stat table exactly (values computed from its code), s
   assert.deepEqual((['A', 'C', 'E', 'G'] as const).map((g) => skillScore(sprint, apt(g))), [1.1, 0.9, 0.8, 0.7].map((m) => Math.round(217 * m)));
   assert.equal(skillScore(byName('Groundwork'), apt('G')), 217, 'an unconditioned skill ignores aptitudes');
   assert.equal(skillScore(byName('Concentration'), null), 394);
+  const breakaway = byName('Breakaway Scheme');
+  assert.equal(breakaway.rarity, 6);
+  assert.deepEqual([skillScore(breakaway, null), skillScore(breakaway, traineeAptitudes(null, { front: 'A' }))], [633, 696], 'an evolved skill scores its own rating');
+  assert.equal(skillScore({ ...breakaway, rating: undefined }, null), 200, 'an evolved skill without a rating falls back to 200');
   assert.deepEqual([uniqueSkillScore(3, 3), uniqueSkillScore(5, 6), uniqueSkillScore(2, 4), uniqueSkillScore(1, 1)], [510, 1020, 480, 120]);
   // The upgraded unique starts again at Lv1 at 3★; each career adds at most three levels.
   const turf = traineeAptitudes(null, {});

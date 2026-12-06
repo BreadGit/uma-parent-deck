@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { isCalendarId, RARITIES, STATS, type AptKey } from '../src/types.ts';
+import { isCalendarId, isEvolved, isNormalOrGold, RARITIES, STATS, type AptKey } from '../src/types.ts';
 import { raceWinKey } from '../src/model/races.ts';
 import { goalRaceKeys } from '../scripts/event-import.ts';
 import { uniqueExtras } from '../src/model/support-effects.ts';
 import { RACES_REFERENCE } from '../src/settings.ts';
 import fixtureJson from '../data/unique-extras-fixture.json' with { type: 'json' };
+import ratingsJson from '../data/skill-ratings.json' with { type: 'json' };
+import { normalizeName } from '../scripts/fetch-skill-ratings.ts';
 import { UE_RANK_MIN_SCORE } from '../src/model/rules.ts';
 const fixture = fixtureJson as { uniqueRampShare: number; rows: { cardId: number; lb: number; extras: Record<string, number> }[] };
 
@@ -112,6 +114,16 @@ test('skills have rarity, cost and resolvable version links', () => {
     assert.ok(s.cost === null || isNum(s.cost), `${s.name} cost`);
     for (const v of s.versions) assert.ok(skillExists(v), `${s.name} version ${v}`);
     assert.ok(typeof s.desc === 'string', `${s.name} desc`);
+  }
+});
+
+test('skill ratings belong to released normal, gold and evolved skills under their current Japanese names', () => {
+  assert.ok(ratingsJson.source.startsWith('https://') && !Number.isNaN(Date.parse(ratingsJson.fetchedAt)));
+  for (const [id, { base, nameJp }] of Object.entries(ratingsJson.ratings as Record<string, { base: number; nameJp: string }>)) {
+    const skill = must(data.skillById.get(Number(id)), `rated skill ${id}`);
+    assert.ok(!skill.unreleasedEn && (isNormalOrGold(skill) || isEvolved(skill)), `${skill.name} is a released normal, gold or evolved skill`);
+    assert.equal(normalizeName(nameJp), normalizeName(must(skill.nameJp)), `${skill.name} Japanese name`);
+    assert.ok(Number.isInteger(base) && base >= 0, `${skill.name} rating`);
   }
 });
 

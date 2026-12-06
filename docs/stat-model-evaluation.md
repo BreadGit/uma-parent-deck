@@ -470,11 +470,10 @@ separate runs to validate fitted rates. No completed-run hint dataset is current
 
 ## Skill purchases and rating
 
-`data/skill-ratings.json` contains individually sourced evaluation values for released skills.
-The import matches Japanese names and rarity against direct GameWith rows from UmaTools'
-full export. It does not use UmaTools' cost-based fallback values. The JSON records the source,
-extraction date and extractor revision. After generating a full export with that revision,
-run `node scripts/import-skill-ratings.ts /path/to/gamewith_skills_enriched.json` to rebuild it.
+`data/skill-ratings.json` contains individually sourced evaluation values for released normal, gold
+and evolved skills, from GameWith's evaluation simulator
+([its tables and what the import leaves out](umamusume/refs/skill-evaluation.md#gamewiths-skill-tables)).
+`npm run fetch` refreshes it ([GameWith skill ratings](data-quality.md#gamewith-skill-ratings)).
 Unmatched purchased skills retain the older rarity estimate and the prediction discloses them.
 
 Rank assumes the entire estimated SP budget is spent. It values optional purchases from obtainable

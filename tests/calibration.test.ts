@@ -268,14 +268,8 @@ function unexplainedRating(run: RealRun) {
     unrated: bought.filter((s) => s.rating === undefined).map((s) => s.name) };
 }
 
-test('the logged ratings, less stats, unique skill and the bought skills\' ratings, leave 250 in runs 1 and 2, which bought the same two unrated gold skills, and 726 in runs 3 and 4, which add the evolved skill', () => {
-  const [first, second, third, fourth] = realRuns.runs.map(unexplainedRating);
-  assert.deepEqual(first!.unrated, ['Divine Speed', 'Wisdom of the Sun']);
-  assert.deepEqual(second, first);
-  assert.equal(first!.rest, 250);
-  assert.deepEqual(third!.unrated, ['Breakaway Scheme', 'Divine Speed', 'Wisdom of the Sun'], 'run 3 adds the evolved skill, which has no rating either');
-  assert.deepEqual(fourth, third);
-  assert.equal(third!.rest, 726);
+test('every logged rating is exactly the stat score, the unique skill and the bought skills\' ratings, the evolved Breakaway Scheme of runs 3 and 4 included', () => {
+  for (const run of realRuns.runs) assert.deepEqual(unexplainedRating(run), { rest: 0, unrated: [] }, run.id);
 });
 
 test('the predicted skill part of the rating is within the real runs\' own spread of it, each run and their mean', () => {

@@ -12,6 +12,19 @@ export const GAMETORA = {
 /** GameTora's list of its static feed files, each with the hash of its current version. */
 export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json`;
 
+/**
+ * GameWith load policy for its skill evaluation page: at most one request a week, and no identifying headers. A refused
+ * request (403 or 429) or a bot check is not retried; a server error is retried once, after `delayMs` or its Retry-After.
+ */
+export const GAMEWITH = {
+  skillsPage: 'https://gamewith.jp/uma-musume/article/show/279309',
+  userAgent: BROWSER_USER_AGENT,
+  minAgeMs: 7 * 86_400_000,
+  delayMs: 5_000,
+  attempts: 2,
+  retryStatuses: [500, 502, 503, 504],
+} as const;
+
 /** Spaces requests at least `delayMs` apart and counts them. Pass `wait` to requestSource. */
 export function createThrottle(delayMs: number = GAMETORA.delayMs) {
   let last = 0, count = 0;
@@ -28,7 +41,8 @@ export function createThrottle(delayMs: number = GAMETORA.delayMs) {
 
 /** Retry temporary upstream failures without bypassing the importer's request throttle. */
 export async function requestSource(url: string, beforeRequest: () => Promise<void>, userAgent: string,
-  { attempts = 3, timeoutMs = 30_000, wait = (ms: number) => sleep(ms) } = {}) {
+  { attempts = 3, timeoutMs = 30_000, wait = (ms: number) => sleep(ms), backoffMs = GAMETORA.delayMs as number,
+    retryStatuses = [429, 500, 502, 503, 504] as readonly number[] } = {}) {
   for (let attempt = 0; ; attempt++) {
     await beforeRequest();
     let response: Response;
@@ -36,15 +50,15 @@ export async function requestSource(url: string, beforeRequest: () => Promise<vo
       response = await fetch(url, { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       if (attempt + 1 >= attempts) throw error;
-      await wait(GAMETORA.delayMs * 2 ** attempt);
+      await wait(backoffMs * 2 ** attempt);
       continue;
     }
-    if (![429, 500, 502, 503, 504].includes(response.status) || attempt + 1 >= attempts) return response;
+    if (!retryStatuses.includes(response.status) || attempt + 1 >= attempts) return response;
     const retryAfter = response.headers.get('retry-after');
     const delay = retryAfter === null ? 0 : /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now();
     // Long server cooldowns belong to a later scheduled run, not another immediate request.
     if (delay > 60_000) return response;
     await response.body?.cancel();
-    await wait(Math.max(GAMETORA.delayMs * 2 ** attempt, Number.isFinite(delay) ? delay : 0));
+    await wait(Math.max(backoffMs * 2 ** attempt, Number.isFinite(delay) ? delay : 0));
   }
 }

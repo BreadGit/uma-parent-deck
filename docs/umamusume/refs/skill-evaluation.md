@@ -1,7 +1,9 @@
 # Skill evaluation and purchase costs
 
-Checked 2026-09-17 against the [GameWith evaluation simulator](https://gamewith.jp/uma-musume/article/show/279309)
-and [UmaTools' extractor](https://github.com/daftuyda/UmaTools/blob/7d3a4e16a73bdccd6794e89546e3cd037f4b9ae5/scripts/data/gamewith-skills.js).
+Checked 2026-12-06 against the [GameWith evaluation simulator](https://gamewith.jp/uma-musume/article/show/279309)
+([its skill tables](#gamewiths-skill-tables)). The earlier import, of 2026-09-17, went through
+[UmaTools' extractor](https://github.com/daftuyda/UmaTools/blob/7d3a4e16a73bdccd6794e89546e3cd037f4b9ae5/scripts/data/gamewith-skills.js)
+and gave the same values for every skill both rate.
 
 Skills of the same rarity can have different evaluation values. Examples before aptitude adjustments:
 
@@ -24,6 +26,40 @@ Each discounted purchase cost is rounded down. Upgrades require lower forms to b
 the final rating counts the highest bought form rather than adding every prerequisite's rating.
 The trainee's ordinary innate and awakening skills consume SP too. Her own unique skill has
 a separate level-based evaluation value.
+
+## GameWith's skill tables
+
+The simulator page embeds its data as JavaScript arrays; `npm run fetch` saves the two the ratings come
+from in `data/raw/gamewith-skills.json` (fetched 2026-12-06: 1,068 skill rows, 691 evolved skill rows).
+The page says its values are GameWith's own checks plus data verified by 地雷さん, published with
+permission. Its footer asks readers not to reproduce the site's content without permission or collect
+it automatically (スクレイピング), and says detected automated collection may be blocked.
+
+- **Skill rows** (`skillDatas`) give a Japanese name, a class (1 normal, 2 gold, 3 unique) and
+  evaluation points. A ○ skill's row holds two numbers, the ○ form's points and the ◎ form's addition:
+  右回り◯ (Right-Handed) is `129,45`, so ○ 129 and ◎ 174.
+- **Gold rows** with a prerequisite (`p`) give their points above it: 神速 (Divine Speed) is 370 over
+  快速 (High Speed, 263), 633 in all; 右回りの鬼 (Right-Handed Demon) is 287 over 右回り◎, 461.
+  太陽の叡智 (Wisdom of the Sun) is 370 over 陽の加護 (263), 633. Golds without a prerequisite, such as
+  大逃げ (370), give their whole value.
+- **Evolved rows** (`evoSkillDatas`) give the evolved skill's name, the gold skill it evolves from and
+  its points: 633 for 575 of the 691 rows, the rest from 394 to 758. 脱出大作戦 (Breakaway Scheme),
+  from 脱出術 (Escape Artist), is 633.
+- **Unique skills** are all 180 in the table; the tool scores them by level instead.
+- 24 rows carry a `bug` flag that the page's text does not explain.
+
+The real runs check these values: with Divine Speed and Wisdom of the Sun at 633 and Breakaway Scheme at
+633, every logged rating is exactly its stat score, unique skill and bought skills' ratings
+([unique skill level and the rating](independent-training-scenarios.md#unique-skill-level-and-the-rating)).
+
+The import (`scripts/fetch-skill-ratings.ts`) leaves these on the tool's rarity fallback:
+
+- 聖女の試練, the one normal row with a prerequisite (70 over 聖女の挑戦): whether 70 is its whole value
+  or an addition is not shown.
+- Skills the page does not list, such as the gold skills 逃亡禁止令 (You've Got No Shot), 再燃焼
+  (Reignition), 明鏡止水 (Crystal Clear) and the scenario reward skills, and every debuff.
+- 押忍っ！気合十分っス！ (Ready for a Red-Hot Tech!), which GameTora spells with hiragana っ and the page
+  with katakana ッ (押忍ッ！気合十分ッス！).
 
 ## Hint levels in completed runs
 

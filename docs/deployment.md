@@ -63,7 +63,10 @@ If a newer release appears during validation or upload, the data deployment skip
 explains why in its summary. The validated data remains on `main` for the next release or refresh.
 
 Each scheduled run first asks GameTora's manifest whether any source file the snapshot uses has
-changed, and refreshes only then; run `node scripts/refresh-data.ts --help` for the details. GitHub
+changed, and refreshes only then; run `node scripts/refresh-data.ts --help` for the details. The skill
+ratings refresh only within such a run, and request GameWith's page only when the saved copy is older
+than the `GAMEWITH` policy in `scripts/source-request.ts` allows. A failed GameWith request does not fail
+the run: the run keeps the saved ratings and shows a warning in its summary. GitHub
 can start scheduled runs hours late, which only delays a refresh. A run that cannot reach the manifest
 fails, so an outage or a refresh the importer rejects shows as a failed run until it is resolved.
 

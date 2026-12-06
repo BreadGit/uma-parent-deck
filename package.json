@@ -7,11 +7,11 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "fetch": "node scripts/fetch-gametora.ts --download-only && node scripts/fetch-event-names.ts && node scripts/fetch-gametora.ts --normalize-only && npm run fit && npm run check:data",
+    "fetch": "node scripts/fetch-gametora.ts --download-only && node scripts/fetch-event-names.ts && node scripts/fetch-gametora.ts --normalize-only && node scripts/fetch-skill-ratings.ts && npm run fit && npm run check:data",
     "fit": "python3 analysis/fit_stat_model.py",
     "test": "node --test --test-concurrency=2 tests/*.test.ts",
     "test:quick": "SKIP_ANALYSIS=1 node --test --test-concurrency=2 tests/*.test.ts",
-    "check:data": "node --test --test-concurrency=2 tests/data.test.ts tests/scanner-catalog.test.ts tests/source-validation.test.ts tests/support-import.test.ts tests/page-cache.test.ts tests/measurement-sources.test.ts tests/stat-inputs.test.ts tests/support-effects.test.ts tests/model-evaluation.test.ts",
+    "check:data": "node --test --test-concurrency=2 tests/data.test.ts tests/scanner-catalog.test.ts tests/source-validation.test.ts tests/support-import.test.ts tests/page-cache.test.ts tests/skill-ratings.test.ts tests/measurement-sources.test.ts tests/stat-inputs.test.ts tests/support-effects.test.ts tests/model-evaluation.test.ts",
     "smoke": "node tests/smoke.mjs",
     "test:e2e": "BROWSER_TEST_CONCURRENCY=1 node --test --test-concurrency=2 tests/smoke.mjs tests/regressions.mjs tests/scroll-anchor.mjs tests/scanner-snapshot.mjs tests/scanner.mjs tests/scanner-worker.mjs",
     "inspect": "node tests/inspect.ts",
@@ -22,7 +22,7 @@
     "test:browsers": "node scripts/check-browsers.ts",
     "deploy": "node scripts/deploy.ts",
     "refresh:data": "node scripts/refresh-data.ts",
-    "recover:data": "node scripts/fetch-gametora.ts --offline && npm run fit && npm run check:data"
+    "recover:data": "node scripts/fetch-gametora.ts --offline && node scripts/fetch-skill-ratings.ts --offline && npm run fit && npm run check:data"
   },
   "dependencies": {
     "lit-html": "^3.3.3"

@@ -91,6 +91,8 @@ export const isNormal = (s: Pick<Skill, 'rarity'>) => s.rarity === 1;
 export const isGold = (s: Pick<Skill, 'rarity'>) => s.rarity === 2;
 /** A normal or gold skill, as opposed to a unique or evolved one. Skill families and white sparks hold only these. */
 export const isNormalOrGold = (s: Pick<Skill, 'rarity'>) => isNormal(s) || isGold(s);
+/** An evolved skill, which replaces a gold skill of the trainee's when she evolves it. */
+export const isEvolved = (s: Pick<Skill, 'rarity'>) => s.rarity === 6;
 
 export type AptKey = 'turf' | 'dirt' | 'sprint' | 'mile' | 'medium' | 'long' | 'front' | 'pace' | 'late' | 'end';
 export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
