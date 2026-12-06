@@ -1,5 +1,5 @@
 import type { Card } from '../types.ts';
-import { chooseGoal, type GoalScore } from './goal-objective.ts';
+import { chooseDeck, chooseGoal, type GoalScore } from './goal-objective.ts';
 import { DECK_SIZE } from './rules.ts';
 import { screenGoalDecks, SCREENED_DECKS, SEARCH_FINALISTS } from './goal-population.ts';
 
@@ -173,7 +173,7 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
   }
   const result = (): GoalSearchResult<T> => {
     const candidates = [...evaluated.values()];
-    return { best: chooseGoal(candidates, options.tolerance), candidates, exhaustive, evaluated: candidates.length, screened: screenedKeys.size };
+    return { best: chooseDeck(candidates, options.tolerance), candidates, exhaustive, evaluated: candidates.length, screened: screenedKeys.size };
   };
   if (!exhaustive && options.screen) {
     const initial = result();

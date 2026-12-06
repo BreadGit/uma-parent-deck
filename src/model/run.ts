@@ -4,7 +4,7 @@ import { goalFamily, goalWithTargets, type ParentGoal, type PinkSpark, type Reso
 import { startingAptitudes } from './pink-inherit.ts';
 import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimate, type GoalEstimate, type GoalStats } from './goal.ts';
 import { builderChoice, deckOptions, deckStatPower, describeDeck, evaluate as evaluateSources, linkedNote, rankCards, withNote, type DeckOption, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry } from './deck.ts';
-import { chooseGoal, goalSources, scoreGoal, type GoalScore } from './goal-objective.ts';
+import { GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE, chooseDeck, chooseGoal, goalChanceTied, goalSources, scoreGoal, type GoalScore } from './goal-objective.ts';
 import { EXPLORE_SAMPLES, SCREENED_DECKS, SCREEN_SAMPLES } from './goal-population.ts';
 import { goalDeckConstraints, goalDeckKey, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
 import { chooseOption, defaultOption, lineageCount, resolveTarget, type Lineage, type Offer, type Target } from './sparks.ts';
@@ -408,7 +408,8 @@ export function predictRunDeck(deck: { card: Card; lb: number }[], input: RunInp
   return finishPrediction(prediction, input, ctx, basis.pSS);
 }
 
-function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, settings: Settings): string {
+const CHANCE_TIE_TEXT = `chances within ${GOAL_CHANCE_TIE * 100} points and ${GOAL_CHANCE_TIE_SHARE * 100}% of each other count as equal`;
+function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, byStats: boolean, settings: Settings): string {
   if (withIt.count !== without.count) {
     return `${chosen ? 'it' : 'the deck with it'} can meet ${withIt.count} of ${withIt.total} parent goal parts against ${without.count} ${chosen ? 'without it' : 'for this one'}`;
   }
@@ -421,15 +422,16 @@ function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, sett
   while (digits < 3 && chance(withIt, digits) === chance(without, digits)) digits++;
   const what = withIt.count === withIt.total ? 'parent goal chance' : `chance of meeting ${withIt.count} of ${withIt.total} parent goal parts`;
   const winner = chosen ? withIt : without, loser = chosen ? without : withIt;
-  const byPreferred = winner.comparison <= loser.comparison
-    ? `; preferred sparks decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance` : '';
-  return chosen ? `${what} ${chance(withIt, digits)} against ${chance(without, digits)} without it${byPreferred}`
-    : `the ${what} with it is ${chance(withIt, digits)} against ${chance(without, digits)} for this deck${byPreferred}`;
+  const decidedBy = byStats ? `; ${CHANCE_TIE_TEXT}, so stats decide`
+    : winner.comparison <= loser.comparison ? `; preferred sparks decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance` : '';
+  return chosen ? `${what} ${chance(withIt, digits)} against ${chance(without, digits)} without it${decidedBy}`
+    : `the ${what} with it is ${chance(withIt, digits)} against ${chance(without, digits)} for this deck${decidedBy}`;
 }
 
 /**
  * The deck option with the best parent goal chance, by the deck search's own measure, among those with as many cards
- * as the builder's pick. The builder's pick wins exact ties and stands when every option has the same goal score.
+ * as the builder's pick; stats decide between chances that tie. The builder's pick stands when every option has the
+ * same goal score.
  */
 function goalChoice(options: DeckOption[], builderPick: { index: number; note: string | null }, evaluate: (entries: GoalDeckEntry[]) => { score: GoalScore; statPower: number }, settings: Settings, ctx: Ctx): { index: number; note: string | null } {
   if (options.length < 2) return builderPick;
@@ -437,13 +439,14 @@ function goalChoice(options: DeckOption[], builderPick: { index: number; note: s
   const scored = options.flatMap((o, i) => o.result.deck.length === cards ? [{ i, key: i === builderPick.index ? '0' : String(i + 1), ...evaluate(o.result.deck) }] : []);
   const same = (a: GoalScore, b: GoalScore) => a.count === b.count && a.comparison === b.comparison && a.preferred === b.preferred;
   if (scored.every((c) => same(c.score, scored[0]!.score))) return builderPick;
-  const winner = chooseGoal(scored, settings.goalTieTolerance);
+  const winner = chooseDeck(scored, settings.goalTieTolerance);
   const linkedWins = !!options[winner.i]!.linked;
   const rivals = scored.filter((c) => !!options[c.i]!.linked !== linkedWins);
   if (!rivals.length) return { index: winner.i, note: linkedWins ? linkedNote(options[winner.i]!, true, 'the deck without it would leave a slot empty', ctx) : builderPick.note };
-  const rival = chooseGoal(rivals, settings.goalTieTolerance);
+  const rival = chooseDeck(rivals, settings.goalTieTolerance);
   const [withIt, without] = linkedWins ? [winner, rival] : [rival, winner];
-  return { index: winner.i, note: linkedNote(options[withIt.i]!, linkedWins, goalReason(withIt.score, without.score, linkedWins, settings), ctx) };
+  const byStats = goalChanceTied(winner.score, rival.score) && winner.statPower > rival.statPower;
+  return { index: winner.i, note: linkedNote(options[withIt.i]!, linkedWins, goalReason(withIt.score, without.score, linkedWins, byStats, settings), ctx) };
 }
 
 /** Plan the whole run: schedule, deck, prediction, rank estimate and prioritized skills. Pure; the app memoizes it. */
@@ -615,7 +618,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
   const goalEstimate = evaluateParentGoal(goal, input.pinkLineage, apt, deckResult, ctx, goalStats, issues, basis, sources.forms);
   if (search) {
     deckResult.steps = [`Best deck found after fully evaluating ${search.evaluated} legal decks${search.screened ? ` and screening ${search.screened} decks with a cheaper estimate` : ''}${search.exhaustive ? '; every legal deck in this small pool was checked' : '; bounded search does not guarantee the global best'}.`,
-      `Required goals come first. Preferred sparks on successful parents can decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance found.`,
+      `Required goals come first. Preferred sparks on successful parents can decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance found. ${CHANCE_TIE_TEXT[0]!.toUpperCase()}${CHANCE_TIE_TEXT.slice(1)}, and the deck with more stats is shown.`,
       ...pinnedIds.filter((id) => !deckResult.deck.some((e) => e.card.id === id)).map((id) => `${data.cardById.get(id)!.name} was not selected. Pins compete when slots or character restrictions prevent including them together.`)];
   } else deckResult.steps = retained ? ['Kept the displayed cards and updated their estimates for your current inputs.'] : initial.steps;
   const unlinked = unlinkedShare(data.model, settings.scenarioId);
