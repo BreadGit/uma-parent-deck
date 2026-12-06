@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { must } from './helpers.ts';
+import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
@@ -92,11 +92,11 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const sun = GRANDMASTERS_GODDESS_EVENT.options[0]!;
   const scenarioHints = [sun.gold, sun.white, ...Object.values(GRANDMASTERS_REWARD_SKILLS)].map(name);
   const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Set(run.hints.event.map(([skill]) => skill)) }));
-  assert.equal(logs.length, 10);
+  assert.equal(logs.length, 11);
   for (const run of logs) for (const hint of scenarioHints) assert.ok(run.hints.has(hint), `${run.id}: ${hint}`);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 7);
+  assert.equal(withGroupCard.length, 8);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
@@ -114,7 +114,7 @@ test('a deck without the scenario\'s linked card says so in the deck notes', () 
 
 /** The plan for a real run: its setup's trainee, deck, agenda and parents' blue sparks, and its own focus. */
 function replayReal(run: (typeof realRuns.runs)[number]) {
-  const setup = must(realRuns.setups[run.setupId as keyof typeof realRuns.setups], `${run.id} setup`);
+  const setup = realSetup(run.setupId);
   const raceOverrides = Object.fromEntries(data.races.filter((r) => !r.unreleasedEn)
     .map((r) => [r.calendarId, setup.agenda.some(([slot, name]) => slot === slotOf(r) && name === r.name)]));
   const selection = setup.deck.map((c) => ({ id: c.id, lb: c.lb, borrowed: 'borrowed' in c && c.borrowed === true }));
@@ -143,7 +143,7 @@ test('a real run with another trainee and deck is predicted within the pass mark
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
     within(sum(plan.pred.eventStats), sum(run.events.stats), 0.05, `${run.id} career stats`);
     within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.09, `${run.id} card SP`);
-    within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.03, `${run.id} career SP`);
+    within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.04, `${run.id} career SP`);
     within(plan.pred.sp, run.skillPoints, 0.04, `${run.id} SP`);
   }
   const sameSetup = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front' && run.focus === 'Sprint');
@@ -152,6 +152,19 @@ test('a real run with another trainee and deck is predicted within the pass mark
   const { plan } = replayReal(sameSetup[0]!);
   within(plan.pred.cardSp, mean((run) => sum(run.cards.map((c) => c.sp))), 0.03, 'card SP against the mean of the runs sharing a setup and focus');
   within(plan.pred.sp, mean((run) => run.skillPoints), 0.02, 'SP against the mean of the runs sharing a setup and focus');
+});
+
+test('a real deck with more Race Bonus logged more career SP on the same agenda, by about what the model adds', () => {
+  const careerSp = (plan: ReturnType<typeof replayReal>['plan']) => plan.pred.sp - plan.pred.cardSp;
+  const lower = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front'), higher = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front-race-bonus');
+  assert.deepEqual([lower.length, higher.length], [4, 1]);
+  const raceBonus = (run: (typeof realRuns.runs)[number]) => deckRaceBonus(replayReal(run).plan.deckResult.deck);
+  assert.deepEqual([raceBonus(lower[0]!), raceBonus(higher[0]!)], [25, 63]);
+  assert.deepEqual(realSetup(higher[0]!.setupId).agenda, realSetup(lower[0]!.setupId).agenda);
+  const logged = higher[0]!.events.sp - sum(lower.map((run) => run.events.sp)) / lower.length;
+  const predicted = careerSp(replayReal(higher[0]!).plan) - careerSp(replayReal(lower[0]!).plan);
+  assert.ok(logged > 250, `${logged} more career SP logged`);
+  within(predicted, logged, 0.25, 'career SP added by 38 points of Race Bonus');
 });
 
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */

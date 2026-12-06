@@ -277,11 +277,13 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Four runs made to train a parent, with one setup, recorded in
+Five runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
-4★ as a front runner, 17 G1 races, and a deck with Progenitors and Guides at limit break 0 and 25%
-Race Bonus. Runs 1 to 3 used the Sprint focus and run 4 the Balanced focus. Each logged 21 races.
-Runs 1, 2 and 4 won all 21; run 3 was second in the Yasuda Kinen.
+4★ as a front runner, 17 G1 races and the same parents in each. Runs 1 to 4 used a deck with
+Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
+card and changed the other four, for 63% Race Bonus ([run 5](#run-5-a-deck-with-63-race-bonus)).
+Runs 1 to 3 and 5 used the Sprint focus and run 4 the Balanced focus. Each logged 21 races. Runs 1,
+2, 4 and 5 won all 21; run 3 was second in the Yasuda Kinen.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -320,7 +322,7 @@ Runs 1, 2 and 4 won all 21; run 3 was second in the Yasuda Kinen.
   scenario races are WBC in Classic Year Late Dec, SWBC in Senior Year Late Dec and Grandmasters in
   Late Jan.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of all four runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of all five runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
   Speed at level 3. Its own card row lists no hints.
 - The Learn screen (run 1) shows one hint level per skill: the sum of the levels the Skill Hints
@@ -331,6 +333,41 @@ Runs 1, 2 and 4 won all 21; run 3 was second in the Yasuda Kinen.
   screen marks both forms Obtained. Run 2 got Sun's Blessing from Wisdom of the Sun. Run 4 got a
   Fast-Paced spark with neither Fast-Paced nor Escape Artist in its skill list, which holds the
   evolved skill Breakaway Scheme.
+
+### Run 5: a deck with 63% Race Bonus
+
+| | Run 5 |
+|---|---|
+| Final stats | 1336/592/1118/633/642 |
+| Skill points | 2,964 |
+| Fans | 684,938 |
+| Rank, rating | SS, 17,732 |
+| Admire Vega [Aim for the Brightest], LB4 | 61/24/58/99/24, 160 |
+| Nishino Flower [Lifting Your Spirits], LB4 | 25/50/110/25/25, 160 |
+| Marvelous Sunday [Dazzling Day in the Snow], LB3 | 22/99/110/22/22, 150 |
+| Shinko Windy [///WARNING GATE///], LB4 | 132/25/56/25/25, 181 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 43/36/72/36/36, 248 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 123/61/87/61/61, 203 |
+| Card rows, summed | 406/295/493/268/193, 1,102 |
+| Events row | 788/159/409/273/356, 1,862 |
+| Inspiration line | 171/29/118/0/1 |
+| Stat cap increases | 64/12/43/0/0 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- The two cards kept from the other deck logged their run 2 rows: the same stats in every cell and
+  the same skill points (248 and 203), with the four other cards changed.
+- The Events row's stats match the Sprint runs of the other deck, 788/159/409/273/356 against their
+  mean of 786/173/410/286/342, so the deck's Race Bonus did not move them: 38 points more Race
+  Bonus came with 12 fewer Events stats in total.
+- The Events row's skill points were 1,862 against 1,599, 1,545, 1,549 and 1,535 with the other deck
+  ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)).
+- Fans were 684,938 against a mean of 547,500 with the other deck, 1.25 times as many. The decks'
+  fan bonus is 93% and 55%, a ratio of 1.93 to 1.55, or 1.25.
+- The rows add up to 1,474 speed, which displays as 1,337; the log shows 1,336. The other four
+  stats and the four earlier runs add up exactly.
+- The Skills tab lists 19 skills and the Learn screen 44 skill points left. The four changed cards
+  gave 11 hints, 7 of them at level 1; the four cards they replaced gave 13 in run 4, 2 of them at
+  level 1. The rating was 17,732 against 18,396 to 19,034 with the other deck.
 
 ## Race Bonus and the Events skill points
 
@@ -347,7 +384,8 @@ break 4. Race counts are as logged and include the three scenario races.
 | Calibration run 3 | Grandmasters | 18 | 35% | 1,470 |
 | Calibration run 1 | Grandmasters | 28 | 35% | 2,086 |
 | Calibration run 2 | Grandmasters | 28 | 38% | 2,114 |
-| Real runs 1 to 3 | Grandmasters | 21 | 25% | 1,599, 1,545 and 1,549 |
+| Real runs 1 to 4 | Grandmasters | 21 | 25% | 1,599, 1,545, 1,549 and 1,535 |
+| Real run 5 | Grandmasters | 21 | 63% | 1,862 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -374,6 +412,10 @@ Pairs at one race count with different Race Bonus, against what 44 to 46 a race 
 - The real runs against the Grandmasters baseline at 21 races, 1,659, interpolated between run 3
   (35%) and the mean of runs 1 and 2 (36.5%): 10 to 11.5 points less, 60, 114 and 110 fewer; the reading
   gives 101.
+- Real run 5 against the mean of real runs 1 to 4, 1,557: 38 points more, 305 more logged; the
+  reading gives 351 to 367. This is the one pair with the same trainee, agenda, parents and player.
+  It gives 38.2 a race before the bonus. The four runs at 25% have a standard deviation of 29, which
+  puts about 4 either side of that.
 
 The fan runs do not test it. Their Events skill points rise by 63 a race from 28 to 53 races, where
 the reading expects about 89 for G1 races given their 65% Race Bonus against 36.5% at 28 races, and

@@ -1,5 +1,5 @@
 {
- "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Runs sharing a trainee, deck, agenda, prioritized skills and parents share one entry in setups; each run records the focus it was started with.",
+ "source": "User-reported completed independent-training runs in Grandmasters made to train parents, transcribed from Training Log, Umamusume Details and Learn screenshots. Runs sharing a trainee, deck, agenda, prioritized skills and parents share one entry in setups; each run records the focus it was started with. A setup with sameAs takes every field it does not list from the setup named there.",
  "statOrder": [
   "speed",
   "stamina",
@@ -11,7 +11,8 @@
   "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
   "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max.",
-  "scenarioRaces": "The Career page of the Training Log (run 3): turn, race and course of the three scenario races."
+  "scenarioRaces": "The Career page of the Training Log (run 3): turn, race and course of the three scenario races.",
+  "rowsOver": "Where the rows add up to more than the logged stat: the difference by stat, in displayed points."
  },
  "setups": {
   "seiun-sky-front": {
@@ -728,6 +729,48 @@
       3
      ]
     ]
+   ]
+  },
+  "seiun-sky-front-race-bonus": {
+   "sameAs": "seiun-sky-front",
+   "deck": [
+    {
+     "id": 20041,
+     "name": "Admire Vega [Aim for the Brightest]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 20027,
+     "name": "Nishino Flower [Lifting Your Spirits]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 30074,
+     "name": "Marvelous Sunday [Dazzling Day in the Snow]",
+     "lb": 3,
+     "level": 45
+    },
+    {
+     "id": 20031,
+     "name": "Shinko Windy [///WARNING GATE///]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 30137,
+     "name": "Progenitors and Guides [Chasing Eternal Glory]",
+     "lb": 0,
+     "level": 30
+    },
+    {
+     "id": 30078,
+     "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+     "lb": 4,
+     "level": 50,
+     "borrowed": true
+    }
    ]
   }
  },
@@ -2893,6 +2936,491 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,843. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1531/645/1138/628/612; speed above 1,200 counts half, which gives the logged 1,365. The Final Confirmation screenshot shows Balanced selected, G1 17, Scheduled 17, Wet Conditions ○ prioritized and Event Boost off. All 21 races were won. The Career page and the Learn screen were not captured, so the scenario races' courses and the skill points left are unknown, and the Overview page may list a condition below the one shown. Breakaway Scheme is shown as an evolved skill."
+  },
+  {
+   "id": "real-run-5",
+   "date": "2026-12-06",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front-race-bonus",
+   "focus": "Sprint",
+   "races": 21,
+   "wins": 21,
+   "fans": 684938,
+   "stats": [
+    1336,
+    592,
+    1118,
+    633,
+    642
+   ],
+   "rowsOver": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skillPoints": 2964,
+   "skillPointsLeft": 44,
+   "rank": "SS",
+   "rating": 17732,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "Medium A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    171,
+    29,
+    118,
+    0,
+    1
+   ],
+   "inspirationCapIncrease": [
+    64,
+    12,
+    43,
+    0,
+    0
+   ],
+   "cards": [
+    {
+     "id": 20041,
+     "stats": [
+      61,
+      24,
+      58,
+      99,
+      24
+     ],
+     "sp": 160
+    },
+    {
+     "id": 20027,
+     "stats": [
+      25,
+      50,
+      110,
+      25,
+      25
+     ],
+     "sp": 160
+    },
+    {
+     "id": 30074,
+     "stats": [
+      22,
+      99,
+      110,
+      22,
+      22
+     ],
+     "sp": 150
+    },
+    {
+     "id": 20031,
+     "stats": [
+      132,
+      25,
+      56,
+      25,
+      25
+     ],
+     "sp": 181
+    },
+    {
+     "id": 30137,
+     "stats": [
+      43,
+      36,
+      72,
+      36,
+      36
+     ],
+     "sp": 248
+    },
+    {
+     "id": 30078,
+     "stats": [
+      123,
+      61,
+      87,
+      61,
+      61
+     ],
+     "sp": 203
+    }
+   ],
+   "events": {
+    "stats": [
+     788,
+     159,
+     409,
+     273,
+     356
+    ],
+    "sp": 1862
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Ramp Up",
+      3
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Steadfast",
+      2
+     ],
+     [
+      "Oi Racecourse ○",
+      1
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Ignited Spirit STA",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Power",
+     "stars": 2
+    },
+    {
+     "kind": "pink",
+     "name": "Front Runner",
+     "stars": 1
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Victoria Mile",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Japanese Derby",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Kikuka Sho",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Queen Elizabeth II Cup",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Mile Ch.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Spring Runner ○",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Fast-Paced",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tail Held High",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Playtime's Over!",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Maverick ○",
+    "Straightaway Adept",
+    "Focus",
+    "Escape Artist",
+    "Leader's Pride",
+    "Front Runner Savvy ◎",
+    "Triple 7s",
+    "Highlander",
+    "Uma Stan",
+    "Groundwork",
+    "Tail Held High",
+    "Playtime's Over!",
+    "All I've Got",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "notBought": [
+    [
+     "Barcarole of Blessings",
+     2,
+     160
+    ],
+    [
+     "Lights of Vaudeville",
+     2,
+     160
+    ],
+    [
+     "Hanshin Racecourse ○",
+     3,
+     63
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Groundwork",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      "max"
+     ],
+     [
+      "Spring Runner ○",
+      "max"
+     ],
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      3
+     ],
+     [
+      "Ramp Up",
+      4
+     ],
+     [
+      "Steadfast",
+      "max"
+     ],
+     [
+      "Oi Racecourse ○",
+      1
+     ],
+     [
+      "Ignited Spirit STA",
+      2
+     ]
+    ],
+    "cards": {
+     "20041": [
+      [
+       "Masterful Gambit",
+       1
+      ],
+      [
+       "Strategist",
+       1
+      ],
+      [
+       "Levelheaded",
+       1
+      ]
+     ],
+     "20027": [
+      [
+       "Firm Conditions ○",
+       "max"
+      ],
+      [
+       "Pace Chaser Corners ○",
+       "max"
+      ],
+      [
+       "Hanshin Racecourse ○",
+       3
+      ]
+     ],
+     "30074": [
+      [
+       "Straightaway Adept",
+       1
+      ],
+      [
+       "Hesitant Front Runners",
+       1
+      ],
+      [
+       "Tail Held High",
+       1
+      ]
+     ],
+     "20031": [
+      [
+       "Wet Conditions ○",
+       2
+      ],
+      [
+       "Prepared to Pass",
+       1
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "Late Surger Corners ○",
+       1
+      ],
+      [
+       "Triple 7s",
+       1
+      ],
+      [
+       "Calm in a Crowd",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Highlander",
+      1
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      2
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,964. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1474/592/1118/633/642; speed above 1,200 counts half, which gives 1,337 where the log shows 1,336. Every speed cell was read twice from the screenshots. The Final Confirmation screenshot shows Sprint selected, G1 17, Scheduled 17, Wet Conditions ○ prioritized and Event Boost off. All 21 races were won. The Learn screen showed 2,964 skill points before buying and 44 after; notBought lists the three skills visible on it after buying. The Career page was not captured. Wet Conditions ○ had a level 2 hint and was not bought."
   }
  ],
  "unknowns": [
