@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { GRANDMASTERS, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
+import realRuns from '../docs/umamusume/grandmasters-real-runs.json' with { type: 'json' };
 
 /**
  * A lookup a test's premise depends on, such as a card, character or skill found in the vendored data. Fails at the lookup
@@ -9,6 +10,15 @@ import { GRANDMASTERS, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS } from '../src/mod
 export function must<T>(value: T | null | undefined, what = 'the looked-up value'): T {
   assert.ok(value != null, `expected ${what}`);
   return value;
+}
+
+type RealSetup = (typeof realRuns.setups)['seiun-sky-front'];
+
+/** A real run's setup. A setup with `sameAs` takes the fields it does not list from the setup named there. */
+export function realSetup(id: string): RealSetup {
+  const setups: Record<string, Partial<RealSetup> & { sameAs?: string }> = realRuns.setups;
+  const entry = must(setups[id], `real-run setup ${id}`);
+  return entry.sameAs ? { ...realSetup(entry.sameAs), ...entry } : entry as RealSetup;
 }
 
 /** Wording about one scenario's own mechanics, cards or measurements, which the page shows only while that scenario is selected. */
