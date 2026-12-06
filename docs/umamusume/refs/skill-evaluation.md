@@ -1,9 +1,9 @@
 # Skill evaluation and purchase costs
 
-The tool's skill ratings are the game's own evaluation points, read from umamusu.wiki on 2026-12-06
-([its pages](#umamusuwikis-skill-values)). Before that it took them from the
-[GameWith evaluation simulator](https://gamewith.jp/uma-musume/article/show/279309)
-([its skill tables](#gamewiths-skill-tables), checked 2026-12-06); an earlier import, of 2026-09-17, went through
+The game's own evaluation points are published by umamusu.wiki ([its pages](#umamusuwikis-skill-values), read
+2026-12-06). The [GameWith evaluation simulator](https://gamewith.jp/uma-musume/article/show/279309)
+([its skill tables](#gamewiths-skill-tables), checked 2026-12-06) gives its own table; an earlier copy of it, of
+2026-09-17, went through
 [UmaTools' extractor](https://github.com/daftuyda/UmaTools/blob/7d3a4e16a73bdccd6794e89546e3cd037f4b9ae5/scripts/data/gamewith-skills.js)
 and gave the same values for every skill both rate.
 
@@ -53,8 +53,8 @@ each skill `evalPoint = skill_data.grade_value`. The wiki's content is under
   exactly with the wiki's values for the skills they bought
   ([unique skill level and the rating](independent-training-scenarios.md#unique-skill-level-and-the-rating)).
 
-Compared on 2026-12-06 with the values the tool held from GameWith's tables: all 439 normal and gold values are
-equal. Of the 235 evolved values, 234 are equal; Slick Serving (華麗なサーブ, 103102211) is 588 in GameWith's table
+Compared on 2026-12-06 with the 674 values taken from GameWith's tables for released skills: all 439 normal and
+gold values are equal. Of the 235 evolved values, 234 are equal; Slick Serving (華麗なサーブ, 103102211) is 588 in GameWith's table
 and 633 on the wiki. The wiki also rates Ready for a Red-Hot Tech! (633), which GameWith's table spells differently
 (below).
 

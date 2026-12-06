@@ -22,6 +22,7 @@ test('refresh comparison ignores check times but detects changed mission content
   assert.notEqual(contentForComparison('data/missions.json', old), contentForComparison('data/missions.json', changed));
   assert.notDeepEqual(contentForComparison('public/assets/card.webp', old), contentForComparison('public/assets/card.webp', changed));
   assert.equal(contentForComparison('data/raw/manifest.json', old), contentForComparison('data/raw/manifest.json', changed));
+  assert.equal(contentForComparison('data/raw/umamusu-wiki-requests.json', old), contentForComparison('data/raw/umamusu-wiki-requests.json', changed));
   for (const path of ['data/skill-ratings.json', 'data/raw/umamusu-wiki-skills.json']) {
     assert.equal(contentForComparison(path, old), contentForComparison(path, checked), path);
     assert.notEqual(contentForComparison(path, old), contentForComparison(path, changed), path);

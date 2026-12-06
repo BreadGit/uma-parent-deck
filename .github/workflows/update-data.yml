@@ -30,6 +30,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+      - id: base
+        run: |
+          git config user.name BreadGit
+          git config user.email 58152441+BreadGit@users.noreply.github.com
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: schedule
         run: node scripts/refresh-data.ts --due
       # Includes Chromium: the fetch renders scanner references for new cards with it (scripts/scanner-artwork.ts).
@@ -38,41 +43,20 @@ jobs:
       - id: refresh
         if: steps.schedule.outputs.due == 'true'
         run: npm run refresh:data
-      # The umamusu.wiki request record and page cache reach main even when a later step fails, so the next run keeps
-      # a refusal or wait and does not request the same pages again. They are not read by the app.
       - name: Keep the umamusu.wiki request record
         if: always() && steps.refresh.outcome != 'skipped'
-        run: |
-          files="$(node scripts/fetch-skill-ratings.ts --state-paths | tr '\n' ' ')"
-          state="$RUNNER_TEMP/wiki-state"
-          for attempt in 1 2 3; do
-            git fetch --quiet origin main
-            git worktree add --quiet --detach "$state" origin/main
-            for file in $files; do
-              if [ -f "$file" ]; then mkdir -p "$state/$(dirname "$file")" && cp "$file" "$state/$file"; fi
-            done
-            git -C "$state" add -- $files
-            if git -C "$state" diff --cached --quiet; then exit 0; fi
-            git -C "$state" -c user.name=BreadGit -c user.email=58152441+BreadGit@users.noreply.github.com commit --quiet -m 'Record umamusu.wiki requests'
-            if git -C "$state" push --quiet origin HEAD:main; then exit 0; fi
-            git worktree remove --force "$state"
-          done
-          echo 'Could not push the umamusu.wiki request record; check it before the next run.' >> "$GITHUB_STEP_SUMMARY"
-          exit 1
+        run: node scripts/keep-wiki-state.ts "${{ steps.base.outputs.sha }}"
       # Validate the exact commit that will be pushed: the refreshed data on top of main as it is now.
       # A push made with the workflow token starts no CI run, so this validation stands in for it.
       - name: Commit onto the current main
         id: commit
         if: steps.refresh.outputs.changed == 'true'
         run: |
-          base="$(git rev-parse HEAD)"
           paths="$(node scripts/refresh-data.ts --paths | tr '\n' ' ')"
-          git config user.name BreadGit
-          git config user.email 58152441+BreadGit@users.noreply.github.com
           git add -- $paths
           git commit --quiet -m 'Update game data'
           git pull --quiet --rebase origin main
-          git diff --quiet "$base" HEAD -- package-lock.json || npm ci
+          git diff --quiet "${{ steps.base.outputs.sha }}" HEAD -- package-lock.json || npm ci
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "paths=$paths" >> "$GITHUB_OUTPUT"
       - name: Validate the refreshed data against main

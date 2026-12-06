@@ -234,9 +234,15 @@ test('a refusal is recorded at once and stops every later request, while the rat
   const older = await run({ listPage: savedPage, skillPages: 5 });
   assert.deepEqual(older.asked, [], 'a saved list page does not lift it');
   assert.equal(older.warnings[1], `${savedPage} is from 2026-12-05T00:00:00.000Z, older than the cached list of 2026-12-06T00:00:00.000Z; the cached list is kept.`);
-  await utimes(savedPage, new Date('2026-12-10T00:00:00Z'), new Date('2026-12-10T00:00:00Z'));
+  const newer = new Date('2026-12-10T00:00:00Z');
+  await utimes(savedPage, newer, newer);
   await run({ listPage: savedPage });
-  assert.equal((await json(files.cache)).fetchedAt, '2026-12-10T00:00:00.000Z', 'a newer saved copy is taken, dated by the file');
+  assert.equal((await json(files.cache)).fetchedAt, '2026-12-06T00:00:00.000Z', 'an unchanged list leaves the cache as it is');
+  await writeFile(savedPage, listFixture.replace('<td>461</td>', '<td>462</td>'));
+  await utimes(savedPage, newer, newer);
+  await run({ listPage: savedPage });
+  const taken = await json(files.cache);
+  assert.deepEqual([taken.fetchedAt, taken.ratings['200014'].base], ['2026-12-10T00:00:00.000Z', 462], 'a newer, changed saved copy is taken, dated by the file');
 });
 
 test('a bot check or an unreadable page is recorded as a refusal', async (t) => {
@@ -317,7 +323,6 @@ test('every entry point checks its options, and a second refresh cannot run besi
   assert.throws(() => parseArgs(['--skill-pages', 'all']), /whole number/);
   assert.throws(() => parseArgs(['--skill-pages', '999']), /skillPages must be/);
   assert.throws(() => parseArgs(['--list-page']), /needs a value/);
-  assert.throws(() => parseArgs(['--state-paths', '--offline']), /takes no other option/);
   assert.deepEqual(parseArgs(['--list-page', 'saved.html', '--skill-pages', '236']), { listPage: 'saved.html', skillPages: 236 });
   await writeFile(`${files.cache}.lock`, String(process.pid));
   await assert.rejects(run(), /Another skill ratings refresh \(process \d+\)/);

@@ -17,6 +17,7 @@ export const REFRESH_PATHS = ['data', 'public/assets', 'docs/umamusume/loopacord
   'docs/umamusume/fujikiseki-card-table.csv', 'docs/umamusume/fujikiseki-card-table.json'];
 export function contentForComparison(path: string, bytes: Buffer): Buffer | string {
   if (path === 'data/raw/manifest.json') return ''; // The full manifest also changes for unused upstream sources.
+  if (path === 'data/raw/umamusu-wiki-requests.json') return ''; // scripts/keep-wiki-state.ts pushes it on its own.
   if (path === 'data/stat-model.json') {
     // BLAS builds differ in the last few digits after the same fit. Keep full precision in the published file.
     return JSON.stringify(JSON.parse(bytes.toString('utf8')), (_key, value) =>

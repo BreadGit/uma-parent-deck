@@ -405,7 +405,9 @@ export async function refreshSkillRatings(options: RefreshOptions = {}): Promise
       } else if (fresh) {
         const change = listChange(cache?.ratings, fresh);
         if (change && !acceptChanges) await warn(`The new list of skills is not used: ${change}. Check it, then run with --accept-changes to take it.`);
-        else await saveCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: listAt!, ratings: fresh, evolved: cache?.evolved ?? {} });
+        else if (!cache || JSON.stringify(fresh) !== JSON.stringify(cache.ratings)) {
+          await saveCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: listAt!, ratings: fresh, evolved: cache?.evolved ?? {} });
+        }
       }
     }
 
@@ -459,15 +461,13 @@ export async function refreshSkillRatings(options: RefreshOptions = {}): Promise
 }
 
 const USAGE = `Usage: node scripts/fetch-skill-ratings.ts [--offline] [--list-page <saved.html>] [--skill-pages <n>] [--accept-changes]
-       node scripts/fetch-skill-ratings.ts --state-paths
 --offline           makes no request and rebuilds the ratings from the cache.
 --list-page <file>  reads a saved copy of ${UMAMUSU_WIKI.listPage} instead of requesting it.
 --skill-pages <n>   how many evolved skill pages this run may request: ${UMAMUSU_WIKI.skillPagesPerRun} by default, at most ${UMAMUSU_WIKI.maxSkillPagesPerRun}.
---accept-changes    takes a list of skills, or a build, that drops or changes many of the current values.
---state-paths       prints the request record and the cache, one path per line, and does nothing else.`;
+--accept-changes    takes a list of skills, or a build, that drops or changes many of the current values.`;
 
-export function parseArgs(argv: string[]): RefreshOptions & { statePaths?: boolean; help?: boolean } {
-  const options: RefreshOptions & { statePaths?: boolean; help?: boolean } = {};
+export function parseArgs(argv: string[]): RefreshOptions & { help?: boolean } {
+  const options: RefreshOptions & { help?: boolean } = {};
   const usage = 'Run with --help for the options.';
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -475,7 +475,6 @@ export function parseArgs(argv: string[]): RefreshOptions & { statePaths?: boole
     if (arg === '--help') options.help = true;
     else if (arg === '--offline') options.offline = true;
     else if (arg === '--accept-changes') options.acceptChanges = true;
-    else if (arg === '--state-paths') options.statePaths = true;
     else if (arg === '--list-page') options.listPage = value();
     else if (arg === '--skill-pages') {
       const v = value();
@@ -483,14 +482,12 @@ export function parseArgs(argv: string[]): RefreshOptions & { statePaths?: boole
       options.skillPages = Number(v);
     } else throw new Error(`Unknown option ${arg}. ${usage}`);
   }
-  if (options.statePaths && argv.length > 1) throw new Error(`--state-paths takes no other option. ${usage}`);
   checkOptions(options);
   return options;
 }
 
 if (import.meta.main) {
-  const { statePaths, help, ...options } = parseArgs(process.argv.slice(2));
+  const { help, ...options } = parseArgs(process.argv.slice(2));
   if (help) console.log(USAGE);
-  else if (statePaths) for (const file of [REQUEST_RECORD, CACHE]) console.log(path.relative(ROOT, file));
   else await refreshSkillRatings(options);
 }

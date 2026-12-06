@@ -66,8 +66,8 @@ redirect or a page that cannot be read stops every request to the wiki until som
 it and deleted the `refusal` entry; nothing else lifts it. A server error or failed request waits
 the policy's `backoffMs`, or as long as its Retry-After asks, and a missing evolved skill page is
 asked again after `missingRecheckMs`.
-The scheduled workflow pushes this record and the cache to `main` even when the rest of the run
-fails ([deployment](deployment.md#game-data-updates)).
+The scheduled workflow pushes this record and the cache to `main` with `scripts/keep-wiki-state.ts`
+even when the rest of the run fails ([deployment](deployment.md#game-data-updates)).
 
 A value is used only when the wiki's Japanese name, and for an evolved skill the skill it evolves
 from, match GameTora's. `data/skill-ratings.json` lists every released normal, gold and evolved
