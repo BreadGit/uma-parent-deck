@@ -1,7 +1,9 @@
 # Skill evaluation and purchase costs
 
-Checked 2026-12-06 against the [GameWith evaluation simulator](https://gamewith.jp/uma-musume/article/show/279309)
-([its skill tables](#gamewiths-skill-tables)). The earlier import, of 2026-09-17, went through
+The tool's skill ratings are the game's own evaluation points, read from umamusu.wiki on 2026-12-06
+([its pages](#umamusuwikis-skill-values)). Before that it took them from the
+[GameWith evaluation simulator](https://gamewith.jp/uma-musume/article/show/279309)
+([its skill tables](#gamewiths-skill-tables), checked 2026-12-06); an earlier import, of 2026-09-17, went through
 [UmaTools' extractor](https://github.com/daftuyda/UmaTools/blob/7d3a4e16a73bdccd6794e89546e3cd037f4b9ae5/scripts/data/gamewith-skills.js)
 and gave the same values for every skill both rate.
 
@@ -26,6 +28,35 @@ Each discounted purchase cost is rounded down. Upgrades require lower forms to b
 the final rating counts the highest bought form rather than adding every prerequisite's rating.
 The trainee's ordinary innate and awakening skills consume SP too. Her own unique skill has
 a separate level-based evaluation value.
+
+## umamusu.wiki's skill values
+
+Read 2026-12-06. umamusu.wiki builds its skill pages from its copy of the game database: the module behind them,
+[Module:Game/Skills/Data](https://umamusu.wiki/Module:Game/Skills/Data), reads the `skill_data` table and gives
+each skill `evalPoint = skill_data.grade_value`. The wiki's content is under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+- **[List of skills](https://umamusu.wiki/Game:List_of_Skills).** 1,524 rows in five tables (common, rare,
+  negative, unique and inherited unique skills). Each row links `/Game:Skills/<id>`, where the id is the game's
+  skill id, the one GameTora uses. "Eval. Points" is the skill's value: Right-Handed ○ 129, Right-Handed ◎ 174,
+  Right-Handed Demon 461, Focus 129, Concentration 394. "Skill Points" is the cost of the skill's whole upgrade
+  path, not its own: Right-Handed Demon shows 330 where GameTora's cost is 130.
+- **Coverage.** The list has all 491 released skills a trainee can buy, the debuffs among them (Right-Handed ×
+  −129, Corner Adept × −262). That includes golds GameWith's tables lack, such as You've Got No Shot, Reignition
+  and Crystal Clear, each 508. It has no evolved skills. Released unique skills show 340, or 240 for 18 of them;
+  the game scores a trainee's own unique skill by its level instead.
+- **Evolved skill pages** (`/Game:Skills/<id>`) show the "Evaluation Points" and the skill each evolves from:
+  Breakaway Scheme (102001211) shows 633 and evolves from Escape Artist (200541). The wiki's Cargo table of skills
+  has no rating field, so each evolved skill's value is read from its own page.
+- **Version.** The wiki marks the skills that are only on the Japanese version, which suggests its database copy
+  is Japan's. A value that differed between versions would be Japan's here. The six logged Global runs reproduce
+  exactly with the wiki's values for the skills they bought
+  ([unique skill level and the rating](independent-training-scenarios.md#unique-skill-level-and-the-rating)).
+
+Compared on 2026-12-06 with the values the tool held from GameWith's tables: all 439 normal and gold values are
+equal. Of the 235 evolved values, 234 are equal; Slick Serving (華麗なサーブ, 103102211) is 588 in GameWith's table
+and 633 on the wiki. The wiki also rates Ready for a Red-Hot Tech! (633), which GameWith's table spells differently
+(below).
 
 ## GameWith's skill tables
 

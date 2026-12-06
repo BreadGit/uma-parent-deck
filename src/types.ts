@@ -68,7 +68,7 @@ export interface Card {
 }
 
 export interface Skill {
-  rating?: number; // individually sourced base evaluation points; absent when unverified
+  rating?: number; // the game's base evaluation points (data/skill-ratings.json); absent when the source has none
   id: number;
   name: string;
   altName: string | null;

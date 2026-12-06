@@ -542,10 +542,9 @@ separate runs to validate fitted rates. No completed-run hint dataset is current
 
 ## Skill purchases and rating
 
-`data/skill-ratings.json` contains individually sourced evaluation values for released normal, gold
-and evolved skills, from GameWith's evaluation simulator
-([its tables and what the import leaves out](umamusume/refs/skill-evaluation.md#gamewiths-skill-tables)).
-`npm run fetch` refreshes it ([GameWith skill ratings](data-quality.md#gamewith-skill-ratings)).
+`data/skill-ratings.json` contains the game's own evaluation values for released skills, from
+umamusu.wiki ([what its pages show](umamusume/refs/skill-evaluation.md#umamusuwikis-skill-values)).
+`npm run fetch` refreshes it ([umamusu.wiki skill ratings](data-quality.md#umamusuwiki-skill-ratings)).
 Unmatched purchased skills retain the older rarity estimate and the prediction discloses them.
 
 Rank assumes the entire estimated SP budget is spent. It values optional purchases from obtainable

@@ -157,8 +157,11 @@ outranks every variant and has bitten us twice). No inline styles in templates; 
 
 Data: `npm run fetch` is the automatic game data update (the scheduled Update game data workflow runs it)
 and the only thing that talks to the data sources. It updates all game data the tool vendors, skill data
-included: GameTora's data and GameWith's skill ratings. A new game data source joins it, with a load policy
-in `scripts/source-request.ts`, and caches its responses in `data/raw`. `npm run recover:data` rebuilds
+included: GameTora's data and umamusu.wiki's skill ratings. A new game data source joins it, with a load policy
+in `scripts/source-request.ts`, and caches its responses in `data/raw`. Rating values are the game's own, taken from a
+published copy of the game database, and never rest on a site's or a person's own judgement: skill ratings, for
+example, are the game's `skill_data.grade_value` as umamusu.wiki publishes it (CC BY-SA 4.0, credited in the page
+footer), and the tool makes no requests to GameWith. `npm run recover:data` rebuilds
 `data/*.json` from `data/raw` without a request, refits the stat model and runs `npm run check:data`, as
 `npm run fetch` does after downloading. After another data change, run `npm run fit` and `npm run check:data`.
 Names shown in the tool are the official Global names wherever the data has one: skills use `name` with

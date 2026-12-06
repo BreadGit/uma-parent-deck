@@ -64,10 +64,12 @@ explains why in its summary. The validated data remains on `main` for the next r
 
 Each scheduled run first asks GameTora's manifest whether any source file the snapshot uses has
 changed, and refreshes only then; run `node scripts/refresh-data.ts --help` for the details. The skill
-ratings refresh only within such a run, and request GameWith's page only when the last request is older
-than the `GAMEWITH` policy in `scripts/source-request.ts` allows and no refusal is recorded. A failed
-GameWith request does not fail the run: the run keeps the saved ratings and shows a warning in its
-summary ([GameWith skill ratings](data-quality.md#gamewith-skill-ratings)). GitHub
+ratings refresh only within such a run: at most one request for umamusu.wiki's list of skills and as many
+evolved skill pages as the `UMAMUSU_WIKI` policy in `scripts/source-request.ts` caps a run at, none while a
+refusal or wait is recorded. A failed wiki request does not fail the run: the run keeps the cached values and
+shows a warning in its summary. The run pushes the wiki's request record and cache to `main` right after the
+refresh, even if a later step fails, and checks out `main`'s tip so a queued run sees them
+([umamusu.wiki skill ratings](data-quality.md#umamusuwiki-skill-ratings)). GitHub
 can start scheduled runs hours late, which only delays a refresh. A run that cannot reach the manifest
 fails, so an outage or a refresh the importer rejects shows as a failed run until it is resolved.
 

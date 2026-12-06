@@ -13,3 +13,4 @@ dist-scanner/
 .env.*
 .dev.vars
 .venv/
+data/raw/*.lock

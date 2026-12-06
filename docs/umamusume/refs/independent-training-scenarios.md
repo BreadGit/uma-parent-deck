@@ -429,7 +429,7 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
   also 680 above its stat score, which leaves nothing for bought skills; fan run 1 logs no rating.
   The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
 - With the unique skill at level 5 and each bought skill's top form rated for the logged
-  aptitudes ([GameWith's values](skill-evaluation.md#gamewiths-skill-tables)), every real run's
+  aptitudes ([the game's values](skill-evaluation.md#umamusuwikis-skill-values)), every real run's
   logged rating is exactly the stat score, the unique skill and the bought skills' ratings. All six
   bought Divine Speed and Wisdom of the Sun, 633 each, and runs 3 and 4 hold the evolved skill
   Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Counted

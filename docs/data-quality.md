@@ -1,6 +1,6 @@
 # Data sources and validation
 
-The app uses GameTora game data, GameWith's skill ratings, community measurements, and documented
+The app uses GameTora game data, umamusu.wiki's skill ratings, community measurements, and documented
 model assumptions.
 These need different checks. A valid JSON shape does not establish completeness or prove a
 measurement applies to the selected limit break, race count, or game version.
@@ -11,7 +11,7 @@ The shapes of `data/*.json` are the types in `src/types.ts`; `tests/data.test.ts
 `npm run fetch` downloads the static GameTora sources, refreshes page data, normalizes the
 complete set, refreshes the skill ratings, refits the model, and runs `npm run check:data`. A failed
 stage stops the command, except the skill ratings, which keep their saved data with a warning (see
-[GameWith skill ratings](#gamewith-skill-ratings)).
+[umamusu.wiki skill ratings](#umamusuwiki-skill-ratings)).
 Python with NumPy and openpyxl is required for fitting and the measurement checks.
 
 For an offline rebuild of the saved snapshots, run `npm run recover:data`.
@@ -45,25 +45,34 @@ unchanged upstream page is correct. Explicit forced page refreshes remain availa
 Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
 that the source was fetched again.
 
-## GameWith skill ratings
+## umamusu.wiki skill ratings
 
-`scripts/fetch-skill-ratings.ts` saves the skill tables of GameWith's evaluation simulator in
-`data/raw/gamewith-skills.json` and rebuilds `data/skill-ratings.json` from them. It parses the
-page's embedded data as literals and never runs the page's code. A request that fails, any answer
-that is not the page, or a page whose tables have changed shape keeps the saved page and rebuilds the
-ratings from it; a rebuild that would drop more than a tenth of the current ratings keeps both files.
-Each prints a warning, which the scheduled workflow shows in its summary.
+`scripts/fetch-skill-ratings.ts` reads the game's own evaluation points (`skill_data.grade_value`)
+from umamusu.wiki: its [list of skills](https://umamusu.wiki/Game:List_of_Skills) for normal, gold
+and unique skills, and each evolved skill's own page, since the list leaves evolved skills out. It
+caches the values in `data/raw/umamusu-wiki-skills.json` and builds `data/skill-ratings.json` from
+them, keyed by skill id; the wiki's content is CC BY-SA 4.0 and the page footer credits it. What
+the pages show is in [skill evaluation](umamusume/refs/skill-evaluation.md#umamusuwikis-skill-values).
 
-`data/raw/gamewith-requests.json` records when the page was last requested, whatever the outcome,
-and the next request waits the `GAMEWITH` policy's interval (`scripts/source-request.ts`) from then.
-A refusal, a missing page or a bot check is recorded there too, and no request is made while it is:
-check the cause, then delete the `refusal` entry or run the script with `--force`.
+A refresh requests the list once, then only the released evolved skills the cache has no value for,
+at most a run's cap. The `UMAMUSU_WIKI` policy in `scripts/source-request.ts` sets the spacing, the
+cap and the waits, and `node scripts/fetch-skill-ratings.ts --help` lists the options. A list that
+drops or changes many cached values, or a build that rates far fewer skills than now, is held back
+with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script); `--accept-changes` takes
+it after a check.
 
-A skill gets a rating only from a value the page states unambiguously: a matching Japanese name of
-the same kind, an evolved skill also matching the skill it evolves from, and every matching row
-agreeing. The rest keep the rarity fallback in `skillScore` (`src/model/rank.ts`); the page's
-structure and the skills it does not cover clearly are in
-[skill evaluation](umamusume/refs/skill-evaluation.md#gamewiths-skill-tables).
+`data/raw/umamusu-wiki-requests.json` records what stops requests. A refusal, a bot check, a
+redirect or a page that cannot be read stops every request to the wiki until someone has checked
+it and deleted the `refusal` entry; nothing else lifts it. A server error or failed request waits
+the policy's `backoffMs`, or as long as its Retry-After asks, and a missing evolved skill page is
+asked again after `missingRecheckMs`.
+The scheduled workflow pushes this record and the cache to `main` even when the rest of the run
+fails ([deployment](deployment.md#game-data-updates)).
+
+A value is used only when the wiki's Japanese name, and for an evolved skill the skill it evolves
+from, match GameTora's. `data/skill-ratings.json` lists every released normal, gold and evolved
+skill without a value under `missing`, with the reason. Those keep the rarity fallback in
+`skillScore` (`src/model/rank.ts`).
 
 ## Community measurements
 

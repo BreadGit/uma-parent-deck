@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import meta from '../../data/meta.json' with { type: 'json' };
+import skillRatings from '../../data/skill-ratings.json' with { type: 'json' };
 import { resetRun } from '../state.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import { SCENARIO_NAME } from '../model/rules.ts';
@@ -102,7 +103,7 @@ function page() {
       </div>
     </main>
     ${renderScannerOverlay()}
-    <div class="footer">Version ${__APP_VERSION__}. Card, skill, character and race data from <a href="https://gametora.com">GameTora</a>, fetched ${String(meta.fetchedAt).slice(0, 10)} (${data.cards.length} Global cards). Stat model fitted on the Loopacord research sheet and cross-checked with fujikiseki.xyz. Game assets belong to Cygames; this is a personal tool.</div>`;
+    <div class="footer">Version ${__APP_VERSION__}. Card, skill, character and race data from <a href="https://gametora.com">GameTora</a>, fetched ${String(meta.fetchedAt).slice(0, 10)} (${data.cards.length} Global cards). Skill ratings from <a href=${skillRatings.source}>umamusu.wiki</a>, fetched ${skillRatings.fetchedAt.slice(0, 10)} (<a href=${skillRatings.licenseUrl}>${skillRatings.license}</a>). Stat model fitted on the Loopacord research sheet and cross-checked with fujikiseki.xyz. Game assets belong to Cygames; this is a personal tool.</div>`;
 }
 
 export function mount(root: HTMLElement) {

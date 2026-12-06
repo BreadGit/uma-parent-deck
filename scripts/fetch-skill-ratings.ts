@@ -1,263 +1,278 @@
-// Rebuilds data/skill-ratings.json from GameWith's evaluation simulator page, whose skill tables are saved in
-// data/raw/gamewith-skills.json. Load policy: GAMEWITH in source-request.ts. A failed or refused request, a changed
-// page or a large drop in rated skills keeps the saved data and prints a warning; the command still succeeds.
-// data/raw/gamewith-requests.json records the last request, which spaces requests a week apart, and a refusal or bot
-// check, which stops them until it is removed.
-//
-// Usage: node scripts/fetch-skill-ratings.ts [--offline | --force]
-// --offline makes no request and rebuilds from the saved page.
-// --force requests the page even when the last request was recent or a refusal is recorded.
-import { appendFile } from 'node:fs/promises';
+// Rebuilds data/skill-ratings.json from umamusu.wiki, which publishes the game database's skill_data.grade_value: the
+// list of skills for normal, gold and unique skills, and each evolved skill's own page. Load policy: UMAMUSU_WIKI in
+// source-request.ts. The values read are cached in data/raw/umamusu-wiki-skills.json; data/raw/umamusu-wiki-requests.json
+// records a refusal, which stops every request to the wiki until someone removes it, a server error's wait, and
+// skill pages the wiki did not have.
+
+import { appendFile, open, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { GAMEWITH, createThrottle, requestSource } from './source-request.ts';
+import { UMAMUSU_WIKI, createThrottle } from './source-request.ts';
 import { exists, readJson, readJsonOr, writeJson } from './json-file.ts';
-import { errorMessage, isEvolved, isGold, isNormal, isNormalOrGold, type Skill } from '../src/types.ts';
-
-/** What a bot check or challenge page says in place of the article. */
-const BOT_CHECK = /captcha|challenge-platform|cf-chl|just a moment|attention required|access denied|unusual traffic|アクセスが制限/i;
-
-type Literal = string | number | Literal[] | { [key: string]: Literal };
-
-/**
- * Reads one JavaScript array or object literal of strings and numbers starting at `start`, without evaluating it.
- * Anything else, such as an identifier, call or template string, is an error.
- */
-export function parseLiteral(text: string, start: number): { value: Literal; end: number } {
-  let i = start;
-  const fail = (what: string): never => { throw new Error(`${what} at offset ${i}: ${JSON.stringify(text.slice(i, i + 40))}`); };
-  const space = () => { while (/\s/.test(text[i] ?? '')) i++; };
-  const string = (): string => {
-    const quote = text[i++];
-    let out = '';
-    for (;;) {
-      const ch = text[i++] ?? fail('Unterminated string');
-      if (ch === quote) return out;
-      if (ch !== '\\') { out += ch; continue; }
-      const esc = text[i++] ?? fail('Unterminated string');
-      if (esc === 'u' || esc === 'x') {
-        const hex = text.slice(i, i + (esc === 'u' ? 4 : 2));
-        if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length !== (esc === 'u' ? 4 : 2)) fail('Invalid escape');
-        out += String.fromCharCode(parseInt(hex, 16));
-        i += hex.length;
-      } else if (esc === '\r' || esc === '\n') {
-        if (esc === '\r' && text[i] === '\n') i++;
-      } else out += ({ n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', '0': '\0' } as Record<string, string>)[esc] ?? esc;
-    }
-  };
-  const value = (): Literal => {
-    space();
-    const ch = text[i];
-    if (ch === "'" || ch === '"') return string();
-    if (ch === '[') {
-      i++;
-      const items: Literal[] = [];
-      for (;;) {
-        space();
-        if (text[i] === ']') { i++; return items; }
-        items.push(value());
-        space();
-        if (text[i] === ',') i++;
-        else if (text[i] !== ']') fail('Expected , or ]');
-      }
-    }
-    if (ch === '{') {
-      i++;
-      const obj: Record<string, Literal> = {};
-      for (;;) {
-        space();
-        if (text[i] === '}') { i++; return obj; }
-        let key: string;
-        if (text[i] === "'" || text[i] === '"') key = string();
-        else {
-          key = (/^[A-Za-z_$][\w$]*/.exec(text.slice(i, i + 64)) ?? fail('Expected a key'))[0];
-          i += key.length;
-        }
-        space();
-        if (text[i++] !== ':') fail('Expected :');
-        Object.defineProperty(obj, key, { value: value(), enumerable: true, writable: true, configurable: true });
-        space();
-        if (text[i] === ',') i++;
-        else if (text[i] !== '}') fail('Expected , or }');
-      }
-    }
-    const number = (/^-?\d+(?:\.\d+)?/.exec(text.slice(i, i + 32)) ?? fail('Unsupported value'))[0];
-    i += number.length;
-    return Number(number);
-  };
-  const result = value();
-  return { value: result, end: i };
-}
-
-/** The literal assigned to `window.<name>` in the page. */
-export function embeddedData(html: string, name: string): Literal {
-  const marker = `window.${name}=`;
-  const at = html.indexOf(marker);
-  if (at < 0) throw new Error(`The page no longer assigns window.${name}`);
-  if (html.indexOf(marker, at + 1) >= 0) throw new Error(`The page assigns window.${name} more than once`);
-  return parseLiteral(html, at + marker.length).value;
-}
-
-export type PageDownload = { html: string; requests: number } | { failure: string; stop: boolean; requests: number };
-
-/**
- * Requests GameWith's skill evaluation page under the GAMEWITH load policy. Any answer other than the page or a server
- * error, such as a refusal, a missing page or a bot check, returns `stop: true`: no further request to gamewith.jp
- * should be made until someone has looked at it.
- */
-export async function downloadSkillPage(url: string = GAMEWITH.skillsPage,
-  options: { wait?: (ms: number) => Promise<void>; delayMs?: number; timeoutMs?: number } = {}): Promise<PageDownload> {
-  const throttle = createThrottle(options.delayMs ?? GAMEWITH.delayMs);
-  try {
-    const response = await requestSource(url, throttle.wait, GAMEWITH.userAgent, { attempts: GAMEWITH.attempts,
-      retryStatuses: GAMEWITH.retryStatuses, backoffMs: options.delayMs ?? GAMEWITH.delayMs, wait: options.wait, timeoutMs: options.timeoutMs,
-      redirect: 'manual' });
-    const { status } = response;
-    if (!response.ok) {
-      const retryAfter = response.headers.get('retry-after'), location = response.headers.get('location');
-      await response.body?.cancel();
-      const detail = `HTTP ${status}${retryAfter ? `, Retry-After ${retryAfter}` : ''}${location ? `, to ${location}` : ''}`;
-      if ((GAMEWITH.retryStatuses as readonly number[]).includes(status)) return { failure: `GameWith had a server error (${detail})`, stop: false, requests: throttle.count };
-      return { failure: `GameWith ${status === 403 || status === 429 ? 'refused the request' : 'did not serve the page'} (${detail})`, stop: true, requests: throttle.count };
-    }
-    const html = await response.text();
-    if (!html.includes('window.skillDatas=') && (status !== 200 || BOT_CHECK.test(html))) {
-      return { failure: `GameWith answered with a bot check instead of the page (HTTP ${status})`, stop: true, requests: throttle.count };
-    }
-    return { html, requests: throttle.count };
-  } catch (error) {
-    return { failure: `request failed: ${errorMessage(error)}`, stop: false, requests: throttle.count };
-  }
-}
-
-/** The rows of the page's skill table: name, class (1 normal, 2 gold, 3 unique), evaluation points and prerequisite. */
-export interface PageSkill { n: string; c: string; ap: string; p?: string }
-/** The rows of the page's evolved skill table: evolved name, the name of the skill it evolves from, and its points. */
-export interface PageEvolved { sa: string; sb: string; sp: number }
-/** The part of the page the ratings come from, as saved in RAW_PAGE. */
-export interface SkillPage { url: string; fetchedAt: string; skillDatas: PageSkill[]; evoSkillDatas: PageEvolved[] }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Checks the shape of the page's skill tables, so a changed page fails here instead of producing wrong ratings. */
-export function validateSkillPage(value: unknown): SkillPage {
-  if (!isRecord(value) || typeof value.url !== 'string' || typeof value.fetchedAt !== 'string' || Number.isNaN(Date.parse(value.fetchedAt))) {
-    throw new Error('The saved page has no source or date');
-  }
-  const { skillDatas, evoSkillDatas } = value;
-  if (!Array.isArray(skillDatas) || !skillDatas.length) throw new Error('The page has no skill rows');
-  if (!Array.isArray(evoSkillDatas) || !evoSkillDatas.length) throw new Error('The page has no evolved skill rows');
-  for (const row of skillDatas) {
-    if (!isRecord(row) || typeof row.n !== 'string' || !['1', '2', '3'].includes(row.c as string)
-      || typeof row.ap !== 'string' || !/^\d+(,\d+)?$/.test(row.ap) || (row.p !== undefined && typeof row.p !== 'string')) {
-      throw new Error(`Unfamiliar skill row ${JSON.stringify(row)}`);
-    }
-  }
-  for (const row of evoSkillDatas) {
-    if (!isRecord(row) || typeof row.sa !== 'string' || typeof row.sb !== 'string' || !Number.isInteger(row.sp) || (row.sp as number) < 0) {
-      throw new Error(`Unfamiliar evolved skill row ${JSON.stringify(row)}`);
-    }
-  }
-  return value as unknown as SkillPage;
-}
-
-/** The rows and fields of the page's skill tables that the import reads, ready to save: unique skills are left out. */
-export function skillPageFrom(html: string, url: string, fetchedAt: string): SkillPage {
-  const page = validateSkillPage({ url, fetchedAt, skillDatas: embeddedData(html, 'skillDatas'), evoSkillDatas: embeddedData(html, 'evoSkillDatas') });
-  return { url, fetchedAt,
-    skillDatas: page.skillDatas.filter((row) => row.c !== '3').map(({ n, c, ap, p }) => (p === undefined ? { n, c, ap } : { n, c, ap, p })),
-    evoSkillDatas: page.evoSkillDatas.map(({ sa, sb, sp }) => ({ sa, sb, sp })) };
-}
+import { errorMessage, isEvolved, isGameIdKey, isGold, isNormal, isNormalOrGold, isPlainObject, type Skill } from '../src/types.ts';
 
 /** Japanese skill names compared up to Unicode compatibility forms, the large circles and the wave dash's two encodings. */
 export const normalizeName = (name: string) => name.normalize('NFKC').replace(/[◯〇]/g, '○').replace(/〜/g, '~');
 
+/** What a bot check or challenge page carries in place of the wiki's article, in its body or headers. */
+const BOT_CHECK = /<title>\s*just a moment|challenge-platform|cf-chl[-_]|cf_chl|cf-turnstile|attention required! \| cloudflare|verifying you are human|checking your browser|g-recaptcha|h-captcha|hcaptcha\.com/i;
+export const isBotCheck = (body: string, headers: Headers) => headers.get('cf-mitigated') !== null || BOT_CHECK.test(body);
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Text of an HTML fragment: tags removed and entities decoded. An entity it does not know is an error. */
+export function htmlText(fragment: string): string {
+  return fragment.replace(/<[^>]*>/g, '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (_m, name: string) => {
+    if (name[0] === '#') return String.fromCodePoint(name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
+    const char = ENTITIES[name];
+    if (char === undefined) throw new Error(`Unknown HTML entity &${name};`);
+    return char;
+  }).trim();
+}
+
+/** A skill's evaluation points and Japanese name as the wiki gives them. */
+export interface WikiRating { base: number; nameJp: string }
+/** An evolved skill's page: its points, Japanese name, the skill it evolves from, and when the page was read. */
+export interface WikiEvolved extends WikiRating { evolvesFrom: number; fetchedAt: string }
+
+/** A skill name from its HTML; an empty one means the page's layout is not the one the parser knows. */
+function skillName(fragment: string): string {
+  const name = htmlText(fragment);
+  if (!name) throw new Error('a skill name is empty');
+  return name;
+}
+
+const LICENSE_LINK = `href="${UMAMUSU_WIKI.licenseUrl}"`;
+function checkWikiPage(html: string, pageName: string) {
+  const names = [...html.matchAll(/"wgPageName":"([^"]*)"/g)].map((m) => m[1]);
+  if (names.length !== 1 || names[0] !== pageName) throw new Error(`the page is not ${pageName} (it names ${names.join(', ') || 'no page'})`);
+  if (!html.includes(LICENSE_LINK)) throw new Error(`the page no longer links its licence, ${UMAMUSU_WIKI.license}`);
+}
+
+const TABLE_HEADER = '<table class="wikitable sortable mw-collapsible"><tbody><tr><th>Icon</th><th>Skill Names</th><th>Description</th><th>Skill Points</th><th>Eval. Points</th><th>Point Ratio</th></tr>';
+
 /**
- * The page's evaluation points per normal and gold skill name. A row for a ○ skill with two values covers the ○ form
- * (the first) and the ◎ form (the sum). A gold row with a prerequisite gives its points over that skill's, so its
- * total needs the prerequisite's own total. Rows whose total cannot be told, a normal skill with a prerequisite and a
- * gold skill whose prerequisite has no single total, are left out.
+ * The evaluation points of every row of the wiki's list of skills, by skill id. Every table must have the known
+ * columns and every row a single skill link and a whole number of points; a skill listed twice must agree. The
+ * "Skill Points" column is the cost of the whole upgrade path, not the skill's own, and is not read.
  */
-export function pageSkillValues(rows: PageSkill[]): Map<string, Set<number>> {
-  const out = new Map<string, Set<number>>();
-  const add = (name: string, gold: boolean, value: number) => {
-    const key = `${gold ? 'gold' : 'normal'}:${normalizeName(name)}`;
-    out.set(key, (out.get(key) ?? new Set<number>()).add(value));
-  };
-  for (const row of rows) {
-    if (row.c !== '1' || row.p) continue;
-    const parts = row.ap.split(',').map(Number);
-    if (parts.length === 1) add(row.n, false, parts[0]!);
-    else if (normalizeName(row.n).endsWith('○')) {
-      const stem = normalizeName(row.n).slice(0, -1);
-      add(`${stem}○`, false, parts[0]!);
-      add(`${stem}◎`, false, parts[0]! + parts[1]!);
+export function parseSkillList(html: string): Record<string, WikiRating> {
+  checkWikiPage(html, UMAMUSU_WIKI.listPageName);
+  const tables = html.split('<table').slice(1).map((t) => `<table${t}`);
+  if (!tables.length) throw new Error('the page has no skill table');
+  const out: Record<string, WikiRating> = {};
+  for (const table of tables) {
+    if (!table.startsWith(TABLE_HEADER)) throw new Error(`unfamiliar table ${JSON.stringify(table.slice(0, 200))}`);
+    const body = table.slice(TABLE_HEADER.length, table.indexOf('</tbody></table>'));
+    if (table.indexOf('</tbody></table>') < 0) throw new Error('a skill table does not end');
+    const rows = body.split('</tr>').slice(0, -1);
+    if (body.split('</tr>').at(-1) !== '') throw new Error('a skill table has text after its last row');
+    if (!rows.length) throw new Error('a skill table has no rows');
+    for (const row of rows) {
+      if (!row.startsWith('<tr><td>') || !row.endsWith('</td>')) throw new Error(`unfamiliar row ${JSON.stringify(row.slice(0, 200))}`);
+      const cells = row.slice('<tr><td>'.length, -'</td>'.length).split('</td><td>');
+      const links = [...(cells[1] ?? '').matchAll(/<a href="\/Game:Skills\/(\d+)" title="Game:Skills\/\1">([\s\S]*?)<\/a>/g)];
+      if (cells.length !== 6 || links.length !== 1 || !/^-?\d+$/.test(cells[4]!)) throw new Error(`unfamiliar row ${JSON.stringify(row.slice(0, 300))}`);
+      const id = links[0]![1]!;
+      if (!isGameIdKey(id)) throw new Error(`unfamiliar skill id ${id}`);
+      const jp = [...cells[1]!.matchAll(/<i>([\s\S]*?)<\/i>/g)];
+      if (jp.length > 1) throw new Error(`skill ${id} has more than one Japanese name`);
+      const rating = { base: Number(cells[4]), nameJp: skillName(jp[0]?.[1] ?? links[0]![2]!) };
+      const seen = out[id];
+      if (seen && (seen.base !== rating.base || seen.nameJp !== rating.nameJp)) throw new Error(`skill ${id} is listed twice with different values`);
+      Object.defineProperty(out, id, { value: rating, enumerable: true, writable: true, configurable: true });
     }
-  }
-  for (const row of rows) {
-    if (row.c !== '2' || row.ap.includes(',')) continue;
-    const own = Number(row.ap);
-    if (!row.p) { add(row.n, true, own); continue; }
-    const parent = out.get(`normal:${normalizeName(row.p)}`);
-    if (parent?.size === 1) add(row.n, true, own + [...parent][0]!);
   }
   return out;
 }
 
-/** The fields of GameTora's raw skill rows that the import reads: an evolved skill names the skill it evolves from. */
-interface RawSkill { id: number; pre_evo?: { old?: number } }
-export type SkillRatings = Record<number, { base: number; nameJp: string | null }>;
+/** An evolved skill's page: its evaluation points, Japanese name and the skill it evolves from. */
+export function parseSkillPage(html: string, id: number): Omit<WikiEvolved, 'fetchedAt'> {
+  checkWikiPage(html, `${UMAMUSU_WIKI.skillPageName}${id}`);
+  const points = [...html.matchAll(/>Evaluation Points<span class="text">[^<]*<\/span><\/span><\/th>\s*<td><b>(-?\d+)<\/b>/g)];
+  if (points.length !== 1 || html.split('>Evaluation Points<').length !== 2) throw new Error('the page does not show one evaluation value');
+  const header = /<div class="skill-page-header">([\s\S]*?)<div class="skill-info-container">/.exec(html)?.[1];
+  if (!header) throw new Error('the page has no skill header');
+  const italic = [...header.matchAll(/<i>([\s\S]*?)<\/i>/g)], bold = /<p><b>([\s\S]*?)<\/b>/.exec(header);
+  if (italic.length > 1) throw new Error('the skill header has more than one Japanese name');
+  const from = [...html.matchAll(/<th>Evolves From<\/th>\s*<td>[\s\S]*?<a href="\/Game:Skills\/(\d+)"/g)];
+  if (from.length !== 1) throw new Error('the page does not name one skill it evolves from');
+  return { base: Number(points[0]![1]), nameJp: skillName(italic[0]?.[1] ?? bold?.[1] ?? ''), evolvesFrom: Number(from[0]![1]) };
+}
+
+/** How the wiki answered a request. Anything but the page, a missing skill page or a server error is a refusal. */
+export type Answer =
+  | { kind: 'page'; html: string }
+  | { kind: 'missing'; reason: string }
+  | { kind: 'wait'; reason: string; until: string; retryAfter?: string }
+  | { kind: 'refused'; reason: string; retryAfter?: string };
+
+/** The time a Retry-After header names, in seconds or as a date; null when it names neither. */
+export function retryAfterMs(value: string | null, now: number): number | null {
+  if (value === null) return null;
+  if (/^\d+$/.test(value.trim())) return now + Number(value.trim()) * 1000;
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? null : date;
+}
 
 /**
- * Ratings for released normal, gold and evolved skills, matched by Japanese name and kind. An evolved skill must also
- * match the name of the skill it evolves from. A skill gets a rating only when every matching row agrees on it.
+ * Classifies one response. A bot check is a refusal whatever the status, so it is tested first. A server error waits
+ * at least UMAMUSU_WIKI.backoffMs, longer when Retry-After asks for it. A missing page is only expected of a skill page.
  */
-export function buildRatings(page: SkillPage, skills: Skill[], rawSkills: RawSkill[]): SkillRatings {
-  const values = pageSkillValues(page.skillDatas);
-  const nameJp = new Map(skills.map((s) => [s.id, s.nameJp]));
-  const evolvesFrom = new Map(rawSkills.map((s) => [s.id, s.pre_evo?.old]));
-  const ratings: SkillRatings = {};
-  for (const skill of skills) {
-    if (skill.unreleasedEn || !skill.nameJp) continue;
-    const name = normalizeName(skill.nameJp);
-    let found: Set<number> | undefined;
-    if (isNormalOrGold(skill)) found = values.get(`${isGold(skill) ? 'gold' : 'normal'}:${name}`);
-    else if (isEvolved(skill)) {
-      const before = nameJp.get(evolvesFrom.get(skill.id) ?? NaN);
-      if (!before) continue;
-      found = new Set(page.evoSkillDatas.filter((row) => normalizeName(row.sa) === name && normalizeName(row.sb) === normalizeName(before)).map((row) => row.sp));
-    }
-    if (found?.size === 1) ratings[skill.id] = { base: [...found][0]!, nameJp: skill.nameJp };
+export function classify(status: number, headers: Headers, body: string, { now, skillPage }: { now: number; skillPage: boolean }): Answer {
+  const retryAfter = headers.get('retry-after') ?? undefined;
+  const detail = `HTTP ${status}${retryAfter ? `, Retry-After ${retryAfter}` : ''}${headers.get('location') ? `, to ${headers.get('location')}` : ''}`;
+  const extra = retryAfter ? { retryAfter } : {};
+  if (isBotCheck(body, headers)) return { kind: 'refused', reason: `the wiki answered with a bot check (${detail})`, ...extra };
+  if (status === 200) return { kind: 'page', html: body };
+  if (status >= 500 && status <= 599) {
+    const until = Math.max(now + UMAMUSU_WIKI.backoffMs, retryAfterMs(retryAfter ?? null, now) ?? 0);
+    return { kind: 'wait', reason: `the wiki had a server error (${detail})`, until: new Date(until).toISOString(), ...extra };
   }
-  return ratings;
+  if (status === 404 && skillPage) return { kind: 'missing', reason: `the wiki has no page for it (${detail})` };
+  return { kind: 'refused', reason: `the wiki ${status === 401 || status === 403 || status === 429 ? 'refused the request' : 'did not serve the page'} (${detail})`, ...extra };
 }
 
-/** A refresh that would drop more than this share of the current ratings is taken as a changed page and refused. */
-export const MIN_KEPT_SHARE = 0.9;
+/** Requests one page; `skillPage` says whether it is a skill page, which alone may be missing. */
+export type Requester = (url: string, skillPage: boolean) => Promise<Answer>;
 
-const ROOT = path.resolve(import.meta.dirname, '..');
-export const RAW_PAGE = path.join(ROOT, 'data', 'raw', 'gamewith-skills.json');
-/** When the last request to GameWith was made, and the refusal or bot check that stops further requests, if any. */
-export const REQUEST_LOG = path.join(ROOT, 'data', 'raw', 'gamewith-requests.json');
-interface RequestLog { lastRequestAt: string; refusal?: { at: string; reason: string } }
+/**
+ * Requests pages from the wiki one at a time, at least `delayMs` apart, with a generic user agent and no cookies or
+ * other identifying headers. It never retries and never follows a redirect. A network failure waits like a server error.
+ */
+export function wikiRequester({ delayMs = UMAMUSU_WIKI.delayMs, timeoutMs = UMAMUSU_WIKI.timeoutMs, now = Date.now }:
+  { delayMs?: number; timeoutMs?: number; now?: () => number } = {}): Requester & { readonly count: number } {
+  const throttle = createThrottle(delayMs);
+  const request = async (url: string, skillPage: boolean): Promise<Answer> => {
+    await throttle.wait();
+    try {
+      const response = await fetch(url, { headers: { 'User-Agent': UMAMUSU_WIKI.userAgent }, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+      return classify(response.status, response.headers, await response.text(), { now: now(), skillPage });
+    } catch (error) {
+      return { kind: 'wait', reason: `the request failed (${errorMessage(error)})`, until: new Date(now() + UMAMUSU_WIKI.backoffMs).toISOString() };
+    }
+  };
+  return Object.defineProperty(request, 'count', { get: () => throttle.count }) as Requester & { readonly count: number };
+}
 
 const isDate = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
-function validateRequestLog(value: unknown): RequestLog {
-  if (!isRecord(value) || !isDate(value.lastRequestAt)
-    || (value.refusal !== undefined && (!isRecord(value.refusal) || !isDate(value.refusal.at) || typeof value.refusal.reason !== 'string'))) {
-    throw new Error('expected a lastRequestAt date and an optional refusal with a date and a reason');
+const isInt = (value: unknown): value is number => Number.isSafeInteger(value);
+const isText = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
+function checkEntries<T>(value: unknown, what: string, check: (entry: Record<string, unknown>) => boolean): Record<string, T> {
+  if (!isPlainObject(value)) throw new Error(`${what} is not an object`);
+  for (const [id, entry] of Object.entries(value)) {
+    if (!isGameIdKey(id) || !isPlainObject(entry) || !check(entry)) throw new Error(`unfamiliar ${what} entry ${id}: ${JSON.stringify(entry)}`);
   }
-  return value as unknown as RequestLog;
+  return value as Record<string, T>;
 }
+
+/** The values read from the wiki: the list of skills, as of `fetchedAt`, and each evolved skill page read. */
+export interface WikiCache { source: string; license: string; fetchedAt: string; ratings: Record<string, WikiRating>; evolved: Record<string, WikiEvolved> }
+export function validateCache(value: unknown): WikiCache {
+  if (!isPlainObject(value) || value.source !== UMAMUSU_WIKI.listPage || value.license !== UMAMUSU_WIKI.license || !isDate(value.fetchedAt)) {
+    throw new Error(`expected the source ${UMAMUSU_WIKI.listPage}, the licence ${UMAMUSU_WIKI.license} and a fetchedAt date`);
+  }
+  const ratings = checkEntries<WikiRating>(value.ratings, 'list', (e) => isInt(e.base) && isText(e.nameJp) && Object.keys(e).length === 2);
+  if (!Object.keys(ratings).length) throw new Error('the list has no skills');
+  checkEntries<WikiEvolved>(value.evolved, 'evolved skill', (e) => isInt(e.base) && isText(e.nameJp) && isInt(e.evolvesFrom) && isDate(e.fetchedAt) && Object.keys(e).length === 4);
+  if (Object.keys(value).length !== 5) throw new Error('unexpected fields');
+  return value as unknown as WikiCache;
+}
+
+/** A refusal stops all requests until someone removes it; a wait ends by itself; a missing page is asked again later. */
+export interface RequestRecord {
+  refusal?: { at: string; url: string; reason: string; retryAfter?: string };
+  wait?: { until: string; at: string; url: string; reason: string; retryAfter?: string };
+  missing?: Record<string, { at: string; reason: string }>;
+}
+export function validateRecord(value: unknown): RequestRecord {
+  const stopEntry = (e: unknown, extra: string) => isPlainObject(e) && isDate(e.at) && isText(e.url) && isText(e.reason)
+    && (e.retryAfter === undefined || isText(e.retryAfter)) && (extra !== 'until' || isDate(e.until))
+    && Object.keys(e).every((k) => ['at', 'url', 'reason', 'retryAfter', extra].includes(k));
+  if (!isPlainObject(value) || Object.keys(value).some((k) => !['refusal', 'wait', 'missing'].includes(k))
+    || (value.refusal !== undefined && !stopEntry(value.refusal, 'at'))
+    || (value.wait !== undefined && !stopEntry(value.wait, 'until'))) {
+    throw new Error('expected an optional refusal (at, url, reason), wait (until, at, url, reason) and missing pages');
+  }
+  if (value.missing !== undefined) checkEntries(value.missing, 'missing page', (e) => isDate(e.at) && isText(e.reason) && Object.keys(e).length === 2);
+  return value as RequestRecord;
+}
+
+/** Released skills by kind: the ones a trainee can buy, and the evolved ones, each wiki page of which is read once. */
+export const isBuyable = (s: Skill) => !s.unreleasedEn && isNormalOrGold(s) && s.cost !== null && s.cost > 0;
+const releasedEvolved = (skills: Skill[]) => skills.filter((s) => !s.unreleasedEn && isEvolved(s)).sort((a, b) => a.id - b.id);
+
+/** The fields of GameTora's raw skill rows that the build reads: an evolved skill names the skill it evolves from. */
+interface RawSkill { id: number; pre_evo?: { old?: number } }
+export interface SkillRatingsFile {
+  source: string; evolvedSource: string; license: string; licenseUrl: string; value: string; fetchedAt: string;
+  ratings: Record<string, WikiRating>;
+  missing: Record<string, { name: string; reason: string }>;
+}
+
+/**
+ * The ratings of every released skill the wiki gives a value for. A value whose Japanese name, or for an evolved skill
+ * the skill it evolves from, differs from GameTora's is not used. Released normal, gold and evolved skills without a
+ * usable value are listed in `missing` with the reason.
+ */
+export function buildRatings(cache: WikiCache, skills: Skill[], rawSkills: RawSkill[], record: RequestRecord): SkillRatingsFile {
+  const evolvesFrom = new Map(rawSkills.map((s) => [s.id, s.pre_evo?.old]));
+  const ratings: SkillRatingsFile['ratings'] = {}, missing: SkillRatingsFile['missing'] = {};
+  for (const skill of [...skills].sort((a, b) => a.id - b.id)) {
+    if (skill.unreleasedEn) continue;
+    const wiki = isEvolved(skill) ? cache.evolved[skill.id] : cache.ratings[skill.id];
+    let reason: string | undefined;
+    if (!wiki) {
+      const absent = record.missing?.[skill.id];
+      reason = isEvolved(skill)
+        ? absent ? `${absent.reason}, ${absent.at.slice(0, 10)}` : 'its wiki page has not been read yet'
+        : 'the wiki\'s list of skills does not have it';
+    } else if (!skill.nameJp || normalizeName(wiki.nameJp) !== normalizeName(skill.nameJp)) {
+      reason = `the wiki names it ${wiki.nameJp}, GameTora ${skill.nameJp ?? 'nothing'}`;
+    } else if (isEvolved(skill) && (wiki as WikiEvolved).evolvesFrom !== evolvesFrom.get(skill.id)) {
+      reason = `the wiki has it evolve from skill ${(wiki as WikiEvolved).evolvesFrom}, GameTora from ${evolvesFrom.get(skill.id) ?? 'none'}`;
+    }
+    if (reason === undefined) ratings[skill.id] = { base: wiki!.base, nameJp: skill.nameJp! };
+    else if (isNormalOrGold(skill) || isEvolved(skill)) missing[skill.id] = { name: skill.name, reason };
+  }
+  return { source: UMAMUSU_WIKI.listPage, evolvedSource: UMAMUSU_WIKI.skillPage('{id}'), license: UMAMUSU_WIKI.license,
+    licenseUrl: UMAMUSU_WIKI.licenseUrl, value: 'skill_data.grade_value from the game database, as umamusu.wiki publishes it',
+    fetchedAt: cache.fetchedAt, ratings, missing };
+}
+
+/** A new list of skills must keep this share of the cached skills ... */
+export const MIN_KEPT_SHARE = 0.9;
+/** ... and change the value of at most this many of the skills both have, unless --accept-changes is given. */
+export const MAX_CHANGED_VALUES = 10;
+
+/** Why a new list of skills is not taken in place of the cached one, or null when it can be. */
+export function listChange(cached: Record<string, WikiRating> | undefined, fresh: Record<string, WikiRating>): string | null {
+  if (!cached) return null;
+  const ids = Object.keys(cached);
+  const kept = ids.filter((id) => fresh[id]);
+  const changed = kept.filter((id) => fresh[id]!.base !== cached[id]!.base);
+  if (kept.length < ids.length * MIN_KEPT_SHARE) return `it has ${kept.length} of the ${ids.length} skills in the cached list, fewer than ${MIN_KEPT_SHARE * 100}%`;
+  if (changed.length > MAX_CHANGED_VALUES) {
+    return `${changed.length} of the ${kept.length} skills it shares with the cached list have a different value, more than ${MAX_CHANGED_VALUES} (${changed.slice(0, 5).map((id) => `${id}: ${cached[id]!.base} to ${fresh[id]!.base}`).join(', ')}${changed.length > 5 ? ', …' : ''})`;
+  }
+  return null;
+}
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+export const CACHE = path.join(ROOT, 'data', 'raw', 'umamusu-wiki-skills.json');
+export const REQUEST_RECORD = path.join(ROOT, 'data', 'raw', 'umamusu-wiki-requests.json');
 
 export interface RefreshOptions {
   offline?: boolean;
-  force?: boolean;
-  rawPage?: string;
-  requestLog?: string;
+  /** A saved copy of the list of skills, read in place of a request. */
+  listPage?: string;
+  /** How many evolved skill pages this run may request. */
+  skillPages?: number;
+  acceptChanges?: boolean;
+  cache?: string;
+  requestRecord?: string;
   out?: string;
   skillsFile?: string;
   rawSkillsFile?: string;
-  download?: () => Promise<PageDownload>;
+  request?: Requester;
   now?: () => number;
   log?: (message: string) => void;
   warn?: (message: string) => unknown;
@@ -268,73 +283,214 @@ async function warnOnConsole(message: string) {
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `**Skill ratings:** ${message}\n\n`);
 }
 
-/**
- * Requests GameWith's page when the last request is older than GAMEWITH.minAgeMs and no refusal is recorded, then
- * rebuilds the ratings from the newest page. Returns whether the ratings file was written.
- */
-export async function refreshSkillRatings({ offline = false, force = false, rawPage = RAW_PAGE, requestLog = REQUEST_LOG,
-  out = path.join(ROOT, 'data', 'skill-ratings.json'), skillsFile = path.join(ROOT, 'data', 'skills.json'),
-  rawSkillsFile = path.join(ROOT, 'data', 'raw', 'skills.json'), download = () => downloadSkillPage(), now = Date.now,
-  log = console.log, warn = warnOnConsole }: RefreshOptions = {}): Promise<boolean> {
-  let page: SkillPage | undefined, fresh: SkillPage | undefined;
-  if (await exists(rawPage)) {
-    try { page = validateSkillPage(await readJson(rawPage)); }
-    catch (error) { await warn(`The saved GameWith page cannot be read (${errorMessage(error)}).`); }
+/** Checks the options of every entry point, so a call from code is held to the same limits as the command line. */
+export function checkOptions({ offline, listPage, skillPages, acceptChanges }: Pick<RefreshOptions, 'offline' | 'listPage' | 'skillPages' | 'acceptChanges'>) {
+  if (offline !== undefined && typeof offline !== 'boolean') throw new Error('offline must be true or false');
+  if (acceptChanges !== undefined && typeof acceptChanges !== 'boolean') throw new Error('acceptChanges must be true or false');
+  if (listPage !== undefined && !isText(listPage)) throw new Error('listPage must name a file');
+  if (skillPages !== undefined && (!Number.isSafeInteger(skillPages) || skillPages < 0 || skillPages > UMAMUSU_WIKI.maxSkillPagesPerRun)) {
+    throw new Error(`skillPages must be a whole number from 0 to ${UMAMUSU_WIKI.maxSkillPagesPerRun}`);
   }
-  let requests: RequestLog | undefined, unreadableLog: string | undefined;
-  if (await exists(requestLog)) {
-    try { requests = validateRequestLog(await readJson(requestLog)); }
-    catch (error) { unreadableLog = errorMessage(error); }
-  }
-  const lastRequestAt = requests?.lastRequestAt ?? page?.fetchedAt;
-  const kept = () => `Kept the saved page${page ? ` from ${page.fetchedAt}` : ''}.`;
-  if (offline) log('Skill ratings: offline, using the saved page.');
-  else if (unreadableLog !== undefined && !force) {
-    await warn(`${path.basename(requestLog)} cannot be read (${unreadableLog}); no request is made until it is fixed or removed. ${kept()}`);
-  } else if (requests?.refusal && !force) {
-    const { at, reason } = requests.refusal;
-    await warn(`GameWith stopped requests on ${at} (${reason}); none is made until someone has checked it and removed the refusal from ${path.basename(requestLog)} or run with --force. ${kept()}`);
-  } else if (lastRequestAt && !force && now() - Date.parse(lastRequestAt) < GAMEWITH.minAgeMs) {
-    if (Date.parse(lastRequestAt) > now()) await warn(`GameWith's last request is dated ${lastRequestAt}, in the future; no request is made until then.`);
-    log(`Skill ratings: GameWith was last asked on ${lastRequestAt}, less than ${GAMEWITH.minAgeMs / 86_400_000} days ago; not requesting the page again.`);
-  } else {
-    const fetchedAt = new Date(now()).toISOString();
-    const result = await download();
-    log(`Skill ratings: ${result.requests} request${result.requests === 1 ? '' : 's'} to GameWith.`);
-    const refusal = !('failure' in result) ? undefined : result.stop ? { at: fetchedAt, reason: result.failure } : requests?.refusal;
-    await writeJson(requestLog, { lastRequestAt: fetchedAt, ...(refusal ? { refusal } : {}) });
-    if ('failure' in result) {
-      await warn(`${result.failure}. ${kept()}${result.stop ? ` No further request is made until someone has checked this and removed the refusal from ${path.basename(requestLog)}.` : ''}`);
-    } else {
-      try {
-        fresh = skillPageFrom(result.html, GAMEWITH.skillsPage, fetchedAt);
-      } catch (error) {
-        await warn(`The GameWith page has changed shape (${errorMessage(error)}). ${kept()}`);
-      }
+  if (offline && skillPages) throw new Error('offline makes no requests, so it takes no skillPages');
+}
+
+/** Takes the lock for this run's request record and cache, or throws when another live process holds it. */
+async function lock(file: string): Promise<() => Promise<void>> {
+  const lockFile = `${file}.lock`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const handle = await open(lockFile, 'wx');
+      await handle.writeFile(String(process.pid));
+      await handle.close();
+      return () => rm(lockFile, { force: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      const pid = Number(await readFile(lockFile, 'utf8').catch(() => ''));
+      let alive = false;
+      try { alive = Number.isSafeInteger(pid) && pid > 0 && process.kill(pid, 0); } catch (e) { alive = (e as NodeJS.ErrnoException).code === 'EPERM'; }
+      if (alive) throw new Error(`Another skill ratings refresh (process ${pid}) holds ${path.basename(lockFile)}.`);
+      await rm(lockFile, { force: true });
     }
   }
-  const source = fresh ?? page;
-  if (!source) { await warn(`No saved GameWith page; kept ${path.basename(out)} as it is.`); return false; }
-  const skills: Skill[] = await readJson(skillsFile);
-  const ratings = buildRatings(source, skills, await readJson(rawSkillsFile));
-  const previous = Object.keys((await readJsonOr(out, { ratings: {} })).ratings).length;
-  const count = Object.keys(ratings).length;
-  if (count < previous * MIN_KEPT_SHARE) {
-    await warn(`The ${fresh ? 'new' : 'saved'} page rates ${count} skills against ${previous} now; kept ${fresh ? `the saved page and ${path.basename(out)} as they are` : `${path.basename(out)} as it is`}.`);
-    return false;
+  throw new Error(`Could not take ${path.basename(lockFile)}.`);
+}
+
+/**
+ * Reads the list of skills, from a saved copy or one request, then requests up to `skillPages` evolved skill pages the
+ * cache has no value for, and rebuilds the ratings from the cache. Each answer is recorded before the next request.
+ * Returns whether the ratings file was written.
+ */
+export async function refreshSkillRatings(options: RefreshOptions = {}): Promise<boolean> {
+  checkOptions(options);
+  const { offline = false, listPage, skillPages = offline ? 0 : UMAMUSU_WIKI.skillPagesPerRun, acceptChanges = false,
+    cache: cacheFile = CACHE, requestRecord = REQUEST_RECORD, out = path.join(ROOT, 'data', 'skill-ratings.json'),
+    skillsFile = path.join(ROOT, 'data', 'skills.json'), rawSkillsFile = path.join(ROOT, 'data', 'raw', 'skills.json'),
+    now = Date.now, log = console.log, warn = warnOnConsole } = options;
+  const request = options.request ?? wikiRequester({ now });
+  const unlock = await lock(cacheFile);
+  try {
+    let cache: WikiCache | undefined, record: RequestRecord = {}, blocked: string | undefined;
+    if (await exists(cacheFile)) {
+      try { cache = validateCache(await readJson(cacheFile)); }
+      catch (error) { blocked = `${path.basename(cacheFile)} cannot be read (${errorMessage(error)})`; }
+    }
+    if (await exists(requestRecord)) {
+      try { record = validateRecord(await readJson(requestRecord)); }
+      catch (error) { blocked = `${path.basename(requestRecord)} cannot be read (${errorMessage(error)})`; }
+    }
+    if (blocked) {
+      await warn(`${blocked}; no request is made and ${path.basename(out)} is kept until it is fixed.`);
+      return false;
+    }
+    const saveRecord = () => writeJson(requestRecord, record);
+    let requests = 0;
+    const answered: string[] = [];
+    /** Requests one page and records a refusal or wait before anything else happens. */
+    const ask = async (url: string, skillPage: boolean): Promise<Answer> => {
+      requests++;
+      const answer = await request(url, skillPage);
+      const at = new Date(now()).toISOString();
+      answered.push(answer.kind);
+      if (answer.kind === 'refused') {
+        record.refusal = { at, url, reason: answer.reason, ...(answer.retryAfter ? { retryAfter: answer.retryAfter } : {}) };
+        await saveRecord();
+        await warn(`${answer.reason} at ${url}. No request to umamusu.wiki is made until someone has checked this and removed the refusal from ${path.basename(requestRecord)}.`);
+      } else if (answer.kind === 'wait') {
+        record.wait = { until: answer.until, at, url, reason: answer.reason, ...(answer.retryAfter ? { retryAfter: answer.retryAfter } : {}) };
+        await saveRecord();
+        await warn(`${answer.reason} at ${url}; no request is made before ${answer.until}.`);
+      } else if (record.wait) {
+        delete record.wait;
+        await saveRecord();
+      }
+      return answer;
+    };
+    /** Records a page that answered but cannot be read: the importer needs a look before the next request. */
+    const unreadable = async (url: string, error: unknown) => {
+      const reason = `the page changed shape (${errorMessage(error)})`;
+      record.refusal = { at: new Date(now()).toISOString(), url, reason };
+      await saveRecord();
+      await warn(`${reason} at ${url}. No request to umamusu.wiki is made until someone has checked this and removed the refusal from ${path.basename(requestRecord)}.`);
+    };
+    const saveCache = (next: WikiCache) => { cache = validateCache(next); return writeJson(cacheFile, next); };
+
+    let stopped = offline;
+    if (offline) log('Skill ratings: offline, using the cached values.');
+    else if (record.refusal) {
+      await warn(`umamusu.wiki stopped requests on ${record.refusal.at} (${record.refusal.reason}); none is made until someone has checked it and removed the refusal from ${path.basename(requestRecord)}.`);
+      stopped = true;
+    } else if (record.wait && Date.parse(record.wait.until) > now()) {
+      log(`Skill ratings: waiting until ${record.wait.until} after ${record.wait.reason}; no request to umamusu.wiki.`);
+      stopped = true;
+    }
+
+    let listHtml: string | undefined, listAt: string | undefined;
+    if (listPage) {
+      listHtml = await readFile(listPage, 'utf8');
+      listAt = (await stat(listPage)).mtime.toISOString();
+    } else if (!stopped) {
+      const answer = await ask(UMAMUSU_WIKI.listPage, false);
+      if (answer.kind === 'page') { listHtml = answer.html; listAt = new Date(now()).toISOString(); }
+      else stopped = true;
+    }
+    if (listHtml !== undefined) {
+      let fresh: Record<string, WikiRating> | undefined;
+      try { fresh = parseSkillList(listHtml); }
+      catch (error) {
+        if (listPage) await warn(`${listPage} cannot be read as the list of skills (${errorMessage(error)}).`);
+        else { await unreadable(UMAMUSU_WIKI.listPage, error); stopped = true; }
+      }
+      if (fresh && cache && Date.parse(listAt!) < Date.parse(cache.fetchedAt)) {
+        await warn(`${listPage} is from ${listAt}, older than the cached list of ${cache.fetchedAt}; the cached list is kept.`);
+      } else if (fresh) {
+        const change = listChange(cache?.ratings, fresh);
+        if (change && !acceptChanges) await warn(`The new list of skills is not used: ${change}. Check it, then run with --accept-changes to take it.`);
+        else await saveCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: listAt!, ratings: fresh, evolved: cache?.evolved ?? {} });
+      }
+    }
+
+    const skills: Skill[] = await readJson(skillsFile);
+    if (cache && !stopped && skillPages > 0) {
+      const due = releasedEvolved(skills).filter((s) => !cache!.evolved[s.id]
+        && !(record.missing?.[s.id] && now() - Date.parse(record.missing[s.id]!.at) < UMAMUSU_WIKI.missingRecheckMs));
+      for (const skill of due.slice(0, skillPages)) {
+        const url = UMAMUSU_WIKI.skillPage(String(skill.id));
+        const answer = await ask(url, true);
+        if (answer.kind === 'missing') {
+          record.missing = { ...record.missing, [skill.id]: { at: new Date(now()).toISOString(), reason: answer.reason } };
+          await saveRecord();
+          await warn(`${skill.name} (${skill.id}): ${answer.reason}; the pass stops here and asks again after ${UMAMUSU_WIKI.missingRecheckMs / 86_400_000} days.`);
+          break;
+        }
+        if (answer.kind !== 'page') break;
+        let page: Omit<WikiEvolved, 'fetchedAt'>;
+        try { page = parseSkillPage(answer.html, skill.id); }
+        catch (error) { await unreadable(url, error); break; }
+        await saveCache({ ...cache!, evolved: { ...cache!.evolved, [skill.id]: { ...page, fetchedAt: new Date(now()).toISOString() } } });
+        if (record.missing?.[skill.id]) {
+          delete record.missing[skill.id];
+          if (!Object.keys(record.missing).length) delete record.missing;
+          await saveRecord();
+        }
+      }
+      if (due.length > skillPages) log(`Skill ratings: ${due.length - skillPages} evolved skill pages are left for later runs (at most ${skillPages} a run).`);
+    }
+    if (requests) {
+      const counts = [...new Set(answered)].map((kind) => `${answered.filter((k) => k === kind).length} ${kind}`).join(', ');
+      log(`Skill ratings: ${requests} request${requests === 1 ? '' : 's'} to umamusu.wiki (${counts}).`);
+    }
+
+    if (!cache) { await warn(`No cached values from umamusu.wiki; kept ${path.basename(out)} as it is.`); return false; }
+    const built = buildRatings(cache, skills, await readJson(rawSkillsFile), record);
+    const previous = Object.keys((await readJsonOr<{ ratings?: object }>(out, {})).ratings ?? {}).length;
+    const count = Object.keys(built.ratings).length;
+    if (count < previous * MIN_KEPT_SHARE && !acceptChanges) {
+      await warn(`The cached values rate ${count} skills against ${previous} in ${path.basename(out)}, fewer than ${MIN_KEPT_SHARE * 100}%; kept it as it is. Check them, then run with --accept-changes to take them.`);
+      return false;
+    }
+    await writeJson(out, built);
+    const rated = skills.filter((s) => built.ratings[s.id]);
+    const kinds = [['normal', isNormal], ['gold', isGold], ['evolved', isEvolved]] as const;
+    log(`Skill ratings: ${count} skills rated (${kinds.map(([kind, is]) => `${rated.filter(is).length} ${kind}`).join(', ')}, ${rated.filter((s) => !isNormalOrGold(s) && !isEvolved(s)).length} other); ${Object.keys(built.missing).length} released normal, gold or evolved skills without a value.`);
+    return true;
+  } finally {
+    await unlock();
   }
-  if (fresh) await writeJson(rawPage, fresh);
-  await writeJson(out, { source: source.url, fetchedAt: source.fetchedAt, ratings });
-  const rated = skills.filter((s) => ratings[s.id]);
-  const kinds = [['normal', isNormal], ['gold', isGold], ['evolved', isEvolved]] as const;
-  log(`Skill ratings: ${count} skills rated (${kinds.map(([kind, is]) => `${rated.filter(is).length} ${kind}`).join(', ')}), from the page fetched ${source.fetchedAt}.`);
-  return true;
+}
+
+const USAGE = `Usage: node scripts/fetch-skill-ratings.ts [--offline] [--list-page <saved.html>] [--skill-pages <n>] [--accept-changes]
+       node scripts/fetch-skill-ratings.ts --state-paths
+--offline           makes no request and rebuilds the ratings from the cache.
+--list-page <file>  reads a saved copy of ${UMAMUSU_WIKI.listPage} instead of requesting it.
+--skill-pages <n>   how many evolved skill pages this run may request: ${UMAMUSU_WIKI.skillPagesPerRun} by default, at most ${UMAMUSU_WIKI.maxSkillPagesPerRun}.
+--accept-changes    takes a list of skills, or a build, that drops or changes many of the current values.
+--state-paths       prints the request record and the cache, one path per line, and does nothing else.`;
+
+export function parseArgs(argv: string[]): RefreshOptions & { statePaths?: boolean; help?: boolean } {
+  const options: RefreshOptions & { statePaths?: boolean; help?: boolean } = {};
+  const usage = 'Run with --help for the options.';
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    const value = () => { const v = argv[++i]; if (v === undefined || v.startsWith('--')) throw new Error(`${arg} needs a value. ${usage}`); return v; };
+    if (arg === '--help') options.help = true;
+    else if (arg === '--offline') options.offline = true;
+    else if (arg === '--accept-changes') options.acceptChanges = true;
+    else if (arg === '--state-paths') options.statePaths = true;
+    else if (arg === '--list-page') options.listPage = value();
+    else if (arg === '--skill-pages') {
+      const v = value();
+      if (!/^\d+$/.test(v)) throw new Error(`--skill-pages takes a whole number. ${usage}`);
+      options.skillPages = Number(v);
+    } else throw new Error(`Unknown option ${arg}. ${usage}`);
+  }
+  if (options.statePaths && argv.length > 1) throw new Error(`--state-paths takes no other option. ${usage}`);
+  checkOptions(options);
+  return options;
 }
 
 if (import.meta.main) {
-  const args = new Set(process.argv.slice(2));
-  const unknown = [...args].filter((arg) => arg !== '--offline' && arg !== '--force');
-  if (unknown.length) throw new Error(`Unknown option ${unknown.join(', ')}. Usage: node scripts/fetch-skill-ratings.ts [--offline | --force]`);
-  if (args.has('--offline') && args.has('--force')) throw new Error('Choose only one of --offline and --force.');
-  await refreshSkillRatings({ offline: args.has('--offline'), force: args.has('--force') });
+  const { statePaths, help, ...options } = parseArgs(process.argv.slice(2));
+  if (help) console.log(USAGE);
+  else if (statePaths) for (const file of [REQUEST_RECORD, CACHE]) console.log(path.relative(ROOT, file));
+  else await refreshSkillRatings(options);
 }

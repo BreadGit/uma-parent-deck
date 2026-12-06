@@ -9,7 +9,8 @@ import { uniqueExtras } from '../src/model/support-effects.ts';
 import { RACES_REFERENCE } from '../src/settings.ts';
 import fixtureJson from '../data/unique-extras-fixture.json' with { type: 'json' };
 import ratingsJson from '../data/skill-ratings.json' with { type: 'json' };
-import { normalizeName } from '../scripts/fetch-skill-ratings.ts';
+import { isBuyable, normalizeName, type SkillRatingsFile } from '../scripts/fetch-skill-ratings.ts';
+import { UMAMUSU_WIKI } from '../scripts/source-request.ts';
 import { UE_RANK_MIN_SCORE } from '../src/model/rules.ts';
 const fixture = fixtureJson as { uniqueRampShare: number; rows: { cardId: number; lb: number; extras: Record<string, number> }[] };
 
@@ -124,14 +125,28 @@ test('skills have rarity, cost and resolvable version links', () => {
   }
 });
 
-test('skill ratings belong to released normal, gold and evolved skills under their current Japanese names', () => {
-  assert.ok(ratingsJson.source.startsWith('https://') && !Number.isNaN(Date.parse(ratingsJson.fetchedAt)));
-  for (const [id, { base, nameJp }] of Object.entries(ratingsJson.ratings as Record<string, { base: number; nameJp: string }>)) {
+test('skill ratings are the wiki\'s values for released skills under their current Japanese names, and cover every buyable skill', () => {
+  const file = ratingsJson as unknown as SkillRatingsFile;
+  assert.equal(file.source, UMAMUSU_WIKI.listPage);
+  assert.equal(file.license, 'CC BY-SA 4.0');
+  assert.ok(!Number.isNaN(Date.parse(file.fetchedAt)));
+  for (const [id, { base, nameJp }] of Object.entries(file.ratings)) {
     const skill = must(data.skillById.get(Number(id)), `rated skill ${id}`);
-    assert.ok(!skill.unreleasedEn && (isNormalOrGold(skill) || isEvolved(skill)), `${skill.name} is a released normal, gold or evolved skill`);
+    assert.ok(!skill.unreleasedEn, `${skill.name} is released`);
     assert.equal(normalizeName(nameJp), normalizeName(must(skill.nameJp)), `${skill.name} Japanese name`);
-    assert.ok(Number.isInteger(base) && base >= 0, `${skill.name} rating`);
+    assert.ok(Number.isInteger(base), `${skill.name} rating`);
+    assert.equal(file.missing[id], undefined, `${skill.name} is rated and listed as missing`);
   }
+  for (const [id, { reason }] of Object.entries(file.missing)) {
+    const skill = must(data.skillById.get(Number(id)), `missing skill ${id}`);
+    assert.ok(!skill.unreleasedEn && (isNormalOrGold(skill) || isEvolved(skill)), `${skill.name} is a released normal, gold or evolved skill`);
+    assert.ok(reason.length > 0, `${skill.name} reason`);
+  }
+  const buyable = data.skills.filter(isBuyable);
+  assert.ok(buyable.length > 400);
+  assert.deepEqual(buyable.filter((s) => s.rating === undefined).map((s) => `${s.name}: ${file.missing[s.id]?.reason}`), [], 'every buyable skill has a rating');
+  const evolved = data.skills.filter((s) => !s.unreleasedEn && isEvolved(s));
+  assert.deepEqual(evolved.filter((s) => s.rating === undefined && !file.missing[s.id]).map((s) => s.name), [], 'every evolved skill has a rating or a reason');
 });
 
 test('characters have aptitudes, growth, base stats and resolvable skills', () => {

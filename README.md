@@ -56,8 +56,9 @@ each kind of change needs and the conventions.
 
 ## Data and estimates
 
-Game data from [GameTora](https://gametora.com) and skill ratings from GameWith's evaluation
-simulator come through `npm run fetch` and are vendored in `data/`. The stat model is fitted from community independent-training measurements. See
+Game data from [GameTora](https://gametora.com) and the game's own skill ratings from
+[umamusu.wiki](https://umamusu.wiki/Game:List_of_Skills) (CC BY-SA 4.0) come through `npm run fetch`
+and are vendored in `data/`. The stat model is fitted from community independent-training measurements. See
 [data sources and validation](docs/data-quality.md) and
 [evaluating card model inputs](docs/stat-model-evaluation.md).
 

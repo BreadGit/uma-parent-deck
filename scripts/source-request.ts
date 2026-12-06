@@ -13,17 +13,26 @@ export const GAMETORA = {
 export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json`;
 
 /**
- * GameWith load policy for its skill evaluation page: a request a week at most, and no identifying headers. Redirects
- * are not followed. A server error or network failure is retried once, after `delayMs` or the server's Retry-After; a
- * refusal, redirect, missing page or bot check stops requests until someone has checked it.
+ * umamusu.wiki load policy: one request at a time, `delayMs` apart, no identifying headers, no retry and no redirect.
+ * A refresh reads the list of skills once and at most `skillPagesPerRun` evolved skill pages, only those it has no
+ * value for. A server error or network failure waits `backoffMs`, or longer if Retry-After asks; a refusal, bot check
+ * or unreadable page stops every request until someone has checked it. A missing skill page is asked again after
+ * `missingRecheckMs`.
  */
-export const GAMEWITH = {
-  skillsPage: 'https://gamewith.jp/uma-musume/article/show/279309',
+export const UMAMUSU_WIKI = {
+  listPage: 'https://umamusu.wiki/Game:List_of_Skills',
+  listPageName: 'Game:List_of_Skills',
+  skillPage: (id: string) => `https://umamusu.wiki/Game:Skills/${id}`,
+  skillPageName: 'Game:Skills/',
+  license: 'CC BY-SA 4.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   userAgent: BROWSER_USER_AGENT,
-  minAgeMs: 7 * 86_400_000,
-  delayMs: 5_000,
-  attempts: 2,
-  retryStatuses: [500, 502, 503, 504],
+  delayMs: 8_000,
+  timeoutMs: 30_000,
+  skillPagesPerRun: 20,
+  maxSkillPagesPerRun: 250,
+  backoffMs: 86_400_000,
+  missingRecheckMs: 30 * 86_400_000,
 } as const;
 
 /** Spaces requests at least `delayMs` apart and counts them. Pass `wait` to requestSource. */
@@ -43,12 +52,12 @@ export function createThrottle(delayMs: number = GAMETORA.delayMs) {
 /** Retry temporary upstream failures without bypassing the importer's request throttle. */
 export async function requestSource(url: string, beforeRequest: () => Promise<void>, userAgent: string,
   { attempts = 3, timeoutMs = 30_000, wait = (ms: number) => sleep(ms), backoffMs = GAMETORA.delayMs as number,
-    retryStatuses = [429, 500, 502, 503, 504] as readonly number[], redirect = 'follow' as RequestRedirect } = {}) {
+    retryStatuses = [429, 500, 502, 503, 504] as readonly number[] } = {}) {
   for (let attempt = 0; ; attempt++) {
     await beforeRequest();
     let response: Response;
     try {
-      response = await fetch(url, { headers: { 'User-Agent': userAgent }, redirect, signal: AbortSignal.timeout(timeoutMs) });
+      response = await fetch(url, { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       if (attempt + 1 >= attempts) throw error;
       await wait(backoffMs * 2 ** attempt);
