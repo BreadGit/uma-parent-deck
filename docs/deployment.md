@@ -68,8 +68,8 @@ ratings refresh only within such a run: at most one request for umamusu.wiki's l
 evolved skill pages as the `UMAMUSU_WIKI` policy in `scripts/source-request.ts` caps a run at, none while a
 refusal or wait is recorded. A failed wiki request does not fail the run: the run keeps the cached values and
 shows a warning in its summary. Right after the refresh, `scripts/keep-wiki-state.ts` pushes the wiki's request
-record and cache to `main` when the run changed them, even if a later step fails, and never over a newer copy;
-the run checks out `main`'s tip so a queued run sees them
+record to `main` when the run changed it, even if a later step fails, and never over a newer copy; the run checks
+out `main`'s tip so a queued run sees it
 ([umamusu.wiki skill ratings](data-quality.md#umamusuwiki-skill-ratings)). GitHub
 can start scheduled runs hours late, which only delays a refresh. A run that cannot reach the manifest
 fails, so an outage or a refresh the importer rejects shows as a failed run until it is resolved.

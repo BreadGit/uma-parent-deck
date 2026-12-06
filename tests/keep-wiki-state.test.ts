@@ -4,13 +4,17 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { STATE_FILES, keepWikiState } from '../scripts/keep-wiki-state.ts';
+import { readFileSync } from 'node:fs';
+import { RECORD_FILE as RECORD, keepWikiState, recordToPush } from '../scripts/keep-wiki-state.ts';
 
-const [RECORD, CACHE] = STATE_FILES as [string, string];
+const CACHE = 'data/raw/umamusu-wiki-skills.json';
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const identity = (cwd: string) => { git(cwd, 'config', 'user.name', 'Test'); git(cwd, 'config', 'user.email', 'test@example.invalid'); };
+const refusal = (reason: string) => ({ refusal: { at: '2026-12-06T00:00:00.000Z', url: 'https://umamusu.wiki/Game:List_of_Skills', reason } });
+const wait = { wait: { until: '2026-12-07T00:00:00.000Z', at: '2026-12-06T00:00:00.000Z', url: 'https://umamusu.wiki/Game:List_of_Skills', reason: 'HTTP 503' } };
+const text = (value: unknown) => `${JSON.stringify(value, null, 1)}\n`;
 
-/** A bare origin with the cache on main, and a clone standing in for the workflow's checkout. */
+/** A bare origin with the cache on main, a clone standing in for the workflow's checkout, and another for a person. */
 async function repos(t: import('node:test').TestContext) {
   const dir = await mkdtemp(join(tmpdir(), 'uma-wiki-state-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -20,53 +24,63 @@ async function repos(t: import('node:test').TestContext) {
   identity(seed);
   await mkdir(join(seed, 'data', 'raw'), { recursive: true });
   await writeFile(join(seed, CACHE), '{"v":1}\n');
-  await writeFile(join(seed, 'data', 'cards.json'), '[]\n');
   git(seed, 'add', '.');
   git(seed, 'commit', '--quiet', '-m', 'seed');
   git(seed, 'push', '--quiet', 'origin', 'HEAD:main');
   for (const clone of [run, other]) { git(dir, 'clone', '--quiet', origin, clone); identity(clone); }
-  const show = (file: string) => git(other, 'show', `origin/main:${file}`);
-  const fetch = () => git(other, 'fetch', '--quiet', 'origin');
-  return { run, other, base: git(run, 'rev-parse', 'HEAD'), show, fetch, log: () => {} };
+  const show = (file: string) => { git(other, 'fetch', '--quiet', 'origin'); try { return git(other, 'show', `origin/main:${file}`); } catch { return null; } };
+  const pushFromOther = async (file: string, content: string) => {
+    git(other, 'pull', '--quiet', 'origin', 'main');
+    await writeFile(join(other, file), content);
+    git(other, 'add', file);
+    git(other, 'commit', '--quiet', '-m', 'by hand');
+    git(other, 'push', '--quiet', 'origin', 'HEAD:main');
+  };
+  return { run, base: git(run, 'rev-parse', 'HEAD'), show, pushFromOther, log: () => {} };
 }
 
-test('the state push sends only the wiki files this run changed, whether or not the request record exists', async (t) => {
-  const { run, base, show, fetch, log } = await repos(t);
-  assert.deepEqual(await keepWikiState({ root: run, base, log }), [], 'nothing changed');
+test('the state push sends a new or changed request record, and nothing else, to main', async (t) => {
+  const { run, base, show, log } = await repos(t);
+  assert.equal(await keepWikiState({ root: run, base, log }), false, 'no record');
   await writeFile(join(run, CACHE), '{"v":2}\n');
-  await writeFile(join(run, 'data', 'cards.json'), '[1]\n');
-  assert.deepEqual(await keepWikiState({ root: run, base, log }), [CACHE], 'a run with no request record');
-  fetch();
-  assert.equal(show(CACHE), '{"v":2}');
-  assert.equal(show('data/cards.json'), '[]', 'other data waits for validation');
-  await writeFile(join(run, RECORD), '{"refusal":{}}\n');
-  assert.deepEqual(await keepWikiState({ root: run, base: git(run, 'rev-parse', 'origin/main'), log }), [RECORD], 'a new record, onto the main it pushed');
-  fetch();
-  assert.equal(show(RECORD), '{"refusal":{}}');
+  await writeFile(join(run, RECORD), text(refusal('HTTP 429')));
+  assert.equal(await keepWikiState({ root: run, base, log }), true);
+  assert.deepEqual(JSON.parse(show(RECORD)!), refusal('HTTP 429'));
+  assert.equal(show(CACHE), '{"v":1}', 'the cache waits for the validated data commit');
   assert.equal(git(run, 'worktree', 'list').split('\n').length, 1, 'the temporary worktree is removed');
+  assert.equal(await keepWikiState({ root: run, base, log }), false, 'main already has it');
 });
 
-test('the state push never overwrites a wiki file main changed during the run, and still pushes the rest', async (t) => {
-  const { run, other, base, show, fetch, log } = await repos(t);
-  await writeFile(join(other, CACHE), '{"v":"pushed by hand"}\n');
-  git(other, 'add', CACHE);
-  git(other, 'commit', '--quiet', '-m', 'cache');
-  git(other, 'push', '--quiet', 'origin', 'HEAD:main');
-  await writeFile(join(run, RECORD), '{"refusal":{"reason":"429"}}\n');
-  await writeFile(join(run, CACHE), '{"v":4}\n');
+test('a record main changed during the run is not overwritten, but a refusal of the run is added to it', async (t) => {
+  const { run, base, show, pushFromOther, log } = await repos(t);
+  await pushFromOther(RECORD, text(wait));
+  await writeFile(join(run, RECORD), text(refusal('HTTP 429')));
+  assert.equal(await keepWikiState({ root: run, base, log }), true);
+  assert.deepEqual(JSON.parse(show(RECORD)!), { ...wait, ...refusal('HTTP 429') });
+  assert.deepEqual(JSON.parse(readFileSync(join(run, RECORD), 'utf8')), { ...wait, ...refusal('HTTP 429') }, 'the checkout holds main\'s record');
+
+  const second = await repos(t);
+  await second.pushFromOther(RECORD, text(refusal('cleared by hand later')));
+  await writeFile(join(second.run, RECORD), text(wait));
   const notes: string[] = [];
-  await assert.rejects(keepWikiState({ root: run, base, log, summary: (m) => notes.push(m) }),
-    /main changed data\/raw\/umamusu-wiki-skills\.json since .*not overwriting it/);
-  fetch();
-  assert.equal(show(RECORD), '{"refusal":{"reason":"429"}}', 'the refusal still reaches main');
-  assert.equal(show(CACHE), '{"v":"pushed by hand"}');
-  assert.match(notes[0]!, /^main changed data\/raw\/umamusu-wiki-skills\.json .* this run's copy:\n\n```json\n\{"v":4\}\n```$/);
+  assert.equal(await keepWikiState({ root: second.run, base: second.base, log: second.log, summary: (m) => notes.push(m) }), false);
+  assert.deepEqual(JSON.parse(second.show(RECORD)!), refusal('cleared by hand later'));
+  assert.deepEqual(JSON.parse(readFileSync(join(second.run, RECORD), 'utf8')), refusal('cleared by hand later'));
+  assert.match(notes[0]!, /^main changed data\/raw\/umamusu-wiki-requests\.json during this run.*this run's copy:\n\n```json\n\{\n "wait"/s);
 });
 
-test('the state push ignores a new check time alone and checks its arguments', async (t) => {
+test('the merge keeps main\'s record and only adds a missing refusal', () => {
+  const base = text({}), ours = text(refusal('ours')), theirs = text(wait);
+  assert.equal(recordToPush(base, base, base), null);
+  assert.deepEqual(recordToPush(ours, base, base), { text: ours, merged: false });
+  assert.deepEqual(recordToPush(ours, null, null), { text: ours, merged: false });
+  assert.deepEqual(JSON.parse(recordToPush(ours, base, theirs)!.text), { ...wait, ...refusal('ours') });
+  assert.equal(recordToPush(ours, base, text(refusal('theirs'))), null, 'main\'s own refusal stays');
+  assert.equal(recordToPush(text(wait), base, text({ missing: {} })), null, 'only a refusal is merged');
+});
+
+test('the state push checks its arguments', async (t) => {
   const { run, base, log } = await repos(t);
-  await writeFile(join(run, CACHE), '{"fetchedAt":"2026-12-07T00:00:00.000Z","v":1}\n');
-  assert.deepEqual(await keepWikiState({ root: run, base, log }), []);
   await assert.rejects(keepWikiState({ root: run, base: 'f'.repeat(40), log }), /is not a commit/);
   await assert.rejects(keepWikiState({ root: run, base, attempts: 0, log }), /attempts must be/);
 });

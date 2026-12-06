@@ -9,8 +9,8 @@ import { uniqueExtras } from '../src/model/support-effects.ts';
 import { RACES_REFERENCE } from '../src/settings.ts';
 import fixtureJson from '../data/unique-extras-fixture.json' with { type: 'json' };
 import ratingsJson from '../data/skill-ratings.json' with { type: 'json' };
-import { existsSync, readFileSync } from 'node:fs';
-import { REQUEST_RECORD, buildRatings, isBuyable, normalizeName, validateCache, validateRecord, type SkillRatingsFile } from '../scripts/fetch-skill-ratings.ts';
+import { readFileSync } from 'node:fs';
+import { buildRatings, isBuyable, normalizeName, validateCache, type SkillRatingsFile } from '../scripts/fetch-skill-ratings.ts';
 import { UMAMUSU_WIKI } from '../scripts/source-request.ts';
 import { UE_RANK_MIN_SCORE } from '../src/model/rules.ts';
 const fixture = fixtureJson as { uniqueRampShare: number; rows: { cardId: number; lb: number; extras: Record<string, number> }[] };
@@ -149,10 +149,8 @@ test('skill ratings are the wiki\'s values for released skills under their curre
   const evolved = data.skills.filter((s) => !s.unreleasedEn && isEvolved(s));
   assert.deepEqual(evolved.filter((s) => s.rating === undefined && !file.missing[s.id]).map((s) => s.name), [], 'every evolved skill has a rating or a reason');
   const read = (file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
-  const record = existsSync(REQUEST_RECORD) ? validateRecord(read('data/raw/umamusu-wiki-requests.json')) : {};
-  const built = buildRatings(validateCache(read('data/raw/umamusu-wiki-skills.json')), read('data/skills.json'), read('data/raw/skills.json'), record);
-  const stale = Object.entries(file.ratings).filter(([id, rating]) => built.ratings[id]?.base !== rating.base).map(([id]) => id);
-  assert.deepEqual(stale, [], 'every rating is the value the vendored wiki cache gives (npm run recover:data rebuilds them)');
+  const built = buildRatings(validateCache(read('data/raw/umamusu-wiki-skills.json')), read('data/skills.json'), read('data/raw/skills.json'), {});
+  assert.deepEqual(file.ratings, built.ratings, 'the ratings are the vendored wiki cache\'s values (npm run recover:data rebuilds them)');
 });
 
 test('characters have aptitudes, growth, base stats and resolvable skills', () => {

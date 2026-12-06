@@ -66,8 +66,9 @@ redirect or a page that cannot be read stops every request to the wiki until som
 it and deleted the `refusal` entry; nothing else lifts it. A server error or failed request waits
 the policy's `backoffMs`, or as long as its Retry-After asks, and a missing evolved skill page is
 asked again after `missingRecheckMs`.
-The scheduled workflow pushes this record and the cache to `main` with `scripts/keep-wiki-state.ts`
-even when the rest of the run fails ([deployment](deployment.md#game-data-updates)). A local
+The scheduled workflow pushes this record to `main` with `scripts/keep-wiki-state.ts` even when
+the rest of the run fails; the cache lands only with the validated data, so a failed run that read
+new evolved pages reads them again next time ([deployment](deployment.md#game-data-updates)). A local
 `npm run fetch` reads only the local copies: pull `main` first, and commit and push a refusal it
 records.
 
