@@ -10,7 +10,7 @@ async function output(key: string, value: boolean) {
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 }
 if (process.argv.includes('--help')) {
-  console.log(`Refresh game data (GameTora's data and GameWith's skill ratings), fit and validate it, then report changed=true only for substantive snapshot changes. --due makes one request, for GameTora's manifest (${GAMETORA_MANIFEST}), and reports true when a source file recorded in ${RECORDED_HASHES} has a different hash there; GITHUB_EVENT_NAME=workflow_dispatch forces a refresh. A failed manifest request fails the command. --paths lists the snapshot paths the refresh writes, one per line. Outputs also go to GITHUB_OUTPUT when set.`);
+  console.log(`Refresh game data (GameTora's data and GameWith's skill ratings), fit and validate it, then report changed=true only for substantive snapshot changes; a new check date for GameWith's skill page counts as one, since the next run reads it to keep that page's requests weekly. --due makes one request, for GameTora's manifest (${GAMETORA_MANIFEST}), and reports true when a source file recorded in ${RECORDED_HASHES} has a different hash there; GITHUB_EVENT_NAME=workflow_dispatch forces a refresh. A failed manifest request fails the command. --paths lists the snapshot paths the refresh writes, one per line. Outputs also go to GITHUB_OUTPUT when set.`);
 } else if (process.argv.includes('--paths')) {
   for (const path of REFRESH_PATHS) console.log(path);
 } else if (process.argv.includes('--due')) {

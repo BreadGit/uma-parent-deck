@@ -338,8 +338,8 @@ below the mean of the three Sprint runs.
   planner's stat score the logged stats are worth 12,674, 13,120, 12,678 and 12,421 against 12,501
   predicted under Sprint and 12,285 under Balanced, so stats are 173, 619, 177 and 136 low. That
   leaves 6,049, 5,914, 6,321 and 5,975 for skills, the unique skill included, against 6,231
-  predicted under either focus: off by +182, +317, -90 and +256, +166 on average. The prediction spends all its SP on skills its sources
-  supply, none at the reference rate. The test holds each run to twice the spread of the four
+  predicted under either focus: off by +182, +317, -90 and +256, +166 on average. The prediction
+  spends all its SP on skills its sources supply, none at the reference rate. The test holds each run to twice the spread of the four
   logged skill parts (180, so 359) and their mean to twice its standard error (180); the runs share
   every input to the skill part, so that spread is what the model cannot predict. Priced at full
   price, the skill part is 5,662, 403 low on average, and the test fails.

@@ -1,10 +1,12 @@
 // Rebuilds data/skill-ratings.json from GameWith's evaluation simulator page, whose skill tables are saved in
 // data/raw/gamewith-skills.json. Load policy: GAMEWITH in source-request.ts. A failed or refused request, a changed
 // page or a large drop in rated skills keeps the saved data and prints a warning; the command still succeeds.
+// A refusal or bot check also writes data/raw/gamewith-refusal.json, which stops requests until it is removed.
 //
 // Usage: node scripts/fetch-skill-ratings.ts [--offline | --force]
 // --offline makes no request and rebuilds from the saved page.
-// --force requests the page even when the saved copy is recent.
+// --force requests the page even when the saved copy is recent or a refusal is recorded.
+import { appendFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { GAMEWITH, createThrottle, requestSource } from './source-request.ts';
 import { exists, readJson, readJsonOr, writeJson } from './json-file.ts';
@@ -31,11 +33,13 @@ export function parseLiteral(text: string, start: number): { value: Literal; end
       if (ch === quote) return out;
       if (ch !== '\\') { out += ch; continue; }
       const esc = text[i++] ?? fail('Unterminated string');
-      if (esc === 'u') {
-        const hex = text.slice(i, i + 4);
-        if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail('Invalid escape');
+      if (esc === 'u' || esc === 'x') {
+        const hex = text.slice(i, i + (esc === 'u' ? 4 : 2));
+        if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length !== (esc === 'u' ? 4 : 2)) fail('Invalid escape');
         out += String.fromCharCode(parseInt(hex, 16));
-        i += 4;
+        i += hex.length;
+      } else if (esc === '\r' || esc === '\n') {
+        if (esc === '\r' && text[i] === '\n') i++;
       } else out += ({ n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', '0': '\0' } as Record<string, string>)[esc] ?? esc;
     }
   };
@@ -229,62 +233,72 @@ export const MIN_KEPT_SHARE = 0.9;
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 export const RAW_PAGE = path.join(ROOT, 'data', 'raw', 'gamewith-skills.json');
+/** Written when GameWith refuses a request or answers with a bot check; while it exists, no request is made. */
+export const REFUSAL = path.join(ROOT, 'data', 'raw', 'gamewith-refusal.json');
 
 export interface RefreshOptions {
   offline?: boolean;
   force?: boolean;
   rawPage?: string;
+  refusalFile?: string;
   out?: string;
   skillsFile?: string;
   rawSkillsFile?: string;
   download?: () => Promise<PageDownload>;
   now?: () => number;
   log?: (message: string) => void;
-  warn?: (message: string) => void;
+  warn?: (message: string) => unknown;
 }
 
-const warnOnConsole = (message: string) =>
+async function warnOnConsole(message: string) {
   console.warn(process.env.GITHUB_ACTIONS ? `::warning title=Skill ratings::${message}` : `Warning: ${message}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `**Skill ratings:** ${message}\n\n`);
+}
 
 /**
  * Refreshes the saved page from GameWith when it is older than GAMEWITH.minAgeMs, then rebuilds the ratings from it.
  * Returns whether the ratings file was written.
  */
-export async function refreshSkillRatings({ offline = false, force = false, rawPage = RAW_PAGE,
+export async function refreshSkillRatings({ offline = false, force = false, rawPage = RAW_PAGE, refusalFile = REFUSAL,
   out = path.join(ROOT, 'data', 'skill-ratings.json'), skillsFile = path.join(ROOT, 'data', 'skills.json'),
   rawSkillsFile = path.join(ROOT, 'data', 'raw', 'skills.json'), download = () => downloadSkillPage(), now = Date.now,
   log = console.log, warn = warnOnConsole }: RefreshOptions = {}): Promise<boolean> {
   let page: SkillPage | undefined, fresh: SkillPage | undefined;
   if (await exists(rawPage)) {
     try { page = validateSkillPage(await readJson(rawPage)); }
-    catch (error) { warn(`The saved GameWith page cannot be read (${errorMessage(error)}).`); }
+    catch (error) { await warn(`The saved GameWith page cannot be read (${errorMessage(error)}).`); }
   }
+  const refusal = await readJsonOr<{ at: string; reason: string } | undefined>(refusalFile, undefined);
   const kept = () => `Kept the saved page${page ? ` from ${page.fetchedAt}` : ''}.`;
   if (offline) log('Skill ratings: offline, using the saved page.');
-  else if (page && !force && now() - Date.parse(page.fetchedAt) < GAMEWITH.minAgeMs) {
+  else if (refusal && !force) {
+    await warn(`GameWith refused a request on ${refusal.at} (${refusal.reason}); no request is made until someone has checked it and removed ${path.basename(refusalFile)} or run with --force. ${kept()}`);
+  } else if (page && !force && now() - Date.parse(page.fetchedAt) < GAMEWITH.minAgeMs) {
     log(`Skill ratings: the saved page is from ${page.fetchedAt}, less than ${GAMEWITH.minAgeMs / 86_400_000} days old; not requesting it again.`);
   } else {
     const fetchedAt = new Date(now()).toISOString();
     const result = await download();
     log(`Skill ratings: ${result.requests} request${result.requests === 1 ? '' : 's'} to GameWith.`);
     if ('failure' in result) {
-      warn(`${result.failure}. ${kept()}${result.stop ? ' Make no further requests to gamewith.jp until someone has checked this.' : ''}`);
+      if (result.stop) await writeJson(refusalFile, { at: fetchedAt, reason: result.failure });
+      await warn(`${result.failure}. ${kept()}${result.stop ? ` No further request is made until someone has checked this and removed ${path.basename(refusalFile)}.` : ''}`);
     } else {
+      if (refusal) await rm(refusalFile);
       try {
         fresh = skillPageFrom(result.html, GAMEWITH.skillsPage, fetchedAt);
       } catch (error) {
-        warn(`The GameWith page has changed shape (${errorMessage(error)}). ${kept()}`);
+        await warn(`The GameWith page has changed shape (${errorMessage(error)}). ${kept()}`);
       }
     }
   }
   const source = fresh ?? page;
-  if (!source) { warn(`No saved GameWith page; kept ${path.basename(out)} as it is.`); return false; }
+  if (!source) { await warn(`No saved GameWith page; kept ${path.basename(out)} as it is.`); return false; }
   const skills: Skill[] = await readJson(skillsFile);
   const ratings = buildRatings(source, skills, await readJson(rawSkillsFile));
   const previous = Object.keys((await readJsonOr(out, { ratings: {} })).ratings).length;
   const count = Object.keys(ratings).length;
   if (count < previous * MIN_KEPT_SHARE) {
-    warn(`The ${fresh ? 'new' : 'saved'} page rates ${count} skills against ${previous} now; kept ${fresh ? `the saved page and ${path.basename(out)} as they are` : `${path.basename(out)} as it is`}.`);
+    await warn(`The ${fresh ? 'new' : 'saved'} page rates ${count} skills against ${previous} now; kept ${fresh ? `the saved page and ${path.basename(out)} as they are` : `${path.basename(out)} as it is`}.`);
     return false;
   }
   if (fresh) await writeJson(rawPage, fresh);
@@ -297,6 +311,8 @@ export async function refreshSkillRatings({ offline = false, force = false, rawP
 
 if (import.meta.main) {
   const args = new Set(process.argv.slice(2));
+  const unknown = [...args].filter((arg) => arg !== '--offline' && arg !== '--force');
+  if (unknown.length) throw new Error(`Unknown option ${unknown.join(', ')}. Usage: node scripts/fetch-skill-ratings.ts [--offline | --force]`);
   if (args.has('--offline') && args.has('--force')) throw new Error('Choose only one of --offline and --force.');
   await refreshSkillRatings({ offline: args.has('--offline'), force: args.has('--force') });
 }

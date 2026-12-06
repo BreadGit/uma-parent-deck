@@ -13,8 +13,8 @@ const fixture = await readFile(new URL('fixtures/gamewith-skills-page.html', imp
 const fixturePage = () => skillPageFrom(fixture, GAMEWITH.skillsPage, '2026-12-06T00:00:00.000Z');
 
 test('the literal parser reads the page\'s data and refuses anything that would need evaluating', () => {
-  const text = `x=[{'n':'a\\'b','ap':'1,2'},{sa:"c\\u3000",sp:-3,r2:''},];`;
-  assert.deepEqual(parseLiteral(text, 2), { value: [{ n: "a'b", ap: '1,2' }, { sa: 'c　', sp: -3, r2: '' }], end: text.length - 1 });
+  const text = `x=[{'n':'a\\'b','ap':'1,2'},{sa:"c\\u3000\\x41\\\nd",sp:-3,r2:''},];`;
+  assert.deepEqual(parseLiteral(text, 2), { value: [{ n: "a'b", ap: '1,2' }, { sa: 'c　Ad', sp: -3, r2: '' }], end: text.length - 1 });
   for (const code of ['[alert(1)]', '[{a:b}]', '[`x`]', '[{a:1 b:2}]', "['open", '[1,2']) assert.throws(() => parseLiteral(code, 0), code);
   const own = parseLiteral(`{'__proto__':{'polluted':1}}`, 0).value as Record<string, unknown>;
   assert.equal(Object.getPrototypeOf(own), Object.prototype, 'a __proto__ key is an ordinary property');
@@ -52,7 +52,7 @@ const skill = (id: number, nameJp: string, rarity: number, unreleasedEn = false)
 const skills = [
   skill(1, '右回り○', 1), skill(2, '右回り◎', 1), skill(3, '右回りの鬼', 2), skill(4, '急ぎ足', 1), skill(5, '脱出術', 2),
   skill(6, '神速', 2), skill(7, '不屈の心', 2), skill(8, '破竹の勢い', 2), skill(9, '大逃げ', 1), skill(10, '快速', 1, true),
-  skill(20, '脱出大作戦', 6), skill(21, '諦めない、ですぅ～！', 6), skill(22, '押忍っ！気合十分っス！', 6), skill(23, '脱出大作戦', 6),
+  skill(20, '脱出大作戦', 6), skill(21, '諦めない、ですぅ～！', 6), skill(22, '押忍ッ！気合十分っス！', 6), skill(23, '脱出大作戦', 6),
   skill(24, '脱出大作戦', 6),
 ];
 const rawSkills = [{ id: 20, pre_evo: { old: 5 } }, { id: 21, pre_evo: { old: 7 } }, { id: 22, pre_evo: { old: 8 } }, { id: 23, pre_evo: { old: 4 } }, { id: 24 }];
@@ -110,7 +110,7 @@ test('the page request: one request, one retry after a server error and its Retr
 test('the refresh requests at most weekly, keeps the saved page and ratings when the page fails, and rebuilds offline', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'uma-skill-ratings-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const files = { rawPage: join(dir, 'page.json'), out: join(dir, 'ratings.json'), skillsFile: join(dir, 'skills.json'), rawSkillsFile: join(dir, 'raw-skills.json') };
+  const files = { rawPage: join(dir, 'page.json'), refusalFile: join(dir, 'refusal.json'), out: join(dir, 'ratings.json'), skillsFile: join(dir, 'skills.json'), rawSkillsFile: join(dir, 'raw-skills.json') };
   await writeFile(files.skillsFile, JSON.stringify(skills));
   await writeFile(files.rawSkillsFile, JSON.stringify(rawSkills));
   const fetchedAt = Date.parse('2026-12-06T00:00:00.000Z');
@@ -140,8 +140,15 @@ test('the refresh requests at most weekly, keeps the saved page and ratings when
 
   const refused = await run(async () => ({ failure: 'GameWith refused the request (HTTP 429)', stop: true, requests: 1 }), fetchedAt + 8 * day);
   assert.equal(refused.wrote, true, 'the ratings are rebuilt from the saved page');
-  assert.deepEqual(refused.warnings, ['GameWith refused the request (HTTP 429). Kept the saved page from 2026-12-06T00:00:00.000Z. Make no further requests to gamewith.jp until someone has checked this.']);
+  assert.deepEqual(refused.warnings, ['GameWith refused the request (HTTP 429). Kept the saved page from 2026-12-06T00:00:00.000Z. No further request is made until someone has checked this and removed refusal.json.']);
   assert.equal((await page()).fetchedAt, '2026-12-06T00:00:00.000Z');
+  assert.deepEqual(JSON.parse(await readFile(files.refusalFile, 'utf8')), { at: new Date(fetchedAt + 8 * day).toISOString(), reason: 'GameWith refused the request (HTTP 429)' });
+  const held = await run(null, fetchedAt + 30 * day);
+  assert.equal(held.requested, false, 'a recorded refusal stops later requests');
+  assert.match(held.warnings[0]!, /^GameWith refused a request on .* no request is made until someone has checked it and removed refusal\.json or run with --force/);
+  assert.equal((await run(async () => ({ html: fixture, requests: 1 }), fetchedAt + 30 * day, { force: true })).requested, true, 'forced after a refusal');
+  await assert.rejects(readFile(files.refusalFile), 'a successful request clears the refusal');
+  await writeFile(files.rawPage, JSON.stringify(fixturePage()));
 
   const reshaped = await run(async () => ({ html: '<html>new layout</html>', requests: 1 }), fetchedAt + 8 * day);
   assert.match(reshaped.warnings[0]!, /^The GameWith page has changed shape \(The page no longer assigns window\.skillDatas\)\. Kept the saved page from 2026-12-06/);

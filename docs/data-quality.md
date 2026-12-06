@@ -1,6 +1,7 @@
 # Data sources and validation
 
-The app uses GameTora game data, community measurements, and documented model assumptions.
+The app uses GameTora game data, GameWith's skill ratings, community measurements, and documented
+model assumptions.
 These need different checks. A valid JSON shape does not establish completeness or prove a
 measurement applies to the selected limit break, race count, or game version.
 The shapes of `data/*.json` are the types in `src/types.ts`; `tests/data.test.ts` checks them.
@@ -41,18 +42,25 @@ refreshes cannot be normalized as a complete snapshot. Cache validation does not
 unchanged upstream page is correct. Explicit forced page refreshes remain available with
 `node scripts/fetch-event-names.ts --force`.
 
+Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
+that the source was fetched again.
+
 ## GameWith skill ratings
 
 `scripts/fetch-skill-ratings.ts` saves the skill tables of GameWith's evaluation simulator in
 `data/raw/gamewith-skills.json` and rebuilds `data/skill-ratings.json` from them. It parses the
 page's embedded data as literals and never runs the page's code. A request that fails or is refused,
-a bot check, a page whose tables have changed shape, or a rebuild that would drop more than a tenth
-of the current ratings keeps the saved page and ratings and prints a warning; a refusal or bot check
-also says to stop requesting the page until someone has looked. The page's structure and what the
-import leaves out are in [skill evaluation](umamusume/refs/skill-evaluation.md#gamewiths-skill-tables).
+a bot check, or a page whose tables have changed shape keeps the saved page and rebuilds the ratings
+from it; a rebuild that would drop more than a tenth of the current ratings keeps both files. Each
+prints a warning, which the scheduled workflow shows in its summary. A refusal or bot check also
+writes `data/raw/gamewith-refusal.json`, and no request is made while it exists: check the cause,
+then delete it or run the script with `--force`.
 
-Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
-that the source was fetched again.
+A skill gets a rating only from a value the page states unambiguously: a matching Japanese name of
+the same kind, an evolved skill also matching the skill it evolves from, and every matching row
+agreeing. The rest keep the rarity fallback in `skillScore` (`src/model/rank.ts`); the page's
+structure and the skills it does not cover clearly are in
+[skill evaluation](umamusume/refs/skill-evaluation.md#gamewiths-skill-tables).
 
 ## Community measurements
 

@@ -45,21 +45,22 @@ it automatically (スクレイピング), and says detected automated collection
 - **Evolved rows** (`evoSkillDatas`) give the evolved skill's name, the gold skill it evolves from and
   its points: 633 for 575 of the 691 rows, the rest from 394 to 758. 脱出大作戦 (Breakaway Scheme),
   from 脱出術 (Escape Artist), is 633.
-- **Unique skills** are all 180 in the table; the tool scores them by level instead.
+- **Unique skills** are 180 in the table, except three at 216 (黄金を訪ねて, ずっとずっと輝いて,
+  光れ！弾けろ！超新星爆発！). The game scores a trainee's own unique skill by its level instead.
 - 24 rows carry a `bug` flag that the page's text does not explain.
 
 The real runs check these values: with Divine Speed and Wisdom of the Sun at 633 and Breakaway Scheme at
 633, every logged rating is exactly its stat score, unique skill and bought skills' ratings
 ([unique skill level and the rating](independent-training-scenarios.md#unique-skill-level-and-the-rating)).
 
-The import (`scripts/fetch-skill-ratings.ts`) leaves these on the tool's rarity fallback:
+What the tables do not settle:
 
-- 聖女の試練, the one normal row with a prerequisite (70 over 聖女の挑戦): whether 70 is its whole value
-  or an addition is not shown.
-- Skills the page does not list, such as the gold skills 逃亡禁止令 (You've Got No Shot), 再燃焼
-  (Reignition), 明鏡止水 (Crystal Clear) and the scenario reward skills, and every debuff.
-- 押忍っ！気合十分っス！ (Ready for a Red-Hot Tech!), which GameTora spells with hiragana っ and the page
-  with katakana ッ (押忍ッ！気合十分ッス！).
+- 聖女の試練 is the one normal row with a prerequisite (70 over 聖女の挑戦). The page does not show
+  whether 70 is its whole value or an addition.
+- The page does not list some Global skills: the gold skills 逃亡禁止令 (You've Got No Shot), 再燃焼
+  (Reignition) and 明鏡止水 (Crystal Clear) among others, the scenario reward skills, and the debuffs.
+- It spells one evolved skill 押忍ッ！気合十分ッス！ where GameTora has 押忍ッ！気合十分っス！ (Ready for a
+  Red-Hot Tech!), with a hiragana っ in 十分っス.
 
 ## Hint levels in completed runs
 

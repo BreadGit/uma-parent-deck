@@ -66,7 +66,8 @@ Each scheduled run first asks GameTora's manifest whether any source file the sn
 changed, and refreshes only then; run `node scripts/refresh-data.ts --help` for the details. The skill
 ratings refresh only within such a run, and request GameWith's page only when the saved copy is older
 than the `GAMEWITH` policy in `scripts/source-request.ts` allows. A failed GameWith request does not fail
-the run: the run keeps the saved ratings and shows a warning in its summary. GitHub
+the run: the run keeps the saved ratings and shows a warning in its summary
+([GameWith skill ratings](data-quality.md#gamewith-skill-ratings)). GitHub
 can start scheduled runs hours late, which only delays a refresh. A run that cannot reach the manifest
 fails, so an outage or a refresh the importer rejects shows as a failed run until it is resolved.
 
