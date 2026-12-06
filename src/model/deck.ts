@@ -243,7 +243,6 @@ export interface BuildOptions {
   pinnedIds: number[];
   borrowPool?: { card: Card; lb: number }[]; // empty means no friend's slot
   borrowFromAll?: boolean;
-  deckCtx?: (entries: GoalDeckEntry[]) => Ctx; // a finished deck's own context, for comparing decks; `ctx` by default
 }
 type Slot = 'owned' | 'borrow';
 type PinReason = 'same character' | 'outscored' | 'trainee';
@@ -254,7 +253,7 @@ type PinReason = 'same character' | 'outscored' | 'trainee';
  */
 export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions): DeckResult {
   const decks = deckOptions(pool, targets, ctx, options);
-  const { index, note } = builderChoice(decks, targets, options.deckCtx ?? (() => ctx));
+  const { index, note } = builderChoice(decks, targets, () => ctx);
   return withNote(decks[index]!, note);
 }
 
@@ -273,7 +272,7 @@ export function deckOptions(pool: { card: Card; lb: number }[], targets: Target[
  * `linkedId` takes a slot the pins leave: an owned slot if it is owned and one is open, else the friend's slot. Null
  * when it cannot; otherwise `linked` is the entry as placed and `step` its index in the steps.
  */
-function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions, linkedId: number | null): { result: DeckResult; linked?: DeckOption['linked'] & {} } | null {
+function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions, linkedId: number | null): { result: DeckResult; linked?: NonNullable<DeckOption['linked']> } | null {
   const { pinnedIds, borrowPool = [], borrowFromAll = false } = options;
   const ownedSlots = borrowPool.length ? DECK_SIZE - BORROWED_SLOTS : DECK_SIZE;
   let existing = traineeCoverage(targets, ctx);
@@ -299,7 +298,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   const isOwnedPin = (p: { card: Card }) => owned.has(p.card.id);
   const chosen = new Set<number>();
   let pinnedBorrow = false;
-  let linked: DeckOption['linked'] & {} | undefined;
+  let linked: NonNullable<DeckOption['linked']> | undefined;
   const placeLinked = () => {
     if (linkedId === null || chosen.has(linkedId)) return;
     const borrowed = !owned.has(linkedId) || !ownedOpen();

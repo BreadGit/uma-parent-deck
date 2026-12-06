@@ -412,13 +412,13 @@ function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, sett
   if (withIt.count !== without.count) {
     return `${chosen ? 'it' : 'the deck with it'} can meet ${withIt.count} of ${withIt.total} parent goal parts against ${without.count} ${chosen ? 'without it' : 'for this one'}`;
   }
-  const percent = (p: number, digits: number) => `${p === 0 ? '0' : Number((p * 100).toPrecision(digits)).toString()}%`;
-  const chance = (s: GoalScore, digits: number) => {
-    const low = percent(s.probability, digits), high = percent(s.upperProbability, digits);
+  const percent = (p: number, extra: number) => p === 0 ? '0%' : p < 0.00001 ? '<0.001%' : `${(p * 100).toFixed((p < 0.001 ? 3 : p < 0.01 ? 2 : 1) + extra)}%`;
+  const chance = (s: GoalScore, extra: number) => {
+    const low = percent(s.probability, extra), high = percent(s.upperProbability, extra);
     return low === high ? low : `${low} to ${high}`;
   };
-  let digits = 3;
-  while (digits < 6 && chance(withIt, digits) === chance(without, digits)) digits++;
+  let digits = 0;
+  while (digits < 3 && chance(withIt, digits) === chance(without, digits)) digits++;
   const what = withIt.count === withIt.total ? 'parent goal chance' : `chance of meeting ${withIt.count} of ${withIt.total} parent goal parts`;
   const winner = chosen ? withIt : without, loser = chosen ? without : withIt;
   const byPreferred = winner.comparison <= loser.comparison
@@ -528,7 +528,8 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
       const seed = rules?.legalSeeds.find(rules.legal);
       if (rules && seed) {
         fallback = true;
-        deckChoices = [{ result: describeDeck(seed, targets, baseCtx), linked: null }, ...linkedSeeds(rules, seed).map((deck) =>
+        const offerLinked = !!unlinkedShare(data.model, settings.scenarioId) && !hasLinkedCard(seed, settings);
+        deckChoices = [{ result: describeDeck(seed, targets, baseCtx), linked: null }, ...(offerLinked ? linkedSeeds(rules, seed) : []).map((deck) =>
           ({ result: describeDeck(deck, targets, baseCtx), linked: { entry: deck.find(isLinked)!, step: -1, placement: '' } }))];
         builderPick = builderChoice(deckChoices, targets, deckCtx);
       }
@@ -575,7 +576,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const goalEstimated = !!trainee && goal.blueStats.length > 0 && !issues.length;
     const { index, note } = goalEstimated ? goalChoice(deckChoices, builderPick, (entries) => evaluateCandidate(entries), settings, baseCtx) : builderPick;
     const picked = withNote(deckChoices[index]!, note);
-    const keptPins = pinsIn(deckChoices[0]!.result.deck) ? ' that keeps the pins of the first one and adds a linked card' : ' with a linked card';
+    const keptPins = pinsIn(deckChoices[0]!.result.deck) ? ' with a linked card, keeping the pins of the first legal combination' : ' with a linked card';
     initial = fallback ? { ...picked, steps: [`The greedy build left a slot empty, so this deck is ${index === 0 ? 'the first legal combination of your cards' : `a legal combination of your cards${keptPins}`}.`, ...picked.steps] } : picked;
   }
   let chosen = evaluateCandidate(initial.deck, FINAL_GOAL_SAMPLES, true);

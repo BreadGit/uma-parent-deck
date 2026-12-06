@@ -593,7 +593,7 @@ for (const [scenarioId, names] of [[OUR_GRAND_CONCERT, ['Speed Eater', 'Final Pu
     const plan = planRun({ ...input, traineeCardId: 100101 }, scenario, inventory, data, { search: false });
     const linked = linkedEntry(plan, scenarioId);
     const note = must(plan.deckResult.steps.find((s) => s.startsWith(linked.card.name)));
-    const [, withIt, without] = must(/parent goal chance (\d+\.\d+)% against (\d+\.\d+)% without it/.exec(note), note);
+    const [, withIt, without] = must(/parent goal chance ([\d.]+)% against ([\d.]+)% without it/.exec(note), note);
     assert.ok(Number(withIt) > Number(without), note);
   });
 }
@@ -623,4 +623,32 @@ test('without a goal estimate, a trainee leaves the choice to the builder: no bl
     assert.ok(!plan.deckResult.steps.some((s) => s.includes('goal chance') || s.includes('goal parts')), plan.deckResult.steps.join('\n'));
     assert.ok(plan.deckResult.steps.some((s) => s.includes('focus-weighted stats over the deck without it') || s.includes('the deck with it would change this one by')), plan.deckResult.steps.join('\n'));
   }
+});
+
+test('the legal-deck fallback offers no linked deck when its first combination already has one', () => {
+  const plan = planRun({ ...empty, pinnedIds: [10044] }, settings, ownedAt4([fukukitaru, 30117, 20005, 30045, lightHello]), data, { search: false });
+  assert.ok(hasLinkedCard(plan.deckResult.deck, settings));
+  assert.equal(plan.deckResult.steps[0], 'The greedy build left a slot empty, so this deck is the first legal combination of your cards.');
+  assert.ok(!plan.deckResult.steps.some((s) => s.includes('not chosen, since')), plan.deckResult.steps.join('\n'));
+});
+
+test('the legal-deck fallback says when it keeps the first combination\'s pins', () => {
+  const plan = planRun({ ...empty, traineeCardId: 100101, pinnedIds: [10044, 30117] }, settings, ownedAt4([fukukitaru, 30117, 20005, 30045, 30074]), data, { search: false });
+  assert.equal(plan.deckResult.steps[0], 'The greedy build left a slot empty, so this deck is a legal combination of your cards with a linked card, keeping the pins of the first legal combination.', plan.deckResult.steps.join('\n'));
+  assert.ok(plan.deckResult.deck.some((d) => d.card.id === 30117));
+});
+
+test('a goal note for part of the parent goal names how many parts it covers', () => {
+  const goal = { ...structuredClone(DEFAULT_GOAL), pink: [{ aptitude: 'dirt' as const, stars: 3 as const }] };
+  const plan = planRun({ ...empty, traineeCardId: 100101, goal }, settings, inventory, data, { search: false });
+  assert.ok(plan.deckResult.steps.some((s) => /chance of meeting \d of \d parent goal parts/.test(s)), plan.deckResult.steps.join('\n'));
+});
+
+test('a deck option the bounded search does not reach is still weighed by it', () => {
+  const scenario = { ...settings, scenarioId: GRANDMASTERS };
+  const input = { ...empty, traineeCardId: 100101, targets: preferredTargets(['Speed Eater', 'Final Push', 'Slipstream']) };
+  const suggested = planRun(input, scenario, inventory, data, { search: false });
+  const searched = planRun(input, scenario, inventory, data, { budget: 1 });
+  const ids = (plan: ReturnType<typeof planRun>) => plan.deckResult.deck.map((d) => `${d.borrowed ? 'b' : 'o'}${d.card.id}@${d.lb}`).sort();
+  assert.deepEqual(ids(searched), ids(suggested));
 });
