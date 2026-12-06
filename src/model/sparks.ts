@@ -633,8 +633,8 @@ export interface ChainPath { p: number; rolls: EventRoll[] }
 /**
  * The ways one chain plays out, from the rolls of its taken options; the chances add up to 1. Without ending outcomes a
  * run reaches each stage at its nested `pReach`. An outcome marked in `ends` stops the chain there, and an earlier stage
- * without rolls lets it go on at its taken option's share in `exits`. Several rolls at one stage are options left unpruned
- * and yield independently.
+ * without rolls lets it go on at its taken option's share in `exits`. Several rolls at one stage are options left unpruned:
+ * they yield independently and go on at the `exits` share.
  */
 export function chainPaths(events: { chain: ChainRef; roll: EventRoll }[]): ChainPath[] {
   const byStage = new Map<number, { pReach: number; rolls: EventRoll[] }>();
@@ -657,7 +657,7 @@ export function chainPaths(events: { chain: ChainRef; roll: EventRoll }[]): Chai
     if (only?.ends && only.ends.some(Boolean) && !only.ends.every(Boolean)) {
       only.outcomes.forEach((outcome, o) => branches.push({ share: 1 / only.outcomes.length, continues: only.ends![o] ? 0 : 1,
         rolls: [...rolls, { pFire: only.pFire, outcomes: [outcome], ends: [only.ends![o]!] }] }));
-    } else branches.push({ share: 1, continues: only?.ends?.every(Boolean) ? 0 : exitShare.get(stage) ?? 1, rolls: [...rolls, ...here] });
+    } else branches.push({ share: 1, continues: only ? (only.ends?.every(Boolean) ? 0 : 1) : exitShare.get(stage) ?? 1, rolls: [...rolls, ...here] });
     for (const branch of branches) {
       const reached = reach[i]! * carry * branch.share;
       const onward = i + 1 < stages.length ? carry * branch.share * branch.continues * between(stage, stages[i + 1]![0]) : 0;

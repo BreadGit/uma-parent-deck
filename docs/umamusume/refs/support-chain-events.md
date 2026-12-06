@@ -38,9 +38,12 @@ the reward. Reading it as "the chain stops after this outcome" rests on where it
   carries it; at stage 2 the other outcome gives Leader's Pride +3. Matikanefukukitaru [Touching
   Sleeves Is Good Luck! ♪] has the same shape at stages 1 and 2, with no skill in the outcome that
   continues.
-- It also appears outside chains: on random event 2 of the R, SR and SSR cards of Tazuna Hayakawa,
-  Aoi Kiryuin, Riko Kashimoto, Sasami Anshinzawa and Light Hello, and on Nishino Flower's trainee
-  choice event 4 ("Catching the Evening Blooms"). What it stops there is not established.
+- It also appears outside chains: on random event 2 of the ten R, SR and SSR cards of Tazuna
+  Hayakawa, Aoi Kiryuin, Riko Kashimoto, Sasami Anshinzawa and Light Hello, and on Nishino Flower's
+  trainee choice event 4 ("Catching the Evening Blooms"). What it stops there is not established.
+  Light Hello [From the Ground Up] was in every Loopacord run above and her date finale came in all
+  102, so it did not stop her dates there; the sheet does not record whether the marked outcome
+  happened in those runs.
 
 The game does not publish outcome odds. For a stage like Matikanefukukitaru's, whether the chain goes
 on depends on those odds, which nobody has measured.
