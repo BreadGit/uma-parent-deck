@@ -81,7 +81,7 @@ function eitherYield(a: GroupYield, b: GroupYield): GroupYield {
   const noGold = (y: GroupYield) => 1 - y.gold - y.both, noWhite = (y: GroupYield) => 1 - y.white - y.both;
   const neither = (y: GroupYield) => 1 - y.gold - y.white - y.both;
   const n = neither(a) * neither(b), ng = noGold(a) * noGold(b), nw = noWhite(a) * noWhite(b);
-  return { gold: nw - n, white: ng - n, both: 1 - ng - nw + n };
+  return { gold: Math.max(0, nw - n), white: Math.max(0, ng - n), both: Math.max(0, 1 - ng - nw + n) };
 }
 /** An event's yield once it fires: outcomes equally likely, draws independent, rewards within a draw exclusive. */
 function rollYield(roll: EventRoll): GroupYield {

@@ -21,8 +21,10 @@ only; the card below is the one whose chain gives that skill in GameTora's event
 | SR Second Chain 2 | Mejiro Ryan [On and Off the Court]: Nimble Navigator | 2 | 31% |
 | SR Second Chain (Agemasen) | Shinko Windy [///WARNING GATE///]: Shifting Gears | 2, one of two outcomes | 23% |
 
-None of these five cards has an outcome that ends its chain (next section), so the rates measure how
-often a chain reaches each stage when nothing stops it early. Other decks and race schedules are
+None of these five cards has an outcome that ends its chain (next section), so the first seven
+columns measure how often a chain reaches each stage when nothing stops it early. The Shinko Windy
+column counts runs that got Shifting Gears, which only one of her two second-stage outcomes gives,
+so it measures the hint and not the reach of her second stage. Other decks and race schedules are
 unmeasured.
 
 ## Outcomes that end a chain
