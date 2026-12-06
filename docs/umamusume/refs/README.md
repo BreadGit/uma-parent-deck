@@ -70,8 +70,8 @@ For goal-parent probabilities, start with:
 - [Crazyfellow's guide](crazyfellow-parenting-gene-guide.txt). Broad mechanics and original-source
   links. Check whether each section applies to Global or a later JP feature.
 
-Support-chain measurements are in `../loopacord-independent-training-research.xlsx`, sheet
-"Chain Finish Rate Data".
+[Support card chain events](support-chain-events.md) has the Loopacord chain measurements by card
+and stage, and the outcomes that end a chain.
 
 [Official in-game notices](official-notices.md) records the Global notice feed and the daily
 22:00 UTC release slot. [Global content period](global-content-period.md) is the evidence for which
