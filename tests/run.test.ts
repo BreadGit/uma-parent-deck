@@ -15,7 +15,7 @@ import { BORROWED_LB, GRANDMASTERS, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILL
 import { hasLinkedCard, raceScale } from '../src/model/stats.ts';
 import { buildDeck, deckStatPower, steeredEvents, wishlistCandidates, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
 import { goalDeckConstraints } from '../src/model/goal-deck.ts';
-import type { Target } from '../src/model/sparks.ts';
+import type { ChainRef, Target } from '../src/model/sparks.ts';
 
 const data = loadData();
 const settings = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT, inventoryOverrides: { R: null, SR: null, SSR: null } };
@@ -291,6 +291,29 @@ test('an option that ends a card\'s chain takes the later chain events from the 
   const candidates = wishlistCandidates(required.deckResult.deck, required.targets, required.ctx, new Set([maverick, levelheaded]));
   assert.deepEqual(contestedRequired(candidates).sort(), [maverick, levelheaded].sort(), 'required targets on one chain are tried in both orders');
   assert.ok([[maverick, levelheaded], [levelheaded, maverick]].some(([kept, lost]) => summary(required).lost.some(([id, by]) => id === lost && by === kept)), 'one of them keeps the card');
+});
+
+test('prioritized skills: an option that ends a chain is weighed only against what it takes, and a swap is offered only when it lists the extra', () => {
+  const exit = (eventKey: string, stage: number, continues: number[]) => ({ stage, eventKey, continues, option: 0 });
+  const at = (key: string, optionIndex: number, chain?: ChainRef) => ({ key, label: key, option: '', optionIndex, ...(chain ? { chain } : {}) });
+  const stage = (key: string, n: number, ...exits: ReturnType<typeof exit>[]): ChainRef => ({ key, stage: n, pReach: 1, ...(exits.length ? { exits } : {}) });
+  const make = (key: number, isTarget: boolean, events: ReturnType<typeof at>[], reached?: ReturnType<typeof at>[]): WishlistEntry =>
+    ({ ...optionEntry(key, [], isTarget), gated: true, events, ...(reached ? { reached } : {}) });
+
+  const full = [...[1, 2, 3, 4, 5].map((k) => make(k, true, [at(`e${k}`, 1)])), make(7, true, [at('e7', 0)]), make(6, true, [at('e6', 1)]), make(101, false, [at('e7', 1)])];
+  assert.deepEqual(arrangePriorities(full, [], 6).extras[0]!.status, { kind: 'blocked', by: 7 },
+    'with the list full, the extra on target 7\'s event is blocked by 7, not by target 6, which listing 7 would push out');
+
+  const ends = exit('s3', 3, [1, 0]);
+  const swapOff = [make(1, true, [at('a', 1)]), make(2, true, [at('b', 1)]), make(3, true, [at('s2', 0, stage('c', 2))]),
+    make(101, false, [at('s4', 1, stage('c', 4, ends))]), make(103, false, [at('s2', 1, stage('c', 2)), at('s3', 1, stage('c', 3))])];
+  assert.deepEqual(arrangePriorities(swapOff, [101], 3).extras.find((x) => x.entry.key === 103)?.status, { kind: 'full', lists: [3] },
+    'an extra ending the chain before an added extra is not offered as a swap when it would also need target 3 listed and the list is full');
+
+  const exitA = exit('A1', 1, [1, 0]), exitB = exit('B1', 1, [1, 0]);
+  const reaches = [make(1, true, [at('A2', 1, stage('A', 2, exitA)), at('B2', 1, stage('B', 2, exitB))]), make(2, true, [at('A1', 1, stage('A', 1))], [at('B2', 0, stage('B', 2, exitB))])];
+  assert.deepEqual(arrangePriorities(reaches, []).unlisted.map((u) => [u.entry.key, u.reason, u.by, u.chain ?? null]), [[2, 'lost', 1, 'ends']],
+    'a target still reaching a chain event on every option is not named lost to that event\'s holder; its option would end the higher one\'s chain');
 });
 
 test('a skill on several options of one event is entered at the option the estimate steers to', () => {

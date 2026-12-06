@@ -203,7 +203,10 @@ export interface PriorityList {
   listed: WishlistEntry[];
   /** Targets that need a listing past the game's limit. */
   overflow: WishlistEntry[];
-  /** Targets the run does not need listed; `by` is the skill holding their event for `along` and `lost`. */
+  /**
+   * Targets the run does not need listed; `by` is the skill holding their event for `along` and `lost`, or for a `lost`
+   * one marked `ends`, the higher skill whose event its option would end the chain before.
+   */
   unlisted: { entry: WishlistEntry; reason: UnlistedReason; by: number | null; chain?: ChainLoss }[];
   /** Every extra not listed, in candidate order. */
   extras: { entry: WishlistEntry; status: ExtraStatus }[];
@@ -269,8 +272,8 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
   const relies = new Map<WishlistEntry, WishlistEvent[]>();
   /** Targets left unlisted, each with the higher targeted skill whose claim its listing would take away. */
   const banned = new Map<WishlistEntry, { by: WishlistEntry; chain: boolean }>();
-  /** Targets that gave up a claim because its option would end the chain before a higher targeted skill's event. */
-  const yields = new Map<WishlistEntry, WishlistEntry>();
+  /** Targets that gave up a claim because its option would end the chain before higher targeted skills' events, with those skills. */
+  const yields = new Map<WishlistEntry, WishlistEntry[]>();
   /** Claims in goal order; a banned target claims only default options, which need no listing. */
   const allocate = () => {
     claimer.clear(); claims.clear(); reliers.clear(); relies.clear(); yields.clear();
@@ -283,8 +286,8 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
       const free: WishlistEvent[] = [];
       for (const e of t.events) {
         if (claimer.has(e.key) || ended(e.key, free) || (banned.has(t) && e.optionIndex !== defaultOption(e))) continue;
-        const later = endedBy(e.key, e.optionIndex).map((k) => claimer.get(k) ?? reliers.get(k)).find((h) => h && h !== t);
-        if (later) { if (!yields.has(t)) yields.set(t, later); continue; }
+        const later = endedBy(e.key, e.optionIndex).map((k) => claimer.get(k) ?? reliers.get(k)).filter((h): h is WishlistEntry => !!h && h !== t);
+        if (later.length) { yields.set(t, [...(yields.get(t) ?? []), ...later]); continue; }
         free.push(e);
       }
       const own = free.filter((e) => !ended(e.key, free.filter((o) => o !== e)));
@@ -341,19 +344,22 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
    */
   const assess = (x: WishlistEntry, { listedTargets, extras }: Arrangement) => {
     const now = run([...inGoalOrder(listedTargets), ...extras]);
-    const before = run([...inGoalOrder(listedTargets).slice(0, max), ...extras], Infinity);
     const kept = close(listedTargets, [...extras, x]);
     // Only the targeted skills that fit steer anything; x is checked as if there were room for it, and the count decides.
     const withX = run([...inGoalOrder(kept).slice(0, max), ...extras, x], Infinity);
     const had = new Set(gets(x, now).map((e) => e.key));
     const gains = gets(x, withX).some((e) => !had.has(e.key));
     const lists = inGoalOrder(kept).filter((t) => !listedTargets.has(t)).map((t) => t.key);
+    // What x takes is judged with room for every kept target, so a target the count pushes out is left to `fits`.
+    const before = run([...inGoalOrder(listedTargets), ...extras], Infinity), after = run([...inGoalOrder(kept), ...extras, x], Infinity);
+    /** The entry x takes an event from, or the targeted skill x takes one from whose listing would take it, and whether its own option ending a chain does. */
     const harmed = [
       ...targets.map((t) => {
-        const was = new Set(takenFrom(t, before).map((l) => l.key)), lost = takenFrom(t, withX).find((l) => !was.has(l.key));
-        return lost ? { entry: t, chain: lost.chain } : null;
+        const was = new Set(takenFrom(t, before).map((l) => l.key)), lost = takenFrom(t, after).find((l) => !was.has(l.key));
+        if (!lost) return null;
+        return lost.by && lost.by !== x && lost.by.isTarget ? { entry: lost.by, chain: false } : { entry: t, chain: lost.chain && lost.by === x };
       }),
-      ...extras.map((w) => { const is = new Set(gets(w, withX).map((e) => e.key)); return gets(w, before).some((e) => !is.has(e.key)) ? { entry: w, chain: endsChainBefore(x, w) } : null; }),
+      ...extras.map((w) => { const is = new Set(gets(w, after).map((e) => e.key)); return gets(w, before).some((e) => !is.has(e.key)) ? { entry: w, chain: endsChainBefore(x, w) } : null; }),
     ].find((h) => h) ?? null;
     return { now, withX, gains, lists, harmed, fits: kept.size + extras.length + 1 <= max };
   };
@@ -378,7 +384,8 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     if (a.gains && !a.harmed) return { kind: a.fits ? 'add' : 'full', lists: a.lists };
     const held = gets(x, a.now)[0];
     if (held) return { kind: 'anyway', with: holderAt(a.now, held.key)?.key ?? null };
-    if (a.harmed) return a.harmed.entry.isTarget ? { kind: 'blocked', by: a.harmed.entry.key, ...chainOf(a.harmed.chain, 'ends') } : { kind: 'swap', with: a.harmed.entry.key, ...chainOf(a.harmed.chain, 'ends') };
+    if (a.harmed?.entry.isTarget) return { kind: 'blocked', by: a.harmed.entry.key, ...chainOf(a.harmed.chain, 'ends') };
+    if (a.harmed) return swapWith(x, a.harmed.entry, chainOf(a.harmed.chain, 'ends'));
     const e = x.events[0]!, end = endedAt(a.withX, e.key);
     // A targeted skill claiming the event on another option keeps it even if the listed extra holding it is swapped out.
     const claim = claimer.get(e.key);
@@ -386,10 +393,13 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     const by = holderAt(a.withX, end ?? e.key)!;
     const chain = chainOf(!!end, 'ended');
     if (by.isTarget) return { kind: 'blocked', by: by.key, ...chain };
-    // A listed extra holds it: the swap must list x once the added extras are arranged as swapAdded leaves them.
+    return swapWith(x, by, chain);
+  };
+  /** Swapping `x` in for the listed extra `by` must list x once the added extras are arranged as swapAdded leaves them. */
+  const swapWith = (x: WishlistEntry, by: WishlistEntry, chain: { chain?: ChainLoss }): ExtraStatus => {
     const swapped = admit(swapAdded({ entries }, added, x.key, by.key));
     if (swapped.extras.includes(x)) return { kind: 'swap', with: by.key, ...chain };
-    const b = assess(x, swapped);
+    const b = assess(x, swapped), e = x.events[0]!;
     if (b.gains && !b.harmed) return { kind: 'full', lists: b.lists };
     if (b.harmed?.entry.isTarget) return { kind: 'blocked', by: b.harmed.entry.key, ...chainOf(b.harmed.chain, 'ends') };
     const stillEnd = endedAt(b.withX, e.key), still = holderAt(b.withX, stillEnd ?? e.key);
@@ -403,17 +413,19 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
   const getsAny = (w: WishlistEntry) => gets(w, final).length > 0 || reaches(w, final).length > 0;
   /**
    * The skill a target loses its events to: a higher targeted skill holding or claiming the option one of them takes, else
-   * the higher one whose claim kept it unlisted, else whichever skill holds one.
+   * a higher one whose claim kept it unlisted and that gets its event, else whichever skill holds one.
    */
   const lostTo = (t: WishlistEntry): { by: WishlistEntry; chain?: ChainLoss } | null => {
-    const holders = [...t.events, ...(t.reached ?? [])].flatMap((e) => {
+    const holders = [...t.events, ...(t.reached ?? []).filter((e) => endedAt(final, e.key))].flatMap((e) => {
       const end = endedAt(final, e.key), key = end ?? e.key, holder = holderAt(final, key), claim = claimer.get(key);
       const atTaken = claim && !endedAt(final, key) && optionAt(claim, key) === final.get(key)!.option ? claim : null;
       return [holder, atTaken].filter((h) => h && h !== t).map((h) => ({ by: h!, ...chainOf(!!end, 'ended') }));
     });
-    const ban = banned.get(t), yielded = yields.get(t);
-    const kept = ban ? { by: ban.by, ...chainOf(ban.chain, 'ends') } : yielded ? { by: yielded, chain: 'ends' as const } : null;
-    return holders.find((h) => h.by.isTarget && targets.indexOf(h.by) < targets.indexOf(t)) ?? (kept && getsAny(kept.by) ? kept : null) ?? holders[0] ?? null;
+    const ban = banned.get(t), yielded = yields.get(t) ?? [];
+    const kept = [...(ban ? [{ by: ban.by, ...chainOf(ban.chain, 'ends') }] : []), ...inGoalOrder(new Set(yielded)).map((by) => ({ by, chain: 'ends' as const }))];
+    const higher = holders.find((h) => h.by.isTarget && targets.indexOf(h.by) < targets.indexOf(t)) ?? kept.find((k) => getsAny(k.by));
+    // A target kept off for skills that do not fit themselves needs room of its own.
+    return higher ?? (kept.length ? null : holders[0] ?? null);
   };
   const unlisted: PriorityList['unlisted'] = [], firsts: PriorityList['unlisted'] = [], overflow = needed.slice(max);
   for (const t of targets) {

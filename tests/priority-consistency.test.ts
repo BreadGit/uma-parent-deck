@@ -17,15 +17,20 @@ function random(seed: number) {
 interface Case { ordered: WishlistEntry[]; added: number[]; max: number; options: Map<string, number> }
 function makeCase(rand: () => number): Case {
   const int = (n: number) => Math.floor(rand() * n);
-  const events = Array.from({ length: 1 + int(5) }, (_, i) => ({ key: `e${i}`, options: 2 + int(3), defaultIndex: rand() < 0.2 ? 1 : 0, chain: undefined as ChainRef | undefined }));
+  const events = Array.from({ length: 1 + int(rand() < 0.3 ? 8 : 5) }, (_, i) => ({ key: `e${i}`, options: 2 + int(3), defaultIndex: rand() < 0.2 ? 1 : 0, chain: undefined as ChainRef | undefined }));
   // An unsteered run goes on through every chain: no card's first option ends its chain (see data.test.ts).
-  const stages = rand() < 0.5 ? 2 + int(Math.max(0, events.length - 1)) : 0, exits: ChainExit[] = [];
-  events.slice(0, stages).forEach((ev, i) => {
-    ev.defaultIndex = 0;
-    ev.chain = { key: 'chain', stage: i + 1, pReach: 1, ...(exits.length ? { exits: [...exits] } : {}) };
-    const continues = Array.from({ length: ev.options }, (_, o) => o === 0 ? (rand() < 0.2 ? 0.5 : 1) : [0, 0, 0.5, 1][int(4)]!);
-    if (continues.some((c) => c < 1)) exits.push({ stage: i + 1, eventKey: ev.key, continues, option: 0 });
-  });
+  const chain = (key: string, stages: typeof events) => {
+    const exits: ChainExit[] = [];
+    stages.forEach((ev, i) => {
+      ev.defaultIndex = 0;
+      ev.chain = { key, stage: i + 1, pReach: 1, ...(exits.length ? { exits: [...exits] } : {}) };
+      const continues = Array.from({ length: ev.options }, (_, o) => o === 0 ? (rand() < 0.2 ? 0.5 : 1) : [0, 0, 0.5, 1][int(4)]!);
+      if (continues.some((c) => c < 1)) exits.push({ stage: i + 1, eventKey: ev.key, continues, option: 0 });
+    });
+  };
+  const first = rand() < 0.5 ? 2 + int(Math.max(0, events.length - 1)) : 0, second = first && rand() < 0.4 ? int(events.length - first + 1) : 0;
+  chain('a', events.slice(0, first));
+  if (second >= 2) chain('b', events.slice(first, first + second));
   const ref = (e: typeof events[number], optionIndex: number): WishlistEvent => ({ key: e.key, label: e.key, option: '', optionIndex, ...(e.defaultIndex ? { defaultIndex: e.defaultIndex } : {}), ...(e.chain ? { chain: e.chain } : {}) });
   const reachable = events.filter((e) => e.chain?.exits);
   const entry = (key: number, isTarget: boolean): WishlistEntry => {
