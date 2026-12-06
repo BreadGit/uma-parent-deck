@@ -237,12 +237,12 @@ test('a refusal is recorded at once and stops every later request, while the rat
   const newer = new Date('2026-12-10T00:00:00Z');
   await utimes(savedPage, newer, newer);
   await run({ listPage: savedPage });
-  assert.equal((await json(files.cache)).fetchedAt, '2026-12-06T00:00:00.000Z', 'an unchanged list leaves the cache as it is');
+  assert.equal((await json(files.cache)).fetchedAt, '2026-12-10T00:00:00.000Z', 'an unchanged newer list still records its date');
   await writeFile(savedPage, listFixture.replace('<td>461</td>', '<td>462</td>'));
   await utimes(savedPage, newer, newer);
   await run({ listPage: savedPage });
   const taken = await json(files.cache);
-  assert.deepEqual([taken.fetchedAt, taken.ratings['200014'].base], ['2026-12-10T00:00:00.000Z', 462], 'a newer, changed saved copy is taken, dated by the file');
+  assert.equal(taken.ratings['200014'].base, 462, 'a newer, changed saved copy is taken');
 });
 
 test('a bot check or an unreadable page is recorded as a refusal', async (t) => {
@@ -303,11 +303,17 @@ test('an unreadable cache or request record stops requests and keeps the ratings
   for (const [file, content] of [['requestRecord', '{"refusal":null}'], ['requestRecord', '{"wait":{"until":"soon","at":"2026-12-06T00:00:00Z","url":"u","reason":"r"}}'],
     ['requestRecord', '{"other":1}'], ['cache', '{"source":"x"}'], ['cache', '{,']] as const) {
     const { files, run } = await setup(t);
+    if (file === 'requestRecord') await run({ skillPages: 3 });
     await writeFile(files[file], content);
     const result = await run();
     assert.deepEqual(result.asked, [], content);
     assert.equal(result.wrote, false, content);
     assert.match(result.warnings[0]!, /cannot be read .* no request is made/, content);
+    if (file === 'requestRecord') {
+      const offline = await run({ offline: true });
+      assert.equal(offline.wrote, true, `${content}: an offline rebuild needs no request record`);
+      assert.match(offline.warnings[0]!, /cannot be read .*the offline rebuild leaves out the missing pages it records/);
+    }
   }
   assert.throws(() => validateRecord({ refusal: { at: '2026-12-06T00:00:00Z', url: 'u', reason: 'r', extra: 1 } }));
   assert.throws(() => validateCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: '2026-12-06T00:00:00Z', ratings: { 1: { base: '1', nameJp: 'a' } }, evolved: {} }));

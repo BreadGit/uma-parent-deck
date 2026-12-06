@@ -336,7 +336,11 @@ export async function refreshSkillRatings(options: RefreshOptions = {}): Promise
     }
     if (await exists(requestRecord)) {
       try { record = validateRecord(await readJson(requestRecord)); }
-      catch (error) { blocked = `${path.basename(requestRecord)} cannot be read (${errorMessage(error)})`; }
+      catch (error) {
+        const problem = `${path.basename(requestRecord)} cannot be read (${errorMessage(error)})`;
+        if (offline) await warn(`${problem}; the offline rebuild leaves out the missing pages it records.`);
+        else blocked = problem;
+      }
     }
     if (blocked) {
       await warn(`${blocked}; no request is made and ${path.basename(out)} is kept until it is fixed.`);
@@ -405,9 +409,7 @@ export async function refreshSkillRatings(options: RefreshOptions = {}): Promise
       } else if (fresh) {
         const change = listChange(cache?.ratings, fresh);
         if (change && !acceptChanges) await warn(`The new list of skills is not used: ${change}. Check it, then run with --accept-changes to take it.`);
-        else if (!cache || JSON.stringify(fresh) !== JSON.stringify(cache.ratings)) {
-          await saveCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: listAt!, ratings: fresh, evolved: cache?.evolved ?? {} });
-        }
+        else await saveCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: listAt!, ratings: fresh, evolved: cache?.evolved ?? {} });
       }
     }
 

@@ -12,12 +12,13 @@ export function changedSources(manifest: unknown, recorded: unknown): string[] {
   return Object.keys(recorded).filter(key => manifest[key] !== recorded[key]);
 }
 
+/** scripts/keep-wiki-state.ts pushes the wiki's request record on its own, so it is no data change. */
+export const WIKI_REQUEST_RECORD = 'data/raw/umamusu-wiki-requests.json';
 // The complete data snapshot includes source caches, generated artwork and fitted extracts.
 export const REFRESH_PATHS = ['data', 'public/assets', 'docs/umamusume/loopacord-card-data.csv',
   'docs/umamusume/fujikiseki-card-table.csv', 'docs/umamusume/fujikiseki-card-table.json'];
 export function contentForComparison(path: string, bytes: Buffer): Buffer | string {
   if (path === 'data/raw/manifest.json') return ''; // The full manifest also changes for unused upstream sources.
-  if (path === 'data/raw/umamusu-wiki-requests.json') return ''; // scripts/keep-wiki-state.ts pushes it on its own.
   if (path === 'data/stat-model.json') {
     // BLAS builds differ in the last few digits after the same fit. Keep full precision in the published file.
     return JSON.stringify(JSON.parse(bytes.toString('utf8')), (_key, value) =>
@@ -39,11 +40,12 @@ export async function snapshotDigest(root: string): Promise<string> {
     });
     if (entries) {
       for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-        if (entry.name.startsWith('page_') || entry.name.endsWith('.tmp')) continue;
+        if (entry.name.startsWith('page_') || entry.name.endsWith('.tmp') || entry.name.endsWith('.lock')) continue;
         await visit(join(path, entry.name));
       }
     } else {
       const name = relative(root, path).split('\\').join('/');
+      if (name === WIKI_REQUEST_RECORD) return;
       hash.update(name).update('\0').update(contentForComparison(name, await readFile(path))).update('\0');
     }
   }

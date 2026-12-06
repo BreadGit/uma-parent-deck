@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { STATE_FILES, keepWikiState } from '../scripts/keep-wiki-state.ts';
@@ -46,20 +46,27 @@ test('the state push sends only the wiki files this run changed, whether or not 
   assert.equal(git(run, 'worktree', 'list').split('\n').length, 1, 'the temporary worktree is removed');
 });
 
-test('the state push never overwrites a wiki file main changed during the run', async (t) => {
+test('the state push never overwrites a wiki file main changed during the run, and still pushes the rest', async (t) => {
   const { run, other, base, show, fetch, log } = await repos(t);
-  await writeFile(join(other, RECORD), '{"refusal":{"reason":"pushed by hand"}}\n');
-  git(other, 'add', RECORD);
-  git(other, 'commit', '--quiet', '-m', 'refusal');
+  await writeFile(join(other, CACHE), '{"v":"pushed by hand"}\n');
+  git(other, 'add', CACHE);
+  git(other, 'commit', '--quiet', '-m', 'cache');
   git(other, 'push', '--quiet', 'origin', 'HEAD:main');
-  await writeFile(join(run, RECORD), '{}\n');
-  await assert.rejects(keepWikiState({ root: run, base, log }), /main changed data\/raw\/umamusu-wiki-requests\.json since .*not overwriting it/);
+  await writeFile(join(run, RECORD), '{"refusal":{"reason":"429"}}\n');
+  await writeFile(join(run, CACHE), '{"v":4}\n');
+  const notes: string[] = [];
+  await assert.rejects(keepWikiState({ root: run, base, log, summary: (m) => notes.push(m) }),
+    /main changed data\/raw\/umamusu-wiki-skills\.json since .*not overwriting it/);
   fetch();
-  assert.equal(show(RECORD), '{"refusal":{"reason":"pushed by hand"}}');
-  await writeFile(join(run, CACHE), '{"v":3}\n');
-  await rm(join(run, RECORD));
-  assert.deepEqual(await keepWikiState({ root: run, base, log }), [CACHE], 'a file main did not touch still goes, beside a newer one');
-  fetch();
-  assert.equal(show(CACHE), '{"v":3}');
-  assert.equal(await readFile(join(run, CACHE), 'utf8'), '{"v":3}\n');
+  assert.equal(show(RECORD), '{"refusal":{"reason":"429"}}', 'the refusal still reaches main');
+  assert.equal(show(CACHE), '{"v":"pushed by hand"}');
+  assert.match(notes[0]!, /^main changed data\/raw\/umamusu-wiki-skills\.json .* this run's copy:\n\n```json\n\{"v":4\}\n```$/);
+});
+
+test('the state push ignores a new check time alone and checks its arguments', async (t) => {
+  const { run, base, log } = await repos(t);
+  await writeFile(join(run, CACHE), '{"fetchedAt":"2026-12-07T00:00:00.000Z","v":1}\n');
+  assert.deepEqual(await keepWikiState({ root: run, base, log }), []);
+  await assert.rejects(keepWikiState({ root: run, base: 'f'.repeat(40), log }), /is not a commit/);
+  await assert.rejects(keepWikiState({ root: run, base, attempts: 0, log }), /attempts must be/);
 });
