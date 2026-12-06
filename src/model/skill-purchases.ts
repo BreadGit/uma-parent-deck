@@ -1,7 +1,7 @@
 import type { Card, Skill } from '../types.ts';
 import { purchaseCoverage, type Ctx } from './deck.ts';
 import { jointSkillForms, type FormDistribution } from './goal-skills.ts';
-import { combineSources, isDebuff, isEventSource, isWhite, lastStageShares, NO_HINT, purchasedOwnership, resolveEventSources, resolveTarget, sourceHintLevels, type EventRoll, type SkillSource, type Target } from './sparks.ts';
+import { chainPaths, combineSources, isDebuff, isEventSource, isWhite, NO_HINT, purchasedOwnership, resolveEventSources, resolveTarget, sourceHintLevels, type EventRoll, type SkillSource, type Target } from './sparks.ts';
 import { skillScore } from './rank.ts';
 import type { Aptitudes } from './races.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_DISCOUNT_PERCENT, HINT_LEVEL_MAX, SCENARIO_COMPLETION_SKILLS } from './rules.ts';
@@ -103,18 +103,11 @@ function groupYield(group: SkillSource[]): GroupYield {
   const events = resolveEventSources(group);
   const chained = events.filter((e) => e.chain);
   if (!chained.length) return events.reduce((acc, { roll }) => eitherYield(acc, scaleYield(rollYield(roll), roll.pFire)), NO_YIELD);
-  const stages = new Map<number, { pReach: number; y: GroupYield }>();
-  for (const { chain, roll } of chained) {
-    stages.set(chain!.stage, { pReach: chain!.pReach, y: eitherYield(stages.get(chain!.stage)?.y ?? NO_YIELD, rollYield(roll)) });
+  let total = NO_YIELD;
+  for (const { p, rolls } of chainPaths(chained.map(({ chain, roll }) => ({ chain: chain!, roll })))) {
+    const reached = scaleYield(rolls.reduce((acc, roll) => eitherYield(acc, rollYield(roll)), NO_YIELD), p);
+    total = { gold: total.gold + reached.gold, white: total.white + reached.white, both: total.both + reached.both };
   }
-  const ordered = [...stages].sort((a, b) => a[0] - b[0]).map(([, stage]) => stage);
-  const shares = lastStageShares(ordered.map((stage) => stage.pReach));
-  let reached = NO_YIELD, total = NO_YIELD;
-  ordered.forEach(({ y }, i) => {
-    reached = eitherYield(reached, y);
-    const deepest = scaleYield(reached, shares[i]!);
-    total = { gold: total.gold + deepest.gold, white: total.white + deepest.white, both: total.both + deepest.both };
-  });
   return total;
 }
 

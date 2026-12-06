@@ -7,8 +7,8 @@ import { DEFAULT_SETTINGS, isValidSetting, SETTING_SPEC, type Settings } from '.
 import { cardContribution, modelContribution, predictDeck, raceBonusSp, raceScale } from '../src/model/stats.ts';
 import { EFFECT, passives, uniqueExtras, uniqueUnlocked } from '../src/model/support-effects.ts';
 import { isGold, isNormal, isNormalOrGold, STATS, type Card, type Race, type Skill, type StatModel } from '../src/types.ts';
-import { resolveTarget, cardSourcesForTarget, combineSources, eventKeyOf, isCircle, isDebuff, isWhite, lastStageShares, eventSources, expectedHints, goldRollChance, lineageFromSides, lineageFromTotals, lineageSparks, pruneConflicts, sanitizeLineage, scenarioOptions, sparkChance, withLineageCopies, withLineageStars, type EventSource, type SkillSource } from '../src/model/sparks.ts';
-import { buildDeck, describeDeck, evaluate, makeCtx, rankCards, traineeCoverage, wishlistCandidates, type Ctx } from '../src/model/deck.ts';
+import { resolveTarget, cardSourcesForTarget, chainPaths, chainReach, combineSources, endsChain, eventKeyOf, isEventSource, resolveEventSources, isCircle, isDebuff, isWhite, nestedReaches, eventSources, expectedHints, goldRollChance, lineageFromSides, lineageFromTotals, lineageSparks, pruneConflicts, sanitizeLineage, scenarioOptions, sparkChance, withLineageCopies, withLineageStars, type ChainRef, type EventSource, type SkillSource, type Target } from '../src/model/sparks.ts';
+import { buildDeck, describeDeck, evaluate, makeCtx, purchaseCoverage, rankCards, traineeCoverage, wishlistCandidates, type Ctx } from '../src/model/deck.ts';
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
 import { skillScore, statScore, uniqueSkillLevel, uniqueSkillScore } from '../src/model/rank.ts';
 import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, inspirationUncapPerProc, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
@@ -198,14 +198,15 @@ test('ownership odds combine sources the way the game runs them: duplicates in o
   const fine = cardSourcesForTarget(must(data.cardById.get(30010)), 4, target('Speed Star'), 20, T, data, settings).filter((s) => eventKeyOf(s)?.endsWith(':chain:3'));
   const own = combineSources(fine);
   assert.ok(Math.abs(own.pAny - r3) < 1e-9 && Math.abs(own.pGold - r3 * g) < 1e-9 && Math.abs(own.pWhite - r3 * (1 - g)) < 1e-9, `Fine Motion chain 3: any ${own.pAny}, gold ${own.pGold}, white ${own.pWhite}`);
-  // Twin Turbo [TT Ignition!]: Givin' It 1000% from chain 2 (one outcome) and chain 3 (every outcome); reaching 3 implies 2
-  const turbo = cardSourcesForTarget(must(data.cardById.get(30112)), 4, target("Givin' It 1000%"), 20, T, data, settings).filter((s): s is EventSource & { chain: NonNullable<EventSource['chain']> } => s.kind === 'chain');
-  const [r1, r2] = settings.chainRatesSSR as [number, number];
-  const q2 = must(turbo.find((s) => s.chain.stage === 2)).pObtain / r2, q3 = must(turbo.find((s) => s.chain.stage === 3)).pObtain / r3;
-  assert.ok(Math.abs(q3 - 1) < 1e-9, `stage 3 gives the skill in every outcome, got ${q3}`);
-  const nested = (r1 - r2) * 0 + (r2 - r3) * q2 + r3 * (1 - (1 - q2) * (1 - q3));
-  assert.ok(Math.abs(combineSources(turbo).pAny - nested) < 1e-9, `nested ${nested}, got ${combineSources(turbo).pAny}`);
-  assert.ok(combineSources(turbo).pAny < 1 - (1 - r2 * q2) * (1 - r3 * q3), 'less than independent stages');
+  // Matikanetannhauser [Machitan☆Adventure]: Ramp Up from chain 1 (one of two outcomes) and It's On! from chain 3 (every
+  // outcome); no outcome ends the chain, so reaching 3 implies 1
+  const machitanFamily = cardSourcesForTarget(must(data.cardById.get(30103)), 4, target('Ramp Up'), 20, T, data, settings).filter((s): s is EventSource & { chain: NonNullable<EventSource['chain']> } => s.kind === 'chain');
+  const [r1] = settings.chainRatesSSR as [number];
+  const q1 = must(machitanFamily.find((s) => s.chain.stage === 1)).pObtain / r1, q3 = must(machitanFamily.find((s) => s.chain.stage === 3)).pObtain / r3;
+  assert.ok(Math.abs(q1 - 0.5) < 1e-9 && Math.abs(q3 - 1) < 1e-9, `chain 1 in one of two outcomes, chain 3 in every one: ${q1}, ${q3}`);
+  const nested = (r1 - r3) * q1 + r3 * (1 - (1 - q1) * (1 - q3));
+  assert.ok(Math.abs(combineSources(machitanFamily).pAny - nested) < 1e-9, `nested ${nested}, got ${combineSources(machitanFamily).pAny}`);
+  assert.ok(combineSources(machitanFamily).pAny < 1 - (1 - r1 * q1) * (1 - r3 * q3), 'less than independent stages');
   // a target offered by two options of one event counts one option
   const twoOptions: SkillSource[] = [0, 1].map((optionIndex) => ({ kind: 'chain', skillId: 1, gold: false, circle: false, pObtain: 0.5, isChoice: false, detail: '', event: { key: 'x:chain:1', label: '', option: `option ${optionIndex + 1}`, optionIndex } }));
   const pruned = pruneConflicts(new Map([[1, twoOptions]]), [1], [], settings, []).map.get(1)!;
@@ -229,6 +230,74 @@ test('ownership odds combine sources the way the game runs them: duplicates in o
   assert.ok(Math.abs(sparkChance({ pGold: 1, pWhite: 0 }, settings, 0) - settings.goldSparkRate) < 1e-9);
   assert.ok(Math.abs(sparkChance({ pGold: 0, pCircle: 1, pWhite: 0 }, settings, 0) - settings.circleSparkRate) < 1e-9);
   assert.ok(Math.abs(sparkChance({ pGold: 0, pWhite: 1 }, settings, 2) - settings.whiteSparkRate * 1.21) < 1e-9, 'each lineage copy multiplies by 1.1');
+});
+
+const close = (actual: number, expected: number, what: string) => assert.ok(Math.abs(actual - expected) < 1e-12, `${what}: ${actual} against ${expected}`);
+const chainSources = (card: Card, t: Target, priority: number[] | null) =>
+  (purchaseCoverage([{ card, lb: 4 }], [t], ctxOf({ priority })).get(t.id) ?? []).filter((s): s is EventSource & { chain: ChainRef } => s.kind === 'chain' && 'chain' in s && !!s.chain);
+
+test('a chain stage after an outcome that ends the chain is reached only through the outcomes that continue it', () => {
+  const [, r2, r3] = settings.chainRatesSSR as [number, number, number];
+  const [s1, s2] = settings.chainRatesSR as [number, number];
+  // Sweep Tosho [Lamplit Training of a Witch-to-Be]: chain 1's second option gives Maverick ○ and ends the chain; chain 2's first gives Levelheaded
+  const tosho = must(data.cardById.get(20023)), levelheaded = target('Levelheaded'), maverick = target('Maverick ○');
+  for (const priority of [null, [levelheaded.id]]) close(combineSources(chainSources(tosho, levelheaded, priority)).pAny, s2, `chain 1's top option (${priority}) keeps the measured reach`);
+  const cut = chainSources(tosho, levelheaded, [maverick.id, levelheaded.id]);
+  assert.equal(combineSources(cut).pAny, 0, 'Maverick ○ listed first takes the ending option, so chain 2 never comes');
+  assert.equal(must(cut[0]).pObtain, 0, 'the source shows the same chance');
+  assert.match(cut[0]!.detail, /an earlier stage can end the chain/);
+  close(combineSources(chainSources(tosho, maverick, [maverick.id])).pAny, s1, 'the ending option still gives its own skill');
+  // Twin Turbo [Turbo Booooost!]: the top options of chains 1 and 2 end the chain in one of their two outcomes; chain 2's other outcome gives Leader's Pride
+  const booster = must(data.cardById.get(30026));
+  close(combineSources(chainSources(booster, target("Leader's Pride"), null)).pAny, r2 / 2 * 0.5, 'chain 2 reached half the time, Leader\'s Pride in its continuing outcome');
+  const lead = combineSources(chainSources(booster, target('Early Lead'), null));
+  close(lead.pAny, r3 / 4, 'chain 3 reached a quarter of the time, its top option giving Early Lead or its gold Taking the Lead');
+  close(lead.pGold, r3 / 8, 'the gold in one of the two outcomes');
+  // Twin Turbo [TT Ignition!]: Givin' It 1000% comes at chain 2 only in the outcome that ends the chain, and at chain 3 in every outcome
+  const turbo = chainSources(must(data.cardById.get(30112)), target("Givin' It 1000%"), null), madDash = target("Givin' It 1000%");
+  const own = combineSources(turbo);
+  close(own.pAny, r2 / 4 + r3 / 4, 'chain 2 at half its reach gives it in one outcome; the other reaches chain 3 at half the onward rate');
+  close(own.pAny, turbo.reduce((p, s) => p + s.pObtain, 0), 'the two stages never both give it');
+  close(1 - (jointSkillForms([madDash], new Map([[madDash.id, turbo]]), data).components[0]!.distribution.states.get('0') ?? 0), own.pAny, 'the joint forms agree');
+});
+
+test('outcomes that end a chain only lower the chances of its later stages, and a chain without one keeps its measured reach', () => {
+  const kingHalo = must(data.cardById.get(30056)), [r1, , r3] = settings.chainRatesSSR as [number, number, number];
+  close(combineSources(chainSources(kingHalo, target('Uma Stan'), [target('Uma Stan').id])).pAny, r1, 'King Halo [Tonight, We Waltz]: Uma Stan at the first stage\'s measured rate');
+  const gapCloser = combineSources(chainSources(kingHalo, target('Gap Closer'), null));
+  close(gapCloser.pAny, r3, 'Gap Closer or its gold Blinding Flash at chain 3\'s measured rate');
+  close(gapCloser.pGold, r3 / 2, 'the gold in one of the two outcomes');
+  const strip = (s: SkillSource): SkillSource => isEventSource(s) && s.chain
+    ? { ...s, chain: { key: s.chain.key, stage: s.chain.stage, pReach: s.chain.pReach }, ...(s.roll ? { roll: { pFire: s.roll.pFire, outcomes: s.roll.outcomes } } : {}) } : s;
+  let compared = 0;
+  const lowered: string[] = [];
+  for (const card of cards) {
+    const endsAt = card.chainEvents.filter((ev) => ev.choices.some((c) => c.outcomes.some(endsChain))).map((ev) => ev.index);
+    const chain = eventSources(card, settings, data).filter((s) => s.kind === 'chain');
+    for (const s of chain) {
+      const earlier = endsAt.filter((stage) => stage < s.chain!.stage);
+      assert.deepEqual((s.chain!.exits ?? []).map((exit) => exit.stage), earlier, `${card.name} chain ${s.chain!.stage}: its exits are the earlier stages that can end it`);
+      if (!earlier.length) assert.equal(chainReach(s.chain!), s.chain!.pReach, `${card.name} chain ${s.chain!.stage}`);
+    }
+    for (const t of new Map(chain.map((s) => resolveTarget(s.skillId, data)).filter((t): t is Target => !!t).map((t) => [t.id, t])).values()) {
+      const sources = cardSourcesForTarget(card, 4, t, 20, T, data, settings).filter((s) => s.kind === 'chain');
+      const pruned = (list: SkillSource[]) => pruneConflicts(new Map([[t.id, list]]), null, [], settings, [t]).map.get(t.id)!;
+      const real = combineSources(pruned(sources)), without = combineSources(pruned(sources.map(strip)));
+      const events = resolveEventSources(pruned(sources).filter(isEventSource)).flatMap(({ chain, roll }) => chain ? [{ chain, roll }] : []);
+      close(chainPaths(events).reduce((p, path) => p + path.p, 0), 1, `${card.name}, ${t.name}: the ways the chain plays out`);
+      const deepest = Math.max(...sources.map((s) => (s as EventSource).chain!.stage));
+      if (endsAt.some((stage) => stage < deepest)) {
+        assert.ok(real.pAny <= without.pAny + 1e-12 && real.pGold <= without.pGold + 1e-12, `${card.name}, ${t.name}: ${real.pAny} against ${without.pAny} without ending outcomes`);
+        if (real.pAny < without.pAny - 1e-12) lowered.push(`${card.id} ${t.name}`);
+      } else {
+        close(real.pAny, without.pAny, `${card.name}, ${t.name}`); close(real.pGold, without.pGold, `${card.name}, ${t.name} gold`);
+      }
+      compared++;
+    }
+  }
+  assert.ok(compared > 300, `${compared} chain families compared`);
+  // With no prioritized list each event takes its top option, unless a target is on another; these top options end the chain in one outcome.
+  assert.deepEqual(lowered.sort(), ["30026 Early Lead", "30026 Leader's Pride", '30026 Watchful Eye', '30053 Productive Plan', '30078 Lucky Seven', '30112 Mad Dash']);
 });
 
 test('Pal and Group outings are skill sources at their own rates', () => {
@@ -837,7 +906,7 @@ test('chain stages: reach chances nest, so the per-skill odds and the joint form
       assert.ok(Math.abs(own.pAny - jointAny(sources)) < 1e-9, `${reaches} at stages ${stages}: marginal ${own.pAny}, joint ${jointAny(sources)}`);
     }
   }
-  assert.deepEqual(lastStageShares([1, 0, 1]), [1, 0, 0], 'a later stage cannot be reached more often than an earlier one');
+  assert.deepEqual(nestedReaches([1, 0, 1]), [1, 0, 0], 'a later stage cannot be reached more often than an earlier one');
   const impossible = chain([1, 0, 1]);
   assert.equal(combineSources(impossible).pAny, 1);
   assert.equal(jointAny(impossible), 1);

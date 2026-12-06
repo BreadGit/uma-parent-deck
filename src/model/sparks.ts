@@ -48,8 +48,15 @@ export function formOf(id: number, data: Data): SkillForm {
 /** `defaultIndex` is the option the run takes when no listed skill is on another; absent, it is the top option, 0. */
 export interface EventRef { key: string; label: string; option: string; optionIndex: number; defaultIndex?: number }
 export const defaultOption = (e: EventRef) => e.defaultIndex ?? 0;
-/** A stage of a card's chain (or a Pal card's dates): reaching stage k means every earlier stage happened too. */
-export interface ChainRef { key: string; stage: number; pReach: number }
+/** An earlier stage of a chain with an outcome that ends it: each option's share of outcomes that continue, and the option taken. */
+export interface ChainExit { stage: number; eventKey: string; continues: number[]; option: number }
+/**
+ * A stage of a card's chain (or a Pal card's dates): reaching stage k means every earlier stage happened and continued.
+ * `pReach` is the chance of reaching it when no earlier outcome ends the chain; `exits` are the earlier stages that can.
+ */
+export interface ChainRef { key: string; stage: number; pReach: number; exits?: ChainExit[] }
+/** The chance of reaching a chain stage through the options taken at its earlier stages. */
+export const chainReach = (chain: ChainRef): number => (chain.exits ?? []).reduce((p, exit) => p * (exit.continues[exit.option] ?? 1), chain.pReach);
 
 interface SourceBase extends SkillForm {
   skillId: number;
@@ -62,8 +69,8 @@ export interface PlainSource extends SourceBase { kind: 'hint' | 'innate' | 'awa
 /** Choice-gated when the skill comes from one option among several. */
 export interface EventSource extends SourceBase { kind: CardEvent['kind'] | TraineeEvent['kind'] | 'scenario'; isChoice: boolean; event: EventRef; linkedCharId?: number; chain?: ChainRef; roll?: EventRoll }
 export interface SkillReward extends SkillForm { skillId: number; share: number; rolled: boolean }
-/** Equally likely outcomes contain independent reward draws; skills within each draw are exclusive. */
-export interface EventRoll { pFire: number; outcomes: SkillReward[][][] }
+/** Equally likely outcomes contain independent reward draws; skills within each draw are exclusive. `ends` marks the outcomes that end a chain. */
+export interface EventRoll { pFire: number; outcomes: SkillReward[][][]; ends?: boolean[] }
 export interface ResolvedEvent { event: EventRef; chain?: ChainRef; roll: EventRoll }
 export type SkillSource = PlainSource | EventSource;
 export const isChoiceSource = (s: SkillSource): s is EventSource & { isChoice: true } => s.isChoice;
@@ -151,10 +158,16 @@ function outcomeDraws(outcome: Reward[], data: Data, settings: Settings): { shar
   return [...draws.values()];
 }
 
+/** GameTora's reward for an outcome after which the card's chain stops (docs/umamusume/refs/support-chain-events.md). */
+export const endsChain = (outcome: Reward[]): boolean => outcome.some((reward) => reward.t === 'ee');
+/** A chain event option's share of outcomes that let the chain go on. */
+const continuingShare = (outcomes: Reward[][]): number => outcomes.length ? outcomes.filter((o) => !endsChain(o)).length / outcomes.length : 1;
+
 /** Duplicate reward draws count once. */
 export function decodeEventRoll(raw: { pFire: number; outcomes: Reward[][] }, data: Data, settings: Settings): EventRoll {
+  const ends = raw.outcomes.map(endsChain);
   return { pFire: raw.pFire, outcomes: raw.outcomes.map((outcome) => outcomeDraws(outcome, data, settings)
-    .map(({ shares }) => shares.map(([skillId, chance]) => ({ skillId, ...chance, ...formOf(skillId, data) })))) };
+    .map(({ shares }) => shares.map(([skillId, chance]) => ({ skillId, ...chance, ...formOf(skillId, data) })))), ...(ends.some(Boolean) ? { ends } : {}) };
 }
 
 /** A skill's hint level from an option's outcomes: each draw weighs by its share of the skill, its rows equally within it. */
@@ -183,7 +196,7 @@ export function resolveEventSources(sources: EventSource[]): ResolvedEvent[] {
   return [...groups.values()].map((group) => {
     const first = group[0]!, allowed = new Set(group.map((s) => s.skillId));
     let roll: EventRoll;
-    if (first.roll) roll = { pFire: first.roll.pFire,
+    if (first.roll) roll = { ...first.roll,
       outcomes: first.roll.outcomes.map((outcome) => outcome.map((draw) => draw.filter((reward) => allowed.has(reward.skillId)))) };
     else {
       // Completion rewards and undecoded events retain their existing exclusive marginal rates.
@@ -247,7 +260,8 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
   perChoice.forEach(({ nOut, perSkill, roll, flagged, levels }, ci) => {
     for (const [id, { p, rolled }] of perSkill) {
       const inAll = perChoice.every((c) => c.perSkill.has(id));
-      const how = [nOut > 1 ? `one of ${nOut} outcomes` : '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : ''].filter(Boolean).join(', ');
+      const how = [nOut > 1 ? `one of ${nOut} outcomes` : '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : '',
+        extra.chain?.exits?.length ? 'an earlier stage can end the chain' : ''].filter(Boolean).join(', ');
       out.push({ kind: ev.kind, skillId: id, gold: false, circle: false, pObtain: pFire * p, hintLevels: levels(id), isChoice: nChoices > 1 && !inAll,
         event: { key: `${keyPrefix}:${ev.kind}:${ev.index}`, label: `${owner}'s ${name.charAt(0).toLowerCase()}${name.slice(1)}`, option: `option ${ci + 1}`, optionIndex: ci },
         detail: `${name}${how ? ` (${how})` : ''}`, roll, ...extra });
@@ -260,7 +274,13 @@ function computeEventSources(card: Card, settings: Settings, data: Data): EventS
   const out: EventSource[] = [];
   const chainRates = card.rarity === 'SSR' ? settings.chainRatesSSR : card.rarity === 'SR' ? settings.chainRatesSR : [];
   const scan = (ev: CardEvent, pFire: number, label: string, chain?: ChainRef) => out.push(...scanEvent(ev, pFire, label, card.name, String(card.id), settings, data, { cardName: card.name, ...(chain ? { chain } : {}) }));
-  card.chainEvents.forEach((ev) => { const pReach = chainRates[ev.index - 1] ?? 0; scan(ev, pReach, EVENT_LABEL.chain, { key: `${card.id}:chain`, stage: ev.index, pReach }); });
+  const exits: ChainExit[] = card.chainEvents.map((ev) => ({ stage: ev.index, eventKey: `${card.id}:chain:${ev.index}`, continues: ev.choices.map((c) => continuingShare(c.outcomes)), option: 0 }))
+    .filter((exit) => exit.continues.some((c) => c < 1));
+  card.chainEvents.forEach((ev) => {
+    const before = exits.filter((exit) => exit.stage < ev.index);
+    const chain: ChainRef = { key: `${card.id}:chain`, stage: ev.index, pReach: chainRates[ev.index - 1] ?? 0, ...(before.length ? { exits: before } : {}) };
+    scan(ev, chainReach(chain), EVENT_LABEL.chain, chain);
+  });
   const randomScale = Math.min(1, 2 / Math.max(1, card.randomEvents.length));
   card.randomEvents.forEach((ev) => scan(ev, settings.randomEventRate * randomScale, EVENT_LABEL.random));
   const nRec = card.recreationEvents.length;
@@ -539,7 +559,7 @@ export function chooseOption<T extends Offer>(offers: readonly T[], rank: (skill
 /**
  * One event yields one option, chosen by `chooseOption` from the targets' sources and the blockers. A target's skill that
  * several options give takes the option worth most to it. A null `priority` lists every target: each event goes to its
- * lowest target id, at its best option.
+ * lowest target id, at its best option. A later chain stage's reach follows the options taken at the stages before it.
  */
 export function pruneConflicts(map: Map<number, SkillSource[]>, priority: number[] | null, blockers: Blocker[], settings: Settings, targets: Target[]): { map: Map<number, SkillSource[]>; conflicts: Conflict[] } {
   const byEvent = new Map<string, Set<number>>();
@@ -575,8 +595,19 @@ export function pruneConflicts(map: Map<number, SkillSource[]>, priority: number
       .map((tid) => { const s = bestSource(sourcesFor(tid)); return { skillId: s.skillId, option: s.event.option, target: tid }; });
     if (blocker || dropped.length) conflicts.push({ eventKey: key, label: blocker?.event.label || sourcesFor(ordered[0]!)[0]!.event.label, taken: takenOption, dropped });
   }
+  const untargeted = (key: string) => {
+    const offers = blockers.filter((b) => b.event.key === key).map((b) => ({ skillId: b.skillId, optionIndex: b.event.optionIndex, event: b.event }));
+    return priority === null || !offers.length ? null : chooseOption(offers, rank, defaultOption(offers[0]!.event)).option;
+  };
+  const throughTaken = (s: SkillSource): SkillSource => {
+    if (!isEventSource(s) || !s.chain?.exits) return s;
+    const exits = s.chain.exits.map((exit) => ({ ...exit, option: taken.get(exit.eventKey) ?? untargeted(exit.eventKey) ?? exit.option }));
+    if (exits.every((exit, i) => exit.option === s.chain!.exits![i]!.option)) return s;
+    const chain = { ...s.chain, exits }, pFire = chainReach(chain);
+    return s.roll ? { ...s, chain, pObtain: pFire * rollChance(s.roll, (r) => r.skillId === s.skillId), roll: { ...s.roll, pFire } } : { ...s, chain };
+  };
   const out = new Map<number, SkillSource[]>();
-  for (const [tid, sources] of map) out.set(tid, sources.filter((s) => !isEventSource(s) || taken.get(s.event.key) === s.event.optionIndex));
+  for (const [tid, sources] of map) out.set(tid, sources.filter((s) => !isEventSource(s) || taken.get(s.event.key) === s.event.optionIndex).map(throughTaken));
   return { map: out, conflicts };
 }
 
@@ -588,14 +619,56 @@ export function purchasedOwnership(target: Target, hints: Ownership): Ownership 
   return { ...hints, pCircle: hints.pCircle + hints.pWhite, pWhite: 0 };
 }
 interface Mass { any: number; goldOrCircle: number; gold: number }
-const ZERO_MASS: Mass = { any: 0, goldOrCircle: 0, gold: 0 };
 const massOf = (s: SkillSource, p: number): Mass => ({ any: p, goldOrCircle: s.gold || s.circle ? p : 0, gold: s.gold ? p : 0 });
 
-/** For nested chain stages in order, the chance each one is the last reached. Reach chances are made non-increasing first. */
-export function lastStageShares(reaches: number[]): number[] {
+/** Reach chances of chain stages in order, made non-increasing: a later stage cannot be reached more often than an earlier one. */
+export function nestedReaches(reaches: number[]): number[] {
   const nested: number[] = [];
   reaches.forEach((p, i) => nested.push(Math.min(Math.max(0, Math.min(1, p)), i ? nested[i - 1]! : 1)));
-  return nested.map((p, i) => p - (nested[i + 1] ?? 0));
+  return nested;
+}
+
+/** One way a chain plays out: its chance and the rolls of the stages it reached, each narrowed to the outcome it took. */
+export interface ChainPath { p: number; rolls: EventRoll[] }
+/**
+ * The ways one chain plays out, from the rolls of its taken options; the chances add up to 1. Without ending outcomes a
+ * run reaches each stage at its nested `pReach`. An outcome marked in `ends` stops the chain there, and an earlier stage
+ * without rolls lets it go on at its taken option's share in `exits`. Several rolls at one stage are options left unpruned
+ * and yield independently.
+ */
+export function chainPaths(events: { chain: ChainRef; roll: EventRoll }[]): ChainPath[] {
+  const byStage = new Map<number, { pReach: number; rolls: EventRoll[] }>();
+  const exitShare = new Map<number, number>();
+  for (const { chain, roll } of events) {
+    const stage = byStage.get(chain.stage);
+    if (stage) stage.rolls.push(roll); else byStage.set(chain.stage, { pReach: chain.pReach, rolls: [roll] });
+    for (const exit of chain.exits ?? []) if (!exitShare.has(exit.stage)) exitShare.set(exit.stage, exit.continues[exit.option] ?? 1);
+  }
+  const stages = [...byStage].sort((a, b) => a[0] - b[0]);
+  const reach = nestedReaches(stages.map(([, stage]) => stage.pReach));
+  /** Continuing past the stages strictly between two that have rolls. */
+  const between = (from: number, to: number) => { let c = 1; for (let k = from + 1; k < to; k++) c *= exitShare.get(k) ?? 1; return c; };
+  const paths: ChainPath[] = [];
+  // `carry` is the chance of having continued through every earlier stage, so stage i is reached at reach[i] * carry.
+  const visit = (i: number, carry: number, rolls: EventRoll[]) => {
+    const [stage, { rolls: here }] = stages[i]!;
+    const branches: { share: number; continues: number; rolls: EventRoll[] }[] = [];
+    const only = here.length === 1 ? here[0]! : null;
+    if (only?.ends && only.ends.some(Boolean) && !only.ends.every(Boolean)) {
+      only.outcomes.forEach((outcome, o) => branches.push({ share: 1 / only.outcomes.length, continues: only.ends![o] ? 0 : 1,
+        rolls: [...rolls, { pFire: only.pFire, outcomes: [outcome], ends: [only.ends![o]!] }] }));
+    } else branches.push({ share: 1, continues: only?.ends?.every(Boolean) ? 0 : exitShare.get(stage) ?? 1, rolls: [...rolls, ...here] });
+    for (const branch of branches) {
+      const reached = reach[i]! * carry * branch.share;
+      const onward = i + 1 < stages.length ? carry * branch.share * branch.continues * between(stage, stages[i + 1]![0]) : 0;
+      paths.push({ p: reached - (onward ? reach[i + 1]! * onward : 0), rolls: branch.rolls });
+      if (onward) visit(i + 1, onward, branch.rolls);
+    }
+  };
+  const first = stages.length ? between(0, stages[0]![0]) : 0;
+  paths.push({ p: 1 - (stages.length ? reach[0]! * first : 0), rolls: [] });
+  if (first) visit(0, first, []);
+  return paths;
 }
 
 /**
@@ -604,28 +677,26 @@ export function lastStageShares(reaches: number[]): number[] {
  */
 export function combineSources(sources: SkillSource[]): Ownership {
   const groups = new Map<string, Mass>();
-  const chains = new Map<string, Map<number, { pReach: number; q: Mass }>>();
+  const chains = new Map<string, { chain: ChainRef; roll: EventRoll }[]>();
   let n = 0;
   for (const s of sources) if (!isEventSource(s)) groups.set(`plain:${n++}`, massOf(s, s.pObtain));
+  const masses = new Map<EventRoll, Mass>();
+  const massOfRoll = (roll: EventRoll): Mass => {
+    let q = masses.get(roll);
+    if (!q) masses.set(roll, q = { any: rollChance(roll, () => true), goldOrCircle: rollChance(roll, (s) => s.gold || s.circle), gold: rollChance(roll, (s) => s.gold) });
+    return q;
+  };
   for (const { event, chain, roll } of resolveEventSources(sources.filter(isEventSource))) {
-    const q = { any: rollChance(roll, () => true), goldOrCircle: rollChance(roll, (s) => s.gold || s.circle), gold: rollChance(roll, (s) => s.gold) };
-    if (chain) {
-      const stages = chains.get(chain.key) ?? new Map<number, { pReach: number; q: Mass }>();
-      const cur = stages.get(chain.stage)?.q ?? ZERO_MASS;
-      stages.set(chain.stage, { pReach: chain.pReach, q: { any: 1 - (1 - cur.any) * (1 - q.any), goldOrCircle: 1 - (1 - cur.goldOrCircle) * (1 - q.goldOrCircle), gold: 1 - (1 - cur.gold) * (1 - q.gold) } });
-      chains.set(chain.key, stages);
-    } else groups.set(`${event.key}#${event.optionIndex}`, { any: roll.pFire * q.any, goldOrCircle: roll.pFire * q.goldOrCircle, gold: roll.pFire * q.gold });
+    if (chain) chains.set(chain.key, [...(chains.get(chain.key) ?? []), { chain, roll }]);
+    else { const q = massOfRoll(roll); groups.set(`${event.key}#${event.optionIndex}`, { any: roll.pFire * q.any, goldOrCircle: roll.pFire * q.goldOrCircle, gold: roll.pFire * q.gold }); }
   }
-  for (const [key, stages] of chains) {
-    const ordered = [...stages].sort((a, b) => a[0] - b[0]);
-    const shares = lastStageShares(ordered.map(([, stage]) => stage.pReach));
+  for (const [key, events] of chains) {
     const total: Mass = { any: 0, goldOrCircle: 0, gold: 0 };
-    const miss = { any: 1, goldOrCircle: 1, gold: 1 };
-    ordered.forEach(([, { q }], i) => {
-      miss.any *= 1 - q.any; miss.goldOrCircle *= 1 - q.goldOrCircle; miss.gold *= 1 - q.gold;
-      const deepest = shares[i]!;
-      total.any += deepest * (1 - miss.any); total.goldOrCircle += deepest * (1 - miss.goldOrCircle); total.gold += deepest * (1 - miss.gold);
-    });
+    for (const { p, rolls } of chainPaths(events)) {
+      const miss = { any: 1, goldOrCircle: 1, gold: 1 };
+      for (const roll of rolls) { const q = massOfRoll(roll); miss.any *= 1 - q.any; miss.goldOrCircle *= 1 - q.goldOrCircle; miss.gold *= 1 - q.gold; }
+      total.any += p * (1 - miss.any); total.goldOrCircle += p * (1 - miss.goldOrCircle); total.gold += p * (1 - miss.gold);
+    }
     groups.set(`chain:${key}`, total);
   }
   let noAny = 1, noGoldOrCircle = 1, noGold = 1;

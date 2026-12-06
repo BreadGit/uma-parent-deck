@@ -34,9 +34,11 @@ test("Twin Turbo's chain reward is on its event's top option, so it counts wheth
   const card = must(data.cardById.get(30026)), target = resolveTarget(200532, data)!;
   const sources = cardSourcesForTarget(card, 4, target, 20, 72, data, settings);
   const listed = check([target], new Map([[target.id, sources]]), [target.id]);
-  // Chain 3 fires in 12% of runs; half its outcomes give gold (40%), half white (20%).
-  close(listed.available[0]!, .12);
-  close(listed.each[0]!, .12 * .5 * .4 + .12 * .5 * .2);
+  // Chain 3 comes in 12% of runs that do not end the chain earlier; the top options of chains 1 and 2 each end it in one
+  // of two outcomes. Half its outcomes give gold (40%), half white (20%).
+  const reach = .12 / 4;
+  close(listed.available[0]!, reach);
+  close(listed.each[0]!, reach * .5 * .4 + reach * .5 * .2);
   const unlisted = check([target], new Map([[target.id, sources]]), [200352]);
   close(unlisted.available[0]!, listed.available[0]!);
   close(unlisted.each[0]!, listed.each[0]!);

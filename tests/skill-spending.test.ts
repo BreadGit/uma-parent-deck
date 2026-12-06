@@ -366,4 +366,10 @@ test('a gold from a later chain stage comes with an earlier stage\'s white hint 
   assert.deepEqual(chain.map((s) => [s.gold, isEventSource(s) ? s.chain?.stage : null]), [[false, 1], [true, 3]], 'stage 1: the white +1 in one of two outcomes; stage 3: the gold');
   near(whiteHintLevels(chain).withGold, [.5, .5, 0, 0, 0, 0], 'reaching stage 3 means stage 1 was reached, which hinted the white form half the time');
   near(whiteHintLevels(chain).alone, [0, 1, 0, 0, 0, 0], 'the white form alone at level 1');
+  // The same chain if stage 1's outcome with the white hint ended it
+  const ending = chain.filter(isEventSource).map((s): SkillSource => s.chain!.stage === 1
+    ? { ...s, roll: { ...s.roll!, ends: [true, false] } }
+    : { ...s, chain: { ...s.chain!, exits: [{ stage: 1, eventKey: `${tannhauser.id}:chain:1`, continues: [.5], option: 0 }] } });
+  near(whiteHintLevels(ending).withGold, [1, 0, 0, 0, 0, 0], 'stage 3 comes only after the outcome without the white hint');
+  near(whiteHintLevels(ending).alone, [0, 1, 0, 0, 0, 0], 'the white form alone at level 1');
 });
