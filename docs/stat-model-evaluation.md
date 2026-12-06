@@ -261,7 +261,7 @@ Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The p
 given to the planner match their screenshots, and the replay enters the skill sparks of both
 parents and their legacy origins (35 skill families) as lineage and ranks skills with Wet
 Conditions ○ as the one prioritized skill, as the runs did. The planner, given the same lineage,
-would also list two lineage families for their events and shows 18,541 under Sprint. Race sparks
+would also list two lineage families for their events, which the replay leaves out. Race sparks
 that hint a skill are left out: the planner has no input for them, and they activate at a third of
 a white spark's rate ([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
@@ -278,7 +278,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) | 1,549 (+0.6%) |
 | Skill points | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) | 2,944 (-3.5%) |
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
-| Rating | 18,530 ± 501 | 18,723 (-1.0%) | 19,034 (-2.6%) | 18,999 (-2.5%) |
+| Rating | 18,732 ± 501 | 18,723 (0.0%) | 19,034 (-1.6%) | 18,999 (-1.4%) |
 
 | | Predicted, Balanced | Run 4 |
 |---|---|---|
@@ -292,7 +292,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,535 (+1.5%) |
 | Skill points | 2,842 | 2,843 (0.0%) |
 | Fans | 543,309 | 550,745 (-1.4%) |
-| Rating | 18,314 ± 507 | 18,396 (-0.4%) |
+| Rating | 18,516 ± 507 | 18,396 (+0.7%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
 in all four. Skill points are inside the 3% mark in runs 1, 2 and 4 and 3.5% low in run 3, and 1.1%
@@ -334,27 +334,28 @@ below the mean of the three Sprint runs.
   activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
   allowance of 11; its final guts was 2.7 standard deviations above the prediction, more than half
   of it the Events row's guts offset.
-- The rating is under-predicted by 82 to 504. By the planner's stat score the logged stats are
-  worth 12,674, 13,120, 12,678 and 12,421 against 12,501 predicted under Sprint and 12,285 under
-  Balanced, so 173, 619, 177 and 136 of the gap is stats. That leaves 6,049, 5,914, 6,321 and 5,975
-  for skills, the unique skill included, against 6,028 predicted under either focus: off by -21,
-  +114, -293 and +53, -36 on average. The prediction spends all its SP on skills its sources
+- The rating is 9 and 120 high in runs 1 and 4 and 302 and 267 low in runs 2 and 3. By the
+  planner's stat score the logged stats are worth 12,674, 13,120, 12,678 and 12,421 against 12,501
+  predicted under Sprint and 12,285 under Balanced, so stats are 173, 619, 177 and 136 low. That
+  leaves 6,049, 5,914, 6,321 and 5,975 for skills, the unique skill included, against 6,231
+  predicted under either focus: off by +182, +317, -90 and +256, +166 on average. The prediction spends all its SP on skills its sources
   supply, none at the reference rate. The test holds each run to twice the spread of the four
   logged skill parts (180, so 359) and their mean to twice its standard error (180); the runs share
   every input to the skill part, so that spread is what the model cannot predict. Priced at full
-  price, the skill part is 5,568, 497 low on average, and the test fails.
-- What the skill part leaves out: the estimate values Wisdom of the Sun, a gold skill without a
-  rating, at the rarity fallback of 508, and runs 1 and 2 suggest it and Divine Speed are worth
-  about 250 more together
-  ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating));
-  the records cannot split that between the two, so no allowance is added. The estimate does not
-  buy Divine Speed, the evolved skill runs 3 and 4 bought (Breakaway Scheme), or anything Fast
-  Learner made affordable in run 3 ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)).
-  Run 3, the furthest under, is the one with all three.
+  price, the skill part is 5,662, 403 low on average, and the test fails.
+- What the skill part gets wrong is the choice of skills, not their ratings: every skill the runs
+  bought has a rating, and each logged rating is exactly its stat score, unique skill and bought
+  skills' ratings
+  ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating)).
+  The estimate does not buy Divine Speed, the evolved skill runs 3 and 4 hold (Breakaway Scheme), or
+  anything Fast Learner made affordable in run 3
+  ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)), and still rates
+  its purchases 166 above the runs' on average. Run 3, the only run it falls short of, is the one with
+  all three.
   Before the rank estimate expected the April unique-skill check, priced skills at their hint
   levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)) and the
   replay entered the lineage, it predicted 17,826, with 5,325 for skills. The lineage and prioritized
-  skill add 172 to the skill part.
+  skill add 156 to the skill part.
 
 ## Race Bonus and career skill points
 

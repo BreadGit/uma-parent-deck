@@ -347,14 +347,12 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
   also 680 above its stat score, which leaves nothing for bought skills; fan run 1 logs no rating.
   The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
 - With the unique skill at level 5 and each bought skill's top form rated for the logged
-  aptitudes, real runs 1 and 2 each come out 250 below their logged ratings. Both bought Divine
-  Speed and Wisdom of the Sun, the two gold skills without an individual rating
-  ([skill evaluation](skill-evaluation.md)), counted here at 508 each, the rating of In Body and Mind
-  and Escape Artist. If nothing else differs, the two are worth 1,266 together.
-- Real runs 3 and 4 bought both too, and Breakaway Scheme, an evolved skill without a rating,
-  in place of Escape Artist. With Breakaway Scheme counted at 200, each comes out 726 below its
-  logged rating. If Divine Speed and Wisdom of the Sun are worth the same in all four runs,
-  Breakaway Scheme is worth 676.
+  aptitudes ([GameWith's values](skill-evaluation.md#gamewiths-skill-tables)), every real run's
+  logged rating is exactly the stat score, the unique skill and the bought skills' ratings. All four
+  bought Divine Speed and Wisdom of the Sun, 633 each, and runs 3 and 4 hold the evolved skill
+  Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Counted
+  at the tool's fallbacks instead (508 for a gold skill, 200 for an evolved one), runs 1 and 2 come
+  out 250 below their logs and runs 3 and 4 726 below.
 
 ## Race Bonus and the Events skill points
 
