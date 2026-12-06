@@ -171,9 +171,10 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
       remaining.splice(remaining.indexOf(best), 1);
     }
   }
-  const result = (): GoalSearchResult<T> => {
+  /** The search steers by the best chance; only the deck it returns takes stats into account between tied chances. */
+  const result = (choose = chooseGoal): GoalSearchResult<T> => {
     const candidates = [...evaluated.values()];
-    return { best: chooseDeck(candidates, options.tolerance), candidates, exhaustive, evaluated: candidates.length, screened: screenedKeys.size };
+    return { best: choose(candidates, options.tolerance), candidates, exhaustive, evaluated: candidates.length, screened: screenedKeys.size };
   };
   if (!exhaustive && options.screen) {
     const initial = result();
@@ -221,5 +222,5 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
     }
   }
   for (const entries of options.candidates ?? []) evaluate(entries, Infinity);
-  return { ...result(), legal };
+  return { ...result(chooseDeck), legal };
 }

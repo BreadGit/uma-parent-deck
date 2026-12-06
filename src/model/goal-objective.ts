@@ -43,10 +43,16 @@ export function goalChanceTied(a: GoalScore, b: GoalScore): boolean {
   return a.count === b.count && Math.abs(a.preferred - b.preferred) <= Math.max(a.preferred, b.preferred) * 1e-12
     && chanceTied(a.probability, b.probability) && chanceTied(a.upperProbability, b.upperProbability);
 }
-/** The deck to show: `chooseGoal`'s, or the one with the most stats among those whose chance ties with it. */
+/**
+ * The deck to show: `chooseGoal`'s, or the one with the most stats among those whose chance ties with it. A deck below
+ * the preferred-spark window of the best chance qualifies only by tying with that best chance itself.
+ */
 export function chooseDeck<T extends { score: GoalScore; key: string; statPower: number }>(candidates: T[], tolerance: number): T {
-  const best = chooseGoal(candidates, tolerance);
-  return candidates.reduce((kept, c) => (goalChanceTied(c.score, best.score) && c.statPower > kept.statPower ? c : kept), best);
+  const chosen = chooseGoal(candidates, tolerance);
+  const top = candidates.filter((c) => c.score.count === chosen.score.count).reduce((a, c) => (c.score.comparison > a.score.comparison ? c : a), chosen);
+  const inWindow = (c: T) => c.score.comparison >= top.score.comparison * (1 - tolerance) || goalChanceTied(c.score, top.score);
+  return candidates.filter((c) => c === chosen || (goalChanceTied(c.score, chosen.score) && inWindow(c)))
+    .sort((a, b) => b.statPower - a.statPower || b.score.comparison - a.score.comparison || (a === chosen ? -1 : b === chosen ? 1 : a.key.localeCompare(b.key)))[0]!;
 }
 
 export interface GoalSources { forms: FormDistribution; copies: number[] }

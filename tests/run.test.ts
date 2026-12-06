@@ -660,6 +660,9 @@ test('between two linked cards whose parent goal chances count as equal, the one
   const has = (plan: ReturnType<typeof planRun>, id: number) => plan.deckResult.deck.some((d) => d.card.id === id);
   const suggested = planRun(input, settings, inventory, data, { search: false });
   assert.ok(has(suggested, strong) && !has(suggested, rare), suggested.deckResult.steps.join('\n'));
+  const note = must(suggested.deckResult.steps.find((s) => s.startsWith(must(data.cardById.get(strong)).name)), suggested.deckResult.steps.join('\n'));
+  assert.ok(note.includes(`; picked over ${must(data.cardById.get(rare)).name} for its stats, since their chances count as equal`), note);
+  assert.ok(!/so stats decide/.test(note), `the chance, not stats, separates the linked deck from the one without it: ${note}`);
   const found = planRun(input, settings, inventory, data, { budget: 1 });
   assert.ok(has(found, strong) && !has(found, rare), found.deckResult.steps.join('\n'));
 });
