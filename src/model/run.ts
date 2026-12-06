@@ -580,23 +580,26 @@ function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, bySt
 
 /**
  * The deck option with the best parent goal chance, by the deck search's own measure, among those with as many cards
- * as the builder's pick; stats decide between chances that tie. The builder's pick stands when every option has the
- * same goal score.
+ * as the builder's pick; stats decide between chances that tie. The builder's pick stands, with its own note, when
+ * every option has the same goal score and none has more stats.
  */
 function goalChoice(options: DeckOption[], builderPick: { index: number; note: string | null }, evaluate: (entries: GoalDeckEntry[]) => { score: GoalScore; statPower: number }, settings: Settings, ctx: Ctx): { index: number; note: string | null } {
   if (options.length < 2) return builderPick;
   const cards = options[builderPick.index]!.result.deck.length;
   const scored = options.flatMap((o, i) => o.result.deck.length === cards ? [{ i, key: i === builderPick.index ? '0' : String(i + 1), ...evaluate(o.result.deck) }] : []);
   const same = (a: GoalScore, b: GoalScore) => a.count === b.count && a.comparison === b.comparison && a.preferred === b.preferred;
-  if (scored.every((c) => same(c.score, scored[0]!.score))) return builderPick;
   const winner = chooseDeck(scored, settings.goalTieTolerance);
+  if (winner.i === builderPick.index && scored.every((c) => same(c.score, scored[0]!.score))) return builderPick;
   const linkedWins = !!options[winner.i]!.linked;
   const rivals = scored.filter((c) => !!options[c.i]!.linked !== linkedWins);
   if (!rivals.length) return { index: winner.i, note: linkedWins ? linkedNote(options[winner.i]!, true, 'the deck without it would leave a slot empty', ctx) : builderPick.note };
   const rival = chooseDeck(rivals, settings.goalTieTolerance);
   const [withIt, without] = linkedWins ? [winner, rival] : [rival, winner];
-  const byStats = goalChanceTied(winner.score, rival.score) && winner.statPower > rival.statPower;
-  return { index: winner.i, note: linkedNote(options[withIt.i]!, linkedWins, goalReason(withIt.score, without.score, linkedWins, byStats, settings), ctx) };
+  const statsBeat = (other: typeof winner) => goalChanceTied(winner.score, other.score) && winner.statPower > other.statPower && winner.score.comparison <= other.score.comparison;
+  const byChance = chooseGoal(scored, settings.goalTieTolerance), passedOver = options[byChance.i]!.linked;
+  const overLinked = linkedWins && passedOver && byChance.i !== winner.i && statsBeat(byChance)
+    ? `; picked over ${passedOver.entry.card.name} for its stats, since their chances count as equal` : '';
+  return { index: winner.i, note: linkedNote(options[withIt.i]!, linkedWins, goalReason(withIt.score, without.score, linkedWins, statsBeat(rival), settings) + overLinked, ctx) };
 }
 
 /** Plan the whole run: schedule, deck, prediction, rank estimate and prioritized skills. Pure; the app memoizes it. */

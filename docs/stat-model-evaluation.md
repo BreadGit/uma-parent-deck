@@ -666,8 +666,10 @@ relative tolerance allows preferred skills to decide among near-ties.
 Among fully evaluated decks whose chance counts as equal to the chosen one's, the deck with the
 most focus-weighted stats is shown. Chances count as equal when they meet as many goal parts with
 the same preferred score and differ by at most 0.1 percentage points and 0.2% of the larger chance
-(`goalChanceTied()` in `src/model/goal-objective.ts`). The same rule picks between the builder's
-decks with and without each linked card.
+(`goalChanceTied()` in `src/model/goal-objective.ts`). The search steers by chance alone and applies
+the rule only to the deck it returns, so stats do not change which decks it evaluates. A deck below
+the preferred-skill window of the best chance qualifies only by tying with that best chance. The
+same rule picks between the builder's decks with and without each linked card.
 Exploration retains its strongest required-goal candidate alongside candidates favored by the
 preferred-skill tradeoff, so preferred skills do not steer every path away from a promising deck.
 The final comparison still uses the configured tolerance.
