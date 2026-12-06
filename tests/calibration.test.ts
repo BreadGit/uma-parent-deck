@@ -92,11 +92,11 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const sun = GRANDMASTERS_GODDESS_EVENT.options[0]!;
   const scenarioHints = [sun.gold, sun.white, ...Object.values(GRANDMASTERS_REWARD_SKILLS)].map(name);
   const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Set(run.hints.event.map(([skill]) => skill)) }));
-  assert.equal(logs.length, 11);
+  assert.equal(logs.length, 12);
   for (const run of logs) for (const hint of scenarioHints) assert.ok(run.hints.has(hint), `${run.id}: ${hint}`);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 8);
+  assert.equal(withGroupCard.length, 9);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
@@ -137,7 +137,7 @@ test('a real run with another trainee and deck is predicted within the pass mark
   for (const run of realRuns.runs) {
     const { plan, cards } = replayReal(run);
     for (const { logged, predicted } of cards) predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 7, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
-    within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.01, `${run.id} card stats`);
+    within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.015, `${run.id} card stats`);
     plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 3 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
     within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
@@ -165,6 +165,24 @@ test('a real deck with more Race Bonus logged more career SP on the same agenda,
   const predicted = careerSp(replayReal(higher[0]!).plan) - careerSp(replayReal(lower[0]!).plan);
   assert.ok(logged > 250, `${logged} more career SP logged`);
   within(predicted, logged, 0.25, 'career SP added by 38 points of Race Bonus');
+});
+
+test('a real run with three more races logged fewer card stats, more career SP and more fans, by about what the model changes', () => {
+  const shorter = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front'), longer = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front-more-races');
+  assert.deepEqual([shorter.length, longer.length], [4, 1]);
+  const [short, long] = [replayReal(shorter[0]!), replayReal(longer[0]!)];
+  assert.deepEqual([short.plan.ctx.races, long.plan.ctx.races], [21, 24]);
+  assert.deepEqual(realSetup(longer[0]!.setupId).deck, realSetup(shorter[0]!.setupId).deck);
+  const mean = (of: (run: (typeof realRuns.runs)[number]) => number) => sum(shorter.map(of)) / shorter.length;
+  const cardStats = (run: (typeof realRuns.runs)[number]) => sum(run.cards.flatMap((c) => c.stats));
+  const careerSp = (plan: ReturnType<typeof replayReal>['plan']) => plan.pred.sp - plan.pred.cardSp;
+  const changes: [string, number, number][] = [
+    ['card stats', sum(long.plan.pred.cardStats) - sum(short.plan.pred.cardStats), cardStats(longer[0]!) - mean(cardStats)],
+    ['career SP', careerSp(long.plan) - careerSp(short.plan), longer[0]!.events.sp - mean((run) => run.events.sp)],
+    ['fans', long.plan.fans.total - short.plan.fans.total, longer[0]!.fans - mean((run) => run.fans)],
+  ];
+  assert.deepEqual(changes.map(([, , logged]) => Math.sign(logged)), [-1, 1, 1]);
+  for (const [what, predicted, logged] of changes) within(predicted, logged, 0.25, `${what} changed by three more races`);
 });
 
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */

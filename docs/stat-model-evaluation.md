@@ -252,11 +252,11 @@ accuracy estimate for a new deck or trainee. The Our Grand Concert run is not us
 
 ### Real runs
 
-Five runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
-logged races ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 4 share a deck with
+Six runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
+logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 4 share a deck with
 two of the calibration deck's cards (Agnes Digital and Progenitors and Guides) and 25% Race Bonus.
-Run 5 changed four cards for 63% Race Bonus. Runs 1 to 3 and 5 used the
-Sprint focus and run 4 the Balanced focus. The Predicted columns are the current model's, which
+Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
+Runs 1 to 3, 5 and 6 used the Sprint focus and run 4 the Balanced focus. The Predicted columns are the current model's, which
 `tests/calibration.test.ts` reproduces from the record. The prediction made before run 1 had no
 Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The parents' blue sparks
 given to the planner match their screenshots.
@@ -304,9 +304,39 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Fans | 676,508 | 684,938 (-1.2%) |
 | Rating | 17,256 ± 508 | 17,732 (-2.7%) |
 
+| | Predicted, three more races | Run 6 |
+|---|---|---|
+| Logged races, wins | 24, 23.2 | 24, 23 |
+| Final stats | 1280/598/1166/651/635 | 1320/572/1152/720/634 (-1.5%) |
+| Card rows, summed | 379/258/538/279/190 | 386/260/545/286/190 (-1.4%) |
+| Events row | 687/216/400/256/345 | 799/153/364/342/322 (-3.8%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 147/50/145/0/30 (-7.0%) |
+| Stat cap increases | 64/12/42/0/0 | 61/16/42/0/4 |
+| Card skill points | 1,240 | 1,265 (-2.0%) |
+| Events skill points | 1,728 | 1,701 (+1.6%) |
+| Skill points | 2,968 | 2,966 (+0.1%) |
+| Fans | 604,300 | 599,698 (+0.8%) |
+| Rating | 17,304 ± 505 | 17,857 (-3.1%) |
+
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in all five. Skill points are inside the 3% mark in runs 1, 2, 4 and 5 and 3.5% low in run 3, and 1.1%
+in all six. Skill points are inside the 3% mark in runs 1, 2, 4, 5 and 6 and 3.5% low in run 3, and 1.1%
 below the mean of the three Sprint runs with the first deck.
+
+- Run 6 tested the race count: the first deck and focus with three more G1 races, 24 logged. The
+  prediction was saved before the run. Against the mean of runs 1 to 4 the log moved the way the
+  model moves and by a little less: card stats 88 lower where the model takes 103, Events skill
+  points 144 higher where it adds 170, fans 52,198 higher where it adds 60,991. The test holds
+  each of the three changes to within 25%. The Events skill points give 38.4 a race before the
+  bonus, with about 9 either side, the second pair to read near 38 against the 45.3 the rule uses.
+- Run 6's card rows are 1.4% above the prediction, each card by 1 to 7 in a stat, against 0.9% in
+  runs 2 to 5; the test's mark on the card total for a real run is 1.5%.
+- Run 6's Events row did not lose the speed the model takes for more races. The model lowers the
+  row from 741/209/404/229/364 at 21 races to 687/216/400/256/345 at 24. The log went from the
+  Sprint mean of 786/173/410/286/342 to 799/153/364/342/322: speed 13 higher where the model takes
+  54, guts 56 higher where it adds 27, power 46 lower where it takes 4. The row's total, 1,980, is
+  inside the 1,976 to 2,009 of the five runs at 21 races, where the model lowers it by 43. Final
+  speed is 1.8 and final guts 2.1 standard deviations above the prediction, inside the test's
+  three. This rests on one run.
 
 - Run 5 tested the Race Bonus rule on a deck built for it. The prediction was saved before the
   run. With 38 points more Race Bonus on the same agenda, the Events row logged 305 more skill
