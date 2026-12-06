@@ -1,12 +1,13 @@
 // Rebuilds data/skill-ratings.json from GameWith's evaluation simulator page, whose skill tables are saved in
 // data/raw/gamewith-skills.json. Load policy: GAMEWITH in source-request.ts. A failed or refused request, a changed
 // page or a large drop in rated skills keeps the saved data and prints a warning; the command still succeeds.
-// A refusal or bot check also writes data/raw/gamewith-refusal.json, which stops requests until it is removed.
+// data/raw/gamewith-requests.json records the last request, which spaces requests a week apart, and a refusal or bot
+// check, which stops them until it is removed.
 //
 // Usage: node scripts/fetch-skill-ratings.ts [--offline | --force]
 // --offline makes no request and rebuilds from the saved page.
 // --force requests the page even when the saved copy is recent or a refusal is recorded.
-import { appendFile, rm } from 'node:fs/promises';
+import { appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import { GAMEWITH, createThrottle, requestSource } from './source-request.ts';
 import { exists, readJson, readJsonOr, writeJson } from './json-file.ts';
@@ -99,34 +100,32 @@ export function embeddedData(html: string, name: string): Literal {
 export type PageDownload = { html: string; requests: number } | { failure: string; stop: boolean; requests: number };
 
 /**
- * Requests GameWith's skill evaluation page under the GAMEWITH load policy. A refusal or bot check returns
- * `stop: true`: no further request to gamewith.jp should be made until someone has looked at it.
+ * Requests GameWith's skill evaluation page under the GAMEWITH load policy. Any answer other than the page or a server
+ * error, such as a refusal, a missing page or a bot check, returns `stop: true`: no further request to gamewith.jp
+ * should be made until someone has looked at it.
  */
 export async function downloadSkillPage(url: string = GAMEWITH.skillsPage,
   options: { wait?: (ms: number) => Promise<void>; delayMs?: number; timeoutMs?: number } = {}): Promise<PageDownload> {
   const throttle = createThrottle(options.delayMs ?? GAMEWITH.delayMs);
-  let response: Response;
   try {
-    response = await requestSource(url, throttle.wait, GAMEWITH.userAgent, { attempts: GAMEWITH.attempts,
+    const response = await requestSource(url, throttle.wait, GAMEWITH.userAgent, { attempts: GAMEWITH.attempts,
       retryStatuses: GAMEWITH.retryStatuses, backoffMs: options.delayMs ?? GAMEWITH.delayMs, wait: options.wait, timeoutMs: options.timeoutMs });
+    const { status } = response;
+    if (!response.ok) {
+      const retryAfter = response.headers.get('retry-after');
+      await response.body?.cancel();
+      const detail = `HTTP ${status}${retryAfter ? `, Retry-After ${retryAfter}` : ''}`;
+      if ((GAMEWITH.retryStatuses as readonly number[]).includes(status)) return { failure: `GameWith had a server error (${detail})`, stop: false, requests: throttle.count };
+      return { failure: `GameWith ${status === 403 || status === 429 ? 'refused the request' : 'did not serve the page'} (${detail})`, stop: true, requests: throttle.count };
+    }
+    const html = await response.text();
+    if (!html.includes('window.skillDatas=') && (status !== 200 || BOT_CHECK.test(html))) {
+      return { failure: `GameWith answered with a bot check instead of the page (HTTP ${status})`, stop: true, requests: throttle.count };
+    }
+    return { html, requests: throttle.count };
   } catch (error) {
     return { failure: `request failed: ${errorMessage(error)}`, stop: false, requests: throttle.count };
   }
-  if (response.status === 403 || response.status === 429) {
-    const retryAfter = response.headers.get('retry-after');
-    await response.body?.cancel();
-    return { failure: `GameWith refused the request (HTTP ${response.status}${retryAfter ? `, Retry-After ${retryAfter}` : ''})`,
-      stop: true, requests: throttle.count };
-  }
-  if (!response.ok) {
-    await response.body?.cancel();
-    return { failure: `HTTP ${response.status}`, stop: false, requests: throttle.count };
-  }
-  const html = await response.text();
-  if (!html.includes('window.skillDatas=') && BOT_CHECK.test(html)) {
-    return { failure: 'GameWith answered with a bot check instead of the page', stop: true, requests: throttle.count };
-  }
-  return { html, requests: throttle.count };
 }
 
 /** The rows of the page's skill table: name, class (1 normal, 2 gold, 3 unique), evaluation points and prerequisite. */
@@ -160,9 +159,12 @@ export function validateSkillPage(value: unknown): SkillPage {
   return value as unknown as SkillPage;
 }
 
-/** The skill tables embedded in the page, ready to save. */
+/** The rows and fields of the page's skill tables that the import reads, ready to save: unique skills are left out. */
 export function skillPageFrom(html: string, url: string, fetchedAt: string): SkillPage {
-  return validateSkillPage({ url, fetchedAt, skillDatas: embeddedData(html, 'skillDatas'), evoSkillDatas: embeddedData(html, 'evoSkillDatas') });
+  const page = validateSkillPage({ url, fetchedAt, skillDatas: embeddedData(html, 'skillDatas'), evoSkillDatas: embeddedData(html, 'evoSkillDatas') });
+  return { url, fetchedAt,
+    skillDatas: page.skillDatas.filter((row) => row.c !== '3').map(({ n, c, ap, p }) => (p === undefined ? { n, c, ap } : { n, c, ap, p })),
+    evoSkillDatas: page.evoSkillDatas.map(({ sa, sb, sp }) => ({ sa, sb, sp })) };
 }
 
 /** Japanese skill names compared up to Unicode compatibility forms, the large circles and the wave dash's two encodings. */
@@ -233,14 +235,15 @@ export const MIN_KEPT_SHARE = 0.9;
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 export const RAW_PAGE = path.join(ROOT, 'data', 'raw', 'gamewith-skills.json');
-/** Written when GameWith refuses a request or answers with a bot check; while it exists, no request is made. */
-export const REFUSAL = path.join(ROOT, 'data', 'raw', 'gamewith-refusal.json');
+/** When the last request to GameWith was made, and the refusal or bot check that stops further requests, if any. */
+export const REQUEST_LOG = path.join(ROOT, 'data', 'raw', 'gamewith-requests.json');
+interface RequestLog { lastRequestAt: string; refusal?: { at: string; reason: string } }
 
 export interface RefreshOptions {
   offline?: boolean;
   force?: boolean;
   rawPage?: string;
-  refusalFile?: string;
+  requestLog?: string;
   out?: string;
   skillsFile?: string;
   rawSkillsFile?: string;
@@ -256,10 +259,10 @@ async function warnOnConsole(message: string) {
 }
 
 /**
- * Refreshes the saved page from GameWith when it is older than GAMEWITH.minAgeMs, then rebuilds the ratings from it.
- * Returns whether the ratings file was written.
+ * Requests GameWith's page when the last request is older than GAMEWITH.minAgeMs and no refusal is recorded, then
+ * rebuilds the ratings from the newest page. Returns whether the ratings file was written.
  */
-export async function refreshSkillRatings({ offline = false, force = false, rawPage = RAW_PAGE, refusalFile = REFUSAL,
+export async function refreshSkillRatings({ offline = false, force = false, rawPage = RAW_PAGE, requestLog = REQUEST_LOG,
   out = path.join(ROOT, 'data', 'skill-ratings.json'), skillsFile = path.join(ROOT, 'data', 'skills.json'),
   rawSkillsFile = path.join(ROOT, 'data', 'raw', 'skills.json'), download = () => downloadSkillPage(), now = Date.now,
   log = console.log, warn = warnOnConsole }: RefreshOptions = {}): Promise<boolean> {
@@ -268,22 +271,24 @@ export async function refreshSkillRatings({ offline = false, force = false, rawP
     try { page = validateSkillPage(await readJson(rawPage)); }
     catch (error) { await warn(`The saved GameWith page cannot be read (${errorMessage(error)}).`); }
   }
-  const refusal = await readJsonOr<{ at: string; reason: string } | undefined>(refusalFile, undefined);
+  const requests = await readJsonOr<RequestLog | undefined>(requestLog, undefined);
+  const lastRequestAt = requests?.lastRequestAt ?? page?.fetchedAt;
   const kept = () => `Kept the saved page${page ? ` from ${page.fetchedAt}` : ''}.`;
   if (offline) log('Skill ratings: offline, using the saved page.');
-  else if (refusal && !force) {
-    await warn(`GameWith refused a request on ${refusal.at} (${refusal.reason}); no request is made until someone has checked it and removed ${path.basename(refusalFile)} or run with --force. ${kept()}`);
-  } else if (page && !force && now() - Date.parse(page.fetchedAt) < GAMEWITH.minAgeMs) {
-    log(`Skill ratings: the saved page is from ${page.fetchedAt}, less than ${GAMEWITH.minAgeMs / 86_400_000} days old; not requesting it again.`);
+  else if (requests?.refusal && !force) {
+    const { at, reason } = requests.refusal;
+    await warn(`GameWith stopped requests on ${at} (${reason}); none is made until someone has checked it and removed the refusal from ${path.basename(requestLog)} or run with --force. ${kept()}`);
+  } else if (lastRequestAt && !force && now() - Date.parse(lastRequestAt) < GAMEWITH.minAgeMs) {
+    log(`Skill ratings: GameWith was last asked on ${lastRequestAt}, less than ${GAMEWITH.minAgeMs / 86_400_000} days ago; not requesting the page again.`);
   } else {
     const fetchedAt = new Date(now()).toISOString();
     const result = await download();
     log(`Skill ratings: ${result.requests} request${result.requests === 1 ? '' : 's'} to GameWith.`);
+    const stopped = 'failure' in result && result.stop ? { refusal: { at: fetchedAt, reason: result.failure } } : {};
+    await writeJson(requestLog, { lastRequestAt: fetchedAt, ...stopped });
     if ('failure' in result) {
-      if (result.stop) await writeJson(refusalFile, { at: fetchedAt, reason: result.failure });
-      await warn(`${result.failure}. ${kept()}${result.stop ? ` No further request is made until someone has checked this and removed ${path.basename(refusalFile)}.` : ''}`);
+      await warn(`${result.failure}. ${kept()}${result.stop ? ` No further request is made until someone has checked this and removed the refusal from ${path.basename(requestLog)}.` : ''}`);
     } else {
-      if (refusal) await rm(refusalFile);
       try {
         fresh = skillPageFrom(result.html, GAMEWITH.skillsPage, fetchedAt);
       } catch (error) {

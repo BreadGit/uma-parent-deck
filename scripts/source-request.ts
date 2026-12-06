@@ -13,8 +13,9 @@ export const GAMETORA = {
 export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json`;
 
 /**
- * GameWith load policy for its skill evaluation page: at most one request a week, and no identifying headers. A refused
- * request (403 or 429) or a bot check is not retried; a server error is retried once, after `delayMs` or its Retry-After.
+ * GameWith load policy for its skill evaluation page: a run a week at most, and no identifying headers. A server error
+ * or network failure is retried once, after `delayMs` or the server's Retry-After; any other answer that is not the page
+ * stops requests until someone has checked it.
  */
 export const GAMEWITH = {
   skillsPage: 'https://gamewith.jp/uma-musume/article/show/279309',

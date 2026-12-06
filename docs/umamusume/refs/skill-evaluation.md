@@ -29,8 +29,10 @@ a separate level-based evaluation value.
 
 ## GameWith's skill tables
 
-The simulator page embeds its data as JavaScript arrays; `npm run fetch` saves the two the ratings come
-from in `data/raw/gamewith-skills.json` (fetched 2026-12-06: 1,068 skill rows, 691 evolved skill rows).
+The simulator page embeds its data as JavaScript arrays. The copy fetched on 2026-12-06 has 1,068 skill
+rows and 691 evolved skill rows; the normal, gold and evolved rows, with the fields below, are saved in
+`data/raw/gamewith-skills.json`.
+
 The page says its values are GameWith's own checks plus data verified by 地雷さん, published with
 permission. Its footer asks readers not to reproduce the site's content without permission or collect
 it automatically (スクレイピング), and says detected automated collection may be blocked.
@@ -47,7 +49,6 @@ it automatically (スクレイピング), and says detected automated collection
   from 脱出術 (Escape Artist), is 633.
 - **Unique skills** are 180 in the table, except three at 216 (黄金を訪ねて, ずっとずっと輝いて,
   光れ！弾けろ！超新星爆発！). The game scores a trainee's own unique skill by its level instead.
-- 24 rows carry a `bug` flag that the page's text does not explain.
 
 The real runs check these values: with Divine Speed and Wisdom of the Sun at 633 and Breakaway Scheme at
 633, every logged rating is exactly its stat score, unique skill and bought skills' ratings

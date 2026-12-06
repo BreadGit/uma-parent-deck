@@ -49,12 +49,15 @@ that the source was fetched again.
 
 `scripts/fetch-skill-ratings.ts` saves the skill tables of GameWith's evaluation simulator in
 `data/raw/gamewith-skills.json` and rebuilds `data/skill-ratings.json` from them. It parses the
-page's embedded data as literals and never runs the page's code. A request that fails or is refused,
-a bot check, or a page whose tables have changed shape keeps the saved page and rebuilds the ratings
-from it; a rebuild that would drop more than a tenth of the current ratings keeps both files. Each
-prints a warning, which the scheduled workflow shows in its summary. A refusal or bot check also
-writes `data/raw/gamewith-refusal.json`, and no request is made while it exists: check the cause,
-then delete it or run the script with `--force`.
+page's embedded data as literals and never runs the page's code. A request that fails, any answer
+that is not the page, or a page whose tables have changed shape keeps the saved page and rebuilds the
+ratings from it; a rebuild that would drop more than a tenth of the current ratings keeps both files.
+Each prints a warning, which the scheduled workflow shows in its summary.
+
+`data/raw/gamewith-requests.json` records when the page was last requested, whatever the outcome,
+and the next request waits the `GAMEWITH` policy's interval (`scripts/source-request.ts`) from then.
+A refusal, a missing page or a bot check is recorded there too, and no request is made while it is:
+check the cause, then delete the `refusal` entry or run the script with `--force`.
 
 A skill gets a rating only from a value the page states unambiguously: a matching Japanese name of
 the same kind, an evolved skill also matching the skill it evolves from, and every matching row
