@@ -407,3 +407,16 @@ test('preferred priorities weight any-star appearances without changing required
   assert.equal(huge.preferred, 0);
   assert.equal(huge.probability, original.probability);
 });
+
+test('candidate decks are evaluated after a bounded search and win by its own rule, without changing where it explores', () => {
+  const owned = [1, 2, 3, 4, 5, 6].map((id) => card(id));
+  const target = [4, 5, 6];
+  const value = (entries: GoalDeckEntry[]) => target.every((id) => entries.some((e) => e.card.id === id)) ? 1 : entries.reduce((n, e) => n + e.card.id, 0) / 100;
+  const run = (candidates?: GoalDeckEntry[][]) => searchGoalDeck({ owned, borrows: [], ownedOrders: [owned], borrowOrders: [], pinnedIds: [], borrowFromAll: false,
+    traineeId: null, size: 3, tolerance: 0, budget: 1, candidates, evaluate: (entries) => ({ score: score(value(entries)), statPower: 0, value: null }) })!;
+  const alone = run();
+  assert.ok(!alone.exhaustive && alone.best.score.comparison < 1, 'the bounded search does not reach the target deck by itself');
+  const withCandidate = run([target.map((id) => ({ ...card(id), borrowed: false }))]);
+  assert.equal(withCandidate.best.score.comparison, 1);
+  assert.equal(withCandidate.evaluated, alone.evaluated + 1, 'the candidate is counted with the evaluated decks');
+});

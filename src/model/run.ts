@@ -412,17 +412,19 @@ function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, sett
   if (withIt.count !== without.count) {
     return `${chosen ? 'it' : 'the deck with it'} can meet ${withIt.count} of ${withIt.total} parent goal parts against ${without.count} ${chosen ? 'without it' : 'for this one'}`;
   }
+  const percent = (p: number, digits: number) => `${p === 0 ? '0' : Number((p * 100).toPrecision(digits)).toString()}%`;
   const chance = (s: GoalScore, digits: number) => {
-    const low = `${(s.probability * 100).toFixed(digits)}%`, high = `${(s.upperProbability * 100).toFixed(digits)}%`;
+    const low = percent(s.probability, digits), high = percent(s.upperProbability, digits);
     return low === high ? low : `${low} to ${high}`;
   };
-  let digits = 1;
-  while (digits < 3 && chance(withIt, digits) === chance(without, digits)) digits++;
+  let digits = 3;
+  while (digits < 6 && chance(withIt, digits) === chance(without, digits)) digits++;
+  const what = withIt.count === withIt.total ? 'parent goal chance' : `chance of meeting ${withIt.count} of ${withIt.total} parent goal parts`;
   const winner = chosen ? withIt : without, loser = chosen ? without : withIt;
   const byPreferred = winner.comparison <= loser.comparison
     ? `; preferred sparks decide within ${(settings.goalTieTolerance * 100).toLocaleString()}% of the best required chance` : '';
-  return chosen ? `parent goal chance ${chance(withIt, digits)} against ${chance(without, digits)} without it${byPreferred}`
-    : `the parent goal chance with it is ${chance(withIt, digits)} against ${chance(without, digits)} for this deck${byPreferred}`;
+  return chosen ? `${what} ${chance(withIt, digits)} against ${chance(without, digits)} without it${byPreferred}`
+    : `the ${what} with it is ${chance(withIt, digits)} against ${chance(without, digits)} for this deck${byPreferred}`;
 }
 
 /**
@@ -438,7 +440,7 @@ function goalChoice(options: DeckOption[], builderPick: { index: number; note: s
   const winner = chooseGoal(scored, settings.goalTieTolerance);
   const linkedWins = !!options[winner.i]!.linked;
   const rivals = scored.filter((c) => !!options[c.i]!.linked !== linkedWins);
-  if (!rivals.length) return { index: winner.i, note: winner.i === builderPick.index ? builderPick.note : null };
+  if (!rivals.length) return { index: winner.i, note: linkedWins ? linkedNote(options[winner.i]!, true, 'the deck without it would leave a slot empty', ctx) : builderPick.note };
   const rival = chooseGoal(rivals, settings.goalTieTolerance);
   const [withIt, without] = linkedWins ? [winner, rival] : [rival, winner];
   return { index: winner.i, note: linkedNote(options[withIt.i]!, linkedWins, goalReason(withIt.score, without.score, linkedWins, settings), ctx) };
@@ -518,7 +520,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
   let initial = options.selection ? describeDeck(options.selection.map((e) => ({ card: data.cardById.get(e.id)!, lb: e.lb, borrowed: e.borrowed })), targets, baseCtx)
     : retained ? describeDeck(retained, targets, baseCtx) : null;
   if (!initial) {
-    deckChoices = deckOptions(deckPool, targets, baseCtx, { ...build, deckCtx });
+    deckChoices = deckOptions(deckPool, targets, baseCtx, build);
     builderPick = builderChoice(deckChoices, targets, deckCtx);
     if (!complete(deckChoices[builderPick.index]!.result.deck)) {
       // The greedy build can miss a legal deck in a small inventory. The search's own rules find one whenever one exists.
@@ -570,10 +572,11 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     return chosen;
   }
   if (!initial) {
-    const { index, note } = trainee ? goalChoice(deckChoices, builderPick, (entries) => evaluateCandidate(entries), settings, baseCtx) : builderPick;
+    const goalEstimated = !!trainee && goal.blueStats.length > 0 && !issues.length;
+    const { index, note } = goalEstimated ? goalChoice(deckChoices, builderPick, (entries) => evaluateCandidate(entries), settings, baseCtx) : builderPick;
     const picked = withNote(deckChoices[index]!, note);
-    initial = fallback ? { ...picked, steps: [index === 0 ? 'The greedy build left a slot empty, so this deck is the first legal combination of your cards.'
-      : 'The greedy build left a slot empty, so this deck is a legal combination of your cards with the same pins and a linked card.', ...picked.steps] } : picked;
+    const keptPins = pinsIn(deckChoices[0]!.result.deck) ? ' that keeps the pins of the first one and adds a linked card' : ' with a linked card';
+    initial = fallback ? { ...picked, steps: [`The greedy build left a slot empty, so this deck is ${index === 0 ? 'the first legal combination of your cards' : `a legal combination of your cards${keptPins}`}.`, ...picked.steps] } : picked;
   }
   let chosen = evaluateCandidate(initial.deck, FINAL_GOAL_SAMPLES, true);
   let search: GoalSearchSummary | null = options.summary ?? null;
@@ -595,19 +598,14 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const summarize = (found: GoalSearchResult<typeof chosen.value>): GoalSearchSummary =>
       ({ score: found.best.score, evaluated: found.evaluated, screened: found.screened, exhaustive: found.exhaustive, unavailableWhiteIds });
     const found = searchGoalDeck({ owned: deckPool, borrows: borrowPool, ownedOrders: orders(baseRanking), borrowOrders: orders(borrowRanking),
-      seeds: [deckChoices[builderPick.index]?.result.deck ?? initial.deck], pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: trainee.charId,
+      seeds: [deckChoices[builderPick.index]!.result.deck], candidates: deckChoices.map((o) => o.result.deck), pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: trainee.charId,
       tolerance: settings.goalTieTolerance, budget: options.budget, evaluate: evaluateCandidate,
       explore: (entries) => { const { score, statPower } = evaluateCandidate(entries, EXPLORE_SAMPLES); return { score, statPower }; },
       screen: (entries) => { const { score, statPower } = evaluateCandidate(entries, SCREEN_SAMPLES); return { score, statPower }; },
       screenBudget: options.budget === undefined ? SCREENED_DECKS : options.budget * 8,
     });
     // Re-evaluate with the user's extras (display).
-    if (found) {
-      // A deck option the bounded search did not reach still counts when its goal score is better.
-      const options = deckChoices.map((o) => o.result.deck).filter(found.legal).map((entries, i) => ({ key: String(i + 1), ...evaluateCandidate(entries) }));
-      const best = chooseGoal([{ ...found.best, key: '0' }, ...options], settings.goalTieTolerance);
-      chosen = evaluateCandidate(best.value.entries, FINAL_GOAL_SAMPLES, true); search = summarize(found);
-    }
+    if (found) { chosen = evaluateCandidate(found.best.value.entries, FINAL_GOAL_SAMPLES, true); search = summarize(found); }
   }
   const { entries, ctx, fans, goalStats, basis, sources, list } = chosen.value;
   const prediction = finishPrediction(chosen.value.prediction, input, ctx, basis.pSS);

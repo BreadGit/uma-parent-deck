@@ -327,15 +327,15 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
     if (pick.borrowed) pinnedBorrow = true;
     add(pick, `pinned, ${why(pick)}`);
   }
-  placeLinked();
-  if (linkedId !== null && !linked) return null;
-  for (const p of pins) {
-    if (chosen.has(p.card.id)) continue;
+  const unchosen = pins.filter((p) => !chosen.has(p.card.id)).map((p) => {
     const reason: PinReason = ctx.trainee && p.card.charId === ctx.trainee.charId ? 'trainee' : deck.some((d) => d.card.charId === p.card.charId) ? 'same character' : 'outscored';
     const detail = reason === 'trainee' ? "the trainee's own card" : reason === 'same character' ? `same character as ${deck.find((d) => d.card.charId === p.card.charId)!.card.name}`
       : isOwnedPin(p) ? `lower added spark chance than the ${ownedSlots} chosen` : `the friend's slot went to ${deck.find((d) => d.borrowed)?.card.name ?? 'another card'}`;
-    steps.push(`${p.card.name} (LB${p.lb})${isOwnedPin(p) ? '' : ', not owned'}: pinned but not chosen, ${detail}`);
-  }
+    return { id: p.card.id, step: `${p.card.name} (LB${p.lb})${isOwnedPin(p) ? '' : ', not owned'}: pinned but not chosen, ${detail}` };
+  });
+  placeLinked();
+  if (linkedId !== null && !linked) return null;
+  for (const { id, step } of unchosen) if (!chosen.has(id)) steps.push(step);
 
   // 2. The friend's card, if no pin took the slot.
   if (borrowPool.length) {

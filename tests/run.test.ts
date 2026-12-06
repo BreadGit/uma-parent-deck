@@ -518,7 +518,7 @@ test('a pinned borrow keeps the friend\'s slot from a pinned linked card, and an
   const deck = plan.deckResult.deck;
   assert.ok(deck.some((d) => d.card.id === kitasanBlack && d.borrowed), deck.map((d) => d.card.name).join(', '));
   assert.ok(deck.some((d) => d.card.id === lightHelloR && !d.borrowed));
-  assert.ok(plan.deckResult.steps.some((s) => s.startsWith(must(data.cardById.get(lightHello)).name) && s.includes('pinned but not chosen')));
+  assert.ok(plan.deckResult.steps.includes(`${must(data.cardById.get(lightHello)).name} (LB4), not owned: pinned but not chosen, the friend's slot went to ${must(data.cardById.get(kitasanBlack)).name}`), plan.deckResult.steps.join('\n'));
 });
 
 test('a linked card that would cost expected sparks is left out, and the deck says what it would cost', () => {
@@ -534,7 +534,7 @@ test('the legal-deck fallback borrows the linked card when the deck is better wi
   const otherFuku = must(data.cards.find((c) => c.charId === must(data.cardById.get(fukukitaru)).charId && c.id !== fukukitaru));
   const plan = planRun({ ...empty, traineeCardId: 100101, pinnedIds: [otherFuku.id] }, settings, ownedAt4(fiveCharacters), data, { search: false });
   assert.deepEqual(plan.issues, []);
-  assert.equal(plan.deckResult.steps[0], 'The greedy build left a slot empty, so this deck is a legal combination of your cards with the same pins and a linked card.', plan.deckResult.steps.join('\n'));
+  assert.equal(plan.deckResult.steps[0], 'The greedy build left a slot empty, so this deck is a legal combination of your cards with a linked card.', plan.deckResult.steps.join('\n'));
   const linked = linkedEntry(plan, OUR_GRAND_CONCERT);
   assert.ok(linked.borrowed && linked.card.id === lightHello, 'the best of the linked borrows');
   assert.ok(plan.deckResult.steps.some((s) => s.includes(linkedChosenNote(OUR_GRAND_CONCERT))));
@@ -612,4 +612,15 @@ test('the searched deck is never below the suggested deck by the parent goal cha
   const searched = planRun(input, settings, inventory, data, { budget: 1 });
   assert.ok(searched.search);
   assert.ok(must(searched.goalEstimate.probability) >= must(suggested.goalEstimate.probability) * (1 - settings.goalTieTolerance) - 1e-12);
+});
+
+test('without a goal estimate, a trainee leaves the choice to the builder: no blue-stat goal, or an incomplete deck', () => {
+  const slipstream = { id: byName('Slipstream').id, role: 'required' as const, stars: 2, priority: 0 };
+  const noBlue = planRun({ ...empty, traineeCardId: 100101, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: [] }, targets: [slipstream] }, settings, inventory, data);
+  const incomplete = planRun({ ...empty, traineeCardId: 100101 }, settings, ownedAt4(strongSticks.slice(0, 3)), data, { search: false });
+  assert.equal(incomplete.issues.length, 1);
+  for (const plan of [noBlue, incomplete]) {
+    assert.ok(!plan.deckResult.steps.some((s) => s.includes('goal chance') || s.includes('goal parts')), plan.deckResult.steps.join('\n'));
+    assert.ok(plan.deckResult.steps.some((s) => s.includes('focus-weighted stats over the deck without it') || s.includes('the deck with it would change this one by')), plan.deckResult.steps.join('\n'));
+  }
 });

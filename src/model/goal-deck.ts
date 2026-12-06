@@ -16,6 +16,8 @@ export interface GoalSearchOptions<T> {
   ownedOrders: GoalDeckEntry[][];
   borrowOrders: GoalDeckEntry[][];
   seeds?: GoalDeckEntry[][];
+  /** Decks evaluated after the search, past its budget, so they compete without changing where it explores. */
+  candidates?: GoalDeckEntry[][];
   pinnedIds: number[];
   borrowFromAll: boolean;
   traineeId: number | null;
@@ -218,5 +220,6 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
       remaining.splice(remaining.indexOf(best), 1);
     }
   }
+  for (const entries of options.candidates ?? []) evaluate(entries, Infinity);
   return { ...result(), legal };
 }
