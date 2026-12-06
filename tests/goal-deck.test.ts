@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
-import { chooseGoal, scoreGoal, type GoalScore } from '../src/model/goal-objective.ts';
+import { GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE, chooseDeck, chooseGoal, scoreGoal, type GoalScore } from '../src/model/goal-objective.ts';
 import { searchGoalDeck, goalDeckKey, type GoalDeckEntry } from '../src/model/goal-deck.ts';
 import { goalRankBands, type GoalRankBands, type GoalStats } from '../src/model/goal.ts';
 import { projectForms, subsetGeneration, type FormDistribution } from '../src/model/goal-skills.ts';
@@ -122,7 +122,34 @@ test('fallback subset scoring does not spend the relative tie window before deck
   assert.equal(result.comparison, .10005);
 });
 
+test('between decks whose parent goal chances are within 0.1 points, the one with more stats is chosen', () => {
+  assert.deepEqual([GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE], [.001, .002]);
+  const deck = (key: string, p: number, statPower: number, preferred = 0, upper = p) => ({ key, score: { ...score(p, preferred), upperProbability: upper }, statPower });
+  const pair = [deck('chance', .50624, 100), deck('stats', .50607, 600)];
+  for (const order of [pair, [...pair].reverse()]) {
+    assert.equal(chooseGoal(order, .02).key, 'chance');
+    assert.equal(chooseDeck(order, .02).key, 'stats');
+  }
+  assert.equal(chooseDeck([deck('chance', .5072, 100), deck('stats', .5061, 600)], .02).key, 'chance', 'more than 0.1 points apart, the chance decides');
+  assert.equal(chooseDeck([deck('chance', .50624, 600), deck('stats', .50607, 600)], .02).key, 'chance', 'equal stats keep the better chance');
+  assert.equal(chooseDeck([deck('chance', .50624, 100), deck('stats', .50607, 600, 0, .6)], .02).key, 'chance', 'an upper bound more than 0.1 points away is not a tie');
+  assert.equal(chooseDeck([deck('preferred', .50607, 100, 1), deck('stats', .50624, 600)], .02).key, 'preferred', 'preferred sparks still decide before stats');
+  const chain = [deck('best', .5070, 100), deck('near', .5063, 300), deck('far', .5057, 900)];
+  for (const order of [chain, [...chain].reverse()]) assert.equal(chooseDeck(order, 0).key, 'near', 'ties are anchored to the best chance, not chained');
+  assert.equal(chooseDeck([{ key: 'short', score: score(.5, 0, 1), statPower: 900 }, deck('full', .4995, 100)], .02).key, 'full', 'a deck meeting fewer goal parts does not tie');
+  assert.equal(chooseDeck([deck('chance', .004, 100), deck('stats', .0035, 600)], .02).key, 'chance', 'a rare goal ties only within 0.2% of the chance itself');
+  assert.equal(chooseDeck([deck('chance', .004, 100), deck('stats', .003995, 600)], .02).key, 'stats');
+});
+
 const card = (id: number, charId = id): GoalDeckEntry => ({ card: { ...data.cards[0]!, id, charId } as Card, lb: 4 });
+test('the deck search shows the deck with more stats among fully evaluated decks within 0.1 points of the best chance', () => {
+  const owned = [card(1), card(2), card(3)];
+  const chance = (entries: GoalDeckEntry[]) => entries.some((e) => e.card.id === 3) ? .50607 : .50624;
+  const find = (gap: number) => searchGoalDeck({ owned, borrows: [], ownedOrders: [owned], borrowOrders: [], pinnedIds: [1], borrowFromAll: false, traineeId: null, size: 2, tolerance: 0,
+    evaluate: (entries) => ({ score: score(chance(entries) + (entries.some((e) => e.card.id === 3) ? 0 : gap)), statPower: entries.some((e) => e.card.id === 3) ? 600 : 100, value: null }) })!;
+  assert.ok(find(0).best.entries.some((e) => e.card.id === 3), 'within 0.1 points the stronger deck is shown');
+  assert.ok(find(.002).best.entries.some((e) => e.card.id === 2), 'past 0.1 points the better chance is shown');
+});
 test('small search matches independent exhaustive enumeration and respects borrow and pin constraints', () => {
   const owned = [card(1), card(2), card(3), card(4)], borrows = [card(5), card(6), card(7, 1)];
   const value = (entries: GoalDeckEntry[]) => entries.reduce((n, e) => n + e.card.id, 0) + (entries.some((e) => e.card.id === 2) && entries.some((e) => e.card.id === 3) ? 10 : 0);

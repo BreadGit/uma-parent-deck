@@ -598,6 +598,19 @@ for (const [scenarioId, names] of [[OUR_GRAND_CONCERT, ['Speed Eater', 'Final Pu
   });
 }
 
+test('between two linked cards whose parent goal chances count as equal, the one with more stats is suggested and found', () => {
+  const [rare, strong] = [10083, 30052];
+  const input = { ...empty, traineeCardId: sw.cardId };
+  const chance = (pinnedIds: number[]) => must(planRun({ ...input, pinnedIds }, settings, inventory, data, { search: false }).goalEstimate.probability);
+  const [withRare, withStrong] = [chance([rare]), chance([strong])];
+  assert.ok(withRare > withStrong && withRare - withStrong < 0.001, `the weaker card's chance is ahead by less than 0.1 points: ${withRare} against ${withStrong}`);
+  const has = (plan: ReturnType<typeof planRun>, id: number) => plan.deckResult.deck.some((d) => d.card.id === id);
+  const suggested = planRun(input, settings, inventory, data, { search: false });
+  assert.ok(has(suggested, strong) && !has(suggested, rare), suggested.deckResult.steps.join('\n'));
+  const found = planRun(input, settings, inventory, data, { budget: 1 });
+  assert.ok(has(found, strong) && !has(found, rare), found.deckResult.steps.join('\n'));
+});
+
 test('with a trainee, the parent goal chance can keep the linked card out, and the deck says so', () => {
   const required = ['Speed Eater', 'Final Push', 'Slipstream'].map((n) => ({ id: byName(n).id, role: 'required' as const, stars: 2, priority: 0 }));
   const plan = planRun({ ...empty, traineeCardId: 100101, targets: required }, settings, inventory, data, { search: false });

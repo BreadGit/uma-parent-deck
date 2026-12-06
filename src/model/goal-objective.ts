@@ -33,6 +33,22 @@ export function chooseGoal<T extends { score: GoalScore; key: string; statPower:
   return preferred.sort((a, b) => b.score.comparison - a.score.comparison || (count === 0 ? b.statPower - a.statPower : 0) || a.key.localeCompare(b.key))[0]!;
 }
 
+/** Parent goal chances count as equal between complete decks when they differ by at most this, as a probability, */
+export const GOAL_CHANCE_TIE = 0.001;
+/** and by at most this share of the larger one, which is the same difference at a 50% chance and less below it. */
+export const GOAL_CHANCE_TIE_SHARE = 0.002;
+const chanceTied = (a: number, b: number) => Math.abs(a - b) <= Math.min(GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE * Math.max(a, b));
+/** Whether two scores meet as many goal parts with equal preferred sparks and tied chances at both bounds. */
+export function goalChanceTied(a: GoalScore, b: GoalScore): boolean {
+  return a.count === b.count && Math.abs(a.preferred - b.preferred) <= Math.max(a.preferred, b.preferred) * 1e-12
+    && chanceTied(a.probability, b.probability) && chanceTied(a.upperProbability, b.upperProbability);
+}
+/** The deck to show: `chooseGoal`'s, or the one with the most stats among those whose chance ties with it. */
+export function chooseDeck<T extends { score: GoalScore; key: string; statPower: number }>(candidates: T[], tolerance: number): T {
+  const best = chooseGoal(candidates, tolerance);
+  return candidates.reduce((kept, c) => (goalChanceTied(c.score, best.score) && c.statPower > kept.statPower ? c : kept), best);
+}
+
 export interface GoalSources { forms: FormDistribution; copies: number[] }
 export function goalSources(goal: ResolvedGoal, forms: FormDistribution, ctx: Ctx): GoalSources {
   const targets = [...goal.required.map((r) => r.id), ...goal.preferred.map((p) => p.id)].map((id) => resolveTarget(id, ctx.data)!);
