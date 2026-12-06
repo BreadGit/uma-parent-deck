@@ -13,9 +13,9 @@ export const GAMETORA = {
 export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json`;
 
 /**
- * GameWith load policy for its skill evaluation page: a run a week at most, and no identifying headers. A server error
- * or network failure is retried once, after `delayMs` or the server's Retry-After; any other answer that is not the page
- * stops requests until someone has checked it.
+ * GameWith load policy for its skill evaluation page: a request a week at most, and no identifying headers. Redirects
+ * are not followed. A server error or network failure is retried once, after `delayMs` or the server's Retry-After; a
+ * refusal, redirect, missing page or bot check stops requests until someone has checked it.
  */
 export const GAMEWITH = {
   skillsPage: 'https://gamewith.jp/uma-musume/article/show/279309',
@@ -43,12 +43,12 @@ export function createThrottle(delayMs: number = GAMETORA.delayMs) {
 /** Retry temporary upstream failures without bypassing the importer's request throttle. */
 export async function requestSource(url: string, beforeRequest: () => Promise<void>, userAgent: string,
   { attempts = 3, timeoutMs = 30_000, wait = (ms: number) => sleep(ms), backoffMs = GAMETORA.delayMs as number,
-    retryStatuses = [429, 500, 502, 503, 504] as readonly number[] } = {}) {
+    retryStatuses = [429, 500, 502, 503, 504] as readonly number[], redirect = 'follow' as RequestRedirect } = {}) {
   for (let attempt = 0; ; attempt++) {
     await beforeRequest();
     let response: Response;
     try {
-      response = await fetch(url, { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(timeoutMs) });
+      response = await fetch(url, { headers: { 'User-Agent': userAgent }, redirect, signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       if (attempt + 1 >= attempts) throw error;
       await wait(backoffMs * 2 ** attempt);

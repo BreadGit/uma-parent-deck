@@ -6,7 +6,7 @@
 //
 // Usage: node scripts/fetch-skill-ratings.ts [--offline | --force]
 // --offline makes no request and rebuilds from the saved page.
-// --force requests the page even when the saved copy is recent or a refusal is recorded.
+// --force requests the page even when the last request was recent or a refusal is recorded.
 import { appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import { GAMEWITH, createThrottle, requestSource } from './source-request.ts';
@@ -109,12 +109,13 @@ export async function downloadSkillPage(url: string = GAMEWITH.skillsPage,
   const throttle = createThrottle(options.delayMs ?? GAMEWITH.delayMs);
   try {
     const response = await requestSource(url, throttle.wait, GAMEWITH.userAgent, { attempts: GAMEWITH.attempts,
-      retryStatuses: GAMEWITH.retryStatuses, backoffMs: options.delayMs ?? GAMEWITH.delayMs, wait: options.wait, timeoutMs: options.timeoutMs });
+      retryStatuses: GAMEWITH.retryStatuses, backoffMs: options.delayMs ?? GAMEWITH.delayMs, wait: options.wait, timeoutMs: options.timeoutMs,
+      redirect: 'manual' });
     const { status } = response;
     if (!response.ok) {
-      const retryAfter = response.headers.get('retry-after');
+      const retryAfter = response.headers.get('retry-after'), location = response.headers.get('location');
       await response.body?.cancel();
-      const detail = `HTTP ${status}${retryAfter ? `, Retry-After ${retryAfter}` : ''}`;
+      const detail = `HTTP ${status}${retryAfter ? `, Retry-After ${retryAfter}` : ''}${location ? `, to ${location}` : ''}`;
       if ((GAMEWITH.retryStatuses as readonly number[]).includes(status)) return { failure: `GameWith had a server error (${detail})`, stop: false, requests: throttle.count };
       return { failure: `GameWith ${status === 403 || status === 429 ? 'refused the request' : 'did not serve the page'} (${detail})`, stop: true, requests: throttle.count };
     }
@@ -239,6 +240,15 @@ export const RAW_PAGE = path.join(ROOT, 'data', 'raw', 'gamewith-skills.json');
 export const REQUEST_LOG = path.join(ROOT, 'data', 'raw', 'gamewith-requests.json');
 interface RequestLog { lastRequestAt: string; refusal?: { at: string; reason: string } }
 
+const isDate = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
+function validateRequestLog(value: unknown): RequestLog {
+  if (!isRecord(value) || !isDate(value.lastRequestAt)
+    || (value.refusal !== undefined && (!isRecord(value.refusal) || !isDate(value.refusal.at) || typeof value.refusal.reason !== 'string'))) {
+    throw new Error('expected a lastRequestAt date and an optional refusal with a date and a reason');
+  }
+  return value as unknown as RequestLog;
+}
+
 export interface RefreshOptions {
   offline?: boolean;
   force?: boolean;
@@ -271,21 +281,28 @@ export async function refreshSkillRatings({ offline = false, force = false, rawP
     try { page = validateSkillPage(await readJson(rawPage)); }
     catch (error) { await warn(`The saved GameWith page cannot be read (${errorMessage(error)}).`); }
   }
-  const requests = await readJsonOr<RequestLog | undefined>(requestLog, undefined);
+  let requests: RequestLog | undefined, unreadableLog: string | undefined;
+  if (await exists(requestLog)) {
+    try { requests = validateRequestLog(await readJson(requestLog)); }
+    catch (error) { unreadableLog = errorMessage(error); }
+  }
   const lastRequestAt = requests?.lastRequestAt ?? page?.fetchedAt;
   const kept = () => `Kept the saved page${page ? ` from ${page.fetchedAt}` : ''}.`;
   if (offline) log('Skill ratings: offline, using the saved page.');
-  else if (requests?.refusal && !force) {
+  else if (unreadableLog !== undefined && !force) {
+    await warn(`${path.basename(requestLog)} cannot be read (${unreadableLog}); no request is made until it is fixed or removed. ${kept()}`);
+  } else if (requests?.refusal && !force) {
     const { at, reason } = requests.refusal;
     await warn(`GameWith stopped requests on ${at} (${reason}); none is made until someone has checked it and removed the refusal from ${path.basename(requestLog)} or run with --force. ${kept()}`);
   } else if (lastRequestAt && !force && now() - Date.parse(lastRequestAt) < GAMEWITH.minAgeMs) {
+    if (Date.parse(lastRequestAt) > now()) await warn(`GameWith's last request is dated ${lastRequestAt}, in the future; no request is made until then.`);
     log(`Skill ratings: GameWith was last asked on ${lastRequestAt}, less than ${GAMEWITH.minAgeMs / 86_400_000} days ago; not requesting the page again.`);
   } else {
     const fetchedAt = new Date(now()).toISOString();
     const result = await download();
     log(`Skill ratings: ${result.requests} request${result.requests === 1 ? '' : 's'} to GameWith.`);
-    const stopped = 'failure' in result && result.stop ? { refusal: { at: fetchedAt, reason: result.failure } } : {};
-    await writeJson(requestLog, { lastRequestAt: fetchedAt, ...stopped });
+    const refusal = !('failure' in result) ? undefined : result.stop ? { at: fetchedAt, reason: result.failure } : requests?.refusal;
+    await writeJson(requestLog, { lastRequestAt: fetchedAt, ...(refusal ? { refusal } : {}) });
     if ('failure' in result) {
       await warn(`${result.failure}. ${kept()}${result.stop ? ` No further request is made until someone has checked this and removed the refusal from ${path.basename(requestLog)}.` : ''}`);
     } else {

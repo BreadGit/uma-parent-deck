@@ -75,9 +75,10 @@ test('the import rates released normal, gold and evolved skills by Japanese name
   assert.equal(bases(repeated)[20], 633, 'rows that agree');
 });
 
+const headersSeen: import('node:http').IncomingHttpHeaders[] = [];
 async function serve(handler: (count: number, res: import('node:http').ServerResponse) => void) {
   let count = 0;
-  const server = createServer((_req, res) => handler(++count, res));
+  const server = createServer((req, res) => { headersSeen.push(req.headers); handler(++count, res); });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
@@ -100,6 +101,7 @@ test('the page request: one request, one retry after a server error and its Retr
     ['forbidden', (_n, res) => { res.writeHead(403); res.end(); }, stopped('GameWith refused the request (HTTP 403)'), 1],
     ['a CAPTCHA status', (_n, res) => { res.writeHead(405); res.end(); }, stopped('GameWith did not serve the page (HTTP 405)'), 1],
     ['a missing page', (_n, res) => { res.writeHead(404); res.end(); }, stopped('GameWith did not serve the page (HTTP 404)'), 1],
+    ['a redirect', (_n, res) => { res.writeHead(301, { Location: '/moved' }); res.end(); }, stopped('GameWith did not serve the page (HTTP 301, to /moved)'), 1],
     ['a challenge status', (_n, res) => { res.writeHead(202); res.end('<html>verifying</html>'); }, stopped('GameWith answered with a bot check instead of the page (HTTP 202)'), 1],
     ['bot check text', (_n, res) => res.end('<title>Just a moment...</title><div id="challenge-platform"></div>'), stopped('GameWith answered with a bot check instead of the page (HTTP 200)'), 1],
     ['a connection dropped mid-page', (_n, res) => { res.writeHead(200, { 'Content-Length': '100000' }); res.write(fixture.slice(0, 100)); setTimeout(() => res.destroy(), 20); },
@@ -111,6 +113,10 @@ test('the page request: one request, one retry after a server error and its Retr
     waits.length = 0;
     check(await get(server.url));
     assert.equal(server.count(), requests, name);
+  }
+  for (const headers of headersSeen) {
+    assert.equal(headers['user-agent'], GAMEWITH.userAgent);
+    for (const identifying of ['cookie', 'referer', 'from', 'authorization']) assert.equal(headers[identifying], undefined, identifying);
   }
 });
 
@@ -136,6 +142,9 @@ test('the refresh asks at most weekly, stops after a refusal, keeps the saved pa
   const served = async (): Promise<PageDownload> => ({ html: fixture, requests: 1 });
   const resetPage = () => writeFile(files.rawPage, JSON.stringify(fixturePage()));
 
+  await writeFile(files.rawPage, JSON.stringify({ ...fixturePage(), fetchedAt: at(-9) }));
+  assert.equal((await run(null, -9 + 6)).requested, false, 'without a request record, the saved page\'s date counts');
+  await rm(files.rawPage);
   const missing = await run(async () => ({ failure: 'GameWith had a server error (HTTP 500)', stop: false, requests: 2 }), -8);
   assert.deepEqual(missing, { wrote: false, requested: true,
     warnings: ['GameWith had a server error (HTTP 500). Kept the saved page.', 'No saved GameWith page; kept ratings.json as it is.'] });
@@ -162,9 +171,19 @@ test('the refresh asks at most weekly, stops after a refusal, keeps the saved pa
   const held = await run(null, 60);
   assert.equal(held.requested, false, 'a recorded refusal stops later requests');
   assert.match(held.warnings[0]!, /^GameWith stopped requests on .* none is made until someone has checked it and removed the refusal from requests\.json or run with --force/);
+  await run(async () => ({ failure: 'request failed: timeout', stop: false, requests: 2 }), 60, { force: true });
+  assert.equal((await json(files.requestLog)).refusal?.at, at(17), 'a forced request that fails keeps the refusal');
   assert.equal((await run(served, 60, { force: true })).requested, true, 'forced after a refusal');
   assert.deepEqual(await json(files.requestLog), { lastRequestAt: at(60) }, 'a successful request clears the refusal');
   await resetPage();
+
+  for (const corrupt of ['{"lastRequestAt":"' + at(60) + '",}', '{"lastRequestAt":"soon"}', '{"lastRequestAt":"' + at(60) + '","refusal":null}']) {
+    await writeFile(files.requestLog, corrupt);
+    const unreadable = await run(null, 90);
+    assert.equal(unreadable.requested, false, corrupt);
+    assert.match(unreadable.warnings[0]!, /^requests\.json cannot be read .* no request is made until it is fixed or removed/, corrupt);
+  }
+  await writeFile(files.requestLog, JSON.stringify({ lastRequestAt: at(60) }));
 
   const reshaped = await run(async () => ({ html: '<html>new layout</html>', requests: 1 }), 68);
   assert.match(reshaped.warnings[0]!, /^The GameWith page has changed shape \(The page no longer assigns window\.skillDatas\)\. Kept the saved page from 2026-12-06/);
