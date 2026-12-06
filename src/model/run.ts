@@ -309,12 +309,12 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
   };
   /**
    * `set` with every targeted skill whose claim the list would take away, until the list keeps every claim it can. Only the
-   * targeted skills that fit steer; the extras count in full, so a hypothetical extra past the limit is seen too.
+   * first `limit` targeted skills steer; the extras count in full, so a hypothetical extra past the limit is seen too.
    */
-  const close = (set: ReadonlySet<WishlistEntry>, extras: WishlistEntry[]) => {
+  const close = (set: ReadonlySet<WishlistEntry>, extras: WishlistEntry[], limit = max) => {
     const out = new Set(set);
     for (;;) {
-      const outcome = run([...inGoalOrder(out).slice(0, max), ...extras], Infinity);
+      const outcome = run([...inGoalOrder(out).slice(0, limit), ...extras], Infinity);
       const missing = targets.filter((t) => !out.has(t) && !banned.has(t) && claims.get(t)!.some((e) => outcome.get(e.key)!.option !== e.optionIndex));
       if (!missing.length) return out;
       for (const t of missing) out.add(t);
@@ -350,27 +350,33 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     const had = new Set(gets(x, now).map((e) => e.key));
     const gains = gets(x, withX).some((e) => !had.has(e.key));
     const lists = inGoalOrder(kept).filter((t) => !listedTargets.has(t)).map((t) => t.key);
-    // What x takes is judged with room for every kept target, so a target the count pushes out is left to `fits`.
-    const before = run([...inGoalOrder(listedTargets), ...extras], Infinity), after = run([...inGoalOrder(kept), ...extras, x], Infinity);
+    // Harm is judged as if the list had room for every targeted skill; the count decides `fits` on its own.
+    const roomy = close(listedTargets, [...extras, x], Infinity);
+    const before = run([...inGoalOrder(close(listedTargets, extras, Infinity)), ...extras], Infinity), after = run([...inGoalOrder(roomy), ...extras, x], Infinity);
+    /** A target x would take an event from by forcing it onto the list: the first of them sharing an event with x. */
+    const displaced = () => inGoalOrder(roomy).find((t) => !listedTargets.has(t) && t.events.some((e) => x.events.some((o) => o.key === e.key)));
     /** The entry x takes an event from, or the targeted skill x takes one from whose listing would take it, and whether its own option ending a chain does. */
     const harmed = [
       ...targets.map((t) => {
         const was = new Set(takenFrom(t, before).map((l) => l.key)), lost = takenFrom(t, after).find((l) => !was.has(l.key));
         if (!lost) return null;
-        return lost.by && lost.by !== x && lost.by.isTarget ? { entry: lost.by, chain: false } : { entry: t, chain: lost.chain && lost.by === x };
+        return lost.by && lost.by !== x && lost.by.isTarget ? { entry: displaced() ?? lost.by, chain: false } : { entry: t, chain: lost.chain && lost.by === x };
       }),
       ...extras.map((w) => { const is = new Set(gets(w, after).map((e) => e.key)); return gets(w, before).some((e) => !is.has(e.key)) ? { entry: w, chain: endsChainBefore(x, w) } : null; }),
     ].find((h) => h) ?? null;
     return { now, withX, gains, lists, harmed, fits: kept.size + extras.length + 1 <= max };
   };
-  /** The added extras in order, each joining while it gains an event, takes none from a listed skill or a claim, and fits. */
-  const admit = (keys: readonly number[]): Arrangement => {
-    const out: Arrangement = { listedTargets, extras: [] };
+  /**
+   * The added extras in order, each joining while it gains an event, takes none from a listed skill or a claim, and fits;
+   * `rejected` holds what each one left out would have done at its place.
+   */
+  const admit = (keys: readonly number[]) => {
+    const out: Arrangement & { rejected: Map<WishlistEntry, ReturnType<typeof assess>> } = { listedTargets, extras: [], rejected: new Map() };
     for (const key of keys) {
       const x = entries.get(key);
       if (!x || x.isTarget || out.extras.includes(x)) continue;
       const a = assess(x, out);
-      if (!a.gains || a.harmed || !a.fits) continue;
+      if (!a.gains || a.harmed || !a.fits) { out.rejected.set(x, a); continue; }
       out.listedTargets = close(out.listedTargets, [...out.extras, x]);
       out.extras.push(x);
     }
@@ -395,13 +401,19 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     if (by.isTarget) return { kind: 'blocked', by: by.key, ...chain };
     return swapWith(x, by, chain);
   };
-  /** Swapping `x` in for the listed extra `by` must list x once the added extras are arranged as swapAdded leaves them. */
+  /**
+   * Swapping `x` in for the listed extra `by` must list x once the added extras are arranged as swapAdded leaves them, and
+   * leave room for the other listed extras.
+   */
   const swapWith = (x: WishlistEntry, by: WishlistEntry, chain: { chain?: ChainLoss }): ExtraStatus => {
-    const swapped = admit(swapAdded({ entries }, added, x.key, by.key));
-    if (swapped.extras.includes(x)) return { kind: 'swap', with: by.key, ...chain };
-    const b = assess(x, swapped), e = x.events[0]!;
+    const keys = swapAdded({ entries }, added, x.key, by.key), swapped = admit(keys);
+    if (swapped.extras.includes(x)) {
+      const pushed = arranged.extras.some((w) => { const r = swapped.rejected.get(w); return !!r && r.gains && !r.harmed && !r.fits; });
+      return pushed ? { kind: 'full', lists: inGoalOrder(swapped.listedTargets).filter((t) => !arranged.listedTargets.has(t)).map((t) => t.key) } : { kind: 'swap', with: by.key, ...chain };
+    }
+    const b = swapped.rejected.get(x)!, e = x.events[0]!;
     if (b.gains && !b.harmed) return { kind: 'full', lists: b.lists };
-    if (b.harmed?.entry.isTarget) return { kind: 'blocked', by: b.harmed.entry.key, ...chainOf(b.harmed.chain, 'ends') };
+    if (b.gains && b.harmed?.entry.isTarget) return { kind: 'blocked', by: b.harmed.entry.key, ...chainOf(b.harmed.chain, 'ends') };
     const stillEnd = endedAt(b.withX, e.key), still = holderAt(b.withX, stillEnd ?? e.key);
     return still?.isTarget ? { kind: 'blocked', by: still.key, ...chainOf(!!stillEnd, 'ended') } : { kind: 'swap', with: by.key, ...chain };
   };
@@ -454,13 +466,15 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
 
 /** Whether added extra `other` would take an event back from `alternative` once it replaces listed extra `listed`. */
 function competesWith(listed: WishlistEntry, alternative: WishlistEntry, other: WishlistEntry): boolean {
-  const shared = new Set([...listed.events, ...alternative.events].map((e) => e.key));
-  return other !== listed && other !== alternative && (other.events.some((e) => shared.has(e.key)) || endsChainBefore(other, alternative) || endsChainBefore(alternative, other));
+  const shared = new Set(listed.events.map((e) => e.key)), freed = endsChainBefore(listed, alternative) ? alternative.events : [];
+  const rival = other.events.some((e) => shared.has(e.key) || freed.some((o) => o.key === e.key && o.optionIndex !== e.optionIndex));
+  return other !== listed && other !== alternative && (rival || endsChainBefore(other, alternative) || endsChainBefore(alternative, other));
 }
 /**
  * The added extras after swapping `alternative` in for the listed extra `listed`: it takes `listed`'s place, and the other
- * added extras that would take an event back from it leave too: those on the events either of them is offered at, and those
- * whose option ends a chain before its event or whose event its option ends the chain before.
+ * added extras that would take an event back from it leave too: those on the events `listed` is offered at, those on
+ * another option of the events `listed` ends the chain before, and those whose option ends a chain before its event or
+ * whose event its option ends the chain before.
  */
 export function swapAdded(list: Pick<PriorityList, 'entries'>, added: readonly number[], alternative: number, listed: number): number[] {
   const swapped = list.entries.get(listed)!, incoming = list.entries.get(alternative)!;

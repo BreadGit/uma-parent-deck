@@ -13,7 +13,7 @@ import { combineSources, pruneConflicts, resolveTarget, scenarioOptions, type Ev
 import { displayedStat, statMasses } from '../src/model/stat-outcomes.ts';
 import { BORROWED_LB, GRANDMASTERS, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
 import { hasLinkedCard, raceScale } from '../src/model/stats.ts';
-import { buildDeck, deckStatPower, steeredEvents, wishlistCandidates, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
+import { buildDeck, deckStatPower, steeredEvents, wishlistCandidates, type EntryRole, type WishlistEntry, type WishlistEvent } from '../src/model/deck.ts';
 import { goalDeckConstraints } from '../src/model/goal-deck.ts';
 import type { ChainRef, Target } from '../src/model/sparks.ts';
 
@@ -297,7 +297,7 @@ test('prioritized skills: an option that ends a chain is weighed only against wh
   const exit = (eventKey: string, stage: number, continues: number[]) => ({ stage, eventKey, continues, option: 0 });
   const at = (key: string, optionIndex: number, chain?: ChainRef) => ({ key, label: key, option: '', optionIndex, ...(chain ? { chain } : {}) });
   const stage = (key: string, n: number, ...exits: ReturnType<typeof exit>[]): ChainRef => ({ key, stage: n, pReach: 1, ...(exits.length ? { exits } : {}) });
-  const make = (key: number, isTarget: boolean, events: ReturnType<typeof at>[], reached?: ReturnType<typeof at>[]): WishlistEntry =>
+  const make = (key: number, isTarget: boolean, events: WishlistEvent[], reached?: WishlistEvent[]): WishlistEntry =>
     ({ ...optionEntry(key, [], isTarget), gated: true, events, ...(reached ? { reached } : {}) });
 
   const full = [...[1, 2, 3, 4, 5].map((k) => make(k, true, [at(`e${k}`, 1)])), make(7, true, [at('e7', 0)]), make(6, true, [at('e6', 1)]), make(101, false, [at('e7', 1)])];
@@ -309,6 +309,16 @@ test('prioritized skills: an option that ends a chain is weighed only against wh
     make(101, false, [at('s4', 1, stage('c', 4, ends))]), make(103, false, [at('s2', 1, stage('c', 2)), at('s3', 1, stage('c', 3))])];
   assert.deepEqual(arrangePriorities(swapOff, [101], 3).extras.find((x) => x.entry.key === 103)?.status, { kind: 'full', lists: [3] },
     'an extra ending the chain before an added extra is not offered as a swap when it would also need target 3 listed and the list is full');
+
+  const needing = (n: number, from: number) => Array.from({ length: n }, (_, i) => make(from + i, true, [at(`n${i}`, 1)]));
+  const crowded = arrangePriorities([...needing(10, 1), make(20, true, [at('A', 0)]), make(21, true, [at('B', 0), at('A', 2)]), make(101, false, [at('X', 1), at('B', 2)])], [], 10);
+  assert.deepEqual(crowded.extras[0]!.status, { kind: 'full', lists: [21] }, 'an extra that needs target 21 listed, which in turn needs 20, is full, not blocked');
+  const pushing = [...needing(8, 10), make(1, true, [at('e4', 0)]), make(101, false, [at('e2', 0), { ...at('e1', 2), defaultIndex: 1 }]),
+    make(103, false, [{ ...at('e1', 0), defaultIndex: 1 }, at('e4', 1)]), make(104, false, [at('e0', 2)])];
+  assert.deepEqual(arrangePriorities(pushing, [101, 104], 10).extras.find((x) => x.entry.key === 103)?.status, { kind: 'full', lists: [1] },
+    'a swap that would push another listed extra off the full list is not offered');
+  const sameOption = arrangePriorities([make(1, true, [at('F', 2)]), make(101, false, [at('E', 1)]), make(102, false, [at('E', 2), at('F', 1)]), make(103, false, [at('F', 1)])], [101, 103]);
+  assert.deepEqual(swapAdded(sameOption, [101, 103], 102, 101), [102, 103], 'an added extra on the same option of the incoming extra\'s event stays');
 
   const exitA = exit('A1', 1, [1, 0]), exitB = exit('B1', 1, [1, 0]);
   const reaches = [make(1, true, [at('A2', 1, stage('A', 2, exitA)), at('B2', 1, stage('B', 2, exitB))]), make(2, true, [at('A1', 1, stage('A', 1))], [at('B2', 0, stage('B', 2, exitB))])];
