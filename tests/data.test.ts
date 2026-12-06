@@ -91,6 +91,13 @@ test('cards carry the fields the stat and spark models read', () => {
   assert.ok(kitasan.chainEvents[2]!.choices.every((ch) => ch.outcomes.flat().some((r) => r.t === 'sk' && r.d === 200331)), "Kitasan Black's chain 3 gives Professor of Curvature in every option");
 });
 
+test('no chain event\'s first option always ends the chain, so a run that steers nothing can reach every stage', () => {
+  for (const card of data.cards) for (const ev of card.chainEvents) {
+    const first = ev.choices[0];
+    assert.ok(!first || first.outcomes.length === 0 || first.outcomes.some((o) => !o.some((r) => r.t === 'ee')), `${card.name} chain event ${ev.index}: option 1 always ends the chain`);
+  }
+});
+
 test('the fit script and the app add the same compound unique passives: the fixture the fit wrote is reproduced by uniqueExtras()', () => {
   assert.equal(fixture.uniqueRampShare, data.model.uniqueRampShare, 'the fixture and the model come from the same fit');
   assert.ok(fixture.rows.length >= 5 * 30, `${fixture.rows.length} rows`);

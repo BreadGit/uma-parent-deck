@@ -5,7 +5,7 @@ import { BORROWED_SLOTS, DECK_SIZE, SCENARIO_NAME } from './rules.ts';
 import type { GoalDeckEntry } from './goal-deck.ts';
 import type { RaceWins } from './races.ts';
 import type { PreparedRunSources } from './run-sources.ts';
-import { bestOption, hasWhiteSpark, isDebuff, cardSourcesForTarget, combineSources, purchasedOwnership, eventSources, type EventRef, type EventSource, isChoiceSource, lineageSources, lineageCount, pruneConflicts, scenarioCompletionSources, scenarioOptions, scenarioSources, sparkChance, type Blocker, traineeEventSources, traineeSources, type Conflict, type Lineage, type Ownership, type ScenarioOption, type SkillSource, type Target } from './sparks.ts';
+import { bestOption, hasWhiteSpark, isDebuff, cardSourcesForTarget, combineSources, purchasedOwnership, eventSources, type EventRef, type EventSource, isChoiceSource, lineageSources, lineageCount, pruneConflicts, scenarioCompletionSources, scenarioOptions, scenarioSources, sparkChance, type Blocker, type ChainRef, isEventSource, traineeEventSources, traineeSources, type Conflict, type Lineage, type Ownership, type ScenarioOption, type SkillSource, type Target } from './sparks.ts';
 
 /** Everything a run evaluation needs besides the cards. */
 export interface Ctx {
@@ -398,18 +398,22 @@ export type EntryRole = 'required' | 'preferred' | 'extra';
  * without a choice. `targetId` is the family's target for a target entry. `owner` names the first card, trainee or
  * scenario event that offers an extra.
  */
-export interface WishlistEntry { key: number; skillId: number; name: string; form: string | null; gated: boolean; isTarget: boolean; role: EntryRole; targetId: number | null; reason: string; weight: number; events: EventRef[]; owner: string }
+/** An event option that gives an entry's skill, with the card's chain stage when the event is one. */
+export interface WishlistEvent extends EventRef { chain?: ChainRef }
+/** `reached`: a targeted skill's chain events that give it on every option, which it gets whenever the chain reaches them. */
+export interface WishlistEntry { key: number; skillId: number; name: string; form: string | null; gated: boolean; isTarget: boolean; role: EntryRole; targetId: number | null; reason: string; weight: number; events: WishlistEvent[]; reached?: WishlistEvent[]; owner: string }
+const wishlistEvent = (s: EventSource): WishlistEvent => s.chain ? { ...s.event, chain: s.chain } : s.event;
 /** The first offer of each event, as the estimate steers an extra: a blocker takes the first of its options it meets. */
-function uniqueEvents(events: EventRef[]): EventRef[] {
-  const first = new Map<string, EventRef>();
+function uniqueEvents(events: WishlistEvent[]): WishlistEvent[] {
+  const first = new Map<string, WishlistEvent>();
   for (const e of events) if (!first.has(e.key)) first.set(e.key, e);
   return [...first.values()];
 }
 /** For a targeted skill, the option of each event that the estimate would steer to, so the panel's claims match it. */
-export function steeredEvents(srcs: EventSource[], target: Target, settings: Settings): EventRef[] {
+export function steeredEvents(srcs: EventSource[], target: Target, settings: Settings): WishlistEvent[] {
   const byEvent = new Map<string, EventSource[]>();
   for (const s of srcs) byEvent.set(s.event.key, [...(byEvent.get(s.event.key) ?? []), s]);
-  return [...byEvent.values()].map((ss) => bestOption(ss, settings, target).event);
+  return [...byEvent.values()].map((ss) => wishlistEvent(bestOption(ss, settings, target)));
 }
 function sourceReasons(sources: SkillSource[], ctx: Ctx): string {
   return [...new Set(sources.map((s) => {
@@ -433,6 +437,8 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
     if (!all.length) continue;
     const choice = all.filter(isChoiceSource);
     const spark = ev.sparks.get(t.id) ?? 0;
+    const reached = uniqueEvents(all.filter((s): s is EventSource => isEventSource(s) && !s.isChoice && !!s.chain?.exits?.length).map(wishlistEvent));
+    const withReached = reached.length ? { reached } : {};
     if (choice.length) {
       // one entry per distinct skill the run can choose: the gold form and the white form are different picks
       const bySkill = new Map<number, EventSource[]>();
@@ -441,13 +447,13 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
         const sk = ctx.data.skillById.get(skillId);
         const gold = !!srcs[0]?.gold;
         entries.push({ key: skillId, skillId, name: sk?.name ?? t.name, form: sk && sk.id !== (t.white?.id ?? t.id) ? t.name : null, gated: true, isTarget: true, role: roleOf(t), targetId: t.id,
-          weight: 2 + spark + (gold ? 0.5 : 0), reason: sourceReasons(srcs, ctx), events: steeredEvents(srcs, t, ctx.settings), owner: '' });
+          weight: 2 + spark + (gold ? 0.5 : 0), reason: sourceReasons(srcs, ctx), events: steeredEvents(srcs, t, ctx.settings), ...withReached, owner: '' });
         seen.add(skillId);
       }
     } else {
       const src = all.find((s) => s.gold) ?? all[0]!;
       const sk = ctx.data.skillById.get(src.skillId);
-      entries.push({ key: src.skillId, skillId: src.skillId, name: sk?.name ?? t.name, form: sk && sk.id !== (t.white?.id ?? t.id) ? t.name : null, gated: false, isTarget: true, role: roleOf(t), targetId: t.id, weight: spark, reason: sourceReasons(all.filter((s) => s.skillId === src.skillId), ctx), events: [], owner: '' });
+      entries.push({ key: src.skillId, skillId: src.skillId, name: sk?.name ?? t.name, form: sk && sk.id !== (t.white?.id ?? t.id) ? t.name : null, gated: false, isTarget: true, role: roleOf(t), targetId: t.id, weight: spark, reason: sourceReasons(all.filter((s) => s.skillId === src.skillId), ctx), events: [], ...withReached, owner: '' });
       seen.add(src.skillId);
     }
   }
@@ -470,13 +476,13 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
     if (!sk || sk.unreleasedEn || isDebuff(sk)) continue;
     const pObtain = Math.max(...offers.map((o) => o.src.pObtain));
     entries.push({ key: skillId, skillId, name: sk.name, form: null, gated: true, isTarget: false, role: 'extra', targetId: null, weight: 1 + 0.5 * pObtain * (isGold(sk) ? 1.2 : 1),
-      reason: offers.map((o) => `${o.owner}: ${o.src.detail}`).join('; '), events: uniqueEvents(offers.map((o) => o.src.event)), owner: offers[0]!.owner });
+      reason: offers.map((o) => `${o.owner}: ${o.src.detail}`).join('; '), events: uniqueEvents(offers.map((o) => wishlistEvent(o.src))), owner: offers[0]!.owner });
   }
   // A listed extra steers every event that offers its skill, the scenario's and the cards' alike.
-  const choiceEvents = new Map<number, EventRef[]>();
-  const offer = (skillId: number, event: EventRef) => choiceEvents.set(skillId, [...(choiceEvents.get(skillId) ?? []), event]);
+  const choiceEvents = new Map<number, WishlistEvent[]>();
+  const offer = (skillId: number, event: WishlistEvent) => choiceEvents.set(skillId, [...(choiceEvents.get(skillId) ?? []), event]);
   for (const o of options) offer(o.skillId, o.event);
-  for (const { sources } of offered) for (const src of sources) if (src.isChoice) offer(src.skillId, src.event);
+  for (const { sources } of offered) for (const src of sources) if (src.isChoice) offer(src.skillId, wishlistEvent(src));
   for (const e of entries) if (!e.isTarget) e.events = uniqueEvents([...e.events, ...(choiceEvents.get(e.skillId) ?? [])]);
   return entries.sort((a, b) => b.weight - a.weight);
 }

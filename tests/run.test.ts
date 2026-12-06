@@ -13,7 +13,7 @@ import { combineSources, pruneConflicts, resolveTarget, scenarioOptions, type Ev
 import { displayedStat, statMasses } from '../src/model/stat-outcomes.ts';
 import { BORROWED_LB, GRANDMASTERS, OUR_GRAND_CONCERT, SCENARIO_COMPLETION_SKILLS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS } from '../src/model/rules.ts';
 import { hasLinkedCard, raceScale } from '../src/model/stats.ts';
-import { buildDeck, deckStatPower, steeredEvents, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
+import { buildDeck, deckStatPower, steeredEvents, wishlistCandidates, type EntryRole, type WishlistEntry } from '../src/model/deck.ts';
 import { goalDeckConstraints } from '../src/model/goal-deck.ts';
 import type { Target } from '../src/model/sparks.ts';
 
@@ -238,6 +238,45 @@ test('prioritized skills: added extras follow the targets while they steer a fre
   assert.equal(arrangePriorities([a, b, c], [23], 2).listed.length, 0, 'the chain needs room for all three');
   const plan = planRun(empty, settings, inventory, data, { budget: 8 });
   assert.ok(plan.priorities.listed.every((w) => w.isTarget), 'nothing is added by default');
+});
+
+test('an option that ends a card\'s chain takes the later chain events from the skills they give, as a shared event does', () => {
+  // Sweep Tosho's chain event 1 option 2 gives Maverick ○ and ends the chain; event 2 gives Levelheaded or Lone Wolf.
+  // Mihono Bourbon's event 1 option 2 gives Corner Recovery ○ and ends it; every option of event 2 gives Front Runner Straightaways ○.
+  const maverick = 200272, levelheaded = 201492, loneWolf = 201641, corner = 200352, straightaways = 201242;
+  const gm = { ...settings, scenarioId: GRANDMASTERS };
+  const selection = [[20023, 4], [20009, 4], [20005, 4], [30107, 4], [30137, 0], [30078, 4]].map(([id, lb], i) => ({ id: id!, lb: lb!, borrowed: i === 5 }));
+  const planFor = (ids: number[], role: 'required' | 'preferred' = 'preferred') =>
+    planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, targets: ids.map((id) => ({ id, role, stars: 2, priority: 0 })) }, gm, inventory, data, { selection, search: false });
+  const chainChance = (plan: ReturnType<typeof planFor>, id: number) => Math.max(0, ...[...plan.deckResult.coverage.values()].flat().filter((s) => s.kind === 'chain' && s.skillId === id).map((s) => s.pObtain));
+  const summary = (plan: ReturnType<typeof planFor>) => ({ listed: plan.priorities.listed.map((w) => w.skillId),
+    lost: plan.priorities.unlisted.filter((u) => u.reason === 'lost').map((u) => [u.entry.skillId, u.by, u.chain ?? null]) });
+
+  const maverickFirst = planFor([maverick, levelheaded]);
+  assert.deepEqual(summary(maverickFirst), { listed: [maverick], lost: [[levelheaded, maverick, 'ended']] }, 'the listed option ends the chain before Levelheaded\'s event');
+  assert.ok(chainChance(maverickFirst, maverick) > 0.5);
+  assert.equal(chainChance(maverickFirst, levelheaded), 0, 'the estimate credits Levelheaded nothing from the chain, as the panel says');
+
+  const levelheadedFirst = planFor([levelheaded, maverick]);
+  assert.deepEqual(summary(levelheadedFirst), { listed: [], lost: [[maverick, levelheaded, 'ends']] }, 'Maverick ○ is left off, since its option would end the chain before Levelheaded\'s event');
+  assert.ok(levelheadedFirst.priorities.unlisted.some((u) => u.entry.skillId === levelheaded && u.reason === 'first'));
+  assert.ok(chainChance(levelheadedFirst, levelheaded) > 0.3, 'Levelheaded keeps its chain event');
+  assert.equal(chainChance(levelheadedFirst, maverick), 0);
+
+  const loneWolfFirst = planFor([loneWolf, maverick]);
+  assert.deepEqual(summary(loneWolfFirst), { listed: [loneWolf], lost: [[maverick, loneWolf, 'ends']] }, 'only the skill earlier in the goal\'s order is listed');
+  assert.ok(chainChance(loneWolfFirst, loneWolf) > 0.3);
+
+  assert.deepEqual(summary(planFor([corner, straightaways])), { listed: [corner], lost: [[straightaways, corner, 'ended']] },
+    'a skill on every option of a later chain event is lost to the option that ends the chain, not shown as needing no choice');
+  const straightawaysFirst = planFor([straightaways, corner]);
+  assert.deepEqual(summary(straightawaysFirst), { listed: [], lost: [[corner, straightaways, 'ends']] });
+  assert.ok(chainChance(straightawaysFirst, straightaways) > 0.3);
+
+  const required = planFor([maverick, levelheaded], 'required');
+  const candidates = wishlistCandidates(required.deckResult.deck, required.targets, required.ctx, new Set([maverick, levelheaded]));
+  assert.deepEqual(contestedRequired(candidates).sort(), [maverick, levelheaded].sort(), 'required targets on one chain are tried in both orders');
+  assert.ok([[maverick, levelheaded], [levelheaded, maverick]].some(([kept, lost]) => summary(required).lost.some(([id, by]) => id === lost && by === kept)), 'one of them keeps the card');
 });
 
 test('a skill on several options of one event is entered at the option the estimate steers to', () => {
