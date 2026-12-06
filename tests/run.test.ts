@@ -652,3 +652,31 @@ test('a deck option the bounded search does not reach is still weighed by it', (
   const ids = (plan: ReturnType<typeof planRun>) => plan.deckResult.deck.map((d) => `${d.borrowed ? 'b' : 'o'}${d.card.id}@${d.lb}`).sort();
   assert.deepEqual(ids(searched), ids(suggested));
 });
+
+for (const scenarioId of [OUR_GRAND_CONCERT, GRANDMASTERS]) {
+  test(`${SCENARIO_NAME[scenarioId]}: no step says a pinned card was not chosen when the deck then borrows it`, () => {
+    const linked = linkedIds(scenarioId).at(-1)!;
+    for (const lb of [0, 4]) {
+      const plan = planRun({ ...empty, pinnedIds: [...strongSticks, linked], borrowFromAll: true }, { ...settings, scenarioId }, ownedAt4(strongSticks, { [linked]: lb }), data);
+      assert.ok(plan.deckResult.deck.some((d) => d.card.id === linked && d.borrowed));
+      const skipped = plan.deckResult.steps.filter((s) => s.includes('pinned but not chosen'));
+      assert.deepEqual(skipped.filter((s) => plan.deckResult.deck.some((d) => s.startsWith(d.card.name))), [], plan.deckResult.steps.join('\n'));
+    }
+  });
+}
+
+test('the goal chance a linked-card note quotes for the deck shown is the one the page shows, added prioritized skills included', () => {
+  const slipstream = { id: byName('Slipstream').id, role: 'required' as const, stars: 2, priority: 0 };
+  const plan = planRun({ ...empty, traineeCardId: 100101, targets: [slipstream], addedExtras: [byName('Focus').id] }, settings, inventory, data, { search: false });
+  const note = must(plan.deckResult.steps.find((s) => s.includes('parent goal chance')), plan.deckResult.steps.join('\n'));
+  const [, first, second] = must(/parent goal chance (?:with it is )?([\d.]+)% against ([\d.]+)%/.exec(note), note);
+  const quoted = hasLinkedCard(plan.deckResult.deck, settings) ? first! : second!;
+  const digits = quoted.split('.')[1]?.length ?? 0;
+  assert.equal(quoted, (must(plan.goalEstimate.probability) * 100).toFixed(digits), note);
+});
+
+test('the search starts from the deck without a linked card, so its exploration is the one it had before deck options', () => {
+  const goal = { ...structuredClone(DEFAULT_GOAL), blueStats: ['wit' as const], blueStars: 3 as const };
+  const plan = planRun({ ...empty, traineeCardId: 100101, goal }, { ...settings, focus: 'balanced', goalTieTolerance: 0 }, inventory, data, { budget: 1 });
+  assert.equal(must(plan.search).screened, 1548);
+});

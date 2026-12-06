@@ -574,7 +574,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
   }
   if (!initial) {
     const goalEstimated = !!trainee && goal.blueStats.length > 0 && !issues.length;
-    const { index, note } = goalEstimated ? goalChoice(deckChoices, builderPick, (entries) => evaluateCandidate(entries), settings, baseCtx) : builderPick;
+    const { index, note } = goalEstimated ? goalChoice(deckChoices, builderPick, (entries) => evaluateCandidate(entries, FINAL_GOAL_SAMPLES, true), settings, baseCtx) : builderPick;
     const picked = withNote(deckChoices[index]!, note);
     const keptPins = pinsIn(deckChoices[0]!.result.deck) ? ' with a linked card, keeping the pins of the first legal combination' : ' with a linked card';
     initial = fallback ? { ...picked, steps: [`The greedy build left a slot empty, so this deck is ${index === 0 ? 'the first legal combination of your cards' : `a legal combination of your cards${keptPins}`}.`, ...picked.steps] } : picked;
@@ -599,7 +599,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const summarize = (found: GoalSearchResult<typeof chosen.value>): GoalSearchSummary =>
       ({ score: found.best.score, evaluated: found.evaluated, screened: found.screened, exhaustive: found.exhaustive, unavailableWhiteIds });
     const found = searchGoalDeck({ owned: deckPool, borrows: borrowPool, ownedOrders: orders(baseRanking), borrowOrders: orders(borrowRanking),
-      seeds: [deckChoices[builderPick.index]!.result.deck], candidates: deckChoices.map((o) => o.result.deck), pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: trainee.charId,
+      seeds: [deckChoices[0]!.result.deck], candidates: deckChoices.map((o) => o.result.deck), pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: trainee.charId,
       tolerance: settings.goalTieTolerance, budget: options.budget, evaluate: evaluateCandidate,
       explore: (entries) => { const { score, statPower } = evaluateCandidate(entries, EXPLORE_SAMPLES); return { score, statPower }; },
       screen: (entries) => { const { score, statPower } = evaluateCandidate(entries, SCREEN_SAMPLES); return { score, statPower }; },

@@ -334,7 +334,8 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   });
   placeLinked();
   if (linkedId !== null && !linked) return null;
-  for (const { id, step } of unchosen) if (!chosen.has(id)) steps.push(step);
+  const skipSteps = new Map(unchosen.filter(({ id }) => !chosen.has(id)).map(({ id, step }) => [step, id]));
+  steps.push(...skipSteps.keys());
 
   // 2. The friend's card, if no pin took the slot.
   if (borrowPool.length) {
@@ -387,7 +388,8 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   }
 
   const { map: coverage, sparks, conflicts } = evaluate(stateOf(deck, targets, ctx), targets, ctx);
-  return { result: { deck, steps, coverage, sparks, conflicts }, linked };
+  const shown = steps.filter((step) => !deck.some((d) => d.card.id === skipSteps.get(step)));
+  return { result: { deck, steps: shown, coverage, sparks, conflicts }, linked };
 }
 
 export type EntryRole = 'required' | 'preferred' | 'extra';
