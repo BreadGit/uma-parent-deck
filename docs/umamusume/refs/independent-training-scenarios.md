@@ -277,13 +277,14 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Five runs made to train a parent, recorded in
+Six runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
-4★ as a front runner, 17 G1 races and the same parents in each. Runs 1 to 4 used a deck with
+4★ as a front runner, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
 card and changed the other four, for 63% Race Bonus ([run 5](#run-5-a-deck-with-63-race-bonus)).
-Runs 1 to 3 and 5 used the Sprint focus and run 4 the Balanced focus. Each logged 21 races. Runs 1,
-2, 4 and 5 won all 21; run 3 was second in the Yasuda Kinen.
+Run 6 used the first deck and added three G1 races ([run 6](#run-6-three-more-races)).
+Runs 1 to 3, 5 and 6 used the Sprint focus and run 4 the Balanced focus. Runs 1 to 5 entered 17 G1
+races and logged 21 races each. Runs 1, 2, 4 and 5 won all 21; run 3 was second in the Yasuda Kinen.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -318,11 +319,12 @@ Runs 1 to 3 and 5 used the Sprint focus and run 4 the Balanced focus. Each logge
 - The Inspiration line totalled 358, 451, 330 and 308. Run 2 activated the Our Grand Concert 2★
   spark at both events and logged 56 guts where runs 1, 3 and 4, without it, logged 6, 9 and 0.
 - The Training Log has five pages: Overview, Career, Aptitudes / Attributes, Skill Hints and
-  Inspiration. The Career page (run 3) lists each race with its place and the items obtained; the
+  Inspiration. The Career page (runs 3 and 6) lists each race with its place and the items obtained; the
   scenario races are WBC in Classic Year Late Dec, SWBC in Senior Year Late Dec and Grandmasters in
-  Late Jan.
+  Late Jan. Run 3 ran them at Kyoto 2200m, Hanshin 2000m and Nakayama 2200m, and run 6 at Nakayama
+  2000m, Hanshin 2000m and Kyoto 2200m, all on turf.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of all five runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of all six runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
   Speed at level 3. Its own card row lists no hints.
 - The Learn screen (run 1) shows one hint level per skill: the sum of the levels the Skill Hints
@@ -369,6 +371,49 @@ Runs 1 to 3 and 5 used the Sprint focus and run 4 the Balanced focus. Each logge
   gave 11 hints, 7 of them at level 1; the four cards they replaced gave 13 in run 4, 2 of them at
   level 1. The rating was 17,732 against 18,396 to 19,034 with the other deck.
 
+### Run 6: three more races
+
+The first deck and the Sprint focus, with Yasuda Kinen and Takarazuka Kinen added in the Classic
+year and Queen Elizabeth II Cup in the Senior year: 20 G1 races and 24 logged. The run was second
+in the Classic Takarazuka Kinen, on soft ground, and won the other 23.
+
+| | Run 6 |
+|---|---|
+| Final stats | 1320/572/1152/720/634 |
+| Skill points | 2,966 |
+| Fans | 599,698 |
+| Rank, rating | SS, 17,857 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 72/23/68/119/23, 183 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 23/59/124/23/23, 183 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 25/59/132/25/25, 264 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 108/27/70/27/27, 206 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 41/34/68/34/34, 236 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 117/58/83/58/58, 193 |
+| Card rows, summed | 386/260/545/286/190, 1,265 |
+| Events row | 799/153/364/342/322, 1,701 |
+| Inspiration line | 147/50/145/0/30 |
+| Stat cap increases | 61/16/42/0/4 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- Every card logged fewer stats than in runs 2 to 4, by 4.8% to 6.3% of its row and 5.4% in total
+  (1,667 against 1,763). Card skill points, 1,265, are inside the 1,204 to 1,395 the 21-race runs
+  logged.
+- The Events row kept its total and changed by stat. It totals 1,980 against 1,976 to 2,009 in the
+  five 21-race runs. Against the first deck's Sprint mean of 786/173/410/286/342 it is
+  +13/-20/-46/+56/-20: guts 342 where the four Sprint runs at 21 races logged 273 to 291, and
+  power 364 where they logged 407 to 415.
+- The Events row's skill points were 1,701 against a mean of 1,557 in runs 1 to 4, 144 more
+  ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)).
+- Fans were 599,698 against a mean of 547,500 in runs 1 to 4, 52,198 more.
+- The Inspiration line totalled 372. Its stamina, 50, and wit, 30, are the highest of the six
+  runs, whose others logged 17 to 41 and 0 to 12. The run activated a Unity Cup 2★ spark and a
+  Queen Elizabeth II Cup 2★ spark in the Senior year.
+- The Skills tab lists 18 skills with Escape Artist as a gold skill, as in runs 1, 2 and 5; runs 3
+  and 4 hold the evolved skill Breakaway Scheme instead. The Learn screen showed 42 skill points
+  left.
+- The items list holds four trophies for each race won twice (Yasuda Kinen, Queen Elizabeth II Cup
+  and Arima Kinen) and two for Takarazuka Kinen, entered twice and won once.
+
 ## Unique skill level and the rating
 
 The rating is the stat score, the bought skills' ratings and the unique skill's level-based
@@ -385,10 +430,10 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
   The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
 - With the unique skill at level 5 and each bought skill's top form rated for the logged
   aptitudes ([GameWith's values](skill-evaluation.md#gamewiths-skill-tables)), every real run's
-  logged rating is exactly the stat score, the unique skill and the bought skills' ratings. All five
+  logged rating is exactly the stat score, the unique skill and the bought skills' ratings. All six
   bought Divine Speed and Wisdom of the Sun, 633 each, and runs 3 and 4 hold the evolved skill
   Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Counted
-  at the tool's fallbacks instead (508 for a gold skill, 200 for an evolved one), runs 1, 2 and 5
+  at the tool's fallbacks instead (508 for a gold skill, 200 for an evolved one), runs 1, 2, 5 and 6
   come out 250 below their logs and runs 3 and 4 726 below.
 
 ## Race Bonus and the Events skill points
@@ -408,6 +453,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Calibration run 2 | Grandmasters | 28 | 38% | 2,114 |
 | Real runs 1 to 4 | Grandmasters | 21 | 25% | 1,599, 1,545, 1,549 and 1,535 |
 | Real run 5 | Grandmasters | 21 | 63% | 1,862 |
+| Real run 6 | Grandmasters | 24 | 25% | 1,701 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -425,6 +471,10 @@ alone gives the amount a race gives before the bonus:
 - Grandmasters, calibration runs 3 and 1, 18 to 28 races at 35%: 61.6 a race, 45.6 before the bonus.
 - Grandmasters, calibration runs 5 and 3, 9 to 18 races at 35%: 47.2 a race, 35.0 before the bonus.
   The rise per race is not constant, so the reading is approximate, more so at low race counts.
+- Grandmasters, real runs 1 to 4 and real run 6, 21 to 24 races at 25%: 48.0 a race, 38.4 before
+  the bonus. The trainee, deck, parents and player are the same, and one of the three added races
+  was a second place. The four runs at 21 races have a standard deviation of 29, which puts about
+  9 either side of the 38.4.
 
 Pairs at one race count with different Race Bonus, against what 44 to 46 a race predicts:
 

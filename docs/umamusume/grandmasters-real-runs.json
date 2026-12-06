@@ -11,7 +11,7 @@
   "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
   "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max.",
-  "scenarioRaces": "The Career page of the Training Log (run 3): turn, race and course of the three scenario races.",
+  "scenarioRaces": "The Career page of the Training Log (runs 3 and 6): turn, race and course of the three scenario races.",
   "rowsOver": "Where the rows add up to more than the logged stat: the difference by stat, in displayed points."
  },
  "setups": {
@@ -772,6 +772,96 @@
      "borrowed": true
     }
    ]
+  },
+  "seiun-sky-front-more-races": {
+   "sameAs": "seiun-sky-front",
+   "agenda": [
+    [
+     11,
+     "Junior Make Debut"
+    ],
+    [
+     22,
+     "Asahi Hai Futurity Stakes"
+    ],
+    [
+     23,
+     "Hopeful Stakes"
+    ],
+    [
+     30,
+     "Satsuki Sho"
+    ],
+    [
+     32,
+     "NHK Mile Cup"
+    ],
+    [
+     33,
+     "Tokyo Yushun (Japanese Derby)"
+    ],
+    [
+     34,
+     "Yasuda Kinen"
+    ],
+    [
+     35,
+     "Takarazuka Kinen"
+    ],
+    [
+     43,
+     "Kikuka Sho"
+    ],
+    [
+     44,
+     "Queen Elizabeth II Cup"
+    ],
+    [
+     45,
+     "Japan Cup"
+    ],
+    [
+     47,
+     "Arima Kinen"
+    ],
+    [
+     53,
+     "Osaka Hai"
+    ],
+    [
+     55,
+     "Tenno Sho (Spring)"
+    ],
+    [
+     56,
+     "Victoria Mile"
+    ],
+    [
+     58,
+     "Yasuda Kinen"
+    ],
+    [
+     59,
+     "Takarazuka Kinen"
+    ],
+    [
+     67,
+     "Tenno Sho (Autumn)"
+    ],
+    [
+     68,
+     "Queen Elizabeth II Cup"
+    ],
+    [
+     69,
+     "Mile Championship"
+    ],
+    [
+     71,
+     "Arima Kinen"
+    ]
+   ],
+   "agendaNote": "The shared agenda plus Yasuda Kinen and Takarazuka Kinen in the Classic year and Queen Elizabeth II Cup in the Senior year. The Final Confirmation screenshot shows G1 20, G2 0, G3 0, Scheduled 20, with Asahi Hai Futurity Stakes first and Arima Kinen last. The debut is not counted there."
   }
  },
  "runs": [
@@ -3421,6 +3511,573 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,964. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1474/592/1118/633/642; speed above 1,200 counts half, which gives 1,337 where the log shows 1,336. Every speed cell was read twice from the screenshots. The Final Confirmation screenshot shows Sprint selected, G1 17, Scheduled 17, Wet Conditions ○ prioritized and Event Boost off. All 21 races were won. The Learn screen showed 2,964 skill points before buying and 44 after; notBought lists the three skills visible on it after buying. The Career page was not captured. Wet Conditions ○ had a level 2 hint and was not bought."
+  },
+  {
+   "id": "real-run-6",
+   "date": "2026-12-06",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front-more-races",
+   "focus": "Sprint",
+   "races": 24,
+   "wins": 23,
+   "losses": [
+    {
+     "race": "Takarazuka Kinen",
+     "slot": 35,
+     "place": 2
+    }
+   ],
+   "fans": 599698,
+   "stats": [
+    1320,
+    572,
+    1152,
+    720,
+    634
+   ],
+   "skillPoints": 2966,
+   "skillPointsLeft": 42,
+   "rank": "SS",
+   "rating": 17857,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "Medium A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    147,
+    50,
+    145,
+    0,
+    30
+   ],
+   "inspirationCapIncrease": [
+    61,
+    16,
+    42,
+    0,
+    4
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      72,
+      23,
+      68,
+      119,
+      23
+     ],
+     "sp": 183
+    },
+    {
+     "id": 20009,
+     "stats": [
+      23,
+      59,
+      124,
+      23,
+      23
+     ],
+     "sp": 183
+    },
+    {
+     "id": 20005,
+     "stats": [
+      25,
+      59,
+      132,
+      25,
+      25
+     ],
+     "sp": 264
+    },
+    {
+     "id": 30107,
+     "stats": [
+      108,
+      27,
+      70,
+      27,
+      27
+     ],
+     "sp": 206
+    },
+    {
+     "id": 30137,
+     "stats": [
+      41,
+      34,
+      68,
+      34,
+      34
+     ],
+     "sp": 236
+    },
+    {
+     "id": 30078,
+     "stats": [
+      117,
+      58,
+      83,
+      58,
+      58
+     ],
+     "sp": 193
+    }
+   ],
+   "events": {
+    "stats": [
+     799,
+     153,
+     364,
+     342,
+     322
+    ],
+    "sp": 1701
+   },
+   "scenarioRaces": [
+    [
+     "Classic Year Late Dec",
+     "WBC",
+     "Nakayama Turf 2000m"
+    ],
+    [
+     "Senior Year Late Dec",
+     "SWBC",
+     "Hanshin Turf 2000m"
+    ],
+    [
+     "Late Jan GM",
+     "Grandmasters",
+     "Kyoto Turf 2200m"
+    ]
+   ],
+   "itemsObtained": "Shoes x12, x24 and x8, 25,600 monies, 360 of the last item, two statues, and two trophies for each agenda G1 won (four each for Yasuda Kinen, Queen Elizabeth II Cup and Arima Kinen, won twice; two for Takarazuka Kinen, won once in two entries).",
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Angling and Scheming",
+      2
+     ],
+     [
+      "Corner Recovery ○",
+      2
+     ],
+     [
+      "Ramp Up",
+      3
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Groundwork",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Standard Distance ○",
+      2
+     ],
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Groundwork",
+      1
+     ],
+     [
+      "Ignited Spirit WIT",
+      1
+     ],
+     [
+      "Queen Elizabeth II Cup",
+      2
+     ],
+     [
+      "Unity Cup",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Wit",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Yasuda Kinen",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Takarazuka Kinen",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Mile Ch.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Japan C.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Firm Conditions ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Fast-Paced",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Up-Tempo",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Straightaways ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Savvy ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Ignited Spirit WIT",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Standard Distance ◎",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Outer Post Proficiency ◎",
+    "Corner Recovery ○",
+    "Focus",
+    "Early Lead",
+    "Escape Artist",
+    "Up-Tempo",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Leader's Pride",
+    "Front Runner Savvy ◎",
+    "Groundwork",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "notBought": [
+    [
+     "Barcarole of Blessings",
+     2,
+     160
+    ],
+    [
+     "Lights of Vaudeville",
+     2,
+     160
+    ],
+    [
+     "Hanshin Racecourse ○",
+     1,
+     81
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Up-Tempo",
+      1
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Corner Recovery ○",
+      1
+     ],
+     [
+      "Ramp Up",
+      4
+     ],
+     [
+      "Groundwork",
+      4
+     ],
+     [
+      "Standard Distance ○",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      1
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Non-Standard Distance ○",
+      1
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Lay Low",
+       3
+      ],
+      [
+       "Opening Gambit",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Straightaways ○",
+       2
+      ],
+      [
+       "Early Lead",
+       1
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "Hakodate Racecourse ○",
+       1
+      ],
+      [
+       "Trick (Rear)",
+       1
+      ],
+      [
+       "Triple 7s",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Leader's Pride",
+       1
+      ],
+      [
+       "Focus",
+       1
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ]
+     ],
+     "30117": [
+      [
+       "Muddy ○",
+       "max"
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ],
+      [
+       "Oppression",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Outer Post Proficiency ○",
+      1
+     ],
+     [
+      "Highlander",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Hanshin Racecourse ○",
+      1
+     ],
+     [
+      "Spring Runner ○",
+      1
+     ],
+     [
+      "Late Surger Corners ○",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Frenzied End Closers",
+      1
+     ],
+     [
+      "Maestro of the Mud",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,966. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1441/572/1152/720/634; speed above 1,200 counts half, which gives the logged 1,320. The Final Confirmation screenshot shows Sprint selected, G1 20, Scheduled 20, Wet Conditions ○ prioritized and Event Boost off. The Career page lists the 20 agenda races, the debut and the three scenario races, with Takarazuka Kinen in the Classic year the one loss. The Learn screen showed 2,966 skill points before buying and 42 after; notBought lists the three skills whose price was visible on it after buying, and Hakodate Racecourse ○ was listed below them with its price cut off. Wet Conditions ○ had a level 1 hint and was not bought. Escape Artist is shown as a gold skill, not evolved."
   }
  ],
  "unknowns": [
