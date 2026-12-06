@@ -5,7 +5,7 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { isNormal, perStat, RARITIES, type StatValues } from '../src/types.ts';
 import { DEFAULT_SETTINGS, parseSetting } from '../src/settings.ts';
-import { alternativesTo, arrangePriorities, contestedRequired, deriveOrder, derivePriority, effectiveLb, isLegalRunSelection, permutations, planRun, withRequiredOrder, type RunInput } from '../src/model/run.ts';
+import { alternativesTo, arrangePriorities, contestedRequired, deriveOrder, derivePriority, effectiveLb, isLegalRunSelection, permutations, planRun, swapAdded, withRequiredOrder, type RunInput } from '../src/model/run.ts';
 import { targetSpCost } from '../src/model/skill-purchases.ts';
 import { clampStars, hasExactStarTable, statsAtStars } from '../src/model/trainee.ts';
 import { rankMoments, skillPointsOf, uniqueSkillLevel } from '../src/model/rank.ts';
@@ -272,6 +272,20 @@ test('an option that ends a card\'s chain takes the later chain events from the 
   const straightawaysFirst = planFor([straightaways, corner]);
   assert.deepEqual(summary(straightawaysFirst), { listed: [], lost: [[corner, straightaways, 'ends']] });
   assert.ok(chainChance(straightawaysFirst, straightaways) > 0.3);
+
+  const luckySeven = byName('Lucky Seven').id;
+  assert.deepEqual(summary(planFor([levelheaded, maverick, luckySeven])).lost, [[maverick, levelheaded, 'ends']],
+    'the skill on the default option of chain event 1 is lower in the goal, so Maverick ○ is not shown as lost to it');
+
+  const added = [maverick, loneWolf];
+  const extras = planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras: added }, gm, inventory, data, { selection, search: false }).priorities;
+  assert.deepEqual(extras.listed.map((w) => w.skillId), [maverick]);
+  const levelheadedSwap = must(extras.extras.find((x) => x.entry.skillId === levelheaded)).status;
+  assert.deepEqual(levelheadedSwap, { kind: 'swap', with: maverick, chain: 'ended' });
+  const swappedIn = swapAdded(extras, added, levelheaded, maverick);
+  assert.deepEqual(swappedIn, [levelheaded], 'the swap also removes Lone Wolf, which would take chain event 2 once Maverick ○ no longer ends the chain');
+  const afterSwap = planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras: swappedIn }, gm, inventory, data, { selection, search: false }).priorities;
+  assert.deepEqual(afterSwap.extras.find((x) => x.entry.skillId === levelheaded)?.status, { kind: 'anyway', with: null }, 'after the swap the run gets Levelheaded on the default option');
 
   const required = planFor([maverick, levelheaded], 'required');
   const candidates = wishlistCandidates(required.deckResult.deck, required.targets, required.ctx, new Set([maverick, levelheaded]));

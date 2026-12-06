@@ -61,7 +61,7 @@ const describe = (c: Case, list: PriorityList) => JSON.stringify({ max: c.max, a
 
 test('across random event setups, what the panel says each skill gets matches what the estimate credits', () => {
   const rand = random(20261104);
-  for (let n = 0; n < 3000; n++) {
+  for (let n = 0; n < 10000; n++) {
     const c = makeCase(rand);
     const list = arrangePriorities(c.ordered, c.added, c.max);
     const got = credited(c, list);
@@ -76,6 +76,8 @@ test('across random event setups, what the panel says each skill gets matches wh
       if (u.reason === 'first' || u.reason === 'along') assert.ok(gets(u.entry.key), `${u.entry.key} (${u.reason}) gets an event without a listing; ${where()}`);
       if (u.reason === 'lost') assert.ok(!gets(u.entry.key), `${u.entry.key} (lost) gets none of its events; ${where()}`);
       if (u.reason === 'lost' || u.reason === 'along') assert.ok(u.by !== null && named(u.by) && getsAny(u.by), `${u.entry.key} (${u.reason}) names a holder that gets the event; ${where()}`);
+      const by = u.by === null ? undefined : list.entries.get(u.by);
+      if (u.reason === 'lost' && by?.isTarget) assert.ok(c.ordered.indexOf(by) < c.ordered.indexOf(u.entry), `${u.entry.key} (lost) names a higher targeted skill; ${where()}`);
       if (u.reason === 'hints') assert.ok(!u.entry.reached?.length || getsAny(u.entry.key), `${u.entry.key} (hints) still gets a chain event; ${where()}`);
     }
     for (const [event, holder] of list.holders) assert.ok(got.get(holder)!.events.has(event), `the holder of ${event} gets it; ${where()}`);

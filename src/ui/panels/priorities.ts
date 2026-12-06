@@ -114,9 +114,9 @@ function addTip(list: PriorityList, w: WishlistEntry, lists: readonly number[]) 
   return `Add to the list. ${parts.join('. ')}.${kept.length ? ` Also lists ${kept.join(', ')} above it, so ${kept.length === 1 ? 'that targeted skill keeps its option' : 'those targeted skills keep their options'}.` : ''}`;
 }
 function swapTip(list: PriorityList, alternative: WishlistEntry, listed: number) {
-  const shared = list.entries.get(listed)!.events.map((e) => e.key);
+  const shared = list.entries.get(listed)!.events.map((e) => e.key), contested = [...shared, ...alternative.events.map((e) => e.key)];
   const removed = swappedOut(list, store.run.addedExtras, alternative.key, listed);
-  const onEvent = removed.every((k) => list.entries.get(k)!.events.some((e) => shared.includes(e.key)));
+  const onEvent = removed.every((k) => list.entries.get(k)!.events.some((e) => contested.includes(e.key)));
   const removes = removed.length ? ` Also removes ${removed.map((k) => nameOf(list, k)).join(', ')}, added on the same event${onEvent ? '' : ' or chain'}, which would take it back.` : '';
   const status = list.extras.find((x) => x.entry === alternative)?.status;
   const chain = status?.kind === 'swap' ? status.chain : undefined;
@@ -222,8 +222,8 @@ const REASONS: Record<UnlistedReason | 'overflow', { label: (by: string, w: Wish
   },
   overflow: { label: () => 'does not fit', tip: () => `The game takes ${PRIORITIZED_SKILLS_MAX} skills, and higher targeted skills fill the list, so the run does not steer this one's events. Remove targeted skills or lower their priority in ${TITLE.goal} to make room.` },
 };
-const UNLISTED_NOTE = 'The list leaves these out: listing them would change nothing the run does, a higher targeted skill takes their event, or the list is full.';
-const UNLISTED_CHAIN_NOTE = "The list leaves these out: listing them would change nothing the run does, a higher targeted skill takes their event or ends the chain before it, their option would end the chain before a higher targeted skill's event, or the list is full.";
+const unlistedNote = (chain: boolean) => `The list leaves these out: listing them would change nothing the run does, a higher targeted skill takes their event${
+  chain ? " or ends the chain before it, their option would end the chain before a higher targeted skill's event" : ''}, or the list is full.`;
 
 /** Collapsed unless something here needs attention: a targeted skill that does not fit or gets only hints. */
 function unlistedTargets(list: PriorityList) {
@@ -233,7 +233,7 @@ function unlistedTargets(list: PriorityList) {
   const open = view.showUnlisted ?? warned;
   return html`<details class="wl-section small" data-wl-unlisted ?open=${open} @toggle=${(e: Event) => { if (isOpen(e) !== open) view.showUnlisted = isOpen(e); }}>
     <summary>Targeted skills not listed (${rows.length})</summary>
-    ${open ? html`<p class="muted wl-note">${list.unlisted.some((u) => u.chain) ? UNLISTED_CHAIN_NOTE : UNLISTED_NOTE}</p><div class="scroll-x"><table class="wl-unlisted"><thead><tr><th>Targeted skill</th><th>Why it is not listed</th></tr></thead><tbody>
+    ${open ? html`<p class="muted wl-note">${unlistedNote(list.unlisted.some((u) => u.chain))}</p><div class="scroll-x"><table class="wl-unlisted"><thead><tr><th>Targeted skill</th><th>Why it is not listed</th></tr></thead><tbody>
       ${rows.map((row) => {
         const { entry, reason, by } = row, chain = 'chain' in row ? row.chain : undefined;
         const r = REASONS[reason], holder = by === null ? '' : nameOf(list, by);
