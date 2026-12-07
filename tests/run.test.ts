@@ -354,15 +354,27 @@ test('every reason, advice and action the prioritized skills panel shows for a c
 
   // As a target, Ramp Up also has Yaeno Muteki's chain event 3, which Playtime's Over!'s option earlier in that chain cuts off.
   const rampUp = byName('Ramp Up').id, loneWolf = byName('Lone Wolf').id, playtime2 = byName('Playtime\'s Over!').id;
-  const onRampDeck = (targets: number[], addedExtras: number[] = []) => planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras,
-    targets: targets.map((id) => ({ id, role: 'preferred' as const, stars: 2, priority: 0 })) }, gm, inventory, data,
-  { selection: [30070, 30017, 20021, 20005, 30032, 30036].map((id, i) => ({ id, lb: 4, borrowed: i === 5 })), search: false }).priorities;
-  const ramp = lostOf(onRampDeck([loneWolf, playtime2, rampUp]), rampUp);
+  const planOn = (deck: number[], targets: [number, 'required' | 'preferred'][], addedExtras: number[] = []) => planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras,
+    targets: targets.map(([id, role]) => ({ id, role, stars: 2, priority: 0 })) }, gm, inventory, data,
+  { selection: deck.map((id, i) => ({ id, lb: 4, borrowed: i === 5 })), search: false }).priorities;
+  const rampDeck = [30070, 30017, 20021, 20005, 30032, 30036];
+  const ramp = lostOf(planOn(rampDeck, [[loneWolf, 'preferred'], [playtime2, 'preferred'], [rampUp, 'preferred']]), rampUp);
   assert.deepEqual(ramp.lost!.map((l) => [l.by, l.chain ?? null]), [[loneWolf, null], [playtime2, 'ended']], 'each lost event names the skill that takes it');
-  const asExtra = must(onRampDeck([loneWolf, playtime2], [rampUp]).extras.find((x) => x.entry.skillId === rampUp)).status;
+  const asExtra = must(planOn(rampDeck, [[loneWolf, 'preferred'], [playtime2, 'preferred']], [rampUp]).extras.find((x) => x.entry.skillId === rampUp)).status;
   assert.ok(asExtra.kind === 'blocked');
   assert.deepEqual(asExtra.advice, { kind: 'raise', above: [loneWolf], costs: [loneWolf, playtime2], partly: [], then: 'default' },
     'the advice to add Ramp Up as a target counts Playtime\'s Over!, which its target entry\'s chain event costs');
+
+  // Making Playtime's Over! required would leave four required targets competing, past what the tool compares.
+  const capDeck = [20023, 30070, 30078, 30064, 30137, 30107], snowy = byName('Snowy Days ○').id;
+  const threeRequired: [number, 'required'][] = [[maverick, 'required'], [levelheaded, 'required'], [snowy, 'required']];
+  assert.deepEqual(lostOf(planOn(capDeck, [...threeRequired, [playtime2, 'preferred']]), playtime2).advice, { kind: 'required', by: snowy, order: true });
+  assert.equal(lostOf(planOn(capDeck, [...threeRequired, [playtime2, 'required']]), playtime2).advice?.kind, 'order', 'made required, Playtime\'s Over! keeps the goal\'s order');
+  assert.deepEqual(lostOf(planOn(capDeck, [[snowy, 'required'], [playtime2, 'preferred']]), playtime2).advice, { kind: 'required', by: snowy }, 'with two required targets competing, the tool compares orders');
+
+  // The scenario event gives one Blessing, so required Sun's Blessing and Earth's Blessing give the same chance either way.
+  const tie = planFor([[byName('Sun\'s Blessing').id, 'required'], [byName('Earth\'s Blessing').id, 'required']]);
+  assert.equal(lostOf(tie, byName('Earth\'s Blessing').id).advice?.kind, 'tied');
 });
 
 test('prioritized skills: an option that ends a chain is weighed only against what it takes, and a swap is offered only when it lists the extra', () => {

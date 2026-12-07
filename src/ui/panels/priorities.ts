@@ -124,15 +124,22 @@ function addTip(list: PriorityList, status: Extract<ExtraStatus, { kind: 'add' }
   const kept = status.lists.map((key) => nameOf(list, key));
   return `Add to the list.${parts.length ? ` ${parts.join('. ')}.` : ''}${kept.length ? ` Also lists ${kept.join(', ')} above it, so ${kept.length === 1 ? 'that targeted skill keeps its option' : 'those targeted skills keep their options'}.` : ''}`;
 }
+/** Whether a swap gets `alternative` by removing the listed extra, on an option the run then takes without a listing. */
+function swapRemovesOnly(list: PriorityList, alternative: WishlistEntry, status: Extract<ExtraStatus, { kind: 'swap' }>) {
+  if (status.chain === 'ends') return false;
+  if (status.chain === 'ended') return alternative.events[0]!.optionIndex === defaultOption(alternative.events[0]!);
+  const shared = list.entries.get(status.with)!.events.map((e) => e.key);
+  return alternative.events.some((e) => shared.includes(e.key) && e.optionIndex === defaultOption(e));
+}
 function swapTip(list: PriorityList, alternative: WishlistEntry, status: Extract<ExtraStatus, { kind: 'swap' }>) {
-  const listed = status.with, shared = list.entries.get(listed)!.events.map((e) => e.key);
+  const listed = status.with, removesOnly = swapRemovesOnly(list, alternative, status);
   const name = entryName(alternative), other = nameOf(list, listed), back = status.removes.filter((k) => !status.taken.includes(k));
   const also = `${back.length ? ` Also removes ${namesOf(list, back)}, which would take it back.` : ''}${status.taken.length ? ` Also removes ${namesOf(list, status.taken)}, which ${name} would take an event from.` : ''}${status.joins.length ? ` ${namesOf(list, status.joins)} ${status.joins.length === 1 ? 'is' : 'are'} then listed too.` : ''}${status.givesUp.length ? ` The run gives up ${namesOf(list, status.givesUp)}, which it gets by default now.` : ''}`;
   if (status.chain === 'ends') return `Lists ${name} instead of ${other}: the option that gives ${name} ends the chain before the event that gives ${rewardAt(list, listed, status.at)}.${also}`;
-  if (status.chain === 'ended') return (alternative.events[0]!.optionIndex === defaultOption(alternative.events[0]!)
+  if (status.chain === 'ended') return (removesOnly
     ? `Removes ${other}, whose option ends the chain before the event that gives ${name}, so the run gets ${name} there.`
     : `Lists ${name} instead of ${other}, whose option ends the chain before the event that gives ${name}.`) + also;
-  return (alternative.events.some((e) => shared.includes(e.key) && e.optionIndex === defaultOption(e))
+  return (removesOnly
     ? `Removes ${other}, so the run takes ${defaultLabel(alternative)} of the event they share and gets ${name} there.`
     : `Lists ${name} instead of ${other}: they share an event, and the run takes only one of its options.`) + also;
 }
@@ -145,9 +152,11 @@ function adviceText(list: PriorityList, w: WishlistEntry, holder: number, advice
   const name = entryName(w), by = nameOf(list, holder);
   switch (advice?.kind) {
     case 'decided': return `${name} and ${by} are both required, and the tool kept ${by}, which gives the better parent goal chance.`;
-    case 'tied': return `${name} and ${by} are both required, and every order gives the same parent goal chance, so the tool kept ${by}.`;
+    case 'tied': return `${name} and ${by} are both required, and keeping ${name} gives the same parent goal chance as keeping ${by}, which the tool kept.`;
     case 'order': return `${name} and ${by} are both required, and with more than ${CONTESTED_REQUIRED_MAX} required targets competing for events the tool keeps them in ${TITLE.goal}'s order.`;
-    case 'required': return `${nameOf(list, advice.by)} is required, and required targets keep their events over preferred ones. ${w.isTarget ? `Making ${name} required` : `Adding ${name} as a required target`} lets the tool keep whichever of the two gives the better parent goal chance.`;
+    case 'required': return `${nameOf(list, advice.by)} is required, and required targets keep their events over preferred ones. ${w.isTarget ? `Making ${name} required` : `Adding ${name} as a required target`} ${advice.order
+      ? `would leave more than ${CONTESTED_REQUIRED_MAX} required targets competing for events, and the tool then keeps them in ${TITLE.goal}'s order.`
+      : 'lets the tool keep whichever of the two gives the better parent goal chance.'}`;
     case 'raise': {
       const verb = advice.then === 'default' ? 'get' : 'list', above = namesOf(list, advice.above);
       const how = w.isTarget ? `raise it above ${above}` : `add it as a target white spark above ${above}`;
@@ -158,7 +167,7 @@ function adviceText(list: PriorityList, w: WishlistEntry, holder: number, advice
     default: return '';
   }
 }
-/** Required targets keep their order by the parent goal chance, not by Parent goal's order. */
+/** Both skills are required, so no change to their priorities in Parent goal would get the lower one its event. */
 const amongRequired = (advice: Advice | undefined) => advice?.kind === 'decided' || advice?.kind === 'tied' || advice?.kind === 'order';
 
 /**
@@ -180,7 +189,7 @@ function heldLine(list: PriorityList, holderKey: number) {
   const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
   const tipFor = ({ w, chain, at, advice }: typeof items[number]) => `${w.isTarget ? `${entryName(w)} is a targeted skill below ${holder} in ${TITLE.goal}, and ${why(w, chain, at)}` : sentence(why(w, chain, at))}. ${adviceText(list, w, holderKey, advice)} Opens ${TITLE.goal}.`;
   const chipLabel = ({ w, advice }: typeof items[number]) => advice?.kind === 'required' ? (w.isTarget ? `Make ${entryName(w)} required` : `Add ${entryName(w)} as a required target`)
-    : `${advice?.kind === 'raise' && advice.then === 'default' ? 'Get' : 'List'} ${entryName(w)} instead of ${holder}`;
+    : advice?.kind === 'raise' ? `${advice.then === 'default' ? 'Get' : 'List'} ${entryName(w)}${advice.costs.length ? ` instead of ${namesOf(list, advice.costs)}` : ''}` : `List ${entryName(w)}`;
   const open = ({ w, advice }: typeof items[number]) => w.isTarget ? showGoal(w.targetId) : showGoal(null, w.name, advice?.kind === 'required' ? 'required' : 'preferred');
   return html`<div class="wl-alts small" data-wl-held=${holderKey}><span class="muted">or instead:</span>${items.map((item) => html`<span class="wl-chip held">${icon(item.w)}${nameTip(item.w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-goal" data-id=${item.w.key} data-tip=${tipFor(item)} aria-label="${chipLabel(item)}: opens ${TITLE.goal}" @click=${() => open(item)}>${PLUS}</button></span>`)}</div>`;
 }
@@ -193,7 +202,7 @@ function swapLine(list: PriorityList, key: number, locked: boolean) {
   const items = alternativesTo(list, key);
   if (!items.length) return nothing;
   const statusOf = (w: WishlistEntry) => list.extras.find((x) => x.entry === w)!.status as Extract<ExtraStatus, { kind: 'swap' }>;
-  return html`<div class="wl-alts small" data-alternatives=${key}><span class="muted">or instead:</span>${items.map((w) => html`<button class="wl-swap" data-action="wl-swap" data-id=${w.key} data-for=${key} aria-label="List ${entryName(w)} instead of ${nameOf(list, key)}" ?disabled=${locked} data-tip=${swapTip(list, w, statusOf(w))} @click=${() => swapExtra(statusOf(w).added)}>${icon(w)}${entryName(w)}</button>`)}</div>`;
+  return html`<div class="wl-alts small" data-alternatives=${key}><span class="muted">or instead:</span>${items.map((w) => html`<button class="wl-swap" data-action="wl-swap" data-id=${w.key} data-for=${key} aria-label=${swapRemovesOnly(list, w, statusOf(w)) ? `Remove ${nameOf(list, key)} to get ${entryName(w)}` : `List ${entryName(w)} instead of ${nameOf(list, key)}`} ?disabled=${locked} data-tip=${swapTip(list, w, statusOf(w))} @click=${() => swapExtra(statusOf(w).added)}>${icon(w)}${entryName(w)}</button>`)}</div>`;
 }
 /** A targeted skill on its event's default option is listed only to keep a lower listed skill from taking that event: say which. */
 function keepsTip(list: PriorityList, w: WishlistEntry) {
@@ -236,18 +245,22 @@ function causes(u: Lost) {
   return groups.size > 1 ? [...groups.values()] : null;
 }
 /** Each skill that takes some of a lost target's events, and how: `Sweep Tosho's chain event 1 "…" to Maverick ○`. */
-const causeClauses = (list: PriorityList, groups: NonNullable<ReturnType<typeof causes>>) => AND.format(groups.map((g) => {
+const causeClauses = (list: PriorityList, groups: NonNullable<ReturnType<typeof causes>>) => groups.map((g) => {
   const events = eventNames(g.labels);
   if (g.by === null) return events;
   if (g.chain === 'ended') return `${events}, because ${nameOf(list, g.by)}'s option ends the chain first`;
   if (g.chain === 'ends') return `${events}, because its option would end the chain before the event that gives ${rewardAt(list, g.by, g.at)}`;
   return `${events} to ${nameOf(list, g.by)}`;
-}));
-const culpritNames = (list: PriorityList, groups: NonNullable<ReturnType<typeof causes>>) => namesOf(list, [...new Set(groups.flatMap((g) => g.by === null ? [] : [g.by]))]);
+}).join('; ');
+/** `Lone Wolf and Playtime's Over! keep it from its events`. */
+const keptFrom = (list: PriorityList, groups: NonNullable<ReturnType<typeof causes>>) => {
+  const by = [...new Set(groups.flatMap((g) => g.by === null ? [] : [g.by]))];
+  return `${namesOf(list, by)} ${by.length === 1 ? 'keeps' : 'keep'} it from its events`;
+};
 /** Why one skill loses to a higher targeted skill, for the warning that lists several. */
 const lostItem = (list: PriorityList, u: Lost) => {
   const by = nameOf(list, u.by!), groups = causes(u);
-  return `${entryName(u.entry)} (${groups ? `${culpritNames(list, groups)} take its events` : u.chain === 'ended' ? `${by} ends the chain first` : u.chain === 'ends' ? `would end the chain before ${rewardAt(list, u.by!, u.at)}` : `${by} takes its event`})`;
+  return `${entryName(u.entry)} (${groups ? keptFrom(list, groups) : u.chain === 'ended' ? `${by} ends the chain first` : u.chain === 'ends' ? `would end the chain before ${rewardAt(list, u.by!, u.at)}` : `${by} takes its event`})`;
 };
 function lostWarning(list: PriorityList, lost: Lost[]) {
   if (lost.length === 1) {
@@ -265,7 +278,7 @@ function lostWarning(list: PriorityList, lost: Lost[]) {
   const kinds = new Set(lost.map((x) => x.advice?.kind));
   const notes = [kinds.has('raise') ? "Consider changing their order if that isn't what you want." : '',
     kinds.has('decided') ? 'Where both are required, the tool kept the skill that gives the better parent goal chance.' : '',
-    kinds.has('tied') ? 'Where both are required, every order gives the same parent goal chance.' : '',
+    kinds.has('tied') ? 'Where both are required and give the same parent goal chance, the tool kept one of them.' : '',
     kinds.has('order') ? `Where both are required and more than ${CONTESTED_REQUIRED_MAX} required targets compete for events, the tool keeps ${TITLE.goal}'s order.` : '',
     kinds.has('required') ? 'Required targets keep their events over preferred ones.' : ''].filter(Boolean).join(' ');
   const to = lost.some((x) => amongRequired(x.advice)) ? 'other targeted skills' : 'higher targeted skills';
@@ -297,7 +310,7 @@ const REASONS: Record<UnlistedReason | 'overflow', { label: (list: PriorityList,
   lost: {
     label: (list, u) => {
       const by = nameOf(list, u.by!), groups = causes(u);
-      return groups ? `${culpritNames(list, groups)} take its events` : u.chain === 'ended' ? `${by} ends the chain first` : u.chain === 'ends' ? `would end the chain before ${by}` : `${by} takes its event`;
+      return groups ? keptFrom(list, groups) : u.chain === 'ended' ? `${by} ends the chain first` : u.chain === 'ends' ? `would end the chain before ${by}` : `${by} takes its event`;
     },
     tip: lostTip,
   },
@@ -314,7 +327,7 @@ function unlistedTargets(list: PriorityList) {
   const open = view.showUnlisted ?? warned;
   return html`<details class="wl-section small" data-wl-unlisted ?open=${open} @toggle=${(e: Event) => { if (isOpen(e) !== open) view.showUnlisted = isOpen(e); }}>
     <summary>Targeted skills not listed (${rows.length})</summary>
-    ${open ? html`<p class="muted wl-note">${unlistedNote(list.unlisted.some((u) => u.chain), list.unlisted.some((u) => amongRequired(u.advice)))}</p><div class="scroll-x"><table class="wl-unlisted"><thead><tr><th>Targeted skill</th><th>Why it is not listed</th></tr></thead><tbody>
+    ${open ? html`<p class="muted wl-note">${unlistedNote(list.unlisted.some((u) => u.chain || u.lost?.some((l) => l.chain)), list.unlisted.some((u) => amongRequired(u.advice)))}</p><div class="scroll-x"><table class="wl-unlisted"><thead><tr><th>Targeted skill</th><th>Why it is not listed</th></tr></thead><tbody>
       ${rows.map((row) => {
         const { entry, reason } = row, r = REASONS[reason], u = row as Lost;
         return html`<tr data-wl-unlisted-reason=${reason}><td><span class="wl-body">${roleTag(entry)}${icon(entry)}${nameTip(entry)}</span>${heldLine(list, entry.key)}${comesWithLine(list, entry.key)}</td>
