@@ -233,7 +233,7 @@ A card row counts only when the card has a reference row at the limit break it w
   focus counts as Balanced; only the 53-race runs did not record theirs. Outside the fitted race
   counts (9 to 53) the row is held at the nearest end. A new run in the records enters at the next
   `npm run fit`.
-- A focus logged in fewer than two runs, Stamina so far, gets no offset of its own: one run cannot
+- A focus logged in fewer than two runs, Stamina through run 11, gets no offset of its own: one run cannot
   separate the focus from run-to-run spread, so such runs stay out of the fit until a second one is
   logged (`npm run fit` lists them). Its Events row is the Balanced line times Our Grand Concert's
   multipliers for that focus. Under Sprint the real runs' offset is several times what Our Grand

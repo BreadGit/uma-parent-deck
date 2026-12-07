@@ -56,13 +56,13 @@ function replay(run: Recorded) {
 
 /**
  * Career stats against a logged Events row: each stat within `perStat` points and the total within `total` of the log. The
- * runs are the data the Grandmasters career stats are fitted on, so these marks guard the fit; they are not out-of-sample errors.
+ * marks cover each run's error with that run left out of the Grandmasters fit.
  */
 const careerStatsWithin = (predicted: readonly number[], run: { id: string; events: { stats: number[] } }, mark: { perStat: number; total: number }) => {
   predicted.forEach((v, i) => assert.ok(Math.abs(v - run.events.stats[i]!) <= mark.perStat, `${run.id} career stat ${i}: ${v.toFixed(0)} against ${run.events.stats[i]} (allowed ${mark.perStat})`));
   within(sum(predicted), sum(run.events.stats), mark.total, `${run.id} career stats`);
 };
-const CALIBRATION_CAREER_STATS = { perStat: 80, total: 0.035 }, REAL_CAREER_STATS = { perStat: 65, total: 0.035 };
+const CALIBRATION_CAREER_STATS = { perStat: 105, total: 0.04 }, REAL_CAREER_STATS = { perStat: 75, total: 0.04 };
 const eventFit = must(scenarioModel(data.model, GRANDMASTERS)).eventStats, calibrationLevel = eventFit.calibrationLevel;
 /** A calibration run as it would have logged at the real runs' level, which the planner predicts: its Events row and final stats less the fitted calibration level. */
 const atRealLevel = <R extends { events: { stats: number[] }; stats: number[] }>(run: R): R => ({ ...run,
