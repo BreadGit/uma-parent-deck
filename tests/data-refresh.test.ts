@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { REFRESH_PATHS, changedSources, contentForComparison, snapshotDigest } from '../scripts/data-refresh.ts';
-import { RECORDS } from '../scripts/keep-request-records.ts';
 import recorded from '../data/raw/hashes.json' with { type: 'json' };
 
 test('a refresh is due when a recorded source file has a new hash in the GameTora manifest', () => {
@@ -41,8 +40,7 @@ test('refresh comparison ignores fitting roundoff but retains source and model c
   assert.notDeepEqual(contentForComparison('data/raw/support-cards.json', original), contentForComparison('data/raw/support-cards.json', refitted));
 });
 
-test('the source request records and their locks are outside the data snapshot', async (t) => {
-  for (const { file } of RECORDS) for (const path of REFRESH_PATHS) assert.ok(!`${file}.lock`.startsWith(`${path}/`) && !file.startsWith(`${path}/`) && file !== path, path);
+test('the data snapshot holds the wiki cache', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'uma-snapshot-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const path of REFRESH_PATHS) {
@@ -51,34 +49,51 @@ test('the source request records and their locks are outside the data snapshot',
   }
   await writeFile(join(root, 'data', 'cards.json'), '[]');
   const before = await snapshotDigest(root);
-  for (const { file } of RECORDS) {
-    await mkdir(join(root, dirname(file)), { recursive: true });
-    await writeFile(join(root, file), '{"wait":{}}');
-    await writeFile(join(root, `${file}.lock`), '1');
-  }
-  assert.equal(await snapshotDigest(root), before);
   await writeFile(join(root, 'data', 'raw', 'umamusu-wiki-skills.json'), '{}');
-  assert.notEqual(await snapshotDigest(root), before, 'the cache is data');
+  assert.notEqual(await snapshotDigest(root), before);
 });
 
-test('the update workflow keeps the request records after any failure, and a stopped source fails the run without holding back the deploy', async () => {
-  const workflow = await readFile(new URL('../.github/workflows/update-data.yml', import.meta.url), 'utf8');
-  const step = (name: string) => workflow.split('\n      - ').find((s) => s.startsWith(`name: ${name}`)) ?? '';
-  const keep = step('Keep the source request records');
-  assert.match(keep, /if: always\(\) && steps\.base\.outcome == 'success'/, 'it runs after a failed --due check or refresh');
-  assert.match(keep, /continue-on-error: true/, 'its own failure does not stop the data commit');
-  assert.match(keep, /node scripts\/keep-request-records\.ts/);
-  assert.match(workflow, /attention: \$\{\{ steps\.keep\.outputs\.attention \}\}/);
-  const sources = workflow.slice(workflow.indexOf('\n  sources:'), workflow.indexOf('\n  deploy:'));
-  assert.match(sources, /needs: refresh\n    if: always\(\)/);
-  assert.match(sources, /if: needs\.refresh\.outputs\.attention != 'false'[\s\S]*exit 1/, 'only an explicit all-clear passes');
-  const deploy = workflow.slice(workflow.indexOf('\n  deploy:'));
-  assert.match(deploy, /needs: refresh\n/, 'the deploy does not wait on the sources check');
-});
+const workflow = await readFile(new URL('../.github/workflows/update-data.yml', import.meta.url), 'utf8');
+const job = (name: string) => {
+  const start = workflow.indexOf(`\n  ${name}:\n`);
+  const end = workflow.slice(start + 1).search(/\n  [a-z]+:\n/);
+  return workflow.slice(start, end < 0 ? undefined : start + 1 + end);
+};
+const steps = (jobText: string) => jobText.split('\n      - ').slice(1);
 
-test('each committed source request record can be read', async () => {
-  for (const { file, validate } of RECORDS) {
-    const text = await readFile(join(import.meta.dirname, '..', file), 'utf8').catch(() => null);
-    if (text !== null) assert.doesNotThrow(() => validate(JSON.parse(text)), file);
+test('the update workflow switches source requests off before its first request and back on only after every step succeeded', () => {
+  const refresh = steps(job('refresh'));
+  const index = (pattern: RegExp) => refresh.findIndex((s) => pattern.test(s));
+  const off = index(/^name: Switch source requests off\n/), on = index(/^name: Switch source requests back on\n/);
+  const record = index(/^name: Record why source requests stay off\n/);
+  assert.ok(off >= 0 && on > off && record === on + 1);
+  assert.match(refresh[off]!, /run: scripts\/no-workflow-commands\.sh node scripts\/workflow-switch\.ts start \$\{\{ inputs\.resume && '--resume' \|\| '' \}\}$/);
+  assert.doesNotMatch(refresh[off]!, /\n {8}(if|continue-on-error):/, 'a failed start fails the job');
+  for (const step of refresh.slice(0, off)) assert.doesNotMatch(step, /refresh-data|fetch|npm run/, 'no request before the switch is off');
+  assert.ok(index(/refresh-data\.ts --due/) > off && index(/npm run refresh:data/) > off);
+  for (const step of refresh.slice(off, on)) {
+    assert.doesNotMatch(step, /always\(\)|failure\(\)|cancelled\(\)|continue-on-error/, `${step.split('\n')[0]}: only a run whose steps all succeeded reaches the on step`);
   }
+  assert.doesNotMatch(refresh[on]!, /\n {8}if:/);
+  assert.match(refresh[on]!, /continue-on-error: true\n {8}run: scripts\/no-workflow-commands\.sh node scripts\/workflow-switch\.ts finish$/);
+  assert.match(refresh[record]!, /if: always\(\) && steps\.switch\.outcome == 'success' && steps\.on\.outputs\.on != 'true'\n {8}continue-on-error: true\n {8}run: scripts\/no-workflow-commands\.sh node scripts\/workflow-switch\.ts failed$/);
+  assert.match(job('refresh'), /\n {6}on: \$\{\{ steps\.on\.outputs\.on \}\}\n/);
+});
+
+test('the update workflow fails while source requests stay off, without holding back the deploy, and offers a resume', () => {
+  const sources = job('sources');
+  assert.match(sources, /needs: refresh\n {4}if: always\(\)\n/);
+  assert.match(sources, /if: needs\.refresh\.outputs\.on != 'true'\n[\s\S]*exit 1$/, 'only an explicit on passes');
+  assert.match(job('deploy'), /needs: refresh\n {4}if: needs\.refresh\.outputs\.changed == 'true'\n/);
+  assert.match(workflow, /workflow_dispatch:\n {4}inputs:\n {6}resume:\n {8}description: .+\n {8}type: boolean\n {8}default: false\n/);
+  assert.doesNotMatch(workflow, /requests\/|keep-request-records|::(warning|error)/);
+});
+
+test('fetched text cannot issue workflow commands in the steps that print it', () => {
+  for (const step of steps(job('refresh'))) {
+    if (/node scripts\/(refresh-data|workflow-switch)\.ts(?! --paths)|npm (run|test)/.test(step)) assert.match(step, /run: scripts\/no-workflow-commands\.sh /, step.split('\n')[0]!);
+  }
+  const deploy = job('deploy');
+  assert.match(deploy, /cp scripts\/no-workflow-commands\.sh "\$RUNNER_TEMP\/no-workflow-commands\.sh"[\s\S]*git checkout --quiet "\$tag"/, 'the filter is copied before the release is checked out');
+  assert.match(deploy, /run: bash "\$RUNNER_TEMP\/no-workflow-commands\.sh" bash -c 'npm test && npm run build && npm run test:browsers'/);
 });

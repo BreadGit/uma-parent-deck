@@ -1,19 +1,14 @@
 // Fetches Umamusume Global data from GameTora's static JSON feed and its page data, and normalizes it into data/*.json
-// plus thumbnails under public/assets/. Every request of a run goes through one GameTora host (gametora-request.ts).
-//
-// Load policy: GAMETORA in source-request.ts. Files already on disk are never
-// re-downloaded unless the manifest hash changed (data) or --force is passed (images).
-//
-// Usage: node scripts/fetch-gametora.ts [--force] [--no-images] [--missions-only] [--offline]
-// --offline skips every request and only re-normalizes what is already in data/raw.
-// --no-images skips the images and the scanner references.
-// --missions-only refreshes just the limited missions and their race calendar.
+// plus thumbnails under public/assets/. Every request of a run goes through one GameTora host (gametora-request.ts)
+// within one source run (source-switch.ts). Run with --help for the options.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { GAMETORA, GAMETORA_MANIFEST } from './source-request.ts';
-import { SourceStopped } from './source-host.ts';
-import { hashSegment, idSegment, jsonFile, openGameTora, pngFile, requestGameTora, type GameTora } from './gametora-request.ts';
+import { runMain, withSourceRun } from './source-switch.ts';
+import { hashSegment, idSegment, jsonFile, openGameTora, pngFile, requestGameTora } from './gametora-request.ts';
+import type { SourceHost } from './source-host.ts';
+import type { Expect } from './source-request.ts';
 import { fetchEventPages } from './fetch-event-names.ts';
 import { exists, readJson, readJsonOr, writeFileAtomic, writeJson } from './json-file.ts';
 import { normalizeSupportEffects, normalizeSupportMechanics, validateSupportCards } from './support-import.ts';
@@ -32,11 +27,13 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const RAW = path.join(ROOT, 'data', 'raw');
 const OUT = path.join(ROOT, 'data');
 const ASSETS = path.join(ROOT, 'public', 'assets');
-const args = new Set(process.argv.slice(2));
-const FORCE = args.has('--force');
-const OFFLINE = args.has('--offline');
-const MISSIONS_ONLY = args.has('--missions-only');
-const IMAGES = !args.has('--no-images') && !OFFLINE;
+const OPTIONS = ['--force', '--no-images', '--missions-only', '--offline', '--help'] as const;
+const USAGE = `Usage: node scripts/fetch-gametora.ts [--force] [--no-images] [--missions-only] [--offline]
+Downloads GameTora's data and images that changed and normalizes them into data/*.json and public/assets/.
+--force          downloads the data files and images again even when they are already on disk.
+--no-images      skips the images and the scanner references.
+--missions-only  refreshes just the limited missions and their race calendar.
+--offline        sends no request and only normalizes what is already in data/raw.`;
 
 const STATIC_KEYS = [
   'support-cards', 'support_effects', 'skills', 'character-cards', 'characters',
@@ -47,8 +44,8 @@ const STATIC_KEYS = [
 ] as const;
 
 /** Saves a GameTora file whose content `check` accepts; returns false for a missing image. */
-async function fetchTo(gametora: GameTora, url: string, file: string, check: (bytes: Buffer) => unknown, allowMissing = false) {
-  const answer = await requestGameTora(gametora, url, (bytes) => { check(bytes); return bytes; }, { allowMissing });
+async function fetchTo(gametora: SourceHost, url: string, file: string, expect: Expect, check: (bytes: Buffer) => unknown, allowMissing = false) {
+  const answer = await requestGameTora(gametora, url, expect, (bytes) => { check(bytes); return bytes; }, { allowMissing });
   if (!answer.found) return false;
   await fs.mkdir(path.dirname(file), { recursive: true });
   await writeFileAtomic(file, answer.value);
@@ -56,11 +53,12 @@ async function fetchTo(gametora: GameTora, url: string, file: string, check: (by
 }
 const rawName = (key: string) => path.join(RAW, key.replaceAll('/', '__') + '.json');
 
-async function fetchStatic(gametora: GameTora, keys: readonly string[] = STATIC_KEYS) {
+async function fetchStatic(gametora: SourceHost, { force, missionsOnly }: { force: boolean; missionsOnly: boolean }) {
+  const keys: readonly string[] = missionsOnly ? ['en/missions/limited', 'races', 'ura-races'] : STATIC_KEYS;
   await fs.mkdir(RAW, { recursive: true });
   const manifestFile = path.join(RAW, 'manifest.json');
   console.log('manifest');
-  await fetchTo(gametora, GAMETORA_MANIFEST, manifestFile, jsonFile('object'));
+  await fetchTo(gametora, GAMETORA_MANIFEST, manifestFile, 'json', jsonFile('object'));
   const manifest = await readJson(manifestFile);
   for (const key of keys) hashSegment(manifest[key], `manifest hash for required source ${key}`);
   const hashesFile = path.join(RAW, 'hashes.json');
@@ -69,14 +67,14 @@ async function fetchStatic(gametora: GameTora, keys: readonly string[] = STATIC_
   for (const key of keys) {
     const hash = manifest[key];
     const file = rawName(key);
-    if (!FORCE && hashes[key] === hash && (await exists(file))) continue;
+    if (!force && hashes[key] === hash && (await exists(file))) continue;
     console.log('fetch', key, hash);
-    await fetchTo(gametora, `${BASE}/data/umamusume/${key}.${hash}.json`, file, jsonFile('array'));
+    await fetchTo(gametora, `${BASE}/data/umamusume/${key}.${hash}.json`, file, 'json', jsonFile('array'));
     hashes[key] = hash;
   }
   await writeJson(hashesFile, hashes);
   const meta = { fetchedAt: new Date().toISOString() };
-  if (!MISSIONS_ONLY) await writeJson(path.join(RAW, 'fetch-meta.json'), meta);
+  if (!missionsOnly) await writeJson(path.join(RAW, 'fetch-meta.json'), meta);
   await writeJson(path.join(RAW, 'missions-fetch-meta.json'), meta);
 }
 
@@ -449,42 +447,49 @@ export function imageJobs({ cards, skills, characters }: Pick<Awaited<ReturnType
   return jobs;
 }
 
-async function fetchImages(gametora: GameTora, norm: Awaited<ReturnType<typeof normalize>>) {
+async function fetchImages(gametora: SourceHost, norm: Awaited<ReturnType<typeof normalize>>, force: boolean) {
   let done = 0, skipped = 0, missing = 0;
   for (const [src, dst] of imageJobs(norm)) {
     const file = path.resolve(ASSETS, dst);
-    if (!FORCE && (await exists(file))) { skipped++; continue; }
-    if (await fetchTo(gametora, src.startsWith('https://') ? src : BASE + src, file, pngFile, true)) done++;
+    if (!force && (await exists(file))) { skipped++; continue; }
+    if (await fetchTo(gametora, src.startsWith('https://') ? src : BASE + src, file, 'png', pngFile, true)) done++;
     else { missing++; console.warn('missing', src); }
   }
   console.log(`images: downloaded ${done}, already present ${skipped}, missing ${missing}`);
 }
 
 if (import.meta.main) {
-  if (OFFLINE) {
-    await normalizeMissions();
-    if (!MISSIONS_ONLY) await normalize();
-  } else {
-    const gametora = await openGameTora({ purpose: 'fetch' });
-    let images = false;
-    try {
-      if (gametora.stop) throw new SourceStopped(`GameTora: ${gametora.stop}; no request is made.`);
-      await fetchStatic(gametora, MISSIONS_ONLY ? ['en/missions/limited', 'races', 'ura-races'] : STATIC_KEYS);
-      if (!MISSIONS_ONLY) await fetchEventPages(gametora, { force: FORCE });
+  await runMain(async () => {
+    const args = process.argv.slice(2);
+    const unknown = args.find((a) => !(OPTIONS as readonly string[]).includes(a));
+    if (unknown) throw new Error(`Unknown option ${unknown}. Run with --help for the options.`);
+    if (args.includes('--help')) { console.log(USAGE); return; }
+    const force = args.includes('--force'), missionsOnly = args.includes('--missions-only');
+    if (args.includes('--offline')) {
       await normalizeMissions();
-      if (!MISSIONS_ONLY) {
-        const norm = await normalize();
-        if (IMAGES) { await fetchImages(gametora, norm); images = true; }
+      if (!missionsOnly) await normalize();
+      return;
+    }
+    await withSourceRun(async (run) => {
+      const gametora = openGameTora(run, { purpose: 'fetch' });
+      let images = false;
+      try {
+        await fetchStatic(gametora, { force, missionsOnly });
+        if (!missionsOnly) await fetchEventPages(gametora, { force });
+        await normalizeMissions();
+        if (!missionsOnly) {
+          const norm = await normalize();
+          if (!args.includes('--no-images')) { await fetchImages(gametora, norm, force); images = true; }
+        }
+      } finally {
+        console.log(`GameTora requests made: ${gametora.requests}`);
       }
-    } finally {
-      console.log(`GameTora requests made: ${gametora.requests}`);
-      await gametora.close();
-    }
-    if (images) {
-      const { buildScannerArtwork } = await import('./scanner-artwork.ts');
-      await buildScannerArtwork(ROOT);
-    }
-  }
+      if (images) {
+        const { buildScannerArtwork } = await import('./scanner-artwork.ts');
+        await buildScannerArtwork(ROOT);
+      }
+    });
+  });
 }
 
 export { normalizeCards, normalizeSkills, normalizeCharacters, normalizeRaces, normalizeRanks, normalizeScenarios, normalizeScenarioEvents };

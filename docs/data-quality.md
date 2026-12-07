@@ -8,11 +8,12 @@ The shapes of `data/*.json` are the types in `src/types.ts`; `tests/data.test.ts
 
 ## Updating data
 
-`npm run fetch` downloads the static GameTora sources, refreshes page data, normalizes the
-complete set, refreshes the skill ratings, refits the model, and runs `npm run check:data`. A failed
-stage stops the command, except the skill ratings, which keep their saved data with a warning (see
-[umamusu.wiki skill ratings](#umamusuwiki-skill-ratings)); in the scheduled workflow a wiki stop still
-fails the run once the data is committed ([source requests](#source-requests)).
+`npm run fetch` runs `node scripts/refresh-data.ts`, which downloads the static GameTora sources,
+refreshes page data, normalizes the complete set, refreshes the skill ratings, refits the model and runs
+`npm run check:data`; `--help` lists the steps. A failed step stops the command, except that the skill
+ratings keep their saved data with a warning when the wiki stops answering as expected (see
+[umamusu.wiki skill ratings](#umamusuwiki-skill-ratings)). The command then fails if requests were
+switched off ([source requests](#source-requests)).
 Python with NumPy and openpyxl is required for fitting and the measurement checks.
 
 For an offline rebuild of the saved snapshots, run `npm run recover:data`.
@@ -25,51 +26,34 @@ changes still require the repository's browser verification. Data checks do not 
 Every request to GameTora or umamusu.wiki goes through `send` in `scripts/source-host.ts`: one request at
 a time, the policy's delay after the previous answer on a monotonic clock, and no more than the run's
 cap. A run's first request also waits the delay, since another process may just have made one. The
-`GAMETORA` and `UMAMUSU_WIKI` policies in `scripts/source-request.ts` set the delays, caps, size and
-time limits and waits: a workflow run makes at most `GAMETORA.requestsPerRun` GameTora requests, of
-which the `--due` check may make `GAMETORA.attempts`, and the wiki fetch asks for the list and at most
-`UMAMUSU_WIKI.skillPagesPerRun` evolved skill pages. `--skill-pages` can lower that, not raise it.
+`GAMETORA` and `UMAMUSU_WIKI` policies in `scripts/source-request.ts` set the delays, caps and size and
+time limits. Nothing is retried.
 
-Each source has a request record, `requests/gametora.json` and `requests/umamusu-wiki.json`. While a
-`refusal` is in force, no request is made to that source until someone has checked it and deleted the
-entry; while a `wait` is in force, none is made before its time. An answer that asks for a wait of
-more than `LONGEST_WAIT_MS` in `scripts/source-host.ts`, seven days, is a refusal that keeps the wait. A
-record that cannot be read stops every request to its source. The record is written before each
-request with a wait of the policy's `backoffMs`, rewritten when the headers arrive with their outcome
-(an answer still to be read counts as a refusal), and rewritten once the body has been read with the
-final outcome; a retry or a followed redirect keeps the wait written before it. A Retry-After the run does not wait out before a GameTora
-retry adds a wait at least that long, on any answer from either source, which stays after the refusal
-is deleted.
+One switch, in `scripts/source-switch.ts`, covers both sites. A run switches it off before its first
+request and back on only after every request finished with the expected answer. Any other ending
+leaves it off with nothing left to do: an unexpected answer, a timeout, an error, a cancelled or
+killed process, or reaching a cap. If the switch cannot be read or switched off, nothing is sent.
+While it is off, every run fails before sending anything and says since when, why if known, and how to
+resume. Resuming is allowed a day after the failure at the earliest, or at the time a site's Retry-After
+names if that is later; a failure whose time was not recorded counts from when a run found the switch
+off.
 
-Each record has a lock beside it, named after the record with `.lock`. A run that finds the lock stops.
-A run removes its lock when it ends, unless a request's answer may not have been recorded: writing the
-record failed after the request was sent, the transport failed in an unexpected way, or the run was
-killed. Then the lock stays and the next run in that checkout stops; delete it by hand once no fetch is
-running and the record has been checked. Each checkout has its own locks and records, so runs in two
-worktrees at the same time are not spaced from each other.
+- **Local runs** use a file, which exists while requests are off; `node scripts/source-switch.ts --help`
+  says where it is, shows the state without an option and resumes with `--resume`. Deleting the file
+  switches requests on without the wait.
+- **The scheduled workflow** uses a branch; see [game data updates](deployment.md#game-data-updates).
 
-In the scheduled workflow, `scripts/keep-request-records.ts` pushes both records to `main` after the
-`--due` check and the refresh, also when either failed, combined with `main`'s copies so that every stop
-on either side stays; a lock left behind, or a record this run left, the base commit holds or `main`
-holds that cannot be read, becomes a refusal for that source. The data commit never carries the records
-([deployment](deployment.md#game-data-updates)). The step then lists what needs attention: a refusal in
-force, from this run or an earlier one, a wait this run recorded, a wiki `pending` conflict, and a wiki
-cache or `pending` value that stops requests though the record holds no stop. Any of these, or a failure
-of the step itself, fails the workflow run.
+An answer is unexpected unless it is the whole file asked for (`judge` in `scripts/source-host.ts` lists
+the cases). The first unexpected answer ends that site's requests for the run and leaves the switch off.
+Data already fetched and checked is still used. Reaching a cap ends requests the same way, so
+requests stay off until a resume a day later.
 
 Known limits, accepted as they are:
 
-- When `main` cannot be fetched or all three push attempts are rejected, the step fails and the stops this run recorded are lost with the runner, as they are when
-  the runner dies before the push.
-- When an answer carries several Retry-After values that disagree, the latest time counts.
 - The transport sees at most 1,000 header lines of an answer, Node's limit; a Retry-After,
   `cf-mitigated` or coding header after those is not seen.
 - A `Content-Encoding` or `Transfer-Encoding` value of `identity` counts as no coding.
-
-Other limits: a stop the workflow records reaches a local run only after the checkout pulls `main`, and
-a local `npm run fetch` reads only the local records, so pull `main` first and commit and push a stop it
-records. Once a refusal is deleted, requests resume at the next refresh that runs; for the wiki that
-needs a changed GameTora manifest or a manual run of the workflow.
+- The local switch and the workflow's are separate, so a stop in one does not reach the other.
 
 ## GameTora
 
@@ -96,14 +80,11 @@ unchanged upstream page is correct. Explicit forced page refreshes remain availa
 
 GameTora requests follow the `GAMETORA` policy in `scripts/source-request.ts` and the rules for
 [source requests](#source-requests). One process makes every GameTora request of `npm run fetch`, so one
-throttle spaces them and one cap counts them. `classifyGameTora` in `scripts/gametora-request.ts` decides
-what each answer allows: only a whole HTTP 200 is used, and a whole HTTP 404 means only that an image
-does not exist. No answer or a plain server error is retried within the policy's attempts and then
-waits; a redirect within GameTora is followed within them. Every other answer is a refusal: HTTP 401,
-403 or 429, a bot check (looked for in every body except an HTTP 200 sent as JSON or PNG), an encoded
-answer, one that is not readable HTTP, one not read whole whatever its status, a partial HTTP 206, and a
-file that is not the JSON or PNG it should be. Ids, page names, manifest hashes and the build id from
-GameTora's data are checked against their exact shape before they name a file or an address.
+throttle spaces them and one cap counts them. A whole HTTP 404 means only that an image does not exist,
+and a redirect within GameTora is followed. A JSON file must be valid UTF-8 JSON of the expected shape,
+and a PNG must pass `pngFile` in `scripts/gametora-request.ts`, which checks its whole structure and
+bounds its decoded size. Ids, page names, manifest hashes and the build id from GameTora's data are
+checked against their exact shape before they name a file or an address.
 
 Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
 that the source was fetched again.
@@ -119,35 +100,24 @@ the pages show is in [skill evaluation](umamusume/refs/skill-evaluation.md#umamu
 
 A refresh requests the list once, then only the released evolved skills the cache has no value for,
 at most a run's cap. The `UMAMUSU_WIKI` policy in `scripts/source-request.ts` sets the spacing, the
-cap, the size and time limits and the waits, and `node scripts/fetch-skill-ratings.ts --help` lists
+cap and the size and time limits, and `node scripts/fetch-skill-ratings.ts --help` lists
 the options. A list that drops or changes many cached values, or a build that rates far fewer skills
 than now, is held back with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script);
 `--accept-changes` takes it after a check.
 
-The wiki follows the rules for [source requests](#source-requests); `classifyWiki` in the script decides
-what each answer allows. Any answer other than the whole, expected page is a refusal: a refusal status, a
-redirect, a bot check, an encoded answer, an answer that is not readable HTTP, and a page that was not
-read to the end because it was cut short, too large or too slow. So is a page that was read whole but
-cannot be used: one the parser does not recognize, or a value that fails `entryProblem` in the script,
-which requires a canonical skill id, a value in `RATING_RANGE` and, for an evolved skill page, a skill
-GameTora lists as a released evolved skill with the same Japanese name and parent. The cache is checked
-for ids and values only; a cached value that no longer matches GameTora is listed under `missing`
-instead. Only a server error or no answer at all waits instead, for the policy's `backoffMs`.
+The wiki follows the rules for [source requests](#source-requests); it is never redirected. A page
+that was read whole but cannot be used also ends the run's wiki requests: one the parser does not
+recognize, or a value that fails `entryProblem` in the script, which requires a canonical skill id, a
+value in `RATING_RANGE` and, for an evolved skill page, a skill GameTora lists as a released evolved
+skill with the same Japanese name and parent. The cache is checked for ids and values only; a cached
+value that no longer matches GameTora is listed under `missing` instead. After a stop, the ratings are
+rebuilt from the cache and the values read before it, so they follow new GameTora data; an unreadable
+cache keeps the ratings file as it is and also leaves requests switched off.
 
-One answer is neither: a whole HTTP 404 for an evolved skill page that is the wiki's own page for a page
-that does not exist (its `wgPageName` is the skill's page, its `wgArticleId` is 0, and it has MediaWiki's
-`noarticletext` notice). The record's `skipped` entry then holds that skill back for the policy's
-`missingSkipMs`, 30 days, and the run goes on to the next skill; a Retry-After on that answer still holds
-the whole wiki. A 404 that does not look like that is a refusal.
-
-The record's `pending` entries hold evolved skill pages read whose values the cache does not hold yet,
-so a run that fails after reading them does not ask for them again; the next run moves them into the
-cache. A pending value the cache does not hold that fails `entryProblem`, for example because GameTora
-renamed the skill meanwhile, or that differs from the cache's, stops requests until the record is fixed.
-While the record cannot be read or used, the ratings are still rebuilt from the cache without its
-pending values, so they follow new GameTora data; an unreadable cache keeps the ratings file as it is.
-When the workflow combines the record with `main`'s, a pending value the two hold differently, after
-dropping those `main`'s cache already holds, is reported and `main`'s is kept.
+A whole HTTP 404 for an evolved skill page that is the wiki's own page for a page that does not exist
+(its `wgPageName` is the skill's page, its `wgArticleId` is 0, and it has MediaWiki's `noarticletext`
+notice) means the wiki has no page for that skill yet; the run goes on, and a later refresh asks again.
+A 404 that does not look like that is unexpected.
 
 A value is used only when the wiki's Japanese name, and for an evolved skill the skill it evolves
 from, match GameTora's. `data/skill-ratings.json` lists every released normal, gold and evolved

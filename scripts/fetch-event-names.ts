@@ -3,13 +3,13 @@
 // into story, choice, outing and secret events, nor the secret events' race conditions).
 // One request per card and per character outfit, through the run's GameTora host, cached in data/raw/event-names.json,
 // data/raw/char-events.json and data/raw/char-events-by-card.json. A page is fetched again when its card or its own
-// static feed events change. `npm run fetch` calls fetchEventPages; run this file alone to refresh only the pages.
-//
-// Usage: node scripts/fetch-event-names.ts [--force]
+// static feed events change. `npm run fetch` calls fetchEventPages; run this file alone to refresh only the pages
+// (--help lists the options).
 import path from 'node:path';
-import { GAMETORA } from './source-request.ts';
-import { SourceStopped } from './source-host.ts';
-import { buildIdSegment, idSegment, openGameTora, requestGameTora, slugSegment, type GameTora } from './gametora-request.ts';
+import { GAMETORA, utf8Text, type Expect } from './source-request.ts';
+import { runMain, withSourceRun } from './source-switch.ts';
+import type { SourceHost } from './source-host.ts';
+import { buildIdSegment, idSegment, openGameTora, requestGameTora, slugSegment } from './gametora-request.ts';
 import { readJson, readJsonOr, writeJson } from './json-file.ts';
 import { pageCacheMatches, pageRevision, pageInputs, pageEvents, PAGE_SOURCE_FILES, uniqueEffectText, UNLOCK_LINE, type PageCard, type PageRevision } from './page-cache.ts';
 import { isCompoundUniqueEffect } from '../src/model/rules.ts';
@@ -26,23 +26,23 @@ const OUT = path.join(RAW, 'event-names.json');
 const REVISION_OUT = path.join(RAW, 'page-source-revisions.json');
 
 /** A page's JSON payload, or its HTML. */
-const json = (bytes: Buffer): any => JSON.parse(bytes.toString('utf8'));
-const html = (bytes: Buffer) => bytes.toString('utf8');
+const json = (bytes: Buffer): any => JSON.parse(utf8Text(bytes));
+const html = (bytes: Buffer) => utf8Text(bytes);
 
 /** Requests and caches the event pages of every Global support card and character outfit whose cache is not current. */
-export async function fetchEventPages(gametora: GameTora, { force = false }: { force?: boolean } = {}) {
+export async function fetchEventPages(gametora: SourceHost, { force = false }: { force?: boolean } = {}) {
   const revisions: Record<string, PageRevision> = await readJsonOr(REVISION_OUT, {});
   const inputFor = pageInputs(Object.fromEntries(await Promise.all(PAGE_SOURCE_FILES.map(async (key) => [key, await readJson(path.join(RAW, `${key}.json`))]))));
   const current = (key: string, card: PageCard, payload: unknown) => !force && pageCacheMatches(revisions[key], inputFor(key, card), payload);
   const remember = (key: string, card: PageCard, payload: unknown) => { revisions[key] = pageRevision(inputFor(key, card), payload); };
 
-  async function fetchPage<T>(url: string, read: (bytes: Buffer) => T): Promise<T> {
-    const answer = await requestGameTora(gametora, url, read);
+  async function fetchPage<T>(url: string, expect: Expect, read: (bytes: Buffer) => T): Promise<T> {
+    const answer = await requestGameTora(gametora, url, expect, read);
     if (!answer.found) throw new Error(`no page at ${url}`);
     return answer.value;
   }
 
-  const buildId = () => fetchPage(`${BASE}/umamusume/supports`, (bytes) => {
+  const buildId = () => fetchPage(`${BASE}/umamusume/supports`, 'html', (bytes) => {
     const m = html(bytes).match(/"buildId":"([^"]+)"/);
     if (!m) throw new Error('buildId not found');
     return buildIdSegment(m[1]);
@@ -62,7 +62,7 @@ export async function fetchEventPages(gametora: GameTora, { force = false }: { f
     const id = await buildId();
     let n = 0;
     for (const c of todo) {
-      const en = await fetchPage(`${BASE}/_next/data/${id}/umamusume/supports/${c.url_name}.json`, (bytes) => pageEvents(json(bytes).pageProps?.eventData?.en, 'support', `support ${c.support_id}`));
+      const en = await fetchPage(`${BASE}/_next/data/${id}/umamusume/supports/${c.url_name}.json`, 'json', (bytes) => pageEvents(json(bytes).pageProps?.eventData?.en, 'support', `support ${c.support_id}`));
       // pageEvents has checked that every event group is a list of named events.
       const pick = (events: unknown) => ((events ?? []) as { n: string }[]).map((e) => e.n);
       // Group cards keep their chain events under "special" instead of "arrows".
@@ -91,7 +91,7 @@ export async function fetchEventPages(gametora: GameTora, { force = false }: { f
     const id = await buildId();
     let n = 0;
     for (const c of charTodo) {
-      const en = await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`, (bytes) => pageEvents(json(bytes).pageProps?.eventData?.en, 'character', `character ${c.char_id}`));
+      const en = await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`, 'json', (bytes) => pageEvents(json(bytes).pageProps?.eventData?.en, 'character', `character ${c.char_id}`));
       charEvents[c.char_id] = en;
       remember(`character:${c.char_id}`, c, en);
       if (++n % 20 === 0) { await writeJson(CHAR_OUT, charEvents); await writeJson(REVISION_OUT, revisions); console.log(`${n}/${charTodo.length}`); }
@@ -110,7 +110,7 @@ export async function fetchEventPages(gametora: GameTora, { force = false }: { f
     const id = await buildId();
     let n = 0;
     for (const c of altTodo) {
-      const en = await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`, (bytes) => pageEvents(json(bytes).pageProps?.eventData?.en, 'character', `outfit ${c.card_id}`));
+      const en = await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`, 'json', (bytes) => pageEvents(json(bytes).pageProps?.eventData?.en, 'character', `outfit ${c.card_id}`));
       byCard[c.card_id] = en;
       remember(`outfit:${c.card_id}`, c, en);
       if (++n % 10 === 0) { await writeJson(CARD_OUT, byCard); await writeJson(REVISION_OUT, revisions); console.log(`${n}/${altTodo.length}`); }
@@ -131,7 +131,7 @@ export async function fetchEventPages(gametora: GameTora, { force = false }: { f
   });
   console.log(`${compound.length} compound unique effects to fetch (${Object.keys(uniqueTexts).length} cached)`);
   for (const c of compound) {
-    uniqueTexts[c.support_id] = await fetchPage(`${BASE}/umamusume/supports/${c.url_name}`, (bytes) => uniqueEffectText(html(bytes)));
+    uniqueTexts[c.support_id] = await fetchPage(`${BASE}/umamusume/supports/${c.url_name}`, 'html', (bytes) => uniqueEffectText(html(bytes)));
     remember(`unique:${c.support_id}`, c, uniqueTexts[c.support_id]);
   }
   await writeJson(UNIQUE_OUT, uniqueTexts);
@@ -139,13 +139,20 @@ export async function fetchEventPages(gametora: GameTora, { force = false }: { f
   console.log('unique texts done', Object.keys(uniqueTexts).length);
 }
 
+const USAGE = `Usage: node scripts/fetch-event-names.ts [--force]
+Downloads the GameTora event pages of support cards and character outfits whose cached copy is not current.
+--force  downloads every page again.`;
+
 if (import.meta.main) {
-  const gametora = await openGameTora({ purpose: 'fetch' });
-  try {
-    if (gametora.stop) throw new SourceStopped(`GameTora: ${gametora.stop}; no request is made.`);
-    await fetchEventPages(gametora, { force: process.argv.includes('--force') });
-  } finally {
-    console.log(`GameTora requests made: ${gametora.requests}`);
-    await gametora.close();
-  }
+  await runMain(async () => {
+    const args = process.argv.slice(2);
+    const unknown = args.find((a) => a !== '--force' && a !== '--help');
+    if (unknown) throw new Error(`Unknown option ${unknown}. Run with --help for the options.`);
+    if (args.includes('--help')) { console.log(USAGE); return; }
+    await withSourceRun(async (run) => {
+      const gametora = openGameTora(run, { purpose: 'fetch' });
+      try { await fetchEventPages(gametora, { force: args.includes('--force') }); }
+      finally { console.log(`GameTora requests made: ${gametora.requests}`); }
+    });
+  });
 }

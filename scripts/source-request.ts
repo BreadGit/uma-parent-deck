@@ -7,23 +7,20 @@ import { errorMessage, isGameIdKey } from '../src/types.ts';
 export const BROWSER_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36';
 
 /**
- * GameTora load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, at most
- * `attempts` requests per file counting retries and redirects within gametora.com, and at most `requestsPerRun` in a
- * run: the --due check may make `attempts` of them, and the fetch the rest. Only no answer or a plain server error is
- * retried, after a backoff and at most `longestRetryWaitMs`; when the retries do not clear it, requests wait `backoffMs`
- * or longer if Retry-After asks. Any other answer that is not the expected file stops every request until someone has
- * checked it (gametora-request.ts).
+ * GameTora load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, nothing
+ * retried, and a redirect within gametora.com followed at most `redirects` times per file. The --due check may make
+ * `dueRequests` requests and the fetch the rest of `requestsPerRun`, so a workflow run makes at most that many.
+ * `maxBytes` bounds each answer by the kind of file asked for.
  */
 export const GAMETORA = {
   base: 'https://gametora.com',
   userAgent: BROWSER_USER_AGENT,
   delayMs: 1_100,
   timeoutMs: 30_000,
-  maxBytes: 32 * 1024 * 1024,
-  attempts: 3,
-  longestRetryWaitMs: 60_000,
+  maxBytes: { json: 16 * 1024 * 1024, html: 16 * 1024 * 1024, png: 2 * 1024 * 1024 },
+  redirects: 2,
+  dueRequests: 3,
   requestsPerRun: 1_500,
-  backoffMs: 86_400_000,
 } as const;
 /** GameTora's list of its static feed files, each with the hash of its current version. */
 export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json`;
@@ -31,9 +28,7 @@ export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json
 /**
  * umamusu.wiki load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, no retry
  * and no redirect. A refresh reads the list of skills once and at most `skillPagesPerRun` evolved skill pages, only
- * those it has no value for; an evolved skill whose page is cleanly missing is skipped for `missingSkipMs`. A plain
- * server error or no answer waits `backoffMs`, or longer if Retry-After asks; any other answer that is not the expected
- * page stops every request until someone has checked it.
+ * those it has no value for.
  */
 export const UMAMUSU_WIKI = {
   listPage: 'https://umamusu.wiki/Game:List_of_Skills',
@@ -52,8 +47,6 @@ export const UMAMUSU_WIKI = {
   timeoutMs: 30_000,
   maxBytes: 3 * 1024 * 1024,
   skillPagesPerRun: 20,
-  backoffMs: 86_400_000,
-  missingSkipMs: 30 * 86_400_000,
 } as const;
 
 /** Milliseconds on a clock that only moves forward, and a sleep on the same clock. */
@@ -159,17 +152,44 @@ export interface Head { status: number; headers: [string, string][] }
 /** A response's body as far as it was read; `problem` says why it is incomplete. */
 export interface Body { bytes: Buffer; complete: boolean; problem?: string }
 export type Reply = Head & Body;
-/** Sends one request; `onHead` runs once the headers arrive, and the body is read only after it has finished. */
-export type Transport = (url: string, onHead: (head: Head) => unknown) => Promise<Reply>;
+/** What a request asks for: a JSON file, a PNG image or an HTML page. */
+export type Expect = 'json' | 'png' | 'html';
+/** Sends one request for a file of the kind `expect` names. */
+export type Transport = (url: string, expect: Expect) => Promise<Reply>;
 /** No status line arrived: the connection failed or the time ran out first. */
 export class NoAnswer extends Error {}
 /** The server sent something, but not a whole status line and header block that HTTP can parse. */
 export class Unreadable extends Error {}
 
 export const headerValues = ({ headers }: Head, name: string) => headers.filter(([n]) => n === name).map(([, value]) => value.trim());
-/** Codings other than identity and chunked that a response names; the transport asks for none and decodes none. */
-export const contentCodings = (head: Head) => [...headerValues(head, 'content-encoding'), ...headerValues(head, 'transfer-encoding')]
-  .flatMap((v) => v.split(',')).map((v) => v.trim().toLowerCase()).filter((v) => v && v !== 'identity' && v !== 'chunked');
+const codings = (head: Head, name: string) => headerValues(head, name).flatMap((v) => v.split(',')).map((v) => v.trim().toLowerCase()).filter(Boolean);
+/** Why the answer's codings are not the ones the transport can read, or undefined: no content coding but identity, no transfer coding but chunked. */
+export function codingProblem(head: Head): string | undefined {
+  const content = codings(head, 'content-encoding').filter((v) => v !== 'identity');
+  const transfer = codings(head, 'transfer-encoding').filter((v) => v !== 'chunked');
+  if (content.length) return `Content-Encoding ${content.join(', ')}`;
+  if (transfer.length) return `Transfer-Encoding ${transfer.join(', ')}`;
+  return undefined;
+}
+
+const MEDIA_TYPES: Record<Expect, string> = { json: 'application/json', png: 'image/png', html: 'text/html' };
+/** Why the answer's media type is not the one asked for, or undefined: one Content-Type line, the exact type, and no parameter but charset=utf-8. */
+export function mediaTypeProblem(head: Head, expect: Expect): string | undefined {
+  const values = headerValues(head, 'content-type');
+  if (values.length !== 1) return `${values.length} Content-Type lines where one ${MEDIA_TYPES[expect]} was expected`;
+  const [type, ...parameters] = values[0]!.split(';').map((part) => part.trim());
+  if (type!.toLowerCase() !== MEDIA_TYPES[expect] || parameters.some((p) => !/^charset\s*=\s*(?:utf-8|"utf-8")$/i.test(p))) {
+    return `Content-Type ${values[0]} where ${MEDIA_TYPES[expect]} was expected`;
+  }
+  return undefined;
+}
+
+const UTF8 = new TextDecoder('utf-8', { fatal: true });
+/** The bytes as UTF-8 text; bytes that are not valid UTF-8 are an error. */
+export function utf8Text(bytes: Uint8Array): string {
+  try { return UTF8.decode(bytes); }
+  catch { throw new Error('the file is not valid UTF-8'); }
+}
 
 const IMF_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 /** The time one Retry-After value names, as seconds from `now` or an HTTP date; null when it is neither or cannot be dated. */
@@ -177,11 +197,10 @@ export function retryAfterTime(value: string, now: number): number | null {
   const time = /^\d+$/.test(value) ? now + Number(value) * 1000 : IMF_DATE.test(value) ? Date.parse(value) : NaN;
   return Number.isNaN(new Date(time).getTime()) ? null : time;
 }
-/** The latest time any Retry-After line names; null when a line cannot be read, undefined when there is none. */
-export function longestRetryAfter(head: Head, now: number): number | null | undefined {
-  const times = headerValues(head, 'retry-after').map((v) => retryAfterTime(v, now));
-  if (!times.length) return undefined;
-  return times.includes(null) ? null : Math.max(...(times as number[]));
+/** The latest time the Retry-After lines that can be read name, or undefined when none can. */
+export function latestRetryAfter(head: Head, now: number): number | undefined {
+  const times = headerValues(head, 'retry-after').map((v) => retryAfterTime(v, now)).filter((t) => t !== null);
+  return times.length ? Math.max(...times) : undefined;
 }
 
 /**
@@ -189,16 +208,15 @@ export function longestRetryAfter(head: Head, now: number): number | null | unde
  * settles within `timeoutMs` whatever the server does: it rejects with NoAnswer when nothing arrived, with Unreadable
  * when something arrived but no whole header block, and otherwise resolves with the body as far as it was read, at most
  * `maxBytes`. The head carries the header lines of any interim 1xx answers before the final answer's. Nothing is
- * retried, redirected or decoded, and an error thrown by `onHead` rejects the promise.
+ * retried, redirected or decoded.
  */
-export function requestOnce(url: string, { userAgent, timeoutMs, maxBytes, ca }: { userAgent: string; timeoutMs: number; maxBytes: number; ca?: string },
-  onHead: (head: Head) => unknown = () => {}): Promise<Reply> {
+export function requestOnce(url: string, { userAgent, timeoutMs, maxBytes, ca }: { userAgent: string; timeoutMs: number; maxBytes: number; ca?: string }): Promise<Reply> {
   const target = new URL(url);
   const send = target.protocol === 'https:' ? httpsRequest : target.protocol === 'http:' ? httpRequest : undefined;
   if (!send) return Promise.reject(new Error(`${target.protocol} is not HTTP`));
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    let size = 0, settled = false, received = false, head: Head | undefined, headWork: Promise<unknown> | undefined;
+    let size = 0, settled = false, received = false, head: Head | undefined;
     const interim: [string, string][] = [];
     const lines = (raw: string[]) => raw.flatMap((value, i) => (i % 2 ? [] : [[value.toLowerCase(), raw[i + 1] ?? ''] as [string, string]]));
     const end = (problem?: string) => {
@@ -206,36 +224,27 @@ export function requestOnce(url: string, { userAgent, timeoutMs, maxBytes, ca }:
       settled = true;
       clearTimeout(timer);
       req.destroy();
-      if (!head || !headWork) { reject(new (received ? Unreadable : NoAnswer)(problem ?? 'no answer')); return; }
-      const body: Body = { bytes: Buffer.concat(chunks), complete: problem === undefined, ...(problem === undefined ? {} : { problem }) };
-      headWork.then(() => resolve({ ...head!, ...body }), reject);
+      if (!head) { reject(new (received ? Unreadable : NoAnswer)(problem ?? 'no answer')); return; }
+      resolve({ ...head, bytes: Buffer.concat(chunks), complete: problem === undefined, ...(problem === undefined ? {} : { problem }) });
     };
     const req = send(target, { agent: false, headers: { 'User-Agent': userAgent, Accept: '*/*', 'Accept-Encoding': 'identity' }, ...(ca ? { ca } : {}) });
     const timer = setTimeout(() => end(`no complete answer within ${timeoutMs} ms`), timeoutMs);
-    const receive = (res: IncomingMessage, readBody: boolean) => {
-      head = { status: res.statusCode ?? 0, headers: [...interim, ...lines(res.rawHeaders)] };
-      let reading = false;
-      const cutShort = () => { if (reading || !res.complete) end(res.complete ? undefined : 'the body was cut short'); };
-      res.on('error', cutShort);
-      res.on('close', cutShort);
-      headWork = Promise.resolve(head).then(onHead);
-      headWork.then(() => {
-        if (settled) return;
-        if (!readBody) { end('the server switched protocols'); return; }
-        reading = true;
-        res.on('data', (chunk: Buffer) => {
-          size += chunk.length;
-          if (size > maxBytes) end(`the body is larger than ${maxBytes} bytes`);
-          else chunks.push(chunk);
-        });
-        res.on('end', cutShort);
-        if (res.destroyed) cutShort();
-      }, () => end('the headers could not be handled'));
-    };
+    const receive = (res: IncomingMessage) => { head = { status: res.statusCode ?? 0, headers: [...interim, ...lines(res.rawHeaders)] }; };
     req.on('socket', (socket) => socket.prependOnceListener('data', () => { received = true; }));
     req.on('information', (info) => interim.push(...lines(info.rawHeaders)));
-    req.on('response', (res) => receive(res, true));
-    req.on('upgrade', (res, socket) => { socket.destroy(); receive(res, false); });
+    req.on('response', (res) => {
+      receive(res);
+      const finish = () => end(res.complete ? undefined : 'the body was cut short');
+      res.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > maxBytes) end(`the body is larger than ${maxBytes} bytes`);
+        else chunks.push(chunk);
+      });
+      res.on('end', finish);
+      res.on('error', finish);
+      res.on('close', finish);
+    });
+    req.on('upgrade', (res, socket) => { socket.destroy(); receive(res); end('the server switched protocols'); });
     req.on('error', (error) => end(errorMessage(error)));
     req.end();
   });

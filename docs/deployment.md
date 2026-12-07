@@ -54,7 +54,7 @@ release's code, so production carries the newest data without waiting for a rele
 the build gate both steps: `main` receives only data that passes them against `main`, and the deploy
 happens only when they and the browser suites pass against the released code. Data the released code
 rejects stays on `main` and ships with the next release; the run summary says which happened. A
-failed refresh leaves the site unchanged and changes `main` at most by the request records below. The data checks are the tests behind
+failed refresh leaves the site and `main` unchanged. The data checks are the tests behind
 `npm run check:data` in [package.json](../package.json). A push made with the workflow's token starts
 no CI run, so the workflow's own validation stands in for it. The workflow's manual **Run workflow**
 button forces a refresh.
@@ -64,18 +64,24 @@ explains why in its summary. The validated data remains on `main` for the next r
 
 Each scheduled run first asks GameTora's manifest whether any source file the snapshot uses has
 changed, and refreshes only then; run `node scripts/refresh-data.ts --help` for the details. The skill
-ratings refresh only within such a run. Requests to both sources follow the limits in
-[source requests](data-quality.md#source-requests), and while a stop is in force for a source, the run
-makes no request to it. A GameTora answer that stops requests fails the refresh. One from the wiki keeps
-the cached ratings, so the refresh carries on and its data is committed and deployed as usual. After the `--due` check and the
-refresh, whether or not they failed, `scripts/keep-request-records.ts` pushes the two sources' request
-records to `main` when the run changed them; the data commit leaves them out, and each run checks out
-`main`'s tip so a queued run sees them. A separate **Check the data sources** job then fails the run when a
-refusal is in force for either source, a source began a wait in this run, a wiki pending value conflicts
-with `main`'s, the wiki cache or a pending value stops requests, or the records could not be kept, so a stop always ends in a failed run; it does not hold
-back the deploy. GitHub can start scheduled runs hours late,
-which only delays a refresh. An outage or a refresh the importer rejects shows as a failed run until it is
-resolved.
+ratings refresh only within such a run. Requests to both sources follow the rules for
+[source requests](data-quality.md#source-requests).
+
+The workflow's switch is `switch.json` on the `source-requests` branch, which holds nothing else and is
+never merged; its history shows each run that switched requests off and back on. `scripts/workflow-switch.ts`
+switches it off before the `--due` check and back on after the push, only when every step succeeded and
+no request process of the run left its local switch off. Any other ending leaves it off: a failed step,
+a timeout, a cancelled run, a rejected push to `main`. A later step records why, when it can. A separate
+**Check the data sources** job then fails the run, so a run that leaves the switch off always fails; it
+does not hold back the deploy, so data a run fetched and validated before a wiki stop still ships.
+While the switch is off, scheduled runs fail at their first step, and their summary says why and when
+requests may resume. To resume, run the workflow by hand with **Resume source requests** ticked once
+that time has passed; the run then refreshes as a manual run does. A branch that does not exist counts
+as on, so deleting it switches requests on without the wait. The workflow's token must be allowed to
+push that branch.
+
+GitHub can start scheduled runs hours late, which only delays a refresh. An outage or a refresh the
+importer rejects shows as a failed run until someone resumes requests.
 
 GitHub can
 [disable scheduled workflows after 60 days without repository activity](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow);
