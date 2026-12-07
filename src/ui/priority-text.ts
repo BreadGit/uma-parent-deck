@@ -1,6 +1,5 @@
-// The prioritized skills panel's wording, written from the list and from what each action's edit changes, with no DOM, so
-// tests can check the words against the list each edit leads to.
-import { CONTESTED_REQUIRED_MAX, goalChances, type Action, type Advice, type ChainLoss, type ExtraStatus, type Got, type ListChange, type PriorityList, type RunEdit, type SourceChange, type StillSource, type UnlistedReason } from '../model/run.ts';
+// The prioritized skills panel's wording, written from the list and from what each action's edit changes. No DOM.
+import { CONTESTED_REQUIRED_MAX, goalChances, REACH_EPSILON, type Action, type Advice, type ChainLoss, type ExtraStatus, type Got, type ListChange, type PriorityList, type RunEdit, type SourceChange, type StillSource, type UnlistedReason } from '../model/run.ts';
 import { preferredWeight, type WhiteTarget } from '../model/goal-input.ts';
 import type { WishlistEntry, WishlistEvent } from '../model/deck.ts';
 import { defaultOption } from '../model/sparks.ts';
@@ -34,7 +33,7 @@ function sourceLines(change: ListChange, subject: number | null, names: Names): 
   const option = (key: string) => { const s = change.steered.find((x) => x.key === key); return s ? `, option ${s.to + 1} instead of option ${s.from + 1}` : ''; };
   const line = (c: SourceChange) => {
     const parts: string[] = [], named = (e: WishlistEvent) => eventNote(e, c.entry, names);
-    const gotName = (g: Got) => eventNote(g.event, c.entry, names, g.reach < 1 - 1e-9);
+    const gotName = (g: Got) => eventNote(g.event, c.entry, names, g.reach < 1 - REACH_EPSILON);
     if (c.lost.length) parts.push(`loses ${AND.format(c.lost.map(named))}`);
     if (c.less.length) parts.push(`gets ${AND.format(c.less.map((g) => named(g.event)))} less often`);
     if (c.gained.length) parts.push(`gets ${AND.format(c.gained.map((e) => `${named(e)}${option(e.key)}${endsChain(e, change)}`))}`);
@@ -69,6 +68,18 @@ export interface Names {
   family: (id: number) => string;
   target: (id: number) => WhiteTarget | undefined;
 }
+/**
+ * The panel's names: entries by their name in the list, and a target family by its targeted skill's name there, so one
+ * tooltip names a skill one way; `base` names skills, families the list does not show and the saved targets.
+ */
+export function panelNames(list: PriorityList, base: Omit<Names, 'entry'>): Names {
+  const shown = (id: number) => [...list.entries.values()].find((w) => w.isTarget && w.targetId === id && !w.form);
+  return {
+    ...base,
+    entry: (key) => { const w = list.entries.get(key); return w ? entryName(w) : base.skill(key); },
+    family: (id) => { const w = shown(id); return w ? entryName(w) : base.family(id); },
+  };
+}
 const weight = (priority: number) => String(preferredWeight(priority));
 /** The edit itself, as one sentence. */
 export function editText(edit: RunEdit, names: Names): string {
@@ -92,7 +103,7 @@ export function actionText(action: Action, subject: WishlistEntry, names: Names,
   const said = new Set(edit.kind === 'extras' ? [...edit.remove, ...(edit.add === undefined ? [] : [edit.add])] : []);
   const lines = [editText(edit, names)];
   if (opts.order) lines.push(`More than ${CONTESTED_REQUIRED_MAX} required targets would then compete for events, so the tool keeps ${TITLE.goal}'s order.`);
-  if (!change) lines.push(`${entryName(subject)} and ${opts.rival} would both be required, and the tool then keeps whichever of the two gives the better parent goal chance.`);
+  if (!change) lines.push(`${entryName(subject)} and ${opts.rival} would both be required, and the tool then keeps the order of the competing required targets that gives the better parent goal chance.`);
   else {
     const outcome = changeLines(change, subject.key, names, said, edit.kind === 'extras' && edit.add !== undefined);
     lines.push(...(goal ? ['With these cards:', ...outcome] : outcome));
@@ -170,7 +181,7 @@ export function adviceText(t: TextContext, w: WishlistEntry, holder: number, adv
       const making = w.isTarget ? `Making ${name} required` : `Adding ${name} as a required target`;
       const order = `${making} would leave more than ${CONTESTED_REQUIRED_MAX} required targets competing for events, and the tool then keeps ${TITLE.goal}'s order`;
       if (!advice.action) return advice.order ? `${rule} ${order}, where ${rival} comes first.` : rule;
-      if (!advice.action.change) return `${rule} ${making} lets the tool keep whichever of the two gives the better parent goal chance.`;
+      if (!advice.action.change) return `${rule} ${making} lets the tool keep the order of the competing required targets that gives the better parent goal chance.`;
       return `${rule} ${advice.order ? `${order}, which` : making} would get it the event${atCost(advice.action, w)}.`;
     }
     case 'raise': {
@@ -310,9 +321,14 @@ function lostTip(t: TextContext, u: Lost) {
   const still = u.still ? ` The run still gets this skill from ${AND.format(u.still.map(stillName))}.` : '';
   return `${why}${still}${advice ? ` ${advice}` : ''}`;
 }
+/** Where a targeted skill with no event choice can come from. */
+function hintsSources(w: WishlistEntry) {
+  const from = [...(w.others ?? []), ...(w.hints ? ['hints'] : [])];
+  return from.length ? `It can come from ${AND.format(from)}.` : 'This deck gives it no source.';
+}
 /** A row of the unlisted targets table: its reason's short label and tooltip. */
 export const REASONS: Record<UnlistedReason | 'overflow', { label: (t: TextContext, u: Lost) => string; tip: (t: TextContext, u: Lost) => string }> = {
-  hints: { label: () => 'no event choice', tip: () => 'The run gets this skill from hints and events without choosing an option, so listing it changes nothing.' },
+  hints: { label: () => 'no event choice', tip: (_, u) => `No event in this deck offers this skill as an option to choose, so listing it changes nothing. ${hintsSources(u.entry)}` },
   first: { label: (_, u) => `already ${defaultLabel(u.entry)}`, tip: (t, u) => `${option1(t.grandmasters)} This skill is on ${defaultLabel(u.entry)}, so the run gets it without a listing.${u.partial ? PARTIAL : ''}` },
   along: { label: (t, u) => `comes with ${nameOf(t, u.by!)}`, tip: (t, u) => `The option ${nameOf(t, u.by!)} takes at this event also gives this skill, so it needs no listing of its own.${u.partial ? PARTIAL : ''}` },
   lost: { label: lostLabel, tip: lostTip },
@@ -324,6 +340,7 @@ export const unlistedNote = (list: PriorityList) => {
     chain ? " or ends the chain before it, their option would end the chain before a higher targeted skill's event" : ''}, or the list is full.`;
 };
 
+export const UNLISTED_TITLE = 'Targeted skills not listed';
 /** Why an extra the list keeps from its events is not offered to add, and where its action is. */
 export function keptOffTip(t: TextContext, w: WishlistEntry, status: ExtraStatus) {
   if (status.kind === 'swap') {
@@ -335,7 +352,8 @@ export function keptOffTip(t: TextContext, w: WishlistEntry, status: ExtraStatus
   }
   if (status.kind === 'blocked') {
     const advice = adviceText(t, w, status.by, status.advice), action = adviceAction(status.advice);
-    return `${heldTip(t, w, status.by, status.chain, status.at)}${advice ? ` ${advice}` : ''}${action ? ` That change is offered under ${nameOf(t, status.by)}.` : ''}`;
+    const where = t.list.listed.some((x) => x.key === status.by) ? '' : ` in ${UNLISTED_TITLE}`;
+    return `${heldTip(t, w, status.by, status.chain, status.at)}${advice ? ` ${advice}` : ''}${action ? ` That change is offered under ${nameOf(t, status.by)}${where}.` : ''}`;
   }
   return 'Listing it would get it no event with this list: skills listed above it keep every event that gives it.';
 }

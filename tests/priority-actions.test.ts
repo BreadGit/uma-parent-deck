@@ -7,7 +7,7 @@ import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
 import { applyEdit, editedInput, listChange, planRun, type Action, type ExtraStatus, type ListChange, type PriorityList, type RunEdit, type RunInput } from '../src/model/run.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
-import { addTip, comesWithText, describe, entryName, heldChipLabel, heldChipTip, heldItems, keptOffTip, lostWarning, REASONS, swapLabel, type TextContext } from '../src/ui/priority-text.ts';
+import { addTip, comesWithText, describe, entryName, heldChipLabel, heldChipTip, heldItems, keptOffTip, lostWarning, panelNames, REASONS, swapLabel, type TextContext } from '../src/ui/priority-text.ts';
 
 const data = loadData();
 const gm = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, inventoryOverrides: { R: null, SR: null, SSR: null } };
@@ -24,8 +24,7 @@ const setup = (deck: number[], targets: [string, 'required' | 'preferred', numbe
   input: { ...empty, addedExtras: extras.map(id), targets: targets.map(([name, role, priority]) => ({ id: id(name), role, stars: 2, priority: priority ?? 0 })) } });
 const listOf = ({ input, deck }: Setup) => planRun(input, gm, inventory, data, { selection: deck.map((c, i) => ({ id: c, lb: c === 30137 ? 0 : 4, borrowed: i === 5 })), search: false }).priorities;
 const textOf = (s: Setup, list = listOf(s)): TextContext => ({ list, searches: false, grandmasters: true,
-  names: { entry: (k) => { const w = list.entries.get(k); return w ? entryName(w) : data.skillById.get(k)?.name ?? String(k); },
-    skill: (i) => data.skillById.get(i)?.name ?? String(i), family: (i) => resolveTarget(i, data)?.name ?? String(i), target: (i) => s.input.targets.find((t) => t.id === i) } });
+  names: panelNames(list, { skill: (i) => data.skillById.get(i)?.name ?? String(i), family: (i) => resolveTarget(i, data)?.name ?? String(i), target: (i) => s.input.targets.find((t) => t.id === i) }) });
 const entry = (list: PriorityList, name: string) => must([...list.entries.values()].find((w) => w.skillId === id(name) && !w.form) ?? [...list.entries.values()].find((w) => w.skillId === id(name)), name);
 const statusOf = (list: PriorityList, name: string) => must(list.extras.find((x) => x.entry.skillId === id(name)), `${name} among the extras`).status;
 const lostOf = (list: PriorityList, name: string) => must(list.unlisted.find((u) => u.entry.skillId === id(name) && u.reason === 'lost'), `${name} lost`);
@@ -66,7 +65,7 @@ test('finding 2a: the reorder for Maverick ○ moves it above Levelheaded at the
   assert.equal(heldChipLabel(t, item), 'Move Maverick ○ above Levelheaded in Parent goal');
   assert.deepEqual(lines(heldChipTip(t, entry(list, 'Lucky Seven').key, item)), [
     'Maverick ○ is a targeted skill below Lucky Seven in Parent goal, and they share an event that the run takes one option of.',
-    'Moves Maverick to just above Levelheaded in Parent goal\'s preferred targets.',
+    'Moves Maverick ○ to just above Levelheaded in Parent goal\'s preferred targets.',
     'With these cards:',
     'Lists Maverick ○.',
     'Maverick ○: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 instead of option 1, which ends the card\'s chain.',
@@ -167,7 +166,7 @@ test('a kept-off extra says where its action is', () => {
   const s = setup(SWEEP, [['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred']]), list = listOf(s);
   const lone = statusOf(list, 'Lone Wolf');
   assert.equal(keptOffTip(textOf(s, list), entry(list, 'Lone Wolf'), lone),
-    'Lone Wolf shares an event with Levelheaded, a targeted skill, and the run takes only one option. Adding Lone Wolf to Parent goal just above Levelheaded would list it, at a cost to Levelheaded. That change is offered under Levelheaded.');
+    'Lone Wolf shares an event with Levelheaded, a targeted skill, and the run takes only one option. Adding Lone Wolf to Parent goal just above Levelheaded would list it, at a cost to Levelheaded. That change is offered under Levelheaded in Targeted skills not listed.');
 });
 
 test('every action offered on real decks states exactly what its edit changes', () => {
@@ -188,3 +187,28 @@ test('every action offered on real decks states exactly what its edit changes', 
   assert.ok(checked > 50, `checked ${checked} actions`);
 });
 
+
+test('an Add tooltip says when the option it takes ends the card\'s chain, even when no other skill is cut off', () => {
+  const s = setup(SWEEP, []), list = listOf(s);
+  const corner = statusOf(list, 'Corner Recovery ○');
+  assert.ok(corner.kind === 'add');
+  assert.ok(lines(describe(textOf(s, list), corner.action, entry(list, 'Corner Recovery ○'))).includes(
+    'Corner Recovery ○: gets Mihono Bourbon\'s chain event 1 "I\'m Not a Cyborg", option 2 instead of option 1, which ends the card\'s chain.'));
+});
+
+test('a targeted skill with no event choice names the sources it has, not hints it lacks', () => {
+  const s = setup(SWEEP, [['Fast-Paced', 'preferred']]), list = listOf(s), t = textOf(s, list);
+  const u = must(list.unlisted.find((x) => x.entry.skillId === id('Fast-Paced')), 'Fast-Paced unlisted');
+  assert.equal(u.reason, 'hints');
+  const tip = REASONS.hints.tip(t, u);
+  assert.match(tip, /^No event in this deck offers this skill as an option to choose, so listing it changes nothing\. /);
+  if (!u.entry.hints) assert.doesNotMatch(tip, /hints/);
+});
+
+test('a Parent goal move whose anchor another tab removed keeps the target in its place', () => {
+  const run = { addedExtras: [], targets: [10, 20, 30].map((i) => ({ id: i, role: 'preferred' as const, stars: 2, priority: 0 })) };
+  applyEdit(run, { kind: 'target', id: 30, role: 'preferred', priority: 0, before: 99 });
+  assert.deepEqual(run.targets.map((x) => x.id), [10, 20, 30]);
+  applyEdit(run, { kind: 'target', id: 30, role: 'preferred', priority: 0, before: 10 });
+  assert.deepEqual(run.targets.map((x) => x.id), [30, 10, 20]);
+});

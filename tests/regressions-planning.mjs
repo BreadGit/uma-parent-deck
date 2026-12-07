@@ -309,7 +309,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     if (!await unlisted.evaluate((el) => el.open)) await unlisted.locator('summary').click();
     const reorder = page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal' });
     const tip = await click(reorder);
-    assert.match(tip, /^.*\nMoves Maverick to just above Levelheaded in Parent goal's preferred targets\.\nWith these cards:\n/);
+    assert.match(tip, /^.*\nMoves Maverick ○ to just above Levelheaded in Parent goal's preferred targets\.\nWith these cards:\n/);
     assert.deepEqual((await state(page)).run.targets.map((x) => [x.id, x.priority]), [[maverick, 0], [levelheaded, 0], [luckySeven, 0]], 'the reorder moved Maverick ○ above Levelheaded at the same priority');
     assert.deepEqual(await listed(), ['Maverick ○']);
     await assertFieldsMatchState(page, 'after a swap, an add, a swap over another tab\'s save and a reorder');

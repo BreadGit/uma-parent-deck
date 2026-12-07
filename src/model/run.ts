@@ -208,7 +208,7 @@ export type ListInput = Pick<RunInput, 'targets' | 'addedExtras'>;
  * One change to the saved run that a panel action makes. `extras` takes `remove` off the added extras and adds `add`,
  * in the place of `at` when that is still saved, else last. `target` gives the target family `id` the role `role`, and
  * the priority `priority` when given, adding it at 2★+ and priority 0 if it is not a target; with `before` it moves to
- * just before that target, else it keeps its place or goes last.
+ * just before that target, else, or when that target is no longer saved, it keeps its place or goes last.
  */
 export type RunEdit = { kind: 'extras'; remove: readonly number[]; add?: number; at?: number }
   | { kind: 'target'; id: number; role: 'required' | 'preferred'; priority?: number; before?: number };
@@ -224,7 +224,7 @@ export function applyEdit(run: ListInput, edit: RunEdit): void {
   const target = i < 0 ? { id: edit.id, role: edit.role, stars: 2, priority: 0 } : { ...run.targets[i]!, role: edit.role };
   if (edit.priority !== undefined) target.priority = edit.priority;
   const rest = run.targets.filter((t) => t.id !== edit.id), before = edit.before === undefined ? -1 : rest.findIndex((t) => t.id === edit.before);
-  const at = before >= 0 ? before : i >= 0 && edit.before === undefined ? i : rest.length;
+  const at = before >= 0 ? before : i >= 0 ? i : rest.length;
   run.targets = [...rest.slice(0, at), target, ...rest.slice(at)];
 }
 export const editedInput = (run: ListInput, edit: RunEdit): ListInput => {
@@ -305,7 +305,7 @@ export interface PriorityList {
   /** The option the run takes at each event an entry is offered at, with the event's label and the share of runs that reach it. */
   taken: Map<string, { label: string; option: number; reach: number }>;
 }
-const REACH_EPSILON = 1e-9;
+export const REACH_EPSILON = 1e-9;
 /** What `edit` changes, from the list it leads to; `removed` names the extras it takes off the saved list. */
 export function listChange(before: ListState, after: ListState, removed: readonly number[] = []): ListChange {
   const entry = (key: number) => after.entries.get(key) ?? before.entries.get(key)!;

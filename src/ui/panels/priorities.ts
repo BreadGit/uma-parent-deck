@@ -7,13 +7,13 @@ import { alternativesTo, applyEdit, type ExtraStatus, type PriorityList, type Ru
 import type { WishlistEntry } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
-import { data, plan, renderNow, store, update, view } from '../context.ts';
+import { data, plan, renderNow, searches, store, update, view } from '../context.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
 import { cardImg, cardUrl, charImg, skillIcon } from '../format.ts';
 import { panel } from '../panel.ts';
 import { registerRichTip, tip } from '../tooltip.ts';
-import { addTip, comesWithText, describe, entryName, heldChipLabel, heldChipTip, heldItems, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, unlistedNote, type TextContext } from '../priority-text.ts';
+import { addTip, comesWithText, describe, entryName, heldChipLabel, panelNames, UNLISTED_TITLE, heldChipTip, heldItems, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, unlistedNote, type TextContext } from '../priority-text.ts';
 
 const GOAL_TARGETS_ID = 'goal-white-targets';
 const ROLE_TAGS = {
@@ -27,13 +27,12 @@ const SCENARIO_LABEL_STARTS = Object.values(SCENARIO_NAME);
 /** The panel's wording context for `list`. */
 const textOf = (list: PriorityList): TextContext => ({
   list,
-  names: {
-    entry: (key) => { const w = list.entries.get(key); return w ? entryName(w) : data.skillById.get(key)?.name ?? String(key); },
+  names: panelNames(list, {
     skill: (id) => data.skillById.get(id)?.name ?? String(id),
     family: (id) => resolveTarget(id, data)?.name ?? data.skillById.get(id)?.name ?? String(id),
     target: (id) => store.run.targets.find((t) => t.id === id),
-  },
-  searches: (() => { const c = plan(); return !!c.trainee && !c.issues.length && store.run.goal.blueStats.length > 0; })(),
+  }),
+  searches: searches(plan()),
   grandmasters: store.settings.scenarioId === GRANDMASTERS,
 });
 
@@ -164,7 +163,7 @@ function unlistedTargets(t: TextContext, locked: boolean) {
   const warned = list.overflow.length > 0 || list.unlisted.some((u) => u.reason === 'lost');
   const open = view.showUnlisted ?? warned;
   return html`<details class="wl-section small" data-wl-unlisted ?open=${open} @toggle=${(e: Event) => { if (isOpen(e) !== open) view.showUnlisted = isOpen(e); }}>
-    <summary>Targeted skills not listed (${rows.length})</summary>
+    <summary>${UNLISTED_TITLE} (${rows.length})</summary>
     ${open ? html`<p class="muted wl-note">${unlistedNote(list)}</p><div class="scroll-x"><table class="wl-unlisted"><thead><tr><th>Targeted skill</th><th>Why it is not listed</th></tr></thead><tbody>
       ${rows.map((row) => {
         const { entry, reason } = row, r = REASONS[reason], u = row as Lost;

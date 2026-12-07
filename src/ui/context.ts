@@ -135,6 +135,8 @@ watchSavedState(data, (saved) => {
  * wrote since this page rendered is taken over first, so `fn` reads what it changes from `s`, not from values the page
  * rendered.
  */
+/** Whether a change to the planning input of `value` starts a deck search. */
+export const searches = (value: RunPlan) => !!value.trainee && !value.issues.length && store.run.goal.blueStats.length > 0;
 export function update(fn: (s: AppState) => void): boolean {
   adoptLatest();
   fn(store);
@@ -182,7 +184,7 @@ export function plan(): RunPlan {
   cache = { searchKey: key, displayKey: shown, value };
   if (sameSearch) return value;
   view.searchFailed = false;
-  view.searchPending = !restored && !!value.trainee && !value.issues.length && store.run.goal.blueStats.length > 0;
+  view.searchPending = !restored && searches(value);
   if (view.searchPending) timer = setTimeout(() => {
     const current = () => id === requestId && cache?.searchKey === key;
     // Every way a search can fail settles it here, so the deck never stays pending; the deck shown keeps its estimates.
