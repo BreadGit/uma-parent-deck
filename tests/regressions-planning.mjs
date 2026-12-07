@@ -560,6 +560,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const lines = await actions(page).act(page.getByRole('button', { name: label, exact: true }), label);
     assert.ok(!lines?.items.some((x) => x.startsWith('Lucky Seven: ')), 'the dialog lists no change to Lucky Seven');
     assert.deepEqual(await rows(), before, 'and Target coverage shows Lucky Seven\'s sources as before');
+    assert.equal(await coverage(page, 'Levelheaded').locator('.src-list').innerText(), 'every source in the deck is at 0%', 'a target whose sources are all at 0% says so, not that the deck has none');
   });
 
 

@@ -28,11 +28,11 @@ export function coverageTable(c: RunPlan) {
   return html`
     <div class="scroll-x"><table class="coverage"><thead><tr><th>Skill</th><th class="num col-detail">Gold hint</th><th class="num col-detail">◎ or white hint</th><th class="num">Spark chance</th><th>Sources</th></tr></thead><tbody>
       ${c.targets.map((t) => {
-        const srcs = (d.coverage.get(t.id) ?? []).filter((s) => s.pObtain > 0);
+        const all = d.coverage.get(t.id) ?? [], srcs = all.filter((s) => s.pObtain > 0);
         const own = combineSources(srcs);
         const spark = d.sparks.get(t.id) ?? 0;
         return html`<tr><td>${skillWithTip(t.white?.id ?? t.id, t.name)}</td><td class="num col-detail">${pill(probability(own.pGold))}</td><td class="num col-detail">${pill(probability(own.pWhite + own.pCircle))}</td><td class="num">${pill(probability(spark))}</td>
-          <td class="small wrap src-list">${srcs.length ? srcs.map((s) => sourceLine(c, s)) : html`<span class="warn">no source in the deck</span>`}</td></tr>`;
+          <td class="small wrap src-list">${srcs.length ? srcs.map((s) => sourceLine(c, s)) : html`<span class="warn">${all.length ? 'every source in the deck is at 0%' : 'no source in the deck'}</span>`}</td></tr>`;
       })}
       ${c.targets.length ? nothing : html`<tr><td colspan="5" class="muted">No targets yet. Search a skill above or load a template.</td></tr>`}
     </tbody></table></div>
