@@ -4,19 +4,37 @@ import { spawn } from 'node:child_process';
 import { RECORDED_HASHES, REFRESH_PATHS, changedSources, snapshotDigest } from './data-refresh.ts';
 import { GAMETORA, GAMETORA_MANIFEST } from './source-request.ts';
 import { jsonFile, openGameTora, requestGameTora } from './gametora-request.ts';
-import { runMain, withSourceRun } from './source-switch.ts';
+import { holdSourceRun, runMain, withSourceRun } from './source-switch.ts';
 
 const root = resolve(import.meta.dirname, '..');
+/** A refresh step's command and arguments, and whether it sends requests to the data sources. */
+export type RefreshStep = [string, string[], 'sources'?];
 /** The commands of a refresh, in order; each runs only when the one before it succeeded. */
-export const REFRESH_STEPS: [string, string[]][] = [
-  ['node', ['scripts/fetch-gametora.ts']],
-  ['node', ['scripts/fetch-skill-ratings.ts']],
+export const REFRESH_STEPS: RefreshStep[] = [
+  ['node', ['scripts/fetch-gametora.ts'], 'sources'],
+  ['node', ['scripts/fetch-skill-ratings.ts'], 'sources'],
   ['npm', ['run', 'fit']],
   ['npm', ['run', 'check:data']],
 ];
 
+/**
+ * Runs `steps` in order, each only when the one before it succeeded, as one source run: the switch goes off before the
+ * first step and back on only when every step succeeded and no request failed. The source steps join that run.
+ */
+export async function runRefreshSteps(steps: RefreshStep[], { cwd = root, file }: { cwd?: string; file?: string } = {}) {
+  await holdSourceRun(async (held) => {
+    for (const [command, commandArgs, sources] of steps) {
+      const child = spawn(command, commandArgs, { cwd, stdio: 'inherit', env: sources ? { ...process.env, ...held } : process.env });
+      await new Promise<void>((done, fail) => {
+        child.once('error', fail);
+        child.once('exit', (code, signal) => (code === 0 ? done() : fail(new Error(`${[command, ...commandArgs].join(' ')} exited ${code ?? signal}`))));
+      });
+    }
+  }, { file });
+}
+
 const USAGE = `Usage: node scripts/refresh-data.ts [--due | --paths]
-Without an option, refreshes the game data (${REFRESH_STEPS.map(([command, args]) => [command, ...args].join(' ')).join(', then ')}) and reports changed=true when the snapshot changed in substance.
+Without an option, refreshes the game data (${REFRESH_STEPS.map(([command, args]) => [command, ...args].join(' ')).join(', then ')}) and reports changed=true when the snapshot changed in substance. Requests stay switched off from the first step until every step has succeeded.
 --due    asks for GameTora's manifest (${GAMETORA_MANIFEST}), in at most ${GAMETORA.dueRequests} requests, and reports due=true when a source file recorded in ${RECORDED_HASHES} has a different hash there; GITHUB_EVENT_NAME=workflow_dispatch makes every refresh due.
 --paths  lists the snapshot paths a refresh writes, one per line.
 Each request goes through the source switch (node scripts/source-switch.ts --help). Outputs also go to GITHUB_OUTPUT when set.`;
@@ -43,13 +61,7 @@ if (import.meta.main) {
       await output('due', process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' || changed.length > 0);
     } else {
       const before = await snapshotDigest(root);
-      for (const [command, commandArgs] of REFRESH_STEPS) {
-        const child = spawn(command, commandArgs, { cwd: root, stdio: 'inherit' });
-        await new Promise<void>((done, fail) => {
-          child.once('error', fail);
-          child.once('exit', (code) => (code === 0 ? done() : fail(new Error(`${[command, ...commandArgs].join(' ')} exited ${code}`))));
-        });
-      }
+      await runRefreshSteps(REFRESH_STEPS);
       await output('changed', before !== await snapshotDigest(root));
     }
   });

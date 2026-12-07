@@ -96,27 +96,37 @@ async function offWithFailure(file: string, now: number): Promise<Off & { failed
   return recorded;
 }
 
+/** Whether `off` is the record `run` wrote. */
+const isRecord = (off: Off | null | undefined, run: Pick<Off, 'since' | 'reason'>) => off?.since === run.since && off.reason === run.reason;
+
+/** The environment variable that makes a child process's source run join a run its parent holds (`holdSourceRun`). */
+const HELD_RUN = 'UMA_SOURCE_RUN';
+
 /**
  * One process's requests to the data sources. `start` switches the local switch off before any request, or throws
  * when it is already off or cannot be written. `fail` records why this run's requests ended; `finish` switches it on
- * again unless the run failed.
+ * again unless the run failed. In a child process of `holdSourceRun`, `start` joins the parent's run instead, and
+ * `finish` leaves switching on to the parent.
  */
 export class SourceRun {
   readonly file: string;
   private readonly now: () => number;
   private readonly since: string;
   private readonly reason: string;
+  private readonly joined: boolean;
   private failure: string | undefined;
   private retryAfter: number | undefined;
 
-  private constructor(file: string, now: () => number, off: Off) {
+  private constructor(file: string, now: () => number, off: Off, joined = false) {
     this.file = file;
     this.now = now;
     this.since = off.since;
     this.reason = off.reason;
+    this.joined = joined;
   }
 
-  static async start({ file = localSwitchFile(), now = Date.now }: { file?: string; now?: () => number } = {}): Promise<SourceRun> {
+  static async start({ file = localSwitchFile(), now = Date.now, held = process.env[HELD_RUN] }: { file?: string; now?: () => number; held?: string } = {}): Promise<SourceRun> {
+    if (held !== undefined) return SourceRun.join(file, now, held);
     const since = iso(now());
     const off: Off = { since, reason: `a fetch started at ${since} (process ${process.pid}) and has not finished cleanly` };
     const unwritable = (error: unknown) => new SwitchOff(oneLine(`The switch ${file} cannot be switched off (${errorMessage(error)}), so no request is sent.`));
@@ -131,6 +141,22 @@ export class SourceRun {
     return new SourceRun(file, now, off);
   }
 
+  /** Joins the run whose record `held` is, while the switch still holds that record unchanged; throws SwitchOff otherwise. */
+  private static async join(file: string, now: () => number, held: string): Promise<SourceRun> {
+    let record: Off;
+    try { record = validateOff(JSON.parse(held)); }
+    catch { throw new SwitchOff(`${HELD_RUN} does not hold a switch-off record, so no request is sent.`); }
+    const off = await readLocalSwitch(file).catch(() => null);
+    if (isRecord(off, record)) return new SourceRun(file, now, record, true);
+    if (off === undefined) throw new SwitchOff(oneLine(`The switch ${file} was switched on during the run that started this process, so no request is sent.`));
+    throw new SwitchOff(offMessage(await offWithFailure(file, now()), LOCAL_RESUME));
+  }
+
+  /** The environment under which a child process's source run joins this run. */
+  childEnv(): Record<string, string> {
+    return { UMA_SOURCE_SWITCH: path.resolve(this.file), [HELD_RUN]: JSON.stringify({ since: this.since, reason: this.reason }) };
+  }
+
   /** Why this run's requests ended, or undefined while they may go on. */
   get ended(): string | undefined { return this.failure; }
 
@@ -142,11 +168,18 @@ export class SourceRun {
       ...(this.retryAfter === undefined ? {} : { retryAfter: iso(this.retryAfter) }) });
   }
 
-  /** Switches the local switch on again when no request of this run failed and it still holds this run's record; returns whether it did. */
+  /** Ends this run's requests like `fail`, unless the record is no longer this run's, as when a child process recorded its own failure. */
+  async failUnlessRecorded(reason: string) {
+    if (isRecord(await readLocalSwitch(this.file).catch(() => undefined), { since: this.since, reason: this.reason })) await this.fail(reason);
+  }
+
+  /**
+   * Switches the local switch on again when no request of this run failed, it still holds this run's record and this
+   * run did not join another; returns whether it did.
+   */
   async finish(): Promise<boolean> {
-    if (this.failure) return false;
-    const off = await readLocalSwitch(this.file).catch(() => undefined);
-    if (off?.since !== this.since || off.reason !== this.reason) return false;
+    if (this.failure || this.joined) return false;
+    if (!isRecord(await readLocalSwitch(this.file).catch(() => undefined), { since: this.since, reason: this.reason })) return false;
     await rm(this.file);
     return true;
   }
@@ -163,6 +196,25 @@ export async function withSourceRun<T>(body: (run: SourceRun) => Promise<T>, opt
     value = await body(run);
   } catch (error) {
     await run.fail(`the fetch stopped with an error: ${errorMessage(error)}`).catch(() => {});
+    throw error;
+  }
+  await run.finish();
+  return value;
+}
+
+/**
+ * Runs `body` with the switch off throughout, for a run made of several processes: `body` gets the environment under
+ * which a child process's source run joins this one instead of switching the switch itself. The switch goes back on
+ * only when `body` returns and no child recorded a failure. An error thrown by `body` is recorded as the reason, unless
+ * a child already recorded one, and thrown again.
+ */
+export async function holdSourceRun<T>(body: (env: Record<string, string>) => Promise<T>, options: { file?: string; now?: () => number } = {}): Promise<T> {
+  const run = await SourceRun.start(options);
+  let value: T;
+  try {
+    value = await body(run.childEnv());
+  } catch (error) {
+    await run.failUnlessRecorded(`the refresh stopped with an error: ${errorMessage(error)}`).catch(() => {});
     throw error;
   }
   await run.finish();

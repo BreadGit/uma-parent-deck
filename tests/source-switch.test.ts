@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GAMETORA, GAMETORA_MANIFEST, requestOnce } from '../scripts/source-request.ts';
 import { DAY_MS, SourceRun, SourceStopped, SwitchOff, localState, oneLine, readLocalSwitch, resumeLocal, withSourceRun } from '../scripts/source-switch.ts';
+import { runRefreshSteps, type RefreshStep } from '../scripts/refresh-data.ts';
 import { jsonFile, openGameTora, requestGameTora } from '../scripts/gametora-request.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -139,6 +140,58 @@ test('a process killed between switching off and on leaves the switch off, with 
   assert.equal((await resumeLocal({ file, now: () => NOW + DAY_MS })).on, true);
   assert.equal(await readLocalSwitch(file), undefined);
   assert.deepEqual(server.urls, ['/file'], 'nothing else was sent');
+});
+
+/** A refresh step that runs `code` as a module in a node process, with outside connections refused. */
+const nodeStep = (code: string, sources = false): RefreshStep =>
+  [process.execPath, ['--import', join(ROOT, 'tests', 'no-network.ts'), '--input-type=module', '-e', code], sources ? 'sources' : undefined];
+const SWITCH_MODULE = JSON.stringify(join(ROOT, 'scripts', 'source-switch.ts'));
+/** A source step: a fetch that finishes cleanly, or that records `fail` as its own failure and exits with `exit`. */
+const fetchStep = (fail?: { reason: string; retryAfter: string; exit: number }) => nodeStep(`
+  import { withSourceRun } from ${SWITCH_MODULE};
+  await withSourceRun(async (run) => { ${fail ? `await run.fail(${JSON.stringify(fail.reason)}, Date.parse(${JSON.stringify(fail.retryAfter)}));` : ''} });
+  process.exitCode = ${fail?.exit ?? 0};`, true);
+/**
+ * A step that tries to start a fetch and writes to `out` whether it could: a fetch of its own on `file`, outside the
+ * refresh, or without `file` a source step's fetch within it.
+ */
+const startStep = (out: string, file?: string) => nodeStep(`
+  import { SourceRun, SwitchOff } from ${SWITCH_MODULE};
+  import { writeFileSync } from 'node:fs';
+  try { await (await SourceRun.start(${file ? `{ file: ${JSON.stringify(file)} }` : ''})).finish(); writeFileSync(${JSON.stringify(out)}, 'started'); }
+  catch (error) { writeFileSync(${JSON.stringify(out)}, error instanceof SwitchOff ? 'refused' : String(error)); }`, !file);
+
+test('a refresh holds the switch off from its first step to its last, and switches it on only when every step succeeded', async (t) => {
+  const { dir, file } = await temp(t);
+  const probe = join(dir, 'probe');
+  const failing = nodeStep('process.exitCode = 3');
+  const RETRY = '2026-12-09T00:00:00.000Z';
+
+  await assert.rejects(runRefreshSteps([fetchStep(), startStep(probe, file), failing], { file }), /exited 3$/);
+  assert.equal(await readFile(probe, 'utf8'), 'refused', 'no other fetch starts between the steps');
+  const failed = (await readLocalSwitch(file))!;
+  assert.match(failed.reason, /^the refresh stopped with an error: .* exited 3$/, 'a failed later step leaves the switch off');
+  assert.ok(failed.failedAt);
+
+  await rm(file);
+  await runRefreshSteps([fetchStep(), fetchStep(), nodeStep('')], { file });
+  assert.equal(await readLocalSwitch(file), undefined, 'every step succeeded: on again');
+
+  await runRefreshSteps([fetchStep({ reason: 'umamusu.wiki asked to wait', retryAfter: RETRY, exit: 0 }), startStep(probe), nodeStep('')], { file });
+  assert.deepEqual([(await readLocalSwitch(file))?.reason, (await readLocalSwitch(file))?.retryAfter], ['umamusu.wiki asked to wait', RETRY],
+    'a source step that stops its requests and lets the refresh go on leaves the switch off');
+  assert.equal(await readFile(probe, 'utf8'), 'refused', 'and no later source step sends a request');
+
+  await rm(file);
+  await runRefreshSteps([nodeStep(`import { rmSync } from 'node:fs'; rmSync(${JSON.stringify(file)});`), startStep(probe)], { file });
+  assert.equal(await readFile(probe, 'utf8'), 'refused', 'a source step does not run once the switch was switched on during the refresh');
+  assert.equal(await readLocalSwitch(file), undefined);
+
+  await assert.rejects(runRefreshSteps([fetchStep({ reason: 'GameTora asked to wait', retryAfter: RETRY, exit: 1 }), nodeStep('')], { file }), /exited 1$/);
+  assert.deepEqual([(await readLocalSwitch(file))?.reason, (await readLocalSwitch(file))?.retryAfter], ['GameTora asked to wait', RETRY],
+    'the refresh keeps the reason and Retry-After its step recorded');
+
+  await assert.rejects(runRefreshSteps([fetchStep()], { file }), SwitchOff, 'while the switch is off no step runs');
 });
 
 test('asking for the status only reads the switch', async (t) => {

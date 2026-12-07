@@ -29,7 +29,9 @@ cap. A run's first request also waits the delay, since another process may just 
 time limits. Nothing is retried.
 
 One switch, in `scripts/source-switch.ts`, covers both sites. A run switches it off before its first
-request and back on only after every request finished with the expected answer. Any other ending
+request and back on only after every request finished with the expected answer. `npm run fetch` is one
+run from its first step to its last: the switch stays off through the GameTora and wiki fetches, the fit
+and the data check, and goes back on only when every step succeeded. Any other ending
 leaves it off with nothing left to do: an unexpected answer, a timeout, an error, a cancelled or
 killed process, or reaching a cap. If the switch cannot be read or switched off, nothing is sent.
 While it is off, every run fails before sending anything and says since when, why if known, and how to
