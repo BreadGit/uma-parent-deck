@@ -7,7 +7,9 @@ import { isEventSource, type SkillSource } from './sparks.ts';
  * A saved run as an edit's effects compare it: what is saved, the list it leads to, every source the estimate credits,
  * the deck's cards and the parent goal chance, null while the goal inputs are incomplete.
  */
-export interface EffectState { saved: ListInput; list: PriorityList; sources: Map<number, SkillSource[]>; deck: readonly number[]; chance: number | null }
+export interface EffectState { saved: ListInput; list: PriorityList; sources: Map<number, SkillSource[]>; deck: readonly number[]; chance: ChanceRange | null }
+/** The parent goal chance as the page shows it: `low` to `high`, equal unless pink eligibility is uncertain. */
+export interface ChanceRange { low: number; high: number }
 /** A source the estimate credits: its skill, and the event and option it comes from, or for any other source its description. */
 export interface SourceRef { skillId: number; event?: { key: string; label: string; optionIndex: number }; kind: SkillSource['kind']; detail: string }
 /**
@@ -21,7 +23,7 @@ export type Effect =
   | { kind: 'target-moved'; id: number; above: number | null }
   | { kind: 'target-priority'; id: number; from: number; to: number }
   | { kind: 'deck'; added: number[]; removed: number[] }
-  | { kind: 'goal-chance'; before: number; after: number }
+  | { kind: 'goal-chance'; before: ChanceRange; after: ChanceRange }
   | { kind: 'extra-dropped'; key: number }
   | { kind: 'extra-waiting'; key: number }
   | { kind: 'listed'; key: number }
@@ -82,7 +84,7 @@ export function editEffects(before: EffectState, after: EffectState, action: Pan
   }
   const added = after.deck.filter((id) => !before.deck.includes(id)), removed = before.deck.filter((id) => !after.deck.includes(id));
   if (added.length || removed.length) out.push({ kind: 'deck', added, removed });
-  if (before.chance !== null && after.chance !== null && !sameChance(before.chance, after.chance)) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
+  if (before.chance && after.chance && !(sameChance(before.chance.low, after.chance.low) && sameChance(before.chance.high, after.chance.high))) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
   const listedBefore = before.list.listed.map((w) => w.key), listedAfter = after.list.listed.map((w) => w.key);
   const own = actionSkills(action, before.list), skillOf = (key: number) => before.list.entries.get(key)?.skillId ?? after.list.entries.get(key)?.skillId ?? key;
   const ownFirst = (es: Extract<Effect, { key: number }>[]) => es.map((e, i) => ({ e, i, o: own.indexOf(skillOf(e.key)) }))
@@ -138,6 +140,8 @@ export const gainsOwnSkill = (effects: readonly Effect[], action: PanelAction, l
   return effects.some((e) => e.kind === 'source' && own.includes(e.source.skillId) && e.after > e.before || e.kind === 'listed' && own.includes(list.entries.get(e.key)?.skillId ?? e.key));
 };
 
+/** A plan's parent goal chance as the page shows it, null while the goal inputs are incomplete. */
+export const chanceOf = ({ goalEstimate: { probability: low, upperProbability: high } }: RunPlan): ChanceRange | null => low === null ? null : { low, high: high ?? low };
 /** The card ids of a plan's deck, in its order. */
 export const deckIds = (plan: RunPlan) => plan.deckResult.deck.map((e) => e.card.id);
 /**
@@ -151,7 +155,7 @@ export function actionOutcome(before: RunPlan, run: RunInput, action: PanelActio
   const after = replan({ ...run, ...edited });
   const [was, is] = estimateSources(before, after);
   const state = (plan: RunPlan, list: ListInput, sources: Map<number, SkillSource[]>): EffectState =>
-    ({ saved: list, list: plan.priorities, sources, deck: deckIds(plan), chance: plan.goalEstimate.probability });
+    ({ saved: list, list: plan.priorities, sources, deck: deckIds(plan), chance: chanceOf(plan) });
   const effects = editEffects(state(before, saved, was), state(after, edited, is), action, sameChance);
   const side = sideEffects(effects, action, before.priorities), gains = gainsOwnSkill(effects, action, before.priorities);
   return { after, edited, effects, side, gains, asks: side.length > 0 || !gains && action.kind !== 'remove' };

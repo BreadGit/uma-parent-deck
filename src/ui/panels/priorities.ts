@@ -8,7 +8,7 @@ import { actionOutcome } from '../../model/edit-effects.ts';
 import type { WishlistEntry } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
-import { data, latestPlan, plan, planFor, renderNow, savedElsewhere, searches, store, update, view } from '../context.ts';
+import { data, latestPlan, plan, planFor, renderNow, searches, store, update, view } from '../context.ts';
 import { confirmChanges, notice } from '../dialog.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
@@ -108,7 +108,7 @@ async function choose(action: PanelAction, shown: string, from: HTMLElement) {
       const inputs = savedInputs();
       const text = confirmText(textOf(before.priorities, after.priorities), fresh, effects, { gains, relabeled: label !== shown, search });
       if (!await confirmChanges(text)) return;
-      savedElsewhere();
+      latestPlan();
       if (savedInputs() !== inputs) {
         await notice('The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.');
         settle(section, top, fresh.key);
@@ -198,11 +198,11 @@ function swapLine(t: TextContext, key: number, locked: boolean) {
 const keepsTip = (t: TextContext, w: WishlistEntry) => { const text = keepsText(t, w); return text ? tip(text) : nothing; };
 
 function row(t: TextContext, w: WishlistEntry, i: number, locked: boolean) {
-  const extra = w.role === 'extra';
+  const extra = w.role === 'extra', remove: PanelAction = { kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } };
   return html`<li data-wl-key=${w.key} data-wl-role=${w.role} class=${extra ? 'wl-extra' : 'wl-target'}>
     <span class="wl-num">${i + 1}.</span>
     <span class="wl-body">${roleTag(w)}${icon(w)}${nameTip(w)}${keepsTip(t, w)}</span>
-    ${extra ? html`<button class="small wl-x" data-action="wl-remove" data-id=${w.key} aria-label="Remove ${entryName(w)}" data-tip="Remove from the list" ?disabled=${locked} @click=${act(t, { kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } })}>✕</button>`
+    ${extra ? html`<button class="small wl-x" data-action="wl-remove" data-id=${w.key} aria-label=${actionLabel(t, remove)} data-tip="Remove from the list" ?disabled=${locked} @click=${act(t, remove)}>✕</button>`
       : html`<button class="small wl-x wl-x-goal" data-action="wl-goal-target" data-id=${w.targetId} aria-label="Edit ${entryName(w)} in ${TITLE.goal}" data-tip=${TARGET_REMOVE} @click=${() => showGoal(w.targetId)}>✕</button>`}
     ${extra ? swapLine(t, w.key, locked) : heldLine(t, w.key, locked)}${comesWithLine(t, w.key)}</li>`;
 }
@@ -240,7 +240,8 @@ function unlistedTargets(t: TextContext, locked: boolean) {
 function poolChip(t: TextContext, w: WishlistEntry, status: ExtraStatus, locked: boolean) {
   if (status.kind === 'anyway') return html`<span class="wl-chip quiet" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}</span>`;
   if (status.kind !== 'add' && status.kind !== 'full') return html`<span class="wl-chip quiet" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}${tip(keptOffTip(t, w, status))}</span>`;
-  return html`<span class="wl-chip add" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-add" data-id=${w.key} aria-label="Add ${entryName(w)} to the list" data-tip=${addTip(t, w, status)} ?disabled=${locked || status.kind === 'full'} @click=${status.kind === 'add' ? act(t, { kind: 'add', key: w.key, edit: status.edit }) : nothing}>${PLUS}</button></span>`;
+  const add: PanelAction = { kind: 'add', key: w.key, edit: status.kind === 'add' ? status.edit : { kind: 'extras', remove: [], add: w.key } };
+  return html`<span class="wl-chip add" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-add" data-id=${w.key} aria-label=${actionLabel(t, add)} data-tip=${addTip(t, w, status)} ?disabled=${locked || status.kind === 'full'} @click=${status.kind === 'add' ? act(t, add) : nothing}>${PLUS}</button></span>`;
 }
 const POOL_TIP = `Skills this deck's events offer outside the targeted skills. Hover or tap a skill for its card, event and option. The deck search does not consider them; it follows ${TITLE.goal}.`;
 const MINUS = html`<svg class="wl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>`;

@@ -5,13 +5,13 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings.ts';
 import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
 import { actionId, applyEdit, deckFixed, editedInput, heldItems, panelActions, planRun, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
-import { actionOutcome, type Effect } from '../src/model/edit-effects.ts';
+import { actionOutcome, editEffects, type Effect } from '../src/model/edit-effects.ts';
 import { creditedSources, creditedTargets } from '../src/model/skill-purchases.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import { expectedEffects, onlyNamed } from './effect-oracle.ts';
 import type { WishlistEntry } from '../src/model/deck.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
-import { actionLabel, addTip, comesWithText, confirmText, effectLines, EMPTY_LIST, entryName, heldChipTip, keptOffTip, lostWarning, panelNames, REASONS, swapTip, type TextContext } from '../src/ui/priority-text.ts';
+import { actionLabel, addTip, adviceText, comesWithText, confirmText, effectLines, EMPTY_LIST, entryName, heldChipTip, keptOffTip, lostWarning, panelNames, REASONS, swapTip, type TextContext } from '../src/ui/priority-text.ts';
 
 const data = loadData();
 const gm = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, inventoryOverrides: { R: null, SR: null, SSR: null } };
@@ -61,8 +61,9 @@ function checkAction(s: Setup, plan: RunPlan, action: PanelAction) {
   const deck = (p: RunPlan) => p.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb }));
   const families = [...creditedTargets(deck(plan), plan.ctx), ...creditedTargets(deck(applied), applied.ctx)];
   const ids = (p: RunPlan) => p.deckResult.deck.map((e) => e.card.id);
-  const expected = expectedEffects({ saved: s.input, list: plan.priorities, sources: creditedSources(deck(plan), plan.ctx, families).values(), deck: ids(plan), chance: plan.goalEstimate.probability },
-    { saved: edited, list: applied.priorities, sources: creditedSources(deck(applied), applied.ctx, families).values(), deck: ids(applied), chance: applied.goalEstimate.probability }, action);
+  const range = ({ goalEstimate: g }: RunPlan) => g.probability === null ? null : { low: g.probability, high: g.upperProbability ?? g.probability };
+  const expected = expectedEffects({ saved: s.input, list: plan.priorities, sources: creditedSources(deck(plan), plan.ctx, families).values(), deck: ids(plan), chance: range(plan) },
+    { saved: edited, list: applied.priorities, sources: creditedSources(deck(applied), applied.ctx, families).values(), deck: ids(applied), chance: range(applied) }, action);
   assert.deepEqual(outcome.effects, expected, `${what}: the dialog lists exactly what applying changes, in order`);
   if (!outcome.side.length) assert.ok(onlyNamed(outcome.effects, action, plan.priorities), `${what}: applied without a dialog, it changes only what its label names`);
   else assert.ok(!onlyNamed(outcome.effects, action, plan.priorities), `${what}: it asks first only when something besides its label changes`);
@@ -179,9 +180,14 @@ test('the dialog names the parent goal chance an edit changes', () => {
   const s = setup(SWEEP, [['Maverick ○', 'required']]), withGoal = { ...s, input: { ...s.input, goal: blue } };
   const lucky = click(withGoal, 'goal', 'Lucky Seven');
   const chance = must(lucky.effects.find((e) => e.kind === 'goal-chance'), 'a goal-chance effect');
-  assert.ok(chance.after < chance.before, 'a required target with no source lowers the chance');
+  assert.ok(chance.after.low < chance.before.low, 'a required target with no source lowers the chance');
   assert.ok(lucky.dialog);
   assert.match(lucky.lines.join('\n'), /^The parent goal chance drops from [\d.]+% to [\d.]+%\.$/m);
+  assert.ok(lucky.lines.includes('Adds Lucky Seven to Parent goal as a required target at 2★+, at the end of Parent goal\'s required targets.'), 'a new required target joins the end of the required group');
+  const state = { saved: withGoal.input, list: lucky.plan.priorities, sources: new Map(), deck: [] };
+  const range = editEffects({ ...state, chance: { low: 0, high: 0.051 } }, { ...state, chance: { low: 0, high: 0.063 } }, lucky.action);
+  assert.deepEqual(range, [{ kind: 'goal-chance', before: { low: 0, high: 0.051 }, after: { low: 0, high: 0.063 } }], 'a range that moves only at its top end is a change');
+  assert.deepEqual(effectLines(textOf(withGoal, lucky.plan.priorities), range), ['The parent goal chance rises from between 0% and 5.1% to between 0% and 6.3%.']);
 });
 
 test('a goal chance change too small to show at the page\'s precision is not a change', () => {
@@ -189,7 +195,7 @@ test('a goal chance change too small to show at the page\'s precision is not a c
   const plan = planOf(blue), shownAlike = (a: number, b: number) => (a * 100).toFixed(2) === (b * 100).toFixed(2);
   const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, gm)), shown: actionOutcome(plan, blue.input, a, onDeck(plan, gm), shownAlike) }));
   assert.ok(adds.some(({ exact }) => exact.effects.some((e) => e.kind === 'goal-chance')), 'listing an extra moves the chance through the rank estimate');
-  for (const { shown } of adds) for (const e of shown.effects) if (e.kind === 'goal-chance') assert.ok(!shownAlike(e.before, e.after));
+  for (const { shown } of adds) for (const e of shown.effects) if (e.kind === 'goal-chance') assert.ok(!shownAlike(e.before.low, e.after.low) || !shownAlike(e.before.high, e.after.high));
   assert.ok(adds.some(({ exact, shown }) => exact.asks && !shown.asks), 'an add that only moves the chance unseen applies at once');
 });
 
@@ -200,6 +206,8 @@ test('a skill a preferred target holds, behind a required one, is offered as req
   const action = actionFor(plan.priorities, 'goal', 'Maverick ○');
   assert.equal(actionLabel(textOf(s, plan.priorities), action), 'Make Maverick ○ required');
   assert.ok(checkAction(s, plan, action).gains, 'and making it required gets it its event');
+  assert.match(adviceText(textOf(s, plan.priorities), maverick.entry, maverick.by!, maverick.advice),
+    /^Above Lucky Seven in Parent goal, Maverick ○ would still lose the event to Levelheaded, which is required: required targets keep their events over preferred ones\. Making Maverick ○ required is offered under Lucky Seven/);
 });
 
 test('a Parent goal edit on a deck the page rebuilds from the goal names the cards that change', () => {

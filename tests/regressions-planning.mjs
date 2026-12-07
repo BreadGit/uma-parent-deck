@@ -349,7 +349,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.deepEqual(await run(), meanwhile, 'a save another tab made while the dialog was open is kept and nothing is applied over it');
     await second.close();
 
-    const remove = page.getByRole('button', { name: 'Remove Corner Recovery ○', exact: true });
+    const remove = page.getByRole('button', { name: 'Remove Corner Recovery ○ from the list', exact: true });
     lines = await apply(remove);
     assert.equal(lines.title, 'Remove Corner Recovery ○ from the list?', 'the remove button asks first when the estimate changes beyond the skill it removes');
     assert.ok(lines.items.includes('Front Runner Straightaways ○: gets Mihono Bourbon\'s chain event 2 "New Values Installed", option 1 (35% chance).'), lines.items.join('\n'));

@@ -138,15 +138,6 @@ export function latestPlan(): RunPlan {
   if (latest) { adopt(latest); updated(); renderNow(); }
   return plan();
 }
-/** Whether another tab saved since the page last read the save; the page then takes it over and shows it. */
-export function savedElsewhere(): boolean {
-  const latest = storedIfChanged(data);
-  if (!latest) return false;
-  adopt(latest);
-  updated();
-  renderNow();
-  return true;
-}
 /**
  * Apply a change to the persisted state, save it and re-render. Returns whether the save was written. A save another tab
  * wrote since this page rendered is taken over first, so `fn` reads what it changes from `s`, not from values the page

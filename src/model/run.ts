@@ -237,8 +237,9 @@ export const editedInput = (run: ListInput, edit: RunEdit): ListInput => {
 export interface Got { event: WishlistEvent; reach: number }
 /**
  * What would get a skill the event a higher targeted skill keeps from it. `raise`: `edit` moves it, as a preferred
- * target, to just above that skill in Parent goal. `required`: target `by` is required and the skill is not; `edit` makes
- * it required, or is null when it has no target family to add. `decided`: both are required, and the tool kept the order
+ * target, to just above that skill in Parent goal, or above a higher preferred target that would take the event next.
+ * `required`: target `by` is required and the skill is not, and keeps the event from it now or once it is moved above
+ * the preferred targets in the way; `edit` makes it required, or is null when it has no target family to add. `decided`: both are required, and the tool kept the order
  * whose list of targeted skills gives the better parent goal chance (`kept`) over the best that keeps this skill (`other`);
  * `tied` when that keeps the same chance; `order`: both are required, and too many required targets compete for events to
  * compare every order. Whether an edit gets the skill its event is worked out when it is chosen.
@@ -521,7 +522,7 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
   /** The share of runs in which the options `outcome` takes earlier on the chain of event `key` go on to it. */
   const reachOf = (outcome: Outcome, key: string) => (exitsOf.get(key) ?? []).reduce((p, x) => p * (x.continues[outcome.get(x.eventKey)?.option ?? 0] ?? 1), 1);
   const gotOf = (outcome: Outcome) => new Map(ordered.map((w) => [w.key, [...gets(w, outcome), ...reaches(w, outcome)].map((event) => ({ event, reach: reachOf(outcome, event.key) }))]));
-  /** Whether the extras `edit` leaves saved list `x`. */
+  /** Whether the list lists `x` once `edit` changes the saved extras. */
   const listsAfter = (edit: ExtrasEdit, x: WishlistEntry) => withAdded(editedInput({ targets: [], addedExtras: [...added] }, edit).addedExtras).extras.includes(x);
   /**
    * Swapping `x` in for the listed extra `by`: x takes by's place among the added extras, and each other added extra stays

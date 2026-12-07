@@ -72,10 +72,11 @@ of both sides; report any behavior removed.
 
 An action's label and tooltip describe the current plan and what the action does; they do not forecast its
 side effects. Make each action one edit to saved state. On click, take the latest save and work out
-everything the edit changes in the full estimate. Apply it at once when the only change is the one its label
-names and, for an add, swap or Parent goal edit, the edit gets its skill something; otherwise show the changes in a dialog with Apply and Cancel,
-and change nothing until the user confirms. For example, a prioritized skills swap that costs another skill its event lists that loss before
-applying, and keeps an extra another tab saved since.
+everything the edit changes in the full estimate the page would then show. Apply it at once when the only
+change is the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search
+would run again, and the label still fits the latest save. Otherwise show the changes in a dialog with Apply
+and Cancel, and change nothing until the user confirms. For example, a prioritized skills swap that costs
+another skill its event lists that loss before applying, and keeps an extra another tab saved since.
 
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and
