@@ -8,7 +8,7 @@ export const BROWSER_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/5
 
 /**
  * GameTora load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, nothing
- * retried, and a redirect within gametora.com followed at most `redirects` times per file. The --due check may make
+ * retried, and a redirect to another path on the same host followed at most `redirects` times per file. The --due check may make
  * `dueRequests` requests and the fetch the rest of `requestsPerRun`, so a workflow run makes at most that many; the
  * request that reaches a cap ends the run's requests, so `dueRequests` exceeds the manifest and its redirects.
  * `maxBytes` bounds each answer by the kind of file asked for.

@@ -85,7 +85,8 @@ unchanged upstream page is correct. Explicit forced page refreshes remain availa
 GameTora requests follow the `GAMETORA` policy in `scripts/source-request.ts` and the rules for
 [source requests](#source-requests). One process makes every GameTora request of `npm run fetch`, so one
 throttle spaces them and one cap counts them. A whole HTTP 404 means only that an image does not exist,
-and a redirect within GameTora is followed. A JSON file must be valid UTF-8 JSON of the expected shape,
+and a redirect is followed only to another path on the same GameTora host, over https on the default
+port and without credentials. A JSON file must be valid UTF-8 JSON of the expected shape,
 and a PNG must pass `pngFile` in `scripts/gametora-request.ts`, which checks its whole structure and
 bounds its decoded size. Ids, page names, manifest hashes and the build id from GameTora's data are
 checked against their exact shape before they name a file or an address.

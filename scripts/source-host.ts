@@ -21,8 +21,8 @@ export interface Expected {
 const loose = new TextDecoder('utf-8');
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 /**
- * What one answer is. A whole HTTP 200 of the expected media type is the file, unless an HTML page is a bot check; a
- * whole HTTP 404 is `missing` where allowed; a redirect (301, 302, 303, 307 or 308) `follow` accepts is followed. Every other answer is unexpected:
+ * What one answer is. A whole HTTP 200 of the expected media type without a Content-Range is the file, unless an
+ * HTML page is a bot check; a whole HTTP 404 is `missing` where allowed; a redirect (301, 302, 303, 307 or 308) `follow` accepts is followed. Every other answer is unexpected:
  * any Retry-After, a bot check, a coding the transport cannot read, an answer not read whole, and every other status.
  */
 export function judge(site: string, reply: Reply, { expect, allowMissing = false, follow }: Expected, now: number): Verdict {
@@ -38,6 +38,8 @@ export function judge(site: string, reply: Reply, { expect, allowMissing = false
   const data = reply.status === 200 && expect !== 'html';
   if (!data && isBotCheck(loose.decode(reply.bytes))) return unexpected(`${site} answered with a bot check`);
   if (reply.status === 200) {
+    const range = headerValues(reply, 'content-range');
+    if (range.length) return unexpected(`${site} sent part of the file asked for: Content-Range ${range.join(', ')}`);
     const type = mediaTypeProblem(reply, expect);
     return type ? unexpected(`${site} did not send the file asked for: ${type}`) : { kind: 'file' };
   }

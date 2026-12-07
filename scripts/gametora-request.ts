@@ -9,6 +9,13 @@ import { isGameId } from '../src/types.ts';
 
 const onGameTora = (url: URL) => url.protocol === 'https:' && (url.hostname === 'gametora.com' || url.hostname.endsWith('.gametora.com'));
 
+/** Where a redirect from `from` to `location` leads, when that is another path on the same host over https on the default port without credentials. */
+export function sameHostRedirect(from: string, location: string): string | undefined {
+  const source = new URL(from), next = URL.canParse(location, from) ? new URL(location, from) : undefined;
+  return next && next.protocol === 'https:' && next.host === source.host && !next.port && !next.username && !next.password
+    && next.pathname !== source.pathname ? next.href : undefined;
+}
+
 /**
  * Opens a run's GameTora requests: the --due check may make GAMETORA.dueRequests of them, and the fetch the rest of
  * GAMETORA.requestsPerRun, so a workflow run makes at most that many.
@@ -23,7 +30,7 @@ export function openGameTora(run: SourceRun, { purpose, transport, now, clock }:
 
 /**
  * Requests one GameTora file of the kind `expect` names and returns what `read` makes of it, following at most
- * GAMETORA.redirects redirects within GameTora. Returns `{ found: false }` for a whole HTTP 404 when `allowMissing`.
+ * GAMETORA.redirects redirects to another path on the same host (`sameHostRedirect`). Returns `{ found: false }` for a whole HTTP 404 when `allowMissing`.
  * Any other answer ends the run's requests and throws SourceStopped.
  */
 export async function requestGameTora<T>(gametora: SourceHost, url: string, expect: Expect, read: (bytes: Buffer) => T, { allowMissing = false } = {}):
@@ -32,10 +39,7 @@ export async function requestGameTora<T>(gametora: SourceHost, url: string, expe
   for (let redirects = 0; ; redirects++) {
     if (!URL.canParse(target) || !onGameTora(new URL(target))) throw new Error(`${target} is not a GameTora address`);
     const from = target;
-    const follow = redirects < GAMETORA.redirects ? (location: string) => {
-      const next = URL.canParse(location, from) ? new URL(location, from) : undefined;
-      return next && onGameTora(next) ? next.href : undefined;
-    } : undefined;
+    const follow = redirects < GAMETORA.redirects ? (location: string) => sameHostRedirect(from, location) : undefined;
     const sent = await gametora.send(target, { expect, allowMissing, follow }, (bytes, kind) => (kind === 'file' ? read(bytes) : undefined));
     if (sent.kind === 'follow') target = sent.to;
     else if (sent.kind === 'missing') return { found: false };

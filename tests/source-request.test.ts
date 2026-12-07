@@ -141,6 +141,7 @@ test('a corrupt payload, a wrong media type or a coding that was not asked for i
     ['no media type', 'json', {}, '[]'],
     ['a chunked content coding', 'json', { ...JSON_TYPE, 'Content-Encoding': 'chunked' }, '[]'],
     ['gzip', 'json', { ...JSON_TYPE, 'Content-Encoding': 'gzip' }, gzipSync('[]')],
+    ['part of the file in an HTTP 200', 'json', { ...JSON_TYPE, 'Content-Range': 'bytes 0-1/10' }, '[]'],
   ];
   const server = await serve(t, (req, res) => {
     const [, , headers, body] = cases[Number(req.url!.slice(1))]!;
@@ -177,22 +178,24 @@ test('no answer, a stalled or oversized body, or an answer that is not readable 
   assert.match((await g.once(FILE) as Error).message, /not readable HTTP/);
 });
 
-test(`a redirect within GameTora is followed at most ${GAMETORA.redirects} times; any other is unexpected`, async (t) => {
+test(`a redirect to another path on GameTora is followed at most ${GAMETORA.redirects} times; any other is unexpected`, async (t) => {
   const moves: Record<string, string> = { '/moved': '/file', '/one': '/two', '/two': '/three', '/three': '/file', '/away': 'https://example.invalid/file',
-    '/media': 'https://media.gametora.com/file' };
+    '/media': 'https://media.gametora.com/file', '/empty': '', '/fragment': '#top', '/self': '/self?again', '/credentials': 'https://user:pw@gametora.com/file',
+    '/port': 'https://gametora.com:8443/file', '/http': 'http://gametora.com/file' };
   const server = await serve(t, (req, res) => {
-    if (moves[req.url!]) { res.writeHead(302, { Location: moves[req.url!] }); res.end(); }
+    if (Object.hasOwn(moves, req.url!)) { res.writeHead(302, { Location: moves[req.url!] }); res.end(); }
     else { res.writeHead(200, JSON_TYPE); res.end('"file"'); }
   });
   const g = await gametora(t, server);
   assert.deepEqual(await g.once(`${GAMETORA.base}/moved`), { found: true, value: '"file"' });
   assert.deepEqual(g.sent.slice(-2), [`${GAMETORA.base}/moved`, `${GAMETORA.base}/file`], 'a followed redirect is another spaced, counted request');
-  assert.deepEqual(await g.once(`${GAMETORA.base}/media`), { found: true, value: '"file"' });
-  for (const [path, requests] of [['/one', GAMETORA.redirects + 1], ['/away', 1]] as const) {
+  for (const [path, requests] of [['/one', GAMETORA.redirects + 1], ['/away', 1], ['/media', 1], ['/empty', 1], ['/fragment', 1], ['/self', 1],
+    ['/credentials', 1], ['/port', 1], ['/http', 1]] as const) {
     const fresh = await gametora(t, server);
     const before = server.count();
     assert.ok(await fresh.once(`${GAMETORA.base}${path}`) instanceof SourceStopped, path);
     assert.equal(server.count() - before, requests, path);
+    assert.equal(fresh.sent.length, requests, `${path}: nothing else was sent`);
     assert.ok((await fresh.switchState())?.failedAt, path);
   }
   const { host } = await g.start();
