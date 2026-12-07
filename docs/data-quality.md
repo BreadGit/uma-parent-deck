@@ -10,10 +10,9 @@ The shapes of `data/*.json` are the types in `src/types.ts`; `tests/data.test.ts
 
 `npm run fetch` runs `node scripts/refresh-data.ts`, which downloads the static GameTora sources,
 refreshes page data, normalizes the complete set, refreshes the skill ratings, refits the model and runs
-`npm run check:data`; `--help` lists the steps. A failed step stops the command, except that the skill
-ratings keep their saved data with a warning when the wiki stops answering as expected (see
-[umamusu.wiki skill ratings](#umamusuwiki-skill-ratings)). The command then fails if requests were
-switched off ([source requests](#source-requests)).
+`npm run check:data`; `--help` lists the steps. A failed step stops the command; how a stop at either
+source ends it is under [source requests](#source-requests). The command then shows whether requests
+are switched off, and fails while they are.
 Python with NumPy and openpyxl is required for fitting and the measurement checks.
 
 For an offline rebuild of the saved snapshots, run `npm run recover:data`.
@@ -45,10 +44,9 @@ off.
 
 An answer is unexpected unless it is the whole file asked for (`judge` in `scripts/source-host.ts` lists
 the cases). The first unexpected answer ends that site's requests for the run and leaves the switch off.
-A GameTora stop while downloading data files or event pages fails the refresh, since a partial
-download is not a complete snapshot. A stop while downloading images keeps the normalized data, and
-the skill ratings are then rebuilt from the cache. A wiki stop keeps the ratings read so far. After
-those two the refresh goes on, and the command fails at the end. Reaching a cap ends requests the same way as
+A GameTora stop fails the refresh, since a partial download is not a complete snapshot. A wiki stop
+does not: the refresh goes on with the ratings it has
+([umamusu.wiki skill ratings](#umamusuwiki-skill-ratings)). Reaching a cap ends requests the same way as
 an unexpected answer; each cap is set above what a run plans, so only a runaway reaches it.
 
 Known limits, accepted as they are:

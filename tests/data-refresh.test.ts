@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { REFRESH_PATHS, changedSources, contentForComparison, snapshotDigest } from '../scripts/data-refresh.ts';
-import { REFRESH_STEPS, stepToRun } from '../scripts/refresh-data.ts';
 import recorded from '../data/raw/hashes.json' with { type: 'json' };
 
 test('a refresh is due when a recorded source file has a new hash in the GameTora manifest', () => {
@@ -39,12 +38,6 @@ test('refresh comparison ignores fitting roundoff but retains source and model c
   assert.equal(contentForComparison('data/stat-model.json', original), contentForComparison('data/stat-model.json', refitted));
   assert.notEqual(contentForComparison('data/stat-model.json', original), contentForComparison('data/stat-model.json', changed));
   assert.notDeepEqual(contentForComparison('data/raw/support-cards.json', original), contentForComparison('data/raw/support-cards.json', refitted));
-});
-
-test('once the GameTora step leaves requests off, the skill ratings are rebuilt without asking the wiki', () => {
-  assert.deepEqual(REFRESH_STEPS.map((step) => stepToRun(step, false)), REFRESH_STEPS);
-  assert.deepEqual(REFRESH_STEPS.map((step) => stepToRun(step, true)[1].join(' ')),
-    ['scripts/fetch-gametora.ts', 'scripts/fetch-skill-ratings.ts --offline', 'run fit', 'run check:data']);
 });
 
 test('the data snapshot holds the wiki cache', async (t) => {
