@@ -189,7 +189,7 @@ test('an event source counts the outcomes of its option that give the skill, and
   const note = (cardId: number, key: string, skill: string, option = 0) => must(eventSources(must(data.cardById.get(cardId)), settings, data)
     .find((s) => s.event.key.endsWith(key) && s.event.optionIndex === option && data.skillById.get(s.skillId)?.name === skill), `${skill} at ${key}`).note;
   // Matikanefukukitaru chain 3: Super Lucky Seven on two of three outcomes, Lucky Seven on the third.
-  assert.equal(note(30078, ':chain:3', 'Super Lucky Seven'), '2 of 3 outcomes, an earlier stage can end the chain');
+  assert.equal(note(30078, ':chain:3', 'Super Lucky Seven'), 'two of 3 outcomes, an earlier stage can end the chain');
   assert.equal(note(30078, ':chain:3', 'Lucky Seven'), 'one of 3 outcomes, an earlier stage can end the chain');
   // R Sasami Anshinzawa date 3: Risky Business on one of two outcomes of option 1 and on both of option 2.
   assert.equal(note(10074, ':recreation:3', 'Risky Business'), 'one of 2 outcomes');
