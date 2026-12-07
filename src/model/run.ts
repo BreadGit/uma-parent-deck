@@ -688,20 +688,20 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
 /** The pinned cards are the whole deck, so a deck search cannot change it. */
 export const deckFixed = (p: Pick<RunPlan, 'pinnedIds' | 'deckResult'>) => p.pinnedIds.length === DECK_SIZE && p.deckResult.deck.every((e) => p.pinnedIds.includes(e.card.id));
 /**
- * Whether a deck search for `input` can pick other cards than `plan`'s deck or hold them otherwise. It cannot when the
- * pins fill the deck and leave only one of the pinned cards to borrow.
+ * How a deck search for `input` can change `plan`'s deck: `cards` when it can pick other cards, `borrow` when the pins
+ * fill the deck and it can only borrow a different one of them, null when it cannot change the deck.
  */
-export function searchCanChangeDeck(plan: Pick<RunPlan, 'pinnedIds' | 'deckResult' | 'trainee'>, input: RunInput, settings: Settings, inventory: Inventory, data: Data): boolean {
-  if (!deckFixed(plan) || !plan.trainee) return true;
+export function deckSearchChange(plan: Pick<RunPlan, 'pinnedIds' | 'deckResult' | 'trainee'>, input: RunInput, settings: Settings, inventory: Inventory, data: Data): 'cards' | 'borrow' | null {
+  if (!deckFixed(plan) || !plan.trainee) return 'cards';
   const { deckPool, borrowPool, pinnedIds } = selectablePools(input, settings, inventory, data);
   const rules = goalDeckConstraints({ owned: deckPool, borrows: borrowPool, pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: plan.trainee.charId });
-  if (!rules || rules.bestPins[0] !== rules.size) return true;
+  if (!rules || rules.bestPins[0] !== rules.size) return 'cards';
   const cards = plan.deckResult.deck.map((e) => e.card);
   const decks = cards.filter((borrowed) => {
     const lent = rules.borrowById.get(borrowed.id), owned = cards.filter((c) => c !== borrowed).map((c) => rules.ownById.get(c.id));
     return lent && owned.every((o) => o) && rules.legal([{ ...lent, borrowed: true }, ...owned.map((o) => ({ ...o!, borrowed: false }))]);
   });
-  return decks.length > 1;
+  return decks.length > 1 ? 'borrow' : null;
 }
 
 /** Unlisted extras on another option of a listed extra's events, which a swap would list instead. */

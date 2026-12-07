@@ -4,7 +4,7 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings.ts';
 import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
-import { actionId, applyEdit, deckFixed, editedInput, heldItems, panelActions, planRun, searchCanChangeDeck, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
+import { actionId, applyEdit, deckFixed, editedInput, heldItems, deckSearchChange, panelActions, planRun, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
 import { actionOutcome, editEffects, type ChanceRange, type DeckCard, type Effect, type Shown } from '../src/model/edit-effects.ts';
 import { creditedSources, creditedTargets } from '../src/model/skill-purchases.ts';
 import { isEventSource, resolveTarget, type SkillSource } from '../src/model/sparks.ts';
@@ -467,8 +467,10 @@ test('with six pins, the deck search can borrow another pinned card only when th
   const base = setup(SWEEP, [['Maverick ○', 'required']]), blue = { ...base.input.goal, blueStats: ['speed' as const], blueStars: 3 };
   const input = { ...base.input, pinnedIds: SWEEP, goal: blue };
   const planned = (inv: Inventory, borrowed: number) => planRun(input, gm, inv, data, { selection: SWEEP.map((c) => ({ id: c, lb: 4, borrowed: c === borrowed })), search: false });
-  assert.equal(searchCanChangeDeck(planned(inventory, 30078), input, gm, inventory, data), true, 'with every pinned card owned, any of them can be the borrowed one');
+  assert.equal(deckSearchChange(planned(inventory, 30078), input, gm, inventory, data), 'borrow', 'with every pinned card owned, any of them can be the borrowed one');
   const progenitorsUnowned: Inventory = { ...inventory, 30137: null };
-  assert.equal(searchCanChangeDeck(planned(progenitorsUnowned, 30137), input, gm, progenitorsUnowned, data), false, 'with Progenitors and Guides the only unowned pin, it is the one borrow');
-  assert.equal(searchCanChangeDeck(planned(inventory, 30078), { ...input, pinnedIds: [] }, gm, inventory, data), true, 'without pins the search picks the cards');
+  assert.equal(deckSearchChange(planned(progenitorsUnowned, 30137), input, gm, progenitorsUnowned, data), null, 'with Progenitors and Guides the only unowned pin, it is the one borrow');
+  assert.equal(deckSearchChange(planned(inventory, 30078), { ...input, pinnedIds: [] }, gm, inventory, data), 'cards', 'without pins the search picks the cards');
+  assert.equal(deckSearchChange(planned(inventory, 30078), { ...input, borrowFromAll: true }, gm, inventory, data), 'cards',
+    'borrowing the best card overall, a borrowed card the user owns does not hold its pin, so the search can drop a pinned card');
 });

@@ -3,7 +3,7 @@
 import { html, nothing } from 'lit-html';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { resolveTarget } from '../../model/sparks.ts';
-import { actionId, alternativesTo, applyEdit, deckFixed, heldItems, panelActions, type ExtraStatus, type ListInput, type PanelAction, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
+import { actionId, alternativesTo, applyEdit, heldItems, panelActions, type ExtraStatus, type ListInput, type PanelAction, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
 import { actionOutcome, type Shown } from '../../model/edit-effects.ts';
 import type { WishlistEntry, WishlistEvent } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
@@ -99,7 +99,7 @@ function outcomeNow(action: PanelAction, shown: string): Outcome {
   if (!fresh) return { kind: 'gone' };
   const label = actionLabel(textOf(before.priorities), fresh);
   const { after, edited, effects, asks, gains, own, forms } = actionOutcome(before, store.run, fresh, planFor, SHOWN);
-  const search: SearchAfter = searchesAfter({ ...store.run, ...edited }, after) && (deckFixed(before) ? 'borrow' : 'cards');
+  const search: SearchAfter = searchesAfter({ ...store.run, ...edited }, after);
   const text = asks || search || label !== shown ? confirmText(textOf(before.priorities, after.priorities), fresh, effects, { own, forms, gains, relabeled: label !== shown, search }) : null;
   return { kind: 'ready', action: fresh, edited, text };
 }

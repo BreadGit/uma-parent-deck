@@ -7,7 +7,7 @@ import { planningKey } from '../recommendation.ts';
 import { loadData } from '../data.ts';
 import { loadState, saveState, saveRecommendation, storedIfChanged, watchSavedState, type AppState } from '../state.ts';
 import { errorMessage } from '../types.ts';
-import { planRun, isLegalRunSelection, searchCanChangeDeck, type RunInput, type RunOptions, type RunPlan, type DeckSelection } from '../model/run.ts';
+import { planRun, isLegalRunSelection, deckSearchChange, type RunInput, type RunOptions, type RunPlan, type DeckSelection } from '../model/run.ts';
 import type { PlanWorkerRequest, PlanWorkerResponse } from './plan-worker.ts';
 import defaultInventory from '../../inventory.json' with { type: 'json' };
 
@@ -190,9 +190,9 @@ export function planFor(run: RunInput): RunPlan {
   return value;
 }
 /** Whether saving `run`, for which the page would first show `shown`, starts a deck search that can change the deck shown. */
-export function searchesAfter(run: RunInput, shown: RunPlan): boolean {
+export function searchesAfter(run: RunInput, shown: RunPlan): 'cards' | 'borrow' | false {
   const key = planningKey(run, store.settings, store.inventory);
-  return key !== inputKey && !restoredFor(run, key) && searches(shown, run) && searchCanChangeDeck(shown, run, store.settings, store.inventory, data);
+  return key !== inputKey && !restoredFor(run, key) && searches(shown, run) ? deckSearchChange(shown, run, store.settings, store.inventory, data) ?? false : false;
 }
 /**
  * Keep the displayed cards while updating their estimates and searching after a pause in editing. An edit to the
