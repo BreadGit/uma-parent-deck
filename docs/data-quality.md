@@ -42,6 +42,12 @@ refreshes cannot be normalized as a complete snapshot. Cache validation does not
 unchanged upstream page is correct. Explicit forced page refreshes remain available with
 `node scripts/fetch-event-names.ts --force`.
 
+GameTora requests follow the `GAMETORA` policy in `scripts/source-request.ts` and use the same
+one-request transport as the wiki's. A refusal or bot check stops the run, and so do a server error the
+policy's retries did not clear, a Retry-After it did not wait out, and an answer that is unreadable,
+encoded, too large or cut short. Nothing records a GameTora stop, so the next scheduled run asks for the
+manifest again.
+
 Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
 that the source was fetched again.
 

@@ -2,7 +2,7 @@ import { appendFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { RECORDED_HASHES, REFRESH_PATHS, changedSources, snapshotDigest } from './data-refresh.ts';
-import { GAMETORA, GAMETORA_MANIFEST, requestSource } from './source-request.ts';
+import { GAMETORA_MANIFEST, createThrottle, requestSource } from './source-request.ts';
 
 const root = resolve(import.meta.dirname, '..');
 async function output(key: string, value: boolean) {
@@ -14,9 +14,9 @@ if (process.argv.includes('--help')) {
 } else if (process.argv.includes('--paths')) {
   for (const path of REFRESH_PATHS) console.log(path);
 } else if (process.argv.includes('--due')) {
-  const response = await requestSource(GAMETORA_MANIFEST, async () => {}, GAMETORA.userAgent);
+  const response = await requestSource(GAMETORA_MANIFEST, createThrottle().wait);
   if (!response.ok) throw new Error(`GameTora manifest request failed: HTTP ${response.status}`);
-  const changed = changedSources(await response.json(), JSON.parse(await readFile(resolve(root, RECORDED_HASHES), 'utf8')));
+  const changed = changedSources(JSON.parse(response.text()), JSON.parse(await readFile(resolve(root, RECORDED_HASHES), 'utf8')));
   console.log(changed.length ? `Changed on GameTora: ${changed.join(', ')}` : 'No GameTora source file has changed since the last refresh.');
   await output('due', process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' || changed.length > 0);
 } else {

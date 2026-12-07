@@ -49,12 +49,11 @@ const STATIC_KEYS = [
 
 const throttle = createThrottle();
 async function fetchTo(url: string, file: string, jsonShape?: 'array' | 'object') {
-  const res = await requestSource(url, throttle.wait, GAMETORA.userAgent);
+  const res = await requestSource(url, throttle.wait);
   if (!res.ok) return res.status;
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (jsonShape) parseSourceDownload(buffer.toString('utf8'), jsonShape, url);
+  if (jsonShape) parseSourceDownload(res.text(), jsonShape, url);
   await fs.mkdir(path.dirname(file), { recursive: true });
-  await writeFileAtomic(file, buffer);
+  await writeFileAtomic(file, res.bytes);
   return 200;
 }
 const rawName = (key: string) => path.join(RAW, key.replaceAll('/', '__') + '.json');

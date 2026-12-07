@@ -27,14 +27,14 @@ const remember = (key: string, card: PageCard, payload: unknown) => { revisions[
 
 const throttle = createThrottle();
 async function fetchPage(url: string) {
-  const res = await requestSource(url, throttle.wait, GAMETORA.userAgent);
+  const res = await requestSource(url, throttle.wait);
   if (!res.ok) throw new Error(`Page fetch ${res.status}: ${url}`);
   return res;
 }
 
 async function buildId() {
   await new Promise((r) => setTimeout(r, GAMETORA.delayMs));
-  const html = await (await fetchPage(`${BASE}/umamusume/supports`)).text();
+  const html = (await fetchPage(`${BASE}/umamusume/supports`)).text();
   const m = html.match(/"buildId":"([^"]+)"/);
   if (!m) throw new Error('buildId not found');
   return m[1];
@@ -54,7 +54,7 @@ if (todo.length) {
   const id = await buildId();
   let n = 0;
   for (const c of todo) {
-    const d = await (await fetchPage(`${BASE}/_next/data/${id}/umamusume/supports/${c.url_name}.json`)).json();
+    const d = JSON.parse((await fetchPage(`${BASE}/_next/data/${id}/umamusume/supports/${c.url_name}.json`)).text());
     const en = pageEvents(d.pageProps?.eventData?.en, 'support', `support ${c.support_id}`);
     // pageEvents has checked that every event group is a list of named events.
     const pick = (events: unknown) => ((events ?? []) as { n: string }[]).map((e) => e.n);
@@ -82,7 +82,7 @@ if (charTodo.length) {
   const id = await buildId();
   let n = 0;
   for (const c of charTodo) {
-    const d = await (await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`)).json();
+    const d = JSON.parse((await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`)).text());
     const en = pageEvents(d.pageProps?.eventData?.en, 'character', `character ${c.char_id}`);
     charEvents[c.char_id] = en;
     remember(`character:${c.char_id}`, c, en);
@@ -102,7 +102,7 @@ if (altTodo.length) {
   const id = await buildId();
   let n = 0;
   for (const c of altTodo) {
-    const d = await (await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`)).json();
+    const d = JSON.parse((await fetchPage(`${BASE}/_next/data/${id}/umamusume/characters/${c.url_name}.json`)).text());
     const en = pageEvents(d.pageProps?.eventData?.en, 'character', `outfit ${c.card_id}`);
     byCard[c.card_id] = en;
     remember(`outfit:${c.card_id}`, c, en);
@@ -124,7 +124,7 @@ const compound = cards.filter((c) => {
 });
 console.log(`${compound.length} compound unique effects to fetch (${Object.keys(uniqueTexts).length} cached)`);
 for (const c of compound) {
-  const page = await (await fetchPage(`${BASE}/umamusume/supports/${c.url_name}`)).text();
+  const page = (await fetchPage(`${BASE}/umamusume/supports/${c.url_name}`)).text();
   uniqueTexts[c.support_id] = uniqueEffectText(page);
   remember(`unique:${c.support_id}`, c, uniqueTexts[c.support_id]);
 }
