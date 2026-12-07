@@ -573,6 +573,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await dialog.locator('[data-dialog-message]', { hasText: 'The page changed while this was open, so applying it would no longer change what it listed. Nothing was changed.' }).waitFor();
     await close('[data-dialog-confirm]');
     assert.deepEqual((await run()).targets.map((x) => [x.id, x.priority]), [[levelheaded, 2], [luckySeven, 0], [maverick, 3]], 'the other tab\'s save stays as it wrote it');
+    assert.equal(await page.locator(`[data-action="select-target"][data-id="${levelheaded}"] .sub-note`).innerText(), 'P2', 'and Parent goal shows it');
   });
 
 

@@ -123,9 +123,10 @@ function adopt(saved: AppState) {
 /** Whether a change to the planning input of `value`, the plan for `run`, starts a deck search. */
 export const searches = (value: RunPlan, run: RunInput = store.run) => !!value.trainee && !value.issues.length && run.goal.blueStats.length > 0;
 /** Take over the latest save before writing the whole state, so another tab's change is not lost. */
-function adoptLatest() {
+function adoptLatest(): boolean {
   const latest = storedIfChanged(data);
   if (latest) adopt(latest);
+  return !!latest;
 }
 watchSavedState(data, (saved) => {
   adopt(saved);
@@ -144,8 +145,11 @@ export function latestPlan(): RunPlan {
  * rendered. When `check` is given, it runs on the state `fn` would change, and nothing changes unless it returns true.
  */
 export function update(fn: (s: AppState) => void, check?: () => boolean): boolean {
-  adoptLatest();
-  if (check && !check()) return false;
+  const adopted = adoptLatest();
+  if (check && !check()) {
+    if (adopted) { updated(); renderNow(); }
+    return false;
+  }
   fn(store);
   revision++;
   const nextKey = planningKey(store.run, store.settings, store.inventory);
