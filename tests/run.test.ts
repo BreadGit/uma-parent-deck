@@ -333,7 +333,7 @@ test('every reason, advice and action the prioritized skills panel shows for a c
 
   // A lost target names the source it loses and the one it still gets.
   const lucky = lostOf(planFor([[maverick, 'preferred'], [luckySeven, 'preferred']]), luckySeven);
-  assert.deepEqual(lucky.lost!.map((e) => e.key), ['20023:chain:1']);
+  assert.deepEqual(lucky.lost!.map((e) => e.event.key), ['20023:chain:1']);
   assert.deepEqual(lucky.still, ['[Touching Sleeves Is Good Luck! ♪] Matikanefukukitaru\'s chain event 3 "Finding Miraculous Joy!"'], 'Lucky Seven does not get only hints');
 
   // The event an ending option cuts off is named by the form it gives: Yukino Bijin's chain event 3 gives Corner Connoisseur.
@@ -351,6 +351,18 @@ test('every reason, advice and action the prioritized skills panel shows for a c
   // Mihono Bourbon's chain event 1 option 2 ends the chain before an event no extra is on: the Add tooltip still says so.
   const corner = must(planFor([]).extras.find((x) => x.entry.skillId === byName('Corner Recovery ○').id)).status;
   assert.ok(corner.kind === 'add' && corner.steers[0]!.ends && !corner.steers[0]!.cuts.length);
+
+  // As a target, Ramp Up also has Yaeno Muteki's chain event 3, which Playtime's Over!'s option earlier in that chain cuts off.
+  const rampUp = byName('Ramp Up').id, loneWolf = byName('Lone Wolf').id, playtime2 = byName('Playtime\'s Over!').id;
+  const onRampDeck = (targets: number[], addedExtras: number[] = []) => planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras,
+    targets: targets.map((id) => ({ id, role: 'preferred' as const, stars: 2, priority: 0 })) }, gm, inventory, data,
+  { selection: [30070, 30017, 20021, 20005, 30032, 30036].map((id, i) => ({ id, lb: 4, borrowed: i === 5 })), search: false }).priorities;
+  const ramp = lostOf(onRampDeck([loneWolf, playtime2, rampUp]), rampUp);
+  assert.deepEqual(ramp.lost!.map((l) => [l.by, l.chain ?? null]), [[loneWolf, null], [playtime2, 'ended']], 'each lost event names the skill that takes it');
+  const asExtra = must(onRampDeck([loneWolf, playtime2], [rampUp]).extras.find((x) => x.entry.skillId === rampUp)).status;
+  assert.ok(asExtra.kind === 'blocked');
+  assert.deepEqual(asExtra.advice, { kind: 'raise', above: [loneWolf], costs: [loneWolf, playtime2], partly: [], then: 'default' },
+    'the advice to add Ramp Up as a target counts Playtime\'s Over!, which its target entry\'s chain event costs');
 });
 
 test('prioritized skills: an option that ends a chain is weighed only against what it takes, and a swap is offered only when it lists the extra', () => {

@@ -462,7 +462,6 @@ td.target-chances { min-width: 260px; }
 .wl-note { margin: 6px 0 0; }
 table.wl-unlisted { width: auto; margin-top: 4px; }
 table.wl-unlisted td { white-space: normal; vertical-align: top; }
-table.wl-unlisted td.wl-reason { white-space: nowrap; }
 /* the reason sits on the skill's first line, whose tag and icon make it taller than text */
 table.wl-unlisted .wl-body, table.wl-unlisted .wl-reason-line { display: flex; align-items: center; min-height: 24px; }
 table.wl-unlisted .wl-alts { margin-left: 0; }

@@ -98,7 +98,8 @@ test('across random event setups, what the panel says each skill gets matches wh
         const g = got.get(u.entry.key)!;
         assert.ok(!gets(u.entry.key), `${u.entry.key} (lost) gets none of its events; ${where()}`);
         const missed = [...u.entry.events.filter((e) => !g.events.has(e.key)), ...(u.entry.reached ?? []).filter((e) => !g.reached.has(e.key))];
-        assert.deepEqual(u.lost!.map((e) => e.key), missed.map((e) => e.key), `${u.entry.key} (lost) names the events it loses; ${where()}`);
+        assert.deepEqual(u.lost!.map((e) => e.event.key), missed.map((e) => e.key), `${u.entry.key} (lost) names the events it loses; ${where()}`);
+        for (const l of u.lost!) if (l.by !== null) assert.ok(named(l.by) && getsAny(l.by), `${u.entry.key} (lost) blames ${l.event.key} on a skill that gets an event; ${where()}`);
         assert.equal(u.still?.length ?? 0, g.reached.size, `${u.entry.key} (lost) names the chain events it still gets; ${where()}`);
         checkAdvice(u.entry, u.advice);
       }

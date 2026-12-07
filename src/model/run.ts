@@ -195,10 +195,10 @@ export type ChainLoss = 'ended' | 'ends';
  * `above` in Parent goal would list it (`listed`), let the run take its option without a listing (`default`), or list it
  * past the game's limit (`full`); the targeted skills `costs` would then lose every event, and those in `partly` some.
  * `required`: target `by` is required and the skill is not. `decided`: both are required, and the order that gives the
- * better parent goal chance was kept; `order`: both are required, and too many required targets compete for events to
- * compare every order.
+ * better parent goal chance was kept, or `tied` when every order gives the same chance; `order`: both are required, and
+ * too many required targets compete for events to compare every order.
  */
-export type Advice = { kind: 'raise'; above: number[]; costs: number[]; partly: number[]; then: 'listed' | 'default' | 'full' } | { kind: 'required'; by: number } | { kind: 'decided' | 'order' };
+export type Advice = { kind: 'raise'; above: number[]; costs: number[]; partly: number[]; then: 'listed' | 'default' | 'full' } | { kind: 'required'; by: number } | { kind: 'decided' | 'tied' | 'order' };
 /**
  * An event an extra would move off the option the run takes now, what that option gave, whether the extra's option ends the
  * card's chain there, and the chain events a skill of this deck is on that it would end the chain before.
@@ -217,6 +217,7 @@ export interface Steer { event: WishlistEvent; from: number; lost: number[]; end
 export type ExtraStatus = { kind: 'add'; lists: number[]; steers: Steer[] } | { kind: 'full'; lists: number[] }
   | { kind: 'swap'; with: number; chain?: ChainLoss; at?: WishlistEvent; added: number[]; removes: number[]; taken: number[]; givesUp: number[]; joins: number[] }
   | { kind: 'blocked'; by: number; chain?: ChainLoss; at?: WishlistEvent; advice?: Advice } | { kind: 'anyway'; with: number | null } | { kind: 'unavailable' };
+export interface LostEvent { event: WishlistEvent; by: number | null; chain?: ChainLoss; at?: WishlistEvent }
 export interface PriorityList {
   entries: Map<number, WishlistEntry>;
   /** What to enter in the game, in order: targets in the goal's order, then the extras the user added. */
@@ -225,12 +226,13 @@ export interface PriorityList {
   overflow: WishlistEntry[];
   /**
    * Targets the run does not need listed; `by` is the skill holding their event for `along` and `lost`, or for a `lost`
-   * one marked `ends`, the higher skill whose event `at` its option would end the chain before. A `lost` target names the
-   * events it loses in `lost`, the sources it still gets besides hints in `still`, and what would get it them in `advice`.
+   * one marked `ends`, the higher skill whose event `at` its option would end the chain before. A `lost` target names each
+   * event it loses in `lost` with what takes it, the same way, the sources it still gets besides hints in `still`, and
+   * what would get it its events in `advice`.
    * `partial` marks a `first` or `along` target whose event comes after a chain event whose option the run takes ends the
    * chain on some outcomes.
    */
-  unlisted: { entry: WishlistEntry; reason: UnlistedReason; by: number | null; chain?: ChainLoss; at?: WishlistEvent; lost?: WishlistEvent[]; still?: string[]; advice?: Advice; partial?: boolean }[];
+  unlisted: { entry: WishlistEntry; reason: UnlistedReason; by: number | null; chain?: ChainLoss; at?: WishlistEvent; lost?: LostEvent[]; still?: string[]; advice?: Advice; partial?: boolean }[];
   /** Every extra not listed, in candidate order. */
   extras: { entry: WishlistEntry; status: ExtraStatus }[];
   /** For each event a targeted skill or listed extra holds, the entry holding it. */
@@ -255,10 +257,20 @@ const eventOf = (w: WishlistEntry, key: string) => [...w.events, ...(w.reached ?
  * while they gain an event, take nothing from a listed skill or a claim, and fit in `max`, each listing the targeted skills
  * it would otherwise take an event from. Every status comes from what the run takes with the final list, of which the game
  * reads the first `max` entries; a swap or an advice is checked by arranging the list it leads to. Without `withExtras`,
- * the unlisted extras' statuses and the advice are left out, since only the panel shows them. `decided` holds the required
- * targets whose relative order was chosen by comparing the parent goal chance of every order.
+ * the unlisted extras' statuses and the advice are left out, since only the panel shows them.
  */
-export function arrangePriorities(ordered: WishlistEntry[], added: readonly number[], max = PRIORITIZED_SKILLS_MAX, withExtras = true, decided: readonly number[] = []): PriorityList {
+export function arrangePriorities(ordered: WishlistEntry[], added: readonly number[], max = PRIORITIZED_SKILLS_MAX, withExtras = true, options: ArrangeOptions = {}): PriorityList {
+  return arrange(ordered, added, max, withExtras, options).list;
+}
+/**
+ * `decided` holds the required targets whose relative order was chosen by comparing the parent goal chance of every order.
+ * `asTarget` gives the entries a skill would have as a preferred target, to check the advice to add an extra as one;
+ * without it the extra's own entry stands in.
+ */
+export interface ArrangeOptions { decided?: readonly number[]; asTarget?: (skillId: number) => WishlistEntry[] | null }
+/** `arrangePriorities`, with the events each entry gets from the list, keyed by entry. */
+function arrange(ordered: WishlistEntry[], added: readonly number[], max: number, withExtras: boolean, options: ArrangeOptions) {
+  const { decided = [], asTarget } = options;
   const entries = new Map(ordered.map((w) => [w.key, w]));
   const targets = ordered.filter((w) => w.isTarget);
   const events = new Map<string, { defaultIndex: number; offers: (Offer & { entry: WishlistEntry })[] }>();
@@ -393,6 +405,8 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     ].find((h) => h) ?? null;
     return { now, withX, gains, lists, harmed, fits: kept.size + extras.length + 1 <= max };
   };
+  /** Whether `x` stays off the list only for want of room. */
+  const onlyRoom = (a: ReturnType<typeof assess>) => a.gains && !a.harmed && !a.fits;
   /**
    * The added extras in order, each joining while it gains an event, takes none from a listed skill or a claim, and fits;
    * `rejected` holds what each one left out would have done at its place.
@@ -410,12 +424,12 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     return out;
   };
   /** The arrangement with the extras `keys` added, what it lists and what the run then takes. */
-  const arrange = (keys: readonly number[]) => {
+  const withAdded = (keys: readonly number[]) => {
     const a = admit(keys);
     const listed = [...inGoalOrder(a.listedTargets).slice(0, max), ...a.extras];
     return { ...a, listed, outcome: run(listed) };
   };
-  const current = arrange(added);
+  const current = withAdded(added);
   const { extras, listed, outcome: final } = current;
   const needed = inGoalOrder(current.listedTargets);
   const has = (w: WishlistEntry, outcome: Outcome) => new Set([...gets(w, outcome), ...reaches(w, outcome)].map((e) => e.key));
@@ -436,7 +450,7 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
   for (const w of ordered) for (const e of [...w.events, ...(w.reached ?? [])]) if (!labels.has(e.key)) labels.set(e.key, e.label);
   /** The events adding `x` would steer, with what the run gives up there and at the chain events its options end the chain before. */
   const steersOf = (x: WishlistEntry): Steer[] => {
-    const after = arrange([...added, x.key]).outcome;
+    const after = withAdded([...added, x.key]).outcome;
     const lostAt = (key: string) => ordered.filter((w) => w !== x && had.get(w)!.has(key) && !has(w, after).has(key)).map((w) => w.key);
     return x.events.filter((e) => after.get(e.key)!.option === e.optionIndex && final.get(e.key)!.option !== e.optionIndex && !endedAt(after, e.key)).map((event) => {
       const cuts = endedBy(event.key, event.optionIndex).filter((k) => !endedAt(final, k)).map((k) => ({ label: labels.get(k)!, lost: lostAt(k) }));
@@ -450,7 +464,7 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
    */
   const swapFor = (x: WishlistEntry, by: WishlistEntry) => {
     const base = added.flatMap((k) => k === by.key ? [x.key] : k === x.key ? [] : [k]);
-    const getsX = (keys: number[]) => { const r = arrange(keys); return gets(x, r.outcome).length ? r : null; };
+    const getsX = (keys: number[]) => { const r = withAdded(keys); return gets(x, r.outcome).length ? r : null; };
     let keys = [x.key], result = getsX(keys);
     if (!result) return null;
     const taken: number[] = [];
@@ -459,32 +473,34 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
       const trial = base.filter((j) => j === k || keys.includes(j)), r = getsX(trial), w = entries.get(k);
       if (!r) continue;
       const left = w && extras.includes(w) && !r.extras.includes(w) ? r.rejected.get(w) : undefined;
-      if (left && !(left.gains && !left.harmed && !left.fits)) { taken.push(k); continue; }
+      if (left && !onlyRoom(left)) { taken.push(k); continue; }
       keys = trial; result = r;
     }
     return { keys, result, taken };
   };
   /**
-   * What would get `w` the event target `by` keeps from it. A preferred one is raised above `by` in a copy of the goal's
-   * order, and above each targeted skill that then keeps it off in turn, until it gets the event.
+   * What would get `w` the event target `by` keeps from it. A preferred one, or an extra as the entries it would have as a
+   * preferred target, is raised above `by` in a copy of the goal's order, and above each targeted skill that then keeps it
+   * off in turn, until it gets the event.
    */
   const adviceFor = (w: WishlistEntry, by: WishlistEntry): Advice | undefined => {
     if (!by.isTarget) return undefined;
     if (by.role === 'required') return w.role !== 'required' ? { kind: 'required', by: by.key } : { kind: decided.includes(w.targetId!) && decided.includes(by.targetId!) ? 'decided' : 'order' };
-    const self: WishlistEntry = w.isTarget ? w : { ...w, isTarget: true, role: 'preferred', targetId: w.skillId };
-    const rest = ordered.filter((o) => o !== w), above: WishlistEntry[] = [];
+    const selves: WishlistEntry[] = w.isTarget ? [w] : asTarget?.(w.skillId) ?? [{ ...w, isTarget: true, role: 'preferred', targetId: w.skillId }];
+    const own = new Set([w.key, ...selves.map((o) => o.key)]), me = selves.find((o) => o.key === w.key) ?? selves[0]!;
+    const rest = ordered.filter((o) => !own.has(o.key)), above: WishlistEntry[] = [];
     for (let blocker = by; ;) {
       if (blocker.role === 'required') return { kind: 'required', by: blocker.key };
       above.push(blocker);
       const first = Math.min(...above.map((a) => rest.indexOf(a)));
-      const sim = arrangePriorities([...rest.slice(0, first), self, ...rest.slice(first)], added, max, false, decided);
-      const after = (t: WishlistEntry) => simulated.get(sim)!.get(t.key)!;
-      const losing = targets.filter((t) => t !== w && [...had.get(t)!].some((k) => !after(t).has(k)));
+      const { list: sim, had: simHad } = arrange([...rest.slice(0, first), ...selves, ...rest.slice(first)], added, max, false, options);
+      const after = (t: WishlistEntry) => simHad.get(t.key) ?? new Set<string>();
+      const losing = targets.filter((t) => !own.has(t.key) && [...had.get(t)!].some((k) => !after(t).has(k)));
       const raise = (then: 'listed' | 'default' | 'full'): Advice => ({ kind: 'raise', above: above.map((a) => a.key), then,
         costs: losing.filter((t) => !after(t).size).map((t) => t.key), partly: losing.filter((t) => after(t).size).map((t) => t.key) });
-      const u = sim.unlisted.find((u) => u.entry.key === w.key);
-      if (sim.listed.some((l) => l.key === w.key)) return raise('listed');
-      if (sim.overflow.some((o) => o.key === w.key)) return raise('full');
+      const u = sim.unlisted.find((u) => u.entry.key === me.key);
+      if (sim.listed.some((l) => l.key === me.key)) return raise('listed');
+      if (sim.overflow.some((o) => o.key === me.key)) return raise('full');
       // A target with no event choice that is not lost reaches the chain event that gives it.
       if (u?.reason === 'first' || u?.reason === 'along' || u?.reason === 'hints') return raise('default');
       const next = u?.reason === 'lost' && u.by !== null ? sim.entries.get(u.by) : undefined;
@@ -522,7 +538,7 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     const swap = swapFor(x, c.entry);
     if (!swap) {
       // Without the other added extras only targeted skills are left to keep x from its event.
-      const b = arrange([x.key]).rejected.get(x);
+      const b = withAdded([x.key]).rejected.get(x);
       if (b?.gains && !b.harmed) return { kind: 'full', lists: b.lists };
       const by = b ? blame(x, b) : null;
       return by?.entry.isTarget ? blocked(x, by) : { kind: 'unavailable' };
@@ -531,7 +547,7 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
     const spared = new Set([x, c.entry, ...removes.map((k) => entries.get(k)!)]);
     const pushed = extras.filter((w) => !spared.has(w) && !swap.result.extras.includes(w));
     if (pushed.length) {
-      const room = pushed.every((w) => { const r = swap.result.rejected.get(w); return !!r && r.gains && !r.harmed && !r.fits; });
+      const room = pushed.every((w) => { const r = swap.result.rejected.get(w); return !!r && onlyRoom(r); });
       return room ? { kind: 'full', lists: inGoalOrder(swap.result.listedTargets).filter((t) => !current.listedTargets.has(t)).map((t) => t.key) } : { kind: 'unavailable' };
     }
     const { harmed, givesUp } = costOf(swap.result.outcome, spared);
@@ -563,10 +579,22 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
   const stillOf = (t: WishlistEntry) => [...new Set([...reaches(t, final), ...targets.filter((o) => o !== t && o.targetId === t.targetId).flatMap((o) => gets(o, final))].map((e) => e.label)), ...(t.others ?? [])];
   /** Whether an earlier chain event's option that the run takes ends the chain before `e` on some outcomes. */
   const partly = (e: WishlistEvent) => (exitsOf.get(e.key) ?? []).some((x) => { const c = x.continues[final.get(x.eventKey)?.option ?? 0]!; return c > 0 && c < 1; });
+  /** What keeps target `t` from its event `e`: the skill holding it or ending the chain before it, else a higher skill whose event its option would end the chain before. */
+  const culpritAt = (t: WishlistEntry, e: WishlistEvent): Culprit | null => {
+    const end = endedAt(final, e.key), holder = holderAt(final, end ?? e.key);
+    if (holder && holder !== t) return culprit(holder, !!end && 'ended');
+    const y = (yields.get(t) ?? []).find((y) => endedBy(e.key, e.optionIndex).includes(y.key)), ban = banned.get(t);
+    if (y) return culprit(y.by, 'ends', eventOf(y.by, y.key));
+    return ban ? culprit(ban.by, ban.chain && 'ends', eventOf(ban.by, ban.key)) : null;
+  };
   const lostEntry = (t: WishlistEntry, c: Culprit): PriorityList['unlisted'][number] => {
     const got = new Set(gets(t, final)), still = stillOf(t), advice = withExtras ? adviceFor(t, c.entry) : undefined;
+    const lost = [...t.events.filter((e) => !got.has(e)), ...(t.reached ?? []).filter((e) => endedAt(final, e.key))].map((event) => {
+      const at = culpritAt(t, event);
+      return { event, by: at?.entry.key ?? null, ...(at?.chain ? { chain: at.chain } : {}), ...(at?.at ? { at: at.at } : {}) };
+    });
     return { entry: t, reason: 'lost', by: c.entry.key, ...(c.chain ? { chain: c.chain } : {}), ...(c.at ? { at: c.at } : {}),
-      lost: [...t.events.filter((e) => !got.has(e)), ...(t.reached ?? []).filter((e) => endedAt(final, e.key))], ...(still.length ? { still } : {}), ...(advice ? { advice } : {}) };
+      lost, ...(still.length ? { still } : {}), ...(advice ? { advice } : {}) };
   };
   const unlisted: PriorityList['unlisted'] = [], firsts: PriorityList['unlisted'] = [], overflow = needed.slice(max);
   for (const t of targets) {
@@ -590,12 +618,9 @@ export function arrangePriorities(ordered: WishlistEntry[], added: readonly numb
   const pool = withExtras ? ordered.filter((w) => !w.isTarget && !extras.includes(w)).map((entry) => ({ entry, status: statusOf(entry) })) : [];
   const holders = new Map<string, number>();
   for (const key of events.keys()) { const h = holderAt(final, key); if (h) holders.set(key, h.key); }
-  const list = { entries, listed, overflow, unlisted: [...unlisted, ...firsts], extras: pool, holders };
-  simulated.set(list, new Map(ordered.map((w) => [w.key, had.get(w)!])));
-  return list;
+  const list: PriorityList = { entries, listed, overflow, unlisted: [...unlisted, ...firsts], extras: pool, holders };
+  return { list, had: new Map(ordered.map((w) => [w.key, had.get(w)!])) };
 }
-/** The events each entry gets with a list, for checking an advice against the list it leads to. */
-const simulated = new WeakMap<PriorityList, Map<number, Set<string>>>();
 
 /** Unlisted extras on another option of a listed extra's events, which a swap would list instead. */
 export const alternativesTo = (list: PriorityList, key: number) =>
@@ -744,8 +769,17 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const contested = contestedRequired(derived);
     const orders = contested.length >= 2 && contested.length <= CONTESTED_REQUIRED_MAX ? permutations(contested).map((p) => withRequiredOrder(derived, p)) : [derived];
     const decided = orders.length > 1 ? contested : [];
+    const asTargets = new Map<number, WishlistEntry[] | null>();
+    /** The entries an extra's skill would have as a preferred target, for the panel's advice to add it as one. */
+    const asTarget = (skillId: number) => {
+      if (!asTargets.has(skillId)) {
+        const t = resolveTarget(skillId, data);
+        asTargets.set(skillId, t ? wishlistCandidates(entries, [...targets, t], ctx, required).filter((w) => w.targetId === t.id) : null);
+      }
+      return asTargets.get(skillId)!;
+    };
     return orders.map((base) => {
-      const list = arrangePriorities(base, display ? input.addedExtras : [], PRIORITIZED_SKILLS_MAX, display, decided);
+      const list = arrangePriorities(base, display ? input.addedExtras : [], PRIORITIZED_SKILLS_MAX, display, { decided, asTarget });
       return { candidates, list, priority: derivePriority(list.listed) };
     });
   };
@@ -836,7 +870,10 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     });
     // Shared outcomes, required star thresholds and fallback subsets use the same scorer as the deck search.
     const { key: _order, ...chosen } = chooseGoal(evaluated, 0);
-    return chosen;
+    const same = (a: GoalScore, b: GoalScore) => a.count === b.count && a.comparison === b.comparison && a.preferred === b.preferred;
+    if (evaluated.length < 2 || !evaluated.every((e) => same(e.score, chosen.score))) return chosen;
+    const unlisted = chosen.value.list.unlisted.map((u) => u.advice?.kind === 'decided' ? { ...u, advice: { kind: 'tied' as const } } : u);
+    return { ...chosen, value: { ...chosen.value, list: { ...chosen.value.list, unlisted } } };
   }
   if (!initial) {
     const goalEstimated = !!trainee && goal.blueStats.length > 0 && !issues.length;
