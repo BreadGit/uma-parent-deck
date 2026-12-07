@@ -1,21 +1,31 @@
-// The panel's claims about each skill must match what the estimate credits for the same list. Random event setups,
-// fixed seed: every entry is offered by its events on one option, and pruneConflicts, given every entry as a family and
-// the listed skills as the priority, is the ground truth for which options the run takes. Some setups make the first
-// events stages of a card's chain, whose options other than the first may end it, and some targets come from chain
-// events on every option; the chain reach that pruneConflicts gives each source decides whether it still yields. Each
-// action the panel offers is replayed: a swap, an add and a reorder in Parent goal must do what the panel says and no more.
+// The panel's claims about each skill must match what the estimate credits for the same list, and each action it offers
+// must do what its text says, no more and no less. Random event setups, fixed seed: a saved run holds targeted skills,
+// required or preferred at mixed priorities down to the floor, some with a gold and a white form, and added extras. Every
+// entry is offered by its events on one option, and pruneConflicts, given every entry as a family and the listed skills
+// as the priority, is the ground truth for which options the run takes. Some setups make the first events stages of a
+// card's chain, whose options other than the first may end it, and some targets come from chain events on every option;
+// the chain reach that pruneConflicts gives each source decides whether it still yields, and how often. Each action is
+// checked by making its edit to the saved run, arranging the list that run leads to the way the page does, and comparing
+// the two lists' credited sources with what the action's text names.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrangePriorities, derivePriority, type Advice, type PriorityList } from '../src/model/run.ts';
+import { arrangePriorities, CONTESTED_REQUIRED_MAX, derivePriority, editedInput, listOrders, type Action, type ArrangeOptions, type ListInput, type PriorityList } from '../src/model/run.ts';
 import { chainReach, pruneConflicts, type ChainExit, type ChainRef, type EventSource } from '../src/model/sparks.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { WishlistEntry, WishlistEvent } from '../src/model/deck.ts';
+import type { WhiteTarget } from '../src/model/goal-input.ts';
+import { actionText, type Names } from '../src/ui/priority-text.ts';
 
 function random(seed: number) {
   return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-interface Case { ordered: WishlistEntry[]; added: number[]; max: number; options: Map<string, number> }
+/** A skill of the setup: its family, and its events as a choice entry, with chain events on every option for a family's first form. */
+interface Form { skillId: number; family: number; events: WishlistEvent[]; reached: WishlistEvent[]; weight: number }
+interface Case { forms: Form[]; run: ListInput; max: number; options: Map<string, number> }
+const familyName = (id: number) => `f${id}`;
+const skillName = (id: number) => `s${id}`;
+
 function makeCase(rand: () => number): Case {
   const int = (n: number) => Math.floor(rand() * n);
   const events = Array.from({ length: 1 + int(rand() < 0.3 ? 8 : 5) }, (_, i) => ({ key: `e${i}`, options: 2 + int(3), defaultIndex: rand() < 0.2 ? 1 : 0, chain: undefined as ChainRef | undefined }));
@@ -34,116 +44,196 @@ function makeCase(rand: () => number): Case {
   if (second >= 2) chain('b', events.slice(first, first + second));
   const ref = (e: typeof events[number], optionIndex: number): WishlistEvent => ({ key: e.key, label: e.key, option: '', optionIndex, ...(e.defaultIndex ? { defaultIndex: e.defaultIndex } : {}), ...(e.chain ? { chain: e.chain } : {}) });
   const reachable = events.filter((e) => e.chain?.exits);
-  const entry = (key: number, isTarget: boolean): WishlistEntry => {
-    const picked = [...new Set(Array.from({ length: 1 + int(2) }, () => int(events.length)))].map((i) => events[i]!);
-    const reached = isTarget && reachable.length && rand() < 0.3 ? [reachable[int(reachable.length)]!].map((e) => ref(e, 0)) : [];
-    return { key, skillId: key, name: `s${key}`, form: null, gated: true, isTarget, role: isTarget ? 'preferred' : 'extra', targetId: isTarget ? key : null, reason: '', weight: 1, owner: '',
-      events: isTarget && reached.length && rand() < 0.5 ? [] : picked.map((e) => ref(e, int(e.options))), ...(reached.length ? { reached } : {}) };
-  };
-  const targets = Array.from({ length: 1 + int(rand() < 0.2 ? 13 : 6) }, (_, i) => entry(i + 1, true));
-  const extras = Array.from({ length: int(6) }, (_, i) => entry(i + 101, false));
-  const added = extras.filter(() => rand() < 0.5).map((w) => w.key).sort(() => rand() - 0.5);
-  return { ordered: [...targets, ...extras], added, max: 2 + int(9), options: new Map(events.map((e) => [e.key, e.options])) };
+  const picked = (not: readonly WishlistEvent[] = []) => [...new Set(Array.from({ length: 1 + int(2) }, () => int(events.length)))].map((i) => events[i]!).filter((e) => !not.some((r) => r.key === e.key));
+  const families = 2 + int(rand() < 0.2 ? 14 : 8);
+  const forms: Form[] = [];
+  for (let f = 1; f <= families; f++) {
+    const reached = reachable.length && rand() < 0.3 ? [ref(reachable[int(reachable.length)]!, 0)] : [];
+    forms.push({ skillId: f * 10 + 1, family: f, events: reached.length && rand() < 0.5 ? [] : picked(reached).map((e) => ref(e, int(e.options))), reached, weight: 1 + int(4) });
+    if (rand() < 0.3) forms.push({ skillId: f * 10 + 2, family: f, events: picked().map((e) => ref(e, int(e.options))), reached: [], weight: 1 + int(4) });
+  }
+  const targets: WhiteTarget[] = [...Array(families).keys()].map((i) => i + 1).filter(() => rand() < 0.6).sort(() => rand() - 0.5)
+    .map((id) => ({ id, role: rand() < 0.3 ? 'required' : 'preferred', stars: 2, priority: [0, 0, 0, 1, 2][int(5)]! }));
+  const extras = forms.filter((f) => !targets.some((t) => t.id === f.family));
+  const addedExtras = extras.filter(() => rand() < 0.5).map((f) => f.skillId).sort(() => rand() - 0.5);
+  return { forms, run: { targets, addedExtras }, max: 2 + int(9), options: new Map(events.map((e) => [e.key, e.options])) };
 }
 
+/** The entries the page builds for saved targets `targets`: each targeted family's forms in Parent goal's order, then every other skill as an extra. */
+function candidates(c: Case, targets: readonly WhiteTarget[]): WishlistEntry[] {
+  const entry = (f: Form, t: WhiteTarget | undefined): WishlistEntry => ({ key: f.skillId, skillId: f.skillId, name: skillName(f.skillId), form: f.skillId % 10 === 2 ? familyName(f.family) : null, gated: !!f.events.length,
+    isTarget: !!t, role: t?.role ?? 'extra', targetId: t ? f.family : null, reason: '', weight: f.weight, owner: '', events: f.events,
+    ...(t && f.reached.length ? { reached: f.reached } : {}), ...(t && f.skillId % 2 ? { hints: true as const } : {}) });
+  return [...targets.flatMap((t) => c.forms.filter((f) => f.family === t.id && (f.events.length || f.reached.length)).map((f) => entry(f, t))),
+    ...c.forms.filter((f) => f.events.length && !targets.some((t) => t.id === f.family)).map((f) => entry(f, undefined))];
+}
 /**
- * The events each entry is credited with when `list` is entered, by the estimate's own rule: its own options, then the
- * chain events that give it on every option. Those are probed under a family nobody lists, so they steer nothing.
+ * The list a saved run leads to, as the page arranges it: the stand-in for the parent goal chance keeps, among the orders
+ * of competing required targets, the one whose list of targeted skills gets more required targets an event, then more
+ * preferred weight. Like the page, it leaves that comparison out unless `exact` asks for it.
  */
-function credited(c: Case, list: PriorityList): Map<number, { events: Set<string>; reached: Set<string> }> {
-  const PROBE = 1000;
-  const source = (skillId: number, e: WishlistEvent, isChoice = true): EventSource => ({ kind: 'chain', skillId, gold: false, circle: false, pObtain: 0.5, isChoice, detail: '', event: e, ...(e.chain ? { chain: e.chain } : {}) });
-  const map = new Map(c.ordered.map((w) => [w.key, w.events.map((e) => source(w.skillId, e))]));
-  for (const w of c.ordered) if (w.reached) map.set(PROBE + w.key, w.reached.flatMap((e) => Array.from({ length: c.options.get(e.key)! }, (_, o) => source(PROBE + w.skillId, { ...e, optionIndex: o }, false))));
-  const kept = pruneConflicts(map, derivePriority(list.listed), [], DEFAULT_SETTINGS, []).map;
-  const yields = (key: number) => new Set((kept.get(key) ?? []).filter((s) => !(s as EventSource).chain || chainReach((s as EventSource).chain!) > 0).map((s) => (s as EventSource).event.key));
-  return new Map(c.ordered.map((w) => [w.key, { events: yields(w.key), reached: yields(PROBE + w.key) }]));
+function listFor(c: Case, run: ListInput, withExtras: boolean, exact = true): { list: PriorityList; contested: number } | null {
+  const { orders, contested } = listOrders(candidates(c, run.targets), run.targets);
+  const score = (order: WishlistEntry[]) => {
+    const list = arrangePriorities(order, [], c.max, false), gets = (w: WishlistEntry) => (list.got.get(w.key)?.length ?? 0) > 0;
+    const weight = (role: string) => run.targets.filter((t) => t.role === role && list.entries.size && [...list.entries.values()].some((w) => w.targetId === t.id && gets(w)))
+      .reduce((s, t) => s + (role === 'required' ? 1 : 2 ** -t.priority), 0);
+    return [weight('required'), weight('preferred')];
+  };
+  if (orders.length > 1 && !exact) return null;
+  const scores = orders.map(score);
+  const best = scores.reduce((b, s, i) => s[0]! > scores[b]![0]! || (s[0] === scores[b]![0] && s[1]! > scores[b]![1]!) ? i : b, 0);
+  const options: ArrangeOptions = { decided: orders.length > 1 ? contested : [], input: run, familyOf: (skillId) => c.forms.find((f) => f.skillId === skillId)?.family ?? null,
+    replan: (next, exact) => listFor(c, next, false, exact) };
+  return { list: arrangePriorities(orders[best]!, run.addedExtras, c.max, withExtras, options), contested: contested.length };
 }
 
-const describe = (c: Case, list: PriorityList) => JSON.stringify({ max: c.max, added: c.added,
-  chain: [...new Map(c.ordered.flatMap((w) => [...w.events, ...(w.reached ?? [])]).flatMap((e) => (e.chain?.exits ?? []).map((x) => [x.eventKey, x.continues.join('/')] as const)))],
-  entries: c.ordered.map((w) => [w.key, w.events.map((e) => `${e.key}@${e.optionIndex}${e.defaultIndex ? `/d${e.defaultIndex}` : ''}`), ...(w.reached ? [`reached ${w.reached.map((e) => e.key).join(',')}`] : [])]),
+interface Credit { events: Map<string, number> }
+/**
+ * The events each entry is credited with when `list` is entered, by the estimate's own rule, and how often each is reached:
+ * its own options, then the chain events that give it on every option. Those are probed under a family nobody lists, so
+ * they steer nothing.
+ */
+function credited(c: Case, list: PriorityList): Map<number, Credit> {
+  const PROBE = 100000, entries = [...list.entries.values()];
+  const source = (skillId: number, e: WishlistEvent, isChoice = true): EventSource => ({ kind: 'chain', skillId, gold: false, circle: false, pObtain: 0.5, isChoice, detail: '', event: e, ...(e.chain ? { chain: structuredClone(e.chain) } : {}) });
+  const map = new Map(entries.map((w) => [w.key, w.events.map((e) => source(w.skillId, e))]));
+  for (const w of entries) if (w.reached) map.set(PROBE + w.key, w.reached.flatMap((e) => Array.from({ length: c.options.get(e.key)! }, (_, o) => source(PROBE + w.skillId, { ...e, optionIndex: o }, false))));
+  const kept = pruneConflicts(map, derivePriority(list.listed), [], DEFAULT_SETTINGS, []).map;
+  const yields = (key: number) => new Map((kept.get(key) ?? []).flatMap((s) => { const e = s as EventSource, reach = e.chain ? chainReach(e.chain) : 1; return reach > 0 ? [[e.event.key, reach] as const] : []; }));
+  return new Map(entries.map((w) => [w.key, { events: new Map([...yields(w.key), ...yields(PROBE + w.key)]) }]));
+}
+
+const describe = (c: Case, list: PriorityList) => JSON.stringify({ max: c.max, run: c.run,
+  chain: [...new Map(c.forms.flatMap((f) => [...f.events, ...f.reached]).flatMap((e) => (e.chain?.exits ?? []).map((x) => [x.eventKey, x.continues.join('/')] as const)))],
+  forms: c.forms.map((f) => [f.skillId, f.events.map((e) => `${e.key}@${e.optionIndex}${e.defaultIndex ? `/d${e.defaultIndex}` : ''}`), ...(f.reached.length ? [`reached ${f.reached.map((e) => e.key).join(',')}`] : [])]),
   listed: list.listed.map((w) => w.key), overflow: list.overflow.map((w) => w.key), unlisted: list.unlisted.map((u) => `${u.entry.key}:${u.reason}`), extras: list.extras.map((x) => `${x.entry.key}:${x.status.kind}`) });
 
-test('across random event setups, what the panel says each skill gets matches what the estimate credits', () => {
-  const rand = random(20261104);
-  for (let n = 0; n < 10000; n++) {
+const EPSILON = 1e-9;
+const NAME = /\b[sf]\d+\b/g;
+
+/** The list an action's text says it leads to, from its lead sentence and its lines on entries listed or leaving the list. */
+function claimedList(before: string[], text: string): string[] {
+  const out = new Set(before), names = (t: string) => t.split(/, and | and |, /);
+  for (const line of text.split('\n')) {
+    let m: RegExpMatchArray | null;
+    if ((m = line.match(/^Replaces (.+) with (.+?) in the list(?: and removes (.+))?\.$/))) { out.delete(m[1]!); out.add(m[2]!); if (m[3]) names(m[3]).forEach((n) => out.delete(n)); }
+    else if ((m = line.match(/^Adds (.+?) to the list(?: and removes (.+))?\.$/))) { out.add(m[1]!); if (m[2]) names(m[2]).forEach((n) => out.delete(n)); }
+    else if ((m = line.match(/^Removes (.+) from the list\.$/))) names(m[1]!).forEach((n) => out.delete(n));
+    else if ((m = line.match(/^(?:Also lists|Lists) (.+)\.$/))) names(m[1]!).forEach((n) => out.add(n));
+    else if ((m = line.match(/^(.+) leaves? the list\.$/))) names(m[1]!).forEach((n) => out.delete(n));
+  }
+  return [...out].sort();
+}
+
+test('across random saved runs, what the panel says each skill gets matches what the estimate credits, and every action does exactly what its text says', () => {
+  const rand = random(20261206);
+  const seen = { add: 0, swap: 0, raise: 0, required: 0, comparison: 0, family: 0, contested: 0, floor: 0 };
+  for (let n = 0; n < 4000; n++) {
     const c = makeCase(rand);
-    const list = arrangePriorities(c.ordered, c.added, c.max);
+    const { list } = listFor(c, c.run, true)!;
     const got = credited(c, list);
-    // A skill gets its own options' events; one with none gets the chain events that give it on every option.
-    const gets = (key: number) => { const g = got.get(key)!; return g.events.size > 0 || (!list.entries.get(key)!.events.length && g.reached.size > 0); };
-    const getsAny = (key: number) => got.get(key)!.events.size > 0 || got.get(key)!.reached.size > 0;
     const where = () => `case ${n}: ${describe(c, list)}`;
+    const keys = (ws: readonly WishlistEntry[]) => ws.map((w) => w.key).sort((a, b) => a - b);
     assert.ok(list.listed.length <= c.max, `the list fits the game's limit; ${where()}`);
+    // What the panel says each entry gets, and how often, is what the estimate credits.
+    for (const w of list.entries.values()) {
+      const panel = new Map((list.got.get(w.key) ?? []).map((g) => [g.event.key, g.reach])), truth = got.get(w.key)!.events;
+      assert.deepEqual([...panel.keys()].sort(), [...truth.keys()].sort(), `${w.key} gets the events the estimate credits; ${where()}`);
+      for (const [e, reach] of panel) assert.ok(Math.abs(reach - truth.get(e)!) < EPSILON, `${w.key} reaches ${e} as often as the estimate says; ${where()}`);
+    }
+    const gets = (key: number) => got.get(key)!.events.size > 0;
     for (const w of list.listed) assert.ok(gets(w.key), `listed ${w.key} gets one of its events; ${where()}`);
-    const named = (key: number | null) => key === null || list.entries.has(key);
-    const all = (g: { events: Set<string>; reached: Set<string> }) => new Set([...g.events, ...g.reached]);
-    /** Raising `w` above the targeted skills the advice names gets it what the advice says, at the cost it says. */
-    const checkAdvice = (w: WishlistEntry, advice: Advice | undefined) => {
-      if (advice?.kind !== 'raise') return;
-      const self: WishlistEntry = w.isTarget ? w : { ...w, isTarget: true, role: 'preferred', targetId: w.key };
-      const rest = c.ordered.filter((o) => o !== w), first = Math.min(...advice.above.map((k) => rest.findIndex((o) => o.key === k)));
-      const order = [...rest.slice(0, first), self, ...rest.slice(first)], raised = arrangePriorities(order, c.added, c.max, false);
-      const gotRaised = credited({ ...c, ordered: order }, raised);
-      if (advice.then === 'listed') assert.ok(raised.listed.some((l) => l.key === w.key), `raising ${w.key} lists it; ${where()}`);
-      if (advice.then === 'default') assert.ok(!raised.listed.some((l) => l.key === w.key) && all(gotRaised.get(w.key)!).size > 0, `raising ${w.key} gets it an event without a listing; ${where()}`);
-      if (advice.then === 'full') assert.ok(raised.overflow.some((l) => l.key === w.key), `raising ${w.key} needs room past the limit; ${where()}`);
-      const losing = [...got].filter(([key, g]) => key < 100 && key !== w.key && [...all(g)].some((e) => !all(gotRaised.get(key)!).has(e))).map(([key]) => key);
-      assert.deepEqual([advice.costs, advice.partly], [losing.filter((k) => !all(gotRaised.get(k)!).size), losing.filter((k) => all(gotRaised.get(k)!).size)], `raising ${w.key} costs what it says; ${where()}`);
-    };
     for (const u of list.unlisted) {
       if (u.reason === 'first' || u.reason === 'along') assert.ok(gets(u.entry.key), `${u.entry.key} (${u.reason}) gets an event without a listing; ${where()}`);
       if (u.reason === 'lost') {
-        const g = got.get(u.entry.key)!;
-        assert.ok(!gets(u.entry.key), `${u.entry.key} (lost) gets none of its events; ${where()}`);
-        const missed = [...u.entry.events.filter((e) => !g.events.has(e.key)), ...(u.entry.reached ?? []).filter((e) => !g.reached.has(e.key))];
-        assert.deepEqual(u.lost!.map((e) => e.event.key), missed.map((e) => e.key), `${u.entry.key} (lost) names the events it loses; ${where()}`);
-        for (const l of u.lost!) if (l.by !== null) assert.ok(named(l.by) && getsAny(l.by), `${u.entry.key} (lost) blames ${l.event.key} on a skill that gets an event; ${where()}`);
-        assert.equal(u.still?.length ?? 0, g.reached.size, `${u.entry.key} (lost) names the chain events it still gets; ${where()}`);
-        checkAdvice(u.entry, u.advice);
+        assert.ok(!u.entry.events.some((e) => got.get(u.entry.key)!.events.has(e.key)), `${u.entry.key} (lost) gets none of its choice events; ${where()}`);
+        if (u.by !== null) assert.ok(list.entries.has(u.by) && gets(u.by), `${u.entry.key} (lost) names a holder that gets an event; ${where()}`);
       }
-      if (u.reason === 'lost' || u.reason === 'along') assert.ok(u.by !== null && named(u.by) && getsAny(u.by), `${u.entry.key} (${u.reason}) names a holder that gets the event; ${where()}`);
-      const by = u.by === null ? undefined : list.entries.get(u.by);
-      if (u.reason === 'lost' && by?.isTarget) assert.ok(c.ordered.indexOf(by) < c.ordered.indexOf(u.entry), `${u.entry.key} (lost) names a higher targeted skill; ${where()}`);
-      if (u.reason === 'hints') assert.ok(!u.entry.reached?.length || getsAny(u.entry.key), `${u.entry.key} (hints) still gets a chain event; ${where()}`);
     }
     for (const [event, holder] of list.holders) assert.ok(got.get(holder)!.events.has(event), `the holder of ${event} gets it; ${where()}`);
+    if (list.extras.some((x) => x.status.kind === 'full')) for (const x of list.extras) if (x.status.kind === 'full') {
+      assert.equal(x.status.free, Math.max(0, c.max - list.listed.length), `${x.entry.key} (full) names the room left; ${where()}`);
+      assert.ok(list.listed.length + 1 + x.status.lists.length > c.max, `${x.entry.key} (full) and the targeted skills it brings do not fit; ${where()}`);
+    }
+
+    const actions: { subject: WishlistEntry; action: Action; kind: keyof typeof seen; then?: string; rival?: number; order?: boolean }[] = [];
     for (const x of list.extras) {
-      if (x.status.kind === 'anyway') assert.ok(gets(x.entry.key), `extra ${x.entry.key} (anyway) gets an event without a listing; ${where()}`);
-      if (x.status.kind === 'blocked' || x.status.kind === 'swap') assert.ok(!gets(x.entry.key), `extra ${x.entry.key} (${x.status.kind}) gets none of its events; ${where()}`);
-      if (x.status.kind === 'blocked') checkAdvice(x.entry, x.status.advice);
-      if (x.status.kind === 'swap') {
-        const { with: listedWith, added, removes, taken, givesUp } = x.status, key = x.entry.key;
-        const swapped = arrangePriorities(c.ordered, added, c.max), gotSwap = credited(c, swapped);
-        assert.deepEqual(swapped.listed.filter((w) => w.key !== key && !list.listed.includes(w)).map((w) => w.key), x.status.joins, `the swap lists what it says besides ${key}; ${where()}`);
-        assert.ok(gotSwap.get(key)!.events.size > 0, `swapping ${key} in for ${listedWith} gets it an event, listed or by default; ${where()}`);
-        assert.deepEqual(new Set([...c.added.filter((k) => k !== listedWith && k !== key && !added.includes(k))]), new Set(removes), `the swap removes what it says; ${where()}`);
-        for (const [other, g] of got) {
-          if (other === key || other === listedWith || removes.includes(other)) continue;
-          const after = all(gotSwap.get(other)!), listedExtra = list.listed.some((w) => w.key === other && !w.isTarget);
-          if (other < 100 || listedExtra) for (const e of all(g)) assert.ok(after.has(e), `swapping ${key} in for ${listedWith} keeps ${other}'s event ${e}; ${where()}`);
-          else assert.equal(all(g).size > 0 && !after.size, givesUp.includes(other), `swapping ${key} in for ${listedWith} gives up ${other} only as it says; ${where()}`);
-          if (listedExtra) assert.ok(swapped.listed.some((w) => w.key === other), `swapping ${key} in for ${listedWith} keeps listed extra ${other}; ${where()}`);
-        }
-        // Each extra the swap removes would take the event back, so that the incoming skill gets none, or is listed now and would not be.
-        const base = c.added.flatMap((k) => k === listedWith ? [key] : k === key ? [] : [k]);
-        for (const r of removes) {
-          const kept = arrangePriorities(c.ordered, base.filter((k) => added.includes(k) || k === r), c.max);
-          if (taken.includes(r)) assert.ok(list.listed.some((w) => w.key === r) && !kept.listed.some((w) => w.key === r), `the swap removes ${r} because ${key} takes an event from it; ${where()}`);
-          else assert.equal(credited(c, kept).get(key)!.events.size, 0, `the swap removes ${r} only because it would take ${key}'s event back; ${where()}`);
-        }
+      if (x.status.kind === 'add' || x.status.kind === 'swap') actions.push({ subject: x.entry, action: x.status.action, kind: x.status.kind });
+      if (x.status.kind === 'blocked') {
+        const a = x.status.advice;
+        if (a?.kind === 'raise') actions.push({ subject: x.entry, action: a.action, kind: 'raise', then: a.then });
+        if (a?.kind === 'required' && a.action) actions.push({ subject: x.entry, action: a.action, kind: 'required', rival: a.by, order: !!a.order });
       }
-      if (x.status.kind === 'full') assert.ok(list.listed.length + 1 + x.status.lists.length > c.max, `${x.entry.key} (full) and the targeted skills it brings do not fit; ${where()}`);
-      if (x.status.kind !== 'add') continue;
-      const after = arrangePriorities(c.ordered, [...c.added, x.entry.key], c.max);
-      const gotAfter = credited(c, after);
-      assert.ok(after.listed.some((w) => w.key === x.entry.key) && gotAfter.get(x.entry.key)!.events.size > 0, `adding ${x.entry.key} lists it and it gets an event; ${where()}`);
-      for (const key of x.status.lists) assert.ok(after.listed.some((w) => w.key === key), `adding ${x.entry.key} lists ${key} as it said; ${where()}`);
-      for (const [key, g] of got) if (key < 100 && (g.events.size || g.reached.size) && !gotAfter.get(key)!.events.size && !gotAfter.get(key)!.reached.size) assert.fail(`adding ${x.entry.key} takes every event of targeted skill ${key}; ${where()}`);
-      for (const w of list.listed) if (!w.isTarget && !gotAfter.get(w.key)!.events.size) assert.fail(`adding ${x.entry.key} takes every event of listed extra ${w.key}; ${where()}`);
-      const named = new Set(x.status.steers.flatMap((s) => [...s.lost, ...s.cuts.flatMap((cut) => cut.lost)]));
-      for (const [key, g] of got) if (key !== x.entry.key && all(g).size && !all(gotAfter.get(key)!).size) assert.ok(named.has(key), `adding ${x.entry.key} gives up ${key} only as it says; ${where()}`);
+    }
+    for (const u of list.unlisted) {
+      const a = u.advice;
+      if (a?.kind === 'raise') actions.push({ subject: u.entry, action: a.action, kind: 'raise', then: a.then });
+      if (a?.kind === 'required' && a.action) actions.push({ subject: u.entry, action: a.action, kind: 'required', rival: a.by, order: !!a.order });
+      // Only a required target loses to another required target, and no order is offered for them.
+      if (a?.kind === 'decided' || a?.kind === 'order') assert.ok(u.entry.role === 'required' && list.entries.get(u.by!)?.role === 'required', `${u.entry.key} (${a.kind}) and its holder are both required; ${where()}`);
+    }
+    for (const { subject, action, kind, then, rival, order } of actions) {
+      const what = `${kind} of ${subject.key} (${JSON.stringify(action.edit)})`;
+      const next = editedInput(c.run, action.edit);
+      const after = listFor(c, next, false)!.list, gotAfter = credited(c, after);
+      seen[kind]++;
+      const edited = action.edit;
+      if (edited.kind === 'target' && c.forms.some((f) => f.family === edited.id && f.skillId % 10 === 2)) seen.family++;
+      if (listOrders(candidates(c, next.targets), next.targets).orders.length > 1) seen.contested++;
+      if (action.edit.kind === 'target' && action.edit.role === 'preferred' && action.edit.priority === 0) seen.floor++;
+      const listedAfter = after.listed.some((w) => w.key === subject.key), getsAfter = (gotAfter.get(subject.key)?.events.size ?? 0) > 0;
+      // The stated outcome.
+      if (kind === 'add') assert.ok(listedAfter, `${what} lists it; ${where()}`);
+      if (kind === 'swap') assert.ok(action.edit.kind === 'extras' && (action.edit.add !== undefined ? listedAfter : getsAfter && !listedAfter), `${what} lists it, or gets it without a listing when it adds nothing; ${where()}`);
+      if (kind === 'raise' && then === 'listed') assert.ok(listedAfter, `${what} lists it; ${where()}`);
+      if (kind === 'raise' && then === 'default') assert.ok(getsAfter && !listedAfter, `${what} gets it an event without a listing; ${where()}`);
+      if (kind === 'raise' && then === 'full') assert.ok(after.overflow.some((w) => w.key === subject.key), `${what} needs room past the limit; ${where()}`);
+      if (kind === 'required') {
+        const edit = action.edit;
+        assert.ok(edit.kind === 'target' && next.targets.find((t) => t.id === edit.id)?.role === 'required', `${what} makes it required; ${where()}`);
+        if (action.change) assert.ok(getsAfter, `${what} gets it its event; ${where()}`);
+        else { seen.comparison++; assert.equal(listFor(c, next, false, false), null, `${what} leaves the outcome to the goal chance comparison only when there is one; ${where()}`); }
+        if (order) assert.ok(listOrders(candidates(c, next.targets), next.targets).contested.length > CONTESTED_REQUIRED_MAX, `${what} says the goal's order is kept only when too many compete; ${where()}`);
+      }
+      if (action.edit.kind === 'extras') assert.deepEqual(next.targets, c.run.targets, `${what} leaves Parent goal alone; ${where()}`);
+      else assert.deepEqual(next.addedExtras, c.run.addedExtras, `${what} leaves the extras alone; ${where()}`);
+      const change = action.change;
+      if (!change) continue;
+      // The stated changes are the actual difference between the two lists, nothing missing and nothing extra.
+      const before = new Set(list.listed.map((w) => w.key)), now = new Set(after.listed.map((w) => w.key));
+      assert.deepEqual(keys(change.listed), [...now].filter((k) => !before.has(k)).sort((a, b) => a - b), `${what} names what it lists; ${where()}`);
+      assert.deepEqual(keys(change.unlisted), [...before].filter((k) => !now.has(k)).sort((a, b) => a - b), `${what} names what leaves the list; ${where()}`);
+      const truth = new Map<number, { lost: string[]; gained: string[]; less: string[]; more: string[] }>();
+      for (const key of new Set([...got.keys(), ...gotAfter.keys()])) {
+        const was = got.get(key)?.events ?? new Map<string, number>(), is = gotAfter.get(key)?.events ?? new Map<string, number>();
+        const d = { lost: [...was.keys()].filter((e) => !is.has(e)), gained: [...is.keys()].filter((e) => !was.has(e)),
+          less: [...is].filter(([e, r]) => was.has(e) && r < was.get(e)! - EPSILON).map(([e]) => e), more: [...is].filter(([e, r]) => was.has(e) && r > was.get(e)! + EPSILON).map(([e]) => e) };
+        if (d.lost.length || d.gained.length || d.less.length || d.more.length) truth.set(key, d);
+      }
+      const stated = new Map(change.sources.map((s) => [s.entry.key, { lost: s.lost.map((e) => e.key), gained: s.gained.map((e) => e.key), less: s.less.map((g) => g.event.key), more: s.more.map((g) => g.event.key) }]));
+      const sorted = (m: typeof truth) => [...m].sort(([a], [b]) => a - b).map(([k, d]) => [k, d.lost.sort(), d.gained.sort(), d.less.sort(), d.more.sort()]);
+      assert.deepEqual(sorted(stated), sorted(truth), `${what} names every source it changes, and only those; ${where()}`);
+      // The text names every one of those changes, and no other skill.
+      const labelOf = (w: WishlistEntry) => w.form ? `${skillName(w.key)} (for ${w.form})` : skillName(w.key);
+      const names: Names = { entry: (k) => { const w = list.entries.get(k) ?? after.entries.get(k); return w ? labelOf(w) : skillName(k); }, skill: skillName, family: familyName, target: (id) => c.run.targets.find((t) => t.id === id) };
+      const text = actionText(action, subject, names, { ...(rival !== undefined ? { rival: skillName(rival) } : {}), order });
+      const lines = text.split('\n');
+      for (const [key, d] of truth) {
+        const w = after.entries.get(key) ?? list.entries.get(key)!, label = w.form ? `${skillName(key)} (for ${w.form})` : skillName(key);
+        const line = lines.find((l) => l.startsWith(`${label}: `));
+        assert.ok(line, `${what}'s text has a line for ${key}; ${where()}\n${text}`);
+        for (const e of [...d.lost, ...d.gained, ...d.less, ...d.more]) assert.match(line, new RegExp(`\\b${e}\\b`), `${what}'s text names ${e} for ${key}; ${where()}\n${text}`);
+        if (d.lost.length) assert.match(line, /loses/, `${what}'s text says ${key} loses an event; ${where()}\n${text}`);
+      }
+      assert.deepEqual(claimedList(list.listed.map(labelOf), text), after.listed.map(labelOf).sort(), `${what}'s text describes the list it leads to; ${where()}\n${text}`);
+      const edit = action.edit, named = (w: WishlistEntry) => [skillName(w.key), ...(w.form ? [w.form] : [])];
+      const mentioned = new Set([...named(subject), ...[...change.listed, ...change.unlisted, ...change.removed, ...change.sources.map((x) => x.entry)].flatMap(named),
+        ...(edit.kind === 'extras' ? [...edit.remove, ...(edit.add === undefined ? [] : [edit.add])].map(skillName) : [familyName(edit.id), ...(edit.before === undefined ? [] : [familyName(edit.before)])]),
+        ...(rival !== undefined ? named(list.entries.get(rival)!) : [])]);
+      for (const name of text.match(NAME) ?? []) assert.ok(mentioned.has(name), `${what}'s text names ${name}, which it does not change; ${where()}\n${text}`);
     }
   }
+  if (process.env.SHOW_SEEN) console.log(seen);
+  for (const [kind, count] of Object.entries(seen)) assert.ok(count > 20, `the setups exercise ${kind} (${count})`);
 });

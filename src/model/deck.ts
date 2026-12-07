@@ -402,10 +402,10 @@ export interface WishlistEvent extends EventRef { chain?: ChainRef; skillId?: nu
  * `events` are the choice events that offer the skill (one per event, whichever options), empty for a skill given
  * without a choice. `reached` are a targeted skill's chain events that give it on every option, which it gets whenever
  * the chain reaches them. `others` names a targeted skill's other sources besides hints, which no option takes away.
- * `targetId` is the family's target for a target entry. `owner` names the first card, trainee or scenario event that
- * offers an extra.
+ * `targetId` is the family's target for a target entry, and `hints` marks one that a card or the lineage can hint.
+ * `owner` names the first card, trainee or scenario event that offers an extra.
  */
-export interface WishlistEntry { key: number; skillId: number; name: string; form: string | null; gated: boolean; isTarget: boolean; role: EntryRole; targetId: number | null; reason: string; weight: number; events: WishlistEvent[]; reached?: WishlistEvent[]; others?: string[]; owner: string }
+export interface WishlistEntry { key: number; skillId: number; name: string; form: string | null; gated: boolean; isTarget: boolean; role: EntryRole; targetId: number | null; reason: string; weight: number; events: WishlistEvent[]; reached?: WishlistEvent[]; others?: string[]; hints?: true; owner: string }
 const wishlistEvent = (s: EventSource): WishlistEvent => s.chain ? { ...s.event, chain: s.chain } : s.event;
 /** The first offer of each event, as the estimate steers an extra: a blocker takes the first of its options it meets. */
 function uniqueEvents(events: WishlistEvent[]): WishlistEvent[] {
@@ -444,7 +444,8 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
     const isReached = (s: SkillSource): s is EventSource => isEventSource(s) && !s.isChoice && !!s.chain?.exits?.length;
     const reached = uniqueEvents(all.filter(isReached).map((s) => ({ ...wishlistEvent(s), skillId: s.skillId })));
     const others = [...new Set(all.filter((s) => !s.isChoice && !isReached(s) && s.kind !== 'hint').map((s) => sourceReasons([s], ctx)))];
-    const withReached = { ...(reached.length ? { reached } : {}), ...(others.length ? { others } : {}) };
+    const hinted = (ev.full.get(t.id) ?? []).some((s) => s.kind === 'hint' || s.kind === 'lineage');
+    const withReached = { ...(reached.length ? { reached } : {}), ...(others.length ? { others } : {}), ...(hinted ? { hints: true as const } : {}) };
     if (choice.length) {
       // one entry per distinct skill the run can choose: the gold form and the white form are different picks
       const bySkill = new Map<number, EventSource[]>();

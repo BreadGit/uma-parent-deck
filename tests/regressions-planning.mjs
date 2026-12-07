@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, suite } from 'node:test';
 import { defaultState, STATE_KEY } from '../src/state.ts';
-import { OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
 import { data, fresh, editor, state, trainee, target, pin, coverage, inventoryFile, noCards, predictions, openDetails, fujiState, fujiReferencePercent } from './browser-fixtures.mjs';
 
@@ -186,7 +186,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await page.evaluate((selection) => window.searchWorkers[0].deliver(selection), alternative);
     assert.deepEqual(await cards(), original, 'a cancelled search cannot publish a late result');
     assert.equal(await page.evaluate(() => window.retainedDeck === document.querySelector('.deck') && window.retainedList === document.querySelector('.wishlist')), true);
-    const retainedControl = page.locator('[data-wl-pool] summary');
+    const retainedControl = page.locator('[data-wl-default] summary');
     await retainedControl.evaluate((el) => { el.focus({ preventScroll: true }); window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200); });
     await page.waitForTimeout(220);
     const anchorBefore = await retainedControl.evaluate((el) => ({ viewport: el.getBoundingClientRect().top, document: el.getBoundingClientRect().top + scrollY }));
@@ -241,6 +241,81 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
   });
 
 
+  test('prioritized skills actions change the list as their tooltips say, applied to the latest save', async (t) => {
+    const skill = (name) => data.skills.find((s) => s.name === name && !s.unreleasedEn).id;
+    const [maverick, levelheaded, luckySeven, countermeasure] = ['Maverick ○', 'Levelheaded', 'Lucky Seven', 'Countermeasure'].map(skill);
+    const sweep = [20023, 20009, 20055, 30107, 30137, 30078];
+    const saved = defaultState(data, GRANDMASTERS);
+    saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
+    saved.run.traineeCardId = 102001;
+    saved.run.traineeStars = 4;
+    saved.run.pinnedIds = sweep;
+    saved.run.addedExtras = [maverick];
+    const page = await fresh(t, saved);
+    const listed = () => page.locator('.wishlist > li .wl-name').allInnerTexts();
+    const names = (text) => text.split(/, and | and |, /);
+    /** The list a tooltip says its action leads to, from its lead sentence and the lines on entries listed or leaving. */
+    function claimed(before, tip) {
+      const out = new Set(before);
+      for (const line of tip.split('\n')) {
+        let m;
+        if ((m = line.match(/^Replaces (.+) with (.+?) in the list(?: and removes (.+))?\.$/))) { out.delete(m[1]); out.add(m[2]); if (m[3]) names(m[3]).forEach((n) => out.delete(n)); }
+        else if ((m = line.match(/^Adds (.+?) to the list(?: and removes (.+))?\.$/))) { out.add(m[1]); if (m[2]) names(m[2]).forEach((n) => out.delete(n)); }
+        else if ((m = line.match(/^Removes (.+) from the list\.$/))) names(m[1]).forEach((n) => out.delete(n));
+        else if ((m = line.match(/^(?:Also lists|Lists) (.+)\.$/))) names(m[1]).forEach((n) => out.add(n));
+        else if ((m = line.match(/^(.+) leaves? the list\.$/))) names(m[1]).forEach((n) => out.delete(n));
+      }
+      return [...out].sort();
+    }
+    async function click(locator) {
+      const tip = await locator.getAttribute('data-tip'), before = await listed();
+      await locator.click();
+      await waitForPlan(page);
+      await settled(page);
+      assert.deepEqual((await listed()).sort(), claimed(before, tip), `the list is the one the tooltip describes:\n${tip}`);
+      return tip;
+    }
+
+    const swap = page.locator(`[data-action="wl-swap"][data-id="${levelheaded}"][data-for="${maverick}"]`);
+    assert.match(await swap.getAttribute('data-tip'), /^Removes Maverick ○ from the list\.\nLevelheaded: gets Sweep Tosho's chain event 2/);
+    await click(swap);
+    assert.deepEqual((await state(page)).run.addedExtras, [], 'the swap removed Maverick ○');
+
+    const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${maverick}"]`);
+    await click(add);
+    assert.deepEqual((await state(page)).run.addedExtras, [maverick]);
+
+    // Another tab saves Countermeasure after this page drew the swap; storage events do not reach the tab that wrote, so write it directly.
+    await page.evaluate(({ key, countermeasure }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      s.run.addedExtras.push(countermeasure);
+      localStorage.setItem(key, JSON.stringify(s));
+    }, { key: STATE_KEY, countermeasure });
+    await swap.click();
+    await waitForPlan(page);
+    assert.deepEqual((await state(page)).run.addedExtras, [countermeasure], 'the swap kept the extra the other tab saved');
+    assert.deepEqual(await listed(), ['Countermeasure'], 'and the page lists it');
+
+    await page.evaluate(({ key, targets, pins }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      s.run.addedExtras = [];
+      s.run.targets = targets;
+      s.run.pinnedIds = pins;
+      localStorage.setItem(key, JSON.stringify(s));
+    }, { key: STATE_KEY, targets: [levelheaded, luckySeven, maverick].map((id) => ({ id, role: 'preferred', stars: 2, priority: 0 })), pins: sweep.map((id) => id === 20055 ? 20005 : id) });
+    await page.reload();
+    await waitForPlan(page);
+    const unlisted = page.locator('[data-wl-unlisted]');
+    if (!await unlisted.evaluate((el) => el.open)) await unlisted.locator('summary').click();
+    const reorder = page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal' });
+    const tip = await click(reorder);
+    assert.match(tip, /^.*\nMoves Maverick to just above Levelheaded in Parent goal's preferred targets\.\nWith these cards:\n/);
+    assert.deepEqual((await state(page)).run.targets.map((x) => [x.id, x.priority]), [[maverick, 0], [levelheaded, 0], [luckySeven, 0]], 'the reorder moved Maverick ○ above Levelheaded at the same priority');
+    assert.deepEqual(await listed(), ['Maverick ○']);
+    await assertFieldsMatchState(page, 'after a swap, an add, a swap over another tab\'s save and a reorder');
+  });
+
+
   test('a targeted skill that loses its event warns until dismissed and opens the not-listed table; skill tips pin with a close button', async (t) => {
     const saved = defaultState(data, OUR_GRAND_CONCERT);
     saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
@@ -249,7 +324,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const page = await fresh(t, saved);
     const warning = page.locator('[data-wl-warning="lost"]');
     // The warning names the form the list would buy: Rosy Outlook, or a form of it such as "Trackblazer (for Rosy Outlook)".
-    assert.match(await warning.innerText(), /Rosy Outlook\)? gets only hints.*Consider changing their order if that isn't what you want/);
+    assert.match(await warning.innerText(), /Rosy Outlook\)? gets only hints, because .*Moving .*Rosy Outlook\)? to just above Focus in Parent goal would list it/);
     assert.equal(await page.locator('[data-wl-unlisted]').evaluate((el) => el.open), true, 'a warning opens the not-listed table');
     assert.ok(await page.locator('[data-wl-held] .wl-chip', { hasText: 'Rosy Outlook' }).count(), 'the lost targeted skill is an alternative under the one holding its event');
     await warning.locator('[data-action="wl-dismiss"]').click();

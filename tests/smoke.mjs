@@ -609,7 +609,7 @@ await assertFieldsMatchState(page, 'with both advanced legacy forms open');
 await releaseSearch(page);
 await waitForPlan(page);
 await assertFieldsMatchState(page, 'after the native worker publishes the completed deck');
-// Extras are opt-in: the pool adds one to the end of the list, a swap puts a competitor in its place, and ✕ removes it.
+// Extras are opt-in: the pool adds one to the end of the list, a swap puts a competitor in its place or removes it when the run then gets the competitor anyway, and ✕ removes it.
 const addButton = page.locator('[data-wl-pool] [data-action="wl-add"]:not([disabled])').first();
 await addButton.waitFor({ timeout: 10_000 });
 const added = await addButton.getAttribute('data-id');
@@ -620,14 +620,14 @@ assert.equal(await page.locator(`.wishlist li[data-wl-key="${added}"][data-wl-ro
 const swapChip = page.locator(`.wishlist [data-action="wl-swap"][data-for="${added}"]:not([disabled])`).first();
 let listedExtra = added;
 if (await swapChip.count()) {
-  const alternative = await swapChip.getAttribute('data-id');
+  const alternative = await swapChip.getAttribute('data-id'), removesOnly = (await swapChip.getAttribute('aria-label')).startsWith('Remove ');
   await swapChip.click();
-  await savedState(`st.run.addedExtras.includes(${alternative}) && !st.run.addedExtras.includes(${added})`);
+  await savedState(`${removesOnly ? '!' : ''}st.run.addedExtras.includes(${alternative}) && !st.run.addedExtras.includes(${added})`);
   await settled(page);
-  listedExtra = alternative;
+  listedExtra = removesOnly ? null : alternative;
 }
 await assertFieldsMatchState(page, 'after adding and swapping an extra');
-if (await page.locator(`.wishlist li[data-wl-key="${listedExtra}"]`).count()) {
+if (listedExtra !== null && await page.locator(`.wishlist li[data-wl-key="${listedExtra}"]`).count()) {
   await page.click(`.wishlist [data-action="wl-remove"][data-id="${listedExtra}"]`);
   await savedState(`!st.run.addedExtras.includes(${listedExtra})`);
   await settled(page);

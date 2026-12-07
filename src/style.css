@@ -481,6 +481,7 @@ details.wl-row:not([open]) { display: block; }
 .wl-row-k .muted { font-weight: 400; }
 .wl-row-add { color: var(--accent); }
 .wl-row-default .wl-ic { color: var(--ok); }
+.wl-row-kept .wl-ic { color: var(--muted); }
 .wl-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 button.link { border: none; background: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
 

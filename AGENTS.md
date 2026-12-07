@@ -70,6 +70,11 @@ help icon and the same pin and close behavior for every tooltip. Prevent invalid
 removing shortcuts or accessibility features to avoid mistakes. Merges and rewrites keep the behavior
 of both sides; report any behavior removed.
 
+An action does exactly what its label and tooltip say, and its text names everything the action costs.
+Make each action one edit to saved state, apply that edit to the latest save when it is clicked, and
+write its text from the difference the edit makes to the plan. For example, a prioritized skills swap
+lists every skill that then loses or gains an event, and keeps an extra another tab saved since.
+
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and
 link the implementation to the relevant evidence. Distinguish observations from modeling assumptions;

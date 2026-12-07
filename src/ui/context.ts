@@ -48,6 +48,7 @@ const viewState = {
   /** Null until the user toggles it: the not-listed targeted skills open when one needs attention. */
   showUnlisted: null as boolean | null,
   showDefaultExtras: false,
+  showKeptExtras: false,
   /** Prioritized-skill warnings the user dismissed, by what they named. */
   dismissedWarnings: [] as readonly string[],
   showLineageParents: false,
