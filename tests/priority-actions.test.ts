@@ -469,6 +469,15 @@ test('a source chance reads in the dialog as Target coverage writes it, so outco
   assert.deepEqual(text(0.7421), text(0.7424), 'chances it writes alike read alike');
 });
 
+test('with five pins and one other card the user can take, the deck search cannot pick other cards', () => {
+  const base = setup(SWEEP, [['Maverick ○', 'required']]), pins = SWEEP.filter((c) => c !== 30137);
+  const fewCards: Inventory = { ...Object.fromEntries(pins.map((c) => [c, 4])), 30137: null };
+  const input = { ...base.input, pinnedIds: pins, goal: { ...base.input.goal, blueStats: ['speed' as const], blueStars: 3 }, ignoredIds: data.cards.map((c) => c.id).filter((c) => !SWEEP.includes(c)) };
+  const plan = planRun(input, gm, fewCards, data, { selection: SWEEP.map((c) => ({ id: c, lb: c === 30137 ? 0 : 4, borrowed: c === 30137 })), search: false });
+  assert.equal(deckSearchChange(plan, input, gm, fewCards, data), null, 'Progenitors and Guides, unowned, is the only card to borrow beside the five pins, so the deck is the only one');
+  assert.equal(deckSearchChange(plan, { ...input, ignoredIds: input.ignoredIds.filter((c) => c !== 30026) }, gm, fewCards, data), 'cards', 'with another card to borrow, the search can pick it');
+});
+
 test('with six pins, the deck search can borrow another pinned card only when the pins leave more than one to borrow', () => {
   const base = setup(SWEEP, [['Maverick ○', 'required']]), blue = { ...base.input.goal, blueStats: ['speed' as const], blueStars: 3 };
   const input = { ...base.input, pinnedIds: SWEEP, goal: blue };

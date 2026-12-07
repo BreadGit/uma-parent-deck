@@ -6,7 +6,7 @@ import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimat
 import { builderChoice, deckOptions, deckStatPower, describeDeck, evaluate as evaluateSources, linkedNote, rankCards, withNote, type DeckOption, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry, type WishlistEvent } from './deck.ts';
 import { GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE, chooseDeck, chooseGoal, goalChanceTied, goalSources, scoreGoal, type GoalScore } from './goal-objective.ts';
 import { EXPLORE_SAMPLES, SCREENED_DECKS, SCREEN_SAMPLES } from './goal-population.ts';
-import { goalDeckConstraints, goalDeckKey, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
+import { eachLegalDeck, goalDeckConstraints, goalDeckKey, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
 import { chooseOption, defaultOption, lineageCount, resolveTarget, type ChainExit, type Lineage, type Offer, type Target } from './sparks.ts';
 import { BLUE_STAR_BANDS, hasLinkedCard, predictDeck, totalTurns, unlinkedShare, type Prediction } from './stats.ts';
 import { buildSchedule, goalRaces, racePopularity, raceWinChances, scheduleSummary, traineeAptitudes, type Aptitudes, type ScheduledRace } from './races.ts';
@@ -688,20 +688,22 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
 /** The pinned cards are the whole deck. */
 export const deckFixed = (p: Pick<RunPlan, 'pinnedIds' | 'deckResult'>) => p.pinnedIds.length === DECK_SIZE && p.deckResult.deck.every((e) => p.pinnedIds.includes(e.card.id));
 /**
- * How a deck search for `input` can change `plan`'s deck: `cards` when it can pick other cards, `borrow` when the pins
- * fill the deck and it can only borrow a different one of them, null when it cannot change the deck.
+ * How a deck search for `input` can change `plan`'s deck: `cards` when a legal deck has other cards, `borrow` when every
+ * legal deck has its cards and it can only borrow a different one of them, null when it cannot change the deck.
  */
-export function deckSearchChange(plan: Pick<RunPlan, 'pinnedIds' | 'deckResult' | 'trainee'>, input: RunInput, settings: Settings, inventory: Inventory, data: Data): 'cards' | 'borrow' | null {
-  if (!deckFixed(plan) || !plan.trainee) return 'cards';
+export function deckSearchChange(plan: Pick<RunPlan, 'deckResult' | 'trainee'>, input: RunInput, settings: Settings, inventory: Inventory, data: Data): 'cards' | 'borrow' | null {
+  if (!plan.trainee) return 'cards';
   const { deckPool, borrowPool, pinnedIds } = selectablePools(input, settings, inventory, data);
   const rules = goalDeckConstraints({ owned: deckPool, borrows: borrowPool, pinnedIds, borrowFromAll: input.borrowFromAll, traineeId: plan.trainee.charId });
-  if (!rules || rules.bestPins[0] !== rules.size) return 'cards';
-  const cards = plan.deckResult.deck.map((e) => e.card);
-  const decks = cards.filter((borrowed) => {
-    const lent = rules.borrowById.get(borrowed.id), owned = cards.filter((c) => c !== borrowed).map((c) => rules.ownById.get(c.id));
-    return lent && owned.every((o) => o) && rules.legal([{ ...lent, borrowed: true }, ...owned.map((o) => ({ ...o!, borrowed: false }))]);
+  if (!rules) return 'cards';
+  const shown = new Set(plan.deckResult.deck.map((e) => e.card.id)), borrowed = new Set<number | undefined>();
+  let other = false;
+  const all = eachLegalDeck(rules, (deck) => {
+    other = deck.some((e) => !shown.has(e.card.id));
+    borrowed.add(deck.find((e) => e.borrowed)?.card.id);
+    return other;
   });
-  return decks.length > 1 ? 'borrow' : null;
+  return other || !all ? 'cards' : borrowed.size > 1 ? 'borrow' : null;
 }
 
 /** Unlisted extras on another option of a listed extra's events, which a swap would list instead. */
