@@ -77,7 +77,7 @@ export function panelNames(list: PriorityList, base: Omit<Names, 'entry'>): Name
   return {
     ...base,
     entry: (key) => { const w = list.entries.get(key); return w ? entryName(w) : base.skill(key); },
-    family: (id) => { const w = shown(id); return w ? entryName(w) : base.family(id); },
+    family: (id) => { const w = shown(id) ?? list.entries.get(id); return w ? entryName(w) : base.family(id); },
   };
 }
 const weight = (priority: number) => String(preferredWeight(priority));
@@ -98,16 +98,13 @@ export function editText(edit: RunEdit, names: Names): string {
   return `Moves ${name} to just above ${above} in ${TITLE.goal}'s preferred targets${change}.`;
 }
 /** An action's full tooltip: the edit, then everything it changes; for an edit to Parent goal, on these cards. */
-export function actionText(action: Action, subject: WishlistEntry, names: Names, opts: { rival?: string; order?: boolean; searches?: boolean } = {}): string {
+export function actionText(action: Action, subject: WishlistEntry, names: Names, opts: { order?: boolean; searches?: boolean } = {}): string {
   const { edit, change } = action, goal = edit.kind === 'target';
   const said = new Set(edit.kind === 'extras' ? [...edit.remove, ...(edit.add === undefined ? [] : [edit.add])] : []);
   const lines = [editText(edit, names)];
   if (opts.order) lines.push(`More than ${CONTESTED_REQUIRED_MAX} required targets would then compete for events, so the tool keeps ${TITLE.goal}'s order.`);
-  if (!change) lines.push(`${entryName(subject)} and ${opts.rival} would both be required, and the tool then keeps the order of the competing required targets that gives the better parent goal chance.`);
-  else {
-    const outcome = changeLines(change, subject.key, names, said, edit.kind === 'extras' && edit.add !== undefined);
-    lines.push(...(goal ? ['With these cards:', ...outcome] : outcome));
-  }
+  const outcome = changeLines(change, subject.key, names, said, edit.kind === 'extras' && edit.add !== undefined);
+  lines.push(...(goal && outcome.length ? ['With these cards:', ...outcome] : outcome));
   if (goal && opts.searches) lines.push('The deck search then runs again for the changed goal and may pick other cards.');
   return lines.join('\n');
 }
@@ -121,7 +118,7 @@ export function fullText(name: string, lists: readonly string[], free: number): 
 /** Why the tool kept `by` over `name` when both are required. */
 export function decidedText(name: string, by: string, advice: Extract<Advice, { kind: 'decided' }>): string {
   const head = `${name} and ${by} are both required, and the tool kept ${by}`, { kept, other } = advice;
-  if (!kept || !other) return `${head}, which gives the better parent goal chance.`;
+  if (!kept || !other) return `${head}, which gives the better parent goal chance${advice.targetsOnly ? ' for the targeted skills alone; with your extras listed, keeping ' + name + ' would give a better one' : ''}.`;
   if (kept.count !== other.count) return `${head}, which can meet ${kept.count} of ${kept.total} parent goal parts against ${other.count} with ${name} kept instead.`;
   const [k, o] = goalChances(kept, other);
   if (k === o) return kept.preferred > other.preferred ? `${head}: both give a parent goal chance of ${k}, and keeping ${by} gives more preferred sparks.`
@@ -148,17 +145,16 @@ export function rewardAt(t: TextContext, key: number, at: WishlistEvent | undefi
   const w = t.list.entries.get(key)!;
   return at?.skillId != null && at.skillId !== w.skillId ? `${t.names.skill(at.skillId)} (for ${w.form ?? w.name})` : entryName(w);
 }
-export const describe = (t: TextContext, action: Action, subject: WishlistEntry, opts: { rival?: string; order?: boolean } = {}) =>
+export const describe = (t: TextContext, action: Action, subject: WishlistEntry, opts: { order?: boolean } = {}) =>
   actionText(action, subject, t.names, { ...opts, searches: t.searches });
 
 /** Whether a swap gets the incoming extra by removing the listed one, on an option the run then takes without a listing. */
 export const removesOnly = (action: Action) => action.edit.kind === 'extras' && action.edit.add === undefined;
 
-/** The skills an action costs an event, or leaves off the list, besides `w` itself. */
+/** The skills an action costs an event, besides `w` itself. */
 function costNames(action: Action, w: WishlistEntry) {
   const change = action.change;
-  if (!change) return [];
-  return [...new Set([...change.unlisted, ...change.sources.filter((c) => c.entry.key !== w.key && (c.lost.length || c.less.length)).map((c) => c.entry)].map(entryName))];
+  return [...new Set(change.sources.filter((c) => c.entry.key !== w.key && (c.lost.length || c.less.length)).map((c) => entryName(c.entry)))];
 }
 const atCost = (action: Action, w: WishlistEntry) => { const lost = costNames(action, w); return lost.length ? `, at a cost to ${AND.format(lost)}` : ''; };
 /** Where an action moves a target family in Parent goal, for the sentence that sums it up. */
@@ -183,7 +179,6 @@ export function adviceText(t: TextContext, w: WishlistEntry, holder: number, adv
       const making = w.isTarget ? `Making ${family} required` : `Adding ${family} as a required target`;
       const order = `${making} would leave more than ${CONTESTED_REQUIRED_MAX} required targets competing for events, and the tool then keeps ${TITLE.goal}'s order`;
       if (!advice.action) return advice.order ? `${rule} ${order}, where ${rival} comes first.` : rule;
-      if (!advice.action.change) return `${rule} ${making} lets the tool keep the order of the competing required targets that gives the better parent goal chance.`;
       return `${rule} ${advice.order ? `${order}, which` : making} would get it the event${atCost(advice.action, w)}.`;
     }
     case 'raise': {
@@ -223,7 +218,7 @@ export function heldItems(list: PriorityList, holderKey: number): HeldItem[] {
   });
 }
 export const heldChipTip = (t: TextContext, holderKey: number, { w, chain, at, advice, action }: HeldItem) => `${heldTip(t, w, holderKey, chain, at)}\n${describe(t, action, w,
-  advice?.kind === 'required' ? { rival: nameOf(t, advice.by), order: !!advice.order } : {})}`;
+  advice?.kind === 'required' ? { order: !!advice.order } : {})}`;
 export function heldChipLabel(t: TextContext, { w, action }: HeldItem) {
   const edit = action.edit;
   if (edit.kind !== 'target') return entryName(w);
@@ -365,4 +360,4 @@ export function keptOffTip(t: TextContext, w: WishlistEntry, status: ExtraStatus
 export const addTip = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'add' | 'full' }>) =>
   status.kind === 'full' ? fullText(entryName(w), status.lists.map((k) => nameOf(t, k)), status.free) : describe(t, status.action, w);
 
-export const panelTip = (grandmasters: boolean) => `Enter these in independent training's prioritized skills, in this order. ${option1(grandmasters)} So the list holds the skills that move the run off that option, and a targeted skill on it only when a lower entry would otherwise take its event. Targeted skills come from ${TITLE.goal}, in its order, except that where required targets compete for an event, the tool keeps the order that gives the better parent goal chance; change targeted skills there. Below the list, add other skills from this deck; the deck search does not consider them.`;
+export const panelTip = (grandmasters: boolean) => `Enter these in independent training's prioritized skills, in this order. ${option1(grandmasters)} So the list holds the skills that move the run off that option, and a targeted skill on it only when a lower entry would otherwise take its event. Targeted skills come from ${TITLE.goal}, in its order, except that where up to ${CONTESTED_REQUIRED_MAX} required targets compete for events, the tool keeps the order that gives the better parent goal chance; change targeted skills there. Below the list, add other skills from this deck; the deck search does not consider them.`;

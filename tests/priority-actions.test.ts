@@ -39,7 +39,7 @@ const keysOf = (c: ListChange) => ({ listed: c.listed.map((w) => w.key).sort(), 
 /** Applies an offered action's edit, replans, and checks that what the action says it changes is what changes. */
 function replay(s: Setup, list: PriorityList, action: Action) {
   const next = after(s, action.edit), now = listOf(next);
-  if (action.change) assert.deepEqual(keysOf(action.change), keysOf(listChange(list, now, action.edit.kind === 'extras' ? action.edit.remove : [])), 'the action states exactly what its edit changes');
+  assert.deepEqual(keysOf(action.change), keysOf(listChange(list, now, action.edit.kind === 'extras' ? action.edit.remove : [])), 'the action states exactly what its edit changes');
   return { next, now };
 }
 
@@ -93,7 +93,7 @@ test('a reorder moves a family as one target, so its white form stays with its g
 test('a reorder names the added extra it costs', () => {
   const s = setup(SWEEP, [['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred']], ['Lone Wolf']), list = listOf(s), t = textOf(s, list);
   const u = lostOf(list, 'Maverick ○');
-  assert.equal(REASONS.lost.tip(t, u), 'Lucky Seven, higher in Parent goal, takes another option of every event that gives this skill, so it gets no source in this deck. Moving Maverick ○ to just above Lucky Seven in Parent goal would list it, at a cost to Lone Wolf and Lucky Seven.');
+  assert.equal(REASONS.lost.tip(t, u), 'Lucky Seven, higher in Parent goal, takes another option of every event that gives this skill, so it gets no source in this deck. Moving Maverick ○ to just above Lucky Seven in Parent goal would list it, at a cost to Lucky Seven and Lone Wolf.');
   const [item] = heldItems(list, entry(list, 'Lucky Seven').key);
   const text = lines(heldChipTip(t, entry(list, 'Lucky Seven').key, must(item)));
   assert.ok(text.includes('Lone Wolf leaves the list.'));
@@ -223,8 +223,28 @@ test('a move that would still leave a skill off a full list is described but off
   const make = (key: number, isTarget: boolean): WishlistEntry => ({ key, skillId: key, name: `s${key}`, form: null, gated: true, isTarget, role: isTarget ? 'preferred' : 'extra', targetId: isTarget ? key : null, reason: '', weight: 1, events: [], owner: '' });
   const holder = make(1, true), lost = make(2, true);
   const list: PriorityList = { entries: new Map([[1, holder], [2, lost]]), listed: [holder], overflow: [], extras: [], holders: new Map(), got: new Map(), taken: new Map(),
-    unlisted: [{ entry: lost, reason: 'lost', by: 1, advice: { kind: 'raise', above: [1], then: 'full', action: { edit: { kind: 'target', id: 2, role: 'preferred', before: 1 }, change: null } } }] };
+    unlisted: [{ entry: lost, reason: 'lost', by: 1, advice: { kind: 'raise', above: [1], then: 'full', action: { edit: { kind: 'target', id: 2, role: 'preferred', before: 1 }, change: { listed: [], unlisted: [], removed: [], sources: [], steered: [] } } } }] };
   const t: TextContext = { list, searches: false, grandmasters: true, names: panelNames(list, { skill: (k) => `s${k}`, family: (k) => `s${k}`, target: (k) => ({ id: k, role: 'preferred', stars: 2, priority: 0 }) }) };
   assert.deepEqual(heldItems(list, 1), []);
   assert.equal(adviceText(t, lost, 1, list.unlisted[0]!.advice), 'Moving s2 to just above s1 in Parent goal would still leave it off the list: the game takes 10 skills and the list is full.');
+});
+
+test('making a skill required is offered only when it gains an event, not one its chain still reaches anyway', () => {
+  const s = setup(sweepWith(30070), [['Maverick ○', 'required'], ['Levelheaded', 'required'], ['Corner Acceleration ○', 'required'], ['Playtime\'s Over!', 'required'], ['Lucky Seven', 'preferred']]), list = listOf(s);
+  const advice = lostOf(list, 'Lucky Seven').advice;
+  assert.ok(advice?.kind === 'required');
+  if (advice.action) {
+    const { now } = replay(s, list, advice.action);
+    assert.ok(!now.unlisted.some((u) => u.entry.skillId === id('Lucky Seven') && u.reason === 'lost'), 'an offered action wins back the lost event');
+  }
+});
+
+test('making a skill required names what the order the tool then keeps costs other targets', () => {
+  const s = setup(SWEEP, [['Levelheaded', 'required'], ['Lucky Seven', 'preferred']]), list = listOf(s), t = textOf(s, list);
+  const item = heldItems(list, entry(list, 'Lucky Seven').key).find((i) => i.w.skillId === id('Maverick ○'));
+  if (!item) return;
+  const text = lines(heldChipTip(t, entry(list, 'Lucky Seven').key, item));
+  replay(s, list, item.action);
+  for (const c of item.action.change.sources.filter((x) => x.lost.length)) assert.ok(text.some((l) => l.startsWith(`${entryName(c.entry)}: loses`)), `the tooltip names ${entryName(c.entry)}'s loss:\n${text.join('\n')}`);
+  assert.ok(item.action.change.sources.some((c) => c.entry.skillId === id('Levelheaded') && c.lost.length), 'Levelheaded, required, loses its chain event and the action says so');
 });

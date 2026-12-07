@@ -213,7 +213,7 @@ export type ListInput = Pick<RunInput, 'targets' | 'addedExtras'>;
  */
 export type RunEdit = { kind: 'extras'; remove: readonly number[]; add?: number; at?: number }
   | { kind: 'target'; id: number; role: 'required' | 'preferred'; before?: number };
-/** `edit` applied to the latest saved run, so a change another tab saved since is kept. */
+/** `edit` applied to `run`, the latest save. */
 export function applyEdit(run: ListInput, edit: RunEdit): void {
   if (edit.kind === 'extras') {
     const { add, remove } = edit, at = edit.at === undefined ? -1 : run.addedExtras.indexOf(edit.at);
@@ -253,8 +253,8 @@ export interface ListChange {
   sources: SourceChange[];
   steered: { key: string; label: string; from: number; to: number }[];
 }
-/** A panel action: its edit and what that edit changes, or a null `change` when the tool decides the outcome by comparing parent goal chances. */
-export interface Action { edit: RunEdit; change: ListChange | null }
+/** A panel action: its edit and what that edit changes. */
+export interface Action { edit: RunEdit; change: ListChange }
 /**
  * What would get a skill the event a higher targeted skill keeps from it. `raise`: `action` moves it, as a preferred
  * target, just above the first of the targeted skills `above` in Parent goal, which lists it (`listed`), lets the run take
@@ -262,12 +262,13 @@ export interface Action { edit: RunEdit; change: ListChange | null }
  * required and the skill is not; `action` makes it required, or is null when that would still keep it from the event,
  * and `order` marks that too many required targets would then compete for the tool to compare every order. `decided`:
  * both are required, and the order that gives the better parent goal chance (`kept`) was kept over the best that keeps
- * this skill (`other`); `tied` when keeping it gives the same chance; `order`: both are required, and too many required
+ * this skill (`other`), or `targetsOnly` when that holds for the targeted skills but not with the extras listed; `tied`
+ * when keeping it gives the same chance; `order`: both are required, and too many required
  * targets compete for events to compare every order.
  */
 export type Advice = { kind: 'raise'; above: number[]; then: 'listed' | 'default' | 'full'; action: Action }
   | { kind: 'required'; by: number; action: Action | null; order?: true }
-  | { kind: 'decided'; kept?: GoalScore; other?: GoalScore } | { kind: 'tied' } | { kind: 'order' };
+  | { kind: 'decided'; kept?: GoalScore; other?: GoalScore; targetsOnly?: true } | { kind: 'tied' } | { kind: 'order' };
 /**
  * What listing an unlisted extra would do. `add` lists it; `full` would, but the list has `free` places and listing it
  * also lists the targeted skills in `lists`. `swap` competes with listed extra `with`, and `action` takes `with` off the
@@ -570,11 +571,15 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
     if (!by.isTarget) return undefined;
     if (by.role === 'required' && w.role === 'required') return { kind: decided.includes(w.targetId!) && decided.includes(by.targetId!) ? 'decided' : 'order' };
     const family = w.isTarget ? w.targetId : familyOf?.(w.skillId) ?? null;
-    const gains = (list: PriorityList) => (list.got.get(w.key)?.length ?? 0) > 0;
+    /** Whether the list an edit leads to lists `w` or gets it an event, or more of one, that it does not get now. */
+    const gains = (list: PriorityList) => {
+      const change = listChange(now, list);
+      return change.listed.some((x) => x.key === w.key) || change.sources.some((c) => c.entry.key === w.key && (c.gained.length > 0 || c.more.length > 0));
+    };
     const required = (b: WishlistEntry): Advice => {
       if (family === null || !input || !replan) return { kind: 'required', by: b.key, action: null };
-      const edit: RunEdit = { kind: 'target', id: family, role: 'required' }, r = replan(editedInput(input, edit), false);
-      if (!r) return { kind: 'required', by: b.key, action: { edit, change: null } };
+      const edit: RunEdit = { kind: 'target', id: family, role: 'required' }, r = replan(editedInput(input, edit), true);
+      if (!r) return { kind: 'required', by: b.key, action: null };
       const order = r.contested > CONTESTED_REQUIRED_MAX ? { order: true as const } : {};
       return { kind: 'required', by: b.key, action: gains(r.list) ? { edit, change: listChange(now, r.list) } : null, ...order };
     };
@@ -1007,7 +1012,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
       const best = chooseGoal(keeping, 0);
       if (same(best.score, chosen.score)) return { ...u, advice: { kind: 'tied' } };
       const kept = shownScore(String(order)), other = shownScore(best.key);
-      return { ...u, advice: chooseGoal([{ key: 'kept', score: kept, statPower: 0 }, { key: 'other', score: other, statPower: 0 }], 0).key === 'kept' ? { kind: 'decided', kept, other } : { kind: 'decided' } };
+      return { ...u, advice: chooseGoal([{ key: 'kept', score: kept, statPower: 0 }, { key: 'other', score: other, statPower: 0 }], 0).key === 'kept' ? { kind: 'decided', kept, other } : { kind: 'decided', targetsOnly: true } };
     };
     return { ...shown, value: { ...shown.value, list: { ...shown.value.list, unlisted: shown.value.list.unlisted.map(decide) } } };
   }

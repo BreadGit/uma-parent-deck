@@ -377,7 +377,7 @@ test('every reason, advice and action the prioritized skills panel shows for a c
   assert.deepEqual(capped, { kind: 'required', by: snowy, action: null, order: true }, 'no action is offered: the tool would keep Parent goal\'s order, where Snowy Days ○ comes first');
   assert.equal(lostOf(planOn(capDeck, [...threeRequired, [playtime2, 'required']]), playtime2).advice?.kind, 'order', 'made required, Playtime\'s Over! keeps the goal\'s order');
   const compared = lostOf(planOn(capDeck, [[snowy, 'required'], [playtime2, 'preferred']]), playtime2).advice;
-  assert.ok(compared?.kind === 'required' && compared.by === snowy && !compared.order && compared.action?.change === null, 'with two required targets competing, the tool compares orders, and the action leaves the outcome to that comparison');
+  assert.deepEqual(compared, { kind: 'required', by: snowy, action: null }, 'with two required targets competing, the tool compares orders, keeps Snowy Days ○, and so offers no action that would not get Playtime\'s Over! its event');
 
   // The scenario event gives one Blessing, so required Sun's Blessing and Earth's Blessing give the same chance either way.
   const tie = planFor([[byName('Sun\'s Blessing').id, 'required'], [byName('Earth\'s Blessing').id, 'required']]);

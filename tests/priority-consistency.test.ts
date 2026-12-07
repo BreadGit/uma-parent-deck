@@ -128,7 +128,7 @@ function claimedList(before: string[], text: string): string[] {
 
 test('across random saved runs, what the panel says each skill gets matches what the estimate credits, and every action does exactly what its text says', () => {
   const rand = random(20261206);
-  const seen = { add: 0, swap: 0, raise: 0, required: 0, comparison: 0, family: 0, contested: 0, floor: 0 };
+  const seen = { add: 0, swap: 0, raise: 0, required: 0, family: 0, contested: 0, floor: 0 };
   for (let n = 0; n < 4000; n++) {
     const c = makeCase(rand);
     const { list } = listFor(c, c.run, true)!;
@@ -157,23 +157,23 @@ test('across random saved runs, what the panel says each skill gets matches what
       assert.ok(list.listed.length + 1 + x.status.lists.length > c.max, `${x.entry.key} (full) and the targeted skills it brings do not fit; ${where()}`);
     }
 
-    const actions: { subject: WishlistEntry; action: Action; kind: keyof typeof seen; then?: string; rival?: number; order?: boolean }[] = [];
+    const actions: { subject: WishlistEntry; action: Action; kind: keyof typeof seen; then?: string; order?: boolean }[] = [];
     for (const x of list.extras) {
       if (x.status.kind === 'add' || x.status.kind === 'swap') actions.push({ subject: x.entry, action: x.status.action, kind: x.status.kind });
       if (x.status.kind === 'blocked') {
         const a = x.status.advice;
         if (a?.kind === 'raise') actions.push({ subject: x.entry, action: a.action, kind: 'raise', then: a.then });
-        if (a?.kind === 'required' && a.action) actions.push({ subject: x.entry, action: a.action, kind: 'required', rival: a.by, order: !!a.order });
+        if (a?.kind === 'required' && a.action) actions.push({ subject: x.entry, action: a.action, kind: 'required', order: !!a.order });
       }
     }
     for (const u of list.unlisted) {
       const a = u.advice;
       if (a?.kind === 'raise') actions.push({ subject: u.entry, action: a.action, kind: 'raise', then: a.then });
-      if (a?.kind === 'required' && a.action) actions.push({ subject: u.entry, action: a.action, kind: 'required', rival: a.by, order: !!a.order });
+      if (a?.kind === 'required' && a.action) actions.push({ subject: u.entry, action: a.action, kind: 'required', order: !!a.order });
       // Only a required target loses to another required target, and no order is offered for them.
       if (a?.kind === 'decided' || a?.kind === 'order') assert.ok(u.entry.role === 'required' && list.entries.get(u.by!)?.role === 'required', `${u.entry.key} (${a.kind}) and its holder are both required; ${where()}`);
     }
-    for (const { subject, action, kind, then, rival, order } of actions) {
+    for (const { subject, action, kind, then, order } of actions) {
       const what = `${kind} of ${subject.key} (${JSON.stringify(action.edit)})`;
       const next = editedInput(c.run, action.edit);
       const after = listFor(c, next, false)!.list, gotAfter = credited(c, after);
@@ -192,14 +192,12 @@ test('across random saved runs, what the panel says each skill gets matches what
       if (kind === 'required') {
         const edit = action.edit;
         assert.ok(edit.kind === 'target' && next.targets.find((t) => t.id === edit.id)?.role === 'required', `${what} makes it required; ${where()}`);
-        if (action.change) assert.ok(getsAfter, `${what} gets it its event; ${where()}`);
-        else { seen.comparison++; assert.equal(listFor(c, next, false, false), null, `${what} leaves the outcome to the goal chance comparison only when there is one; ${where()}`); }
+        assert.ok(getsAfter, `${what} gets it its event; ${where()}`);
         if (order) assert.ok(listOrders(candidates(c, next.targets), next.targets).contested.length > CONTESTED_REQUIRED_MAX, `${what} says the goal's order is kept only when too many compete; ${where()}`);
       }
       if (action.edit.kind === 'extras') assert.deepEqual(next.targets, c.run.targets, `${what} leaves Parent goal alone; ${where()}`);
       else assert.deepEqual(next.addedExtras, c.run.addedExtras, `${what} leaves the extras alone; ${where()}`);
       const change = action.change;
-      if (!change) continue;
       // The stated changes are the actual difference between the two lists, nothing missing and nothing extra.
       const before = new Set(list.listed.map((w) => w.key)), now = new Set(after.listed.map((w) => w.key));
       assert.deepEqual(keys(change.listed), [...now].filter((k) => !before.has(k)).sort((a, b) => a - b), `${what} names what it lists; ${where()}`);
@@ -217,7 +215,7 @@ test('across random saved runs, what the panel says each skill gets matches what
       // The text names every one of those changes, and no other skill.
       const labelOf = (w: WishlistEntry) => w.form ? `${skillName(w.key)} (for ${w.form})` : skillName(w.key);
       const names: Names = { entry: (k) => { const w = list.entries.get(k) ?? after.entries.get(k); return w ? labelOf(w) : skillName(k); }, skill: skillName, family: familyName, target: (id) => c.run.targets.find((t) => t.id === id) };
-      const text = actionText(action, subject, names, { ...(rival !== undefined ? { rival: skillName(rival) } : {}), order });
+      const text = actionText(action, subject, names, { order });
       const lines = text.split('\n');
       for (const [key, d] of truth) {
         const w = after.entries.get(key) ?? list.entries.get(key)!, label = w.form ? `${skillName(key)} (for ${w.form})` : skillName(key);
@@ -229,8 +227,7 @@ test('across random saved runs, what the panel says each skill gets matches what
       assert.deepEqual(claimedList(list.listed.map(labelOf), text), after.listed.map(labelOf).sort(), `${what}'s text describes the list it leads to; ${where()}\n${text}`);
       const edit = action.edit, named = (w: WishlistEntry) => [skillName(w.key), ...(w.form ? [w.form] : [])];
       const mentioned = new Set([...named(subject), ...[...change.listed, ...change.unlisted, ...change.removed, ...change.sources.map((x) => x.entry)].flatMap(named),
-        ...(edit.kind === 'extras' ? [...edit.remove, ...(edit.add === undefined ? [] : [edit.add])].map(skillName) : [familyName(edit.id), ...(edit.before === undefined ? [] : [familyName(edit.before)])]),
-        ...(rival !== undefined ? named(list.entries.get(rival)!) : [])]);
+        ...(edit.kind === 'extras' ? [...edit.remove, ...(edit.add === undefined ? [] : [edit.add])].map(skillName) : [familyName(edit.id), ...(edit.before === undefined ? [] : [familyName(edit.before)])])]);
       for (const name of text.match(NAME) ?? []) assert.ok(mentioned.has(name), `${what}'s text names ${name}, which it does not change; ${where()}\n${text}`);
     }
   }

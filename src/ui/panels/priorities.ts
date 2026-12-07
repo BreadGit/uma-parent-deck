@@ -58,7 +58,7 @@ function showGoal(targetId: number | null) {
   editor?.querySelector<HTMLElement>('[data-action="remove-target"]')?.focus({ preventScroll: true });
 }
 
-/** Makes an action's edit to the latest saved run, so that a change another tab saved since is kept. */
+/** Makes an action's edit to the latest saved run. */
 const act = (edit: RunEdit) => update((s) => applyEdit(s.run, edit));
 const dismiss = (key: string) => { view.dismissedWarnings = [...view.dismissedWarnings, key]; };
 
