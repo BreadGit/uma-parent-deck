@@ -6590,9 +6590,582 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,890. Base stats 97/100/79/86/88 at 3★ plus the card rows, the Events row and the Inspiration line give 1463/587/1150/642/656; speed above 1,200 counts half, which gives the logged 1,331. The Final Confirmation screenshot shows Sprint selected, G1 17, G2 1, Scheduled 18, Wet Conditions ○ prioritized and Event Boost off. The Career page lists the 18 agenda races, the debut and the three scenario races, with Mile Championship in the Classic Year the one loss. The unique skill reached Lvl 4. The Learn screen showed 2,890 skill points before buying and 23 after; only its top was captured, so notBought lists the two skills whose price was visible after buying, and the list continues below them. Before buying it priced Right-Handed ○ at 81 with a level 1 hint. Wet Conditions ○ had a max hint from Shinko Windy and was bought to ◎. The Events hints hold Wisdom of the Sun at level 3 and Sun's Blessing at level 1. The own sparks list is complete: Legacy Origin follows Grandmasters on the screenshot."
+  },
+  {
+   "id": "real-run-11",
+   "date": "2026-12-07",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front-career-goals",
+   "focus": "Sprint",
+   "races": 12,
+   "wins": 12,
+   "fans": 359071,
+   "stats": [
+    1429,
+    614,
+    1260,
+    745,
+    687
+   ],
+   "skillPoints": 2748,
+   "skillPointsLeft": 1,
+   "rank": "UG3",
+   "rating": 20972,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "A",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "none",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    168,
+    37,
+    120,
+    0,
+    0
+   ],
+   "inspirationCapIncrease": [
+    68,
+    15,
+    42,
+    0,
+    2
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      89,
+      28,
+      84,
+      147,
+      28
+     ],
+     "sp": 229
+    },
+    {
+     "id": 20009,
+     "stats": [
+      28,
+      73,
+      153,
+      28,
+      28
+     ],
+     "sp": 229
+    },
+    {
+     "id": 20005,
+     "stats": [
+      31,
+      73,
+      163,
+      31,
+      31
+     ],
+     "sp": 330
+    },
+    {
+     "id": 30107,
+     "stats": [
+      133,
+      34,
+      86,
+      34,
+      34
+     ],
+     "sp": 257
+    },
+    {
+     "id": 30137,
+     "stats": [
+      50,
+      42,
+      84,
+      42,
+      42
+     ],
+     "sp": 295
+    },
+    {
+     "id": 30078,
+     "stats": [
+      144,
+      71,
+      102,
+      71,
+      71
+     ],
+     "sp": 241
+    }
+   ],
+   "events": {
+    "stats": [
+     907,
+     147,
+     430,
+     300,
+     361
+    ],
+    "sp": 1167
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      2
+     ],
+     [
+      "Winter Runner ○",
+      1
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Front Runner Corners ○",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Feature Act",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Yasuda Kinen",
+      3
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Victory Cheer!",
+      1
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      1
+     ],
+     [
+      "Preferred Position",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      2
+     ],
+     [
+      "Dodging Danger",
+      2
+     ],
+     [
+      "Uma Stan",
+      2
+     ],
+     [
+      "Groundwork",
+      1
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Stamina",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Long",
+     "stars": 3
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Takarazuka Kinen",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Autumn)",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Prudent Positioning",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Leader's Pride",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Savvy ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Groundwork",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tail Held High",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Slipstream",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "High Speed",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Ignited Spirit WIT",
+     "stars": 1
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Firm Conditions ◎",
+    "Winter Runner ○",
+    "Straightaway Adept",
+    "Focus",
+    "Prudent Positioning",
+    "Early Lead",
+    "Breakaway Scheme",
+    "Mile Straightaways ○",
+    "Medium Straightaways ○",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Dodging Danger",
+    "Leader's Pride",
+    "Front Runner Savvy ○",
+    "Groundwork",
+    "Tail Held High",
+    "Slipstream",
+    "Playtime's Over!",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "notBought": [
+    [
+     "Lights of Vaudeville",
+     2,
+     160
+    ],
+    [
+     "Victory Cheer!",
+     2,
+     160
+    ],
+    [
+     "Barcarole of Blessings",
+     4,
+     130
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      4
+     ],
+     [
+      "Winter Runner ○",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      "max"
+     ],
+     [
+      "Ignited Spirit WIT",
+      "max"
+     ],
+     [
+      "Feature Act",
+      3
+     ],
+     [
+      "Front Runner Straightaways ○",
+      "max"
+     ],
+     [
+      "Front Runner Corners ○",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      4
+     ],
+     [
+      "Focus",
+      "max"
+     ],
+     [
+      "Tokyo Racecourse ○",
+      1
+     ],
+     [
+      "Victory Cheer!",
+      2
+     ],
+     [
+      "Preferred Position",
+      2
+     ],
+     [
+      "Dodging Danger",
+      1
+     ],
+     [
+      "Groundwork",
+      4
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Uma Stan",
+      2
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Mile Straightaways ○",
+       3
+      ],
+      [
+       "Late Surger Straightaways ○",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Medium Straightaways ○",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Corners ○",
+       1
+      ],
+      [
+       "Early Lead",
+       3
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "A Small Breather",
+       1
+      ],
+      [
+       "Late Surger Corners ○",
+       1
+      ],
+      [
+       "Hakodate Racecourse ○",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Early Lead",
+       2
+      ],
+      [
+       "Triple 7s",
+       "max"
+      ],
+      [
+       "Slipstream",
+       "max"
+      ]
+     ],
+     "30117": [
+      [
+       "Muddy ○",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       "max"
+      ],
+      [
+       "Got the Spirit!",
+       4
+      ],
+      [
+       "Hesitant Front Runners",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Maverick ○",
+      2
+     ],
+     [
+      "Leader's Pride",
+      1
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Frenzied End Closers",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Maestro of the Mud",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,748. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1659/614/1320/745/687; speed and power above 1,200 count half, which gives the logged 1,429 and 1,260. The Final Confirmation screenshot shows Sprint selected, G1 8, Scheduled 8, Wet Conditions ○ prioritized and Event Boost off. All 12 races were won. No aptitude changed: Medium stayed A and no Aptitude Sparks activated. The Skills tab was captured to its end and lists 22 skills, with Breakaway Scheme, the evolved Escape Artist, in pink. The Learn screen was captured after buying only, with 1 skill point left; notBought lists the three skills whose price was visible, and the list continues below them with Tokyo Racecourse ○ at hint level 1. The Career page was not captured. Wet Conditions ○ got no hint. The own sparks list is complete: Legacy Origin follows Ignited Spirit WIT on the screenshot."
   }
  ],
  "unknowns": [
-  "Which goddess option was taken in runs 1 to 6 and 8 to 10; their hints match the top option, as in the calibration runs. Run 7 prioritized Wisdom of the Sea and its hints are the Sea's."
+  "Which goddess option was taken in runs 1 to 6 and 8 to 11; their hints match the top option, as in the calibration runs. Run 7 prioritized Wisdom of the Sea and its hints are the Sea's."
  ]
 }

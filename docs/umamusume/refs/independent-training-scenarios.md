@@ -277,9 +277,9 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Ten runs made to train a parent, recorded in
+Eleven runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
-4★ as a front runner in runs 1 to 9, with the same parents in each. Runs 1 to 4 used a deck with
+4★ as a front runner in runs 1 to 9 and 11, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
 card and changed the other four, for 63% Race Bonus ([run 5](#run-5-a-deck-with-63-race-bonus)).
 Run 6 used the first deck and added three G1 races ([run 6](#run-6-three-more-races)).
@@ -290,9 +290,10 @@ Run 9 used the first deck with the game's default agenda of eight G1 races and b
 ([run 9](#run-9-the-default-agenda-of-eight-g1-races)).
 Run 10 used the first deck with Kitasan Black [Gilded Shrine to Glory] at 3★ as a front runner, on
 17 G1 races and one G2 ([run 10](#run-10-another-trainee)).
-Runs 1 to 3, 5 to 7, 9 and 10 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
+Run 11 repeated run 9 and bought skills ([run 11](#run-11-the-default-agenda-repeated-with-skills-bought)).
+Runs 1 to 3, 5 to 7 and 9 to 11 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
 and 8 entered 17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was
-second in the Yasuda Kinen and run 8 in the Mile Championship. Run 9 logged 12 races and won all.
+second in the Yasuda Kinen and run 8 in the Mile Championship. Runs 9 and 11 logged 12 races each and won all.
 Run 10 logged 22 races and was second in the Classic Mile Championship.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
@@ -586,6 +587,47 @@ The run was second in the Classic Mile Championship and won the other 21.
 - Wet Conditions ○ had a max hint from Shinko Windy and was bought to ◎. The Learn screen showed
   2,890 skill points before buying and 23 after.
 
+### Run 11: the default agenda repeated, with skills bought
+
+Run 9 again: the first deck, the Sprint focus and the default agenda of eight G1 races, 12 races
+logged and all won. This run bought skills.
+
+| | Run 11 |
+|---|---|
+| Final stats | 1429/614/1260/745/687 |
+| Skill points | 2,748 |
+| Fans | 359,071 |
+| Rank, rating | UG3, 20,972 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 89/28/84/147/28, 229 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 28/73/153/28/28, 229 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 31/73/163/31/31, 330 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 133/34/86/34/34, 257 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 50/42/84/42/42, 295 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 144/71/102/71/71, 241 |
+| Card rows, summed | 475/321/672/353/234, 1,581 |
+| Events row | 907/147/430/300/361, 1,167 |
+| Inspiration line | 168/37/120/0/0 |
+| Stat cap increases | 68/15/42/0/2 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- The card rows equal run 9's in every cell of every card, and the fans equal run 9's 359,071.
+  Each card's skill points are 3 to 5 below run 9's, 1,581 against 1,604 in all.
+- The Events row totals 2,145, 50 above run 9's, with speed 907 against 887 and guts 300 against
+  263. The two rows at 12 races average 897/150/428/282/364, where the five Sprint rows with this
+  deck at 21 and 22 races (runs 1, 2, 3, 7 and 10) average 785/170/400/272/345: 112 more speed
+  with nine or ten fewer races, and 148 more in all.
+- The Events row's skill points, 1,167, are 80 above run 9's; the two average 1,127
+  ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)).
+- The Inspiration line is 15, 4 and 7 below run 9's in speed, stamina and power. Medium stayed A
+  and no Aptitude Sparks activated, where run 9's rose to S.
+- The rating is the stat score of the final stats, 14,528, plus 850 for the unique skill at Lvl 5
+  and 5,594 for the 21 other skills on the Skills tab. It is the highest of the eleven runs: the
+  stat score is 91 above run 9's, and the runs at 21 to 24 races rated 17,732 to 19,034.
+- The Learn screen showed 1 skill point left after buying, with Lights of Vaudeville at 160,
+  Victory Cheer! at 160 and Barcarole of Blessings at 130 not bought.
+- Wet Conditions ○ got no hint, as in run 9. Winter Runner ○, hinted by the Inspiration at level
+  2 and bought, is in no other real run's hints.
+
 ## Race Bonus and the Events skill points
 
 The Events row's skill points against the deck's Race Bonus, the sum of the cards' Race Bonus at
@@ -608,6 +650,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Real run 8 | Grandmasters | 21 | 25% | 1,563 |
 | Real run 9 | Grandmasters | 12 | 25% | 1,087 |
 | Real run 10, another trainee | Grandmasters | 22 | 25% | 1,561 |
+| Real run 11 | Grandmasters | 12 | 25% | 1,167 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -629,10 +672,11 @@ alone gives the amount a race gives before the bonus:
   the bonus. The trainee, deck, parents and player are the same, and one of the three added races
   was a second place. The four runs at 21 races have a standard deviation of 29, which puts about
   9 either side of the 38.4.
-- Grandmasters, real run 9 and real runs 1 to 4, 7 and 8, 12 to 21 races at 25%: 53.2 a race, 42.6
-  before the bonus. The trainee, deck, parents and player are the same. One run at 12 races and a
-  standard deviation of 29 among the six at 21 put about 3 either side of the 42.6. From 12 to 24
-  races the real runs give 51.2 a race, 40.9 before the bonus.
+- Grandmasters, real runs 9 and 11 and real runs 1 to 4, 7 and 8, 12 to 21 races at 25%: 48.8 a
+  race, 39.0 before the bonus. The trainee, deck, parents and player are the same. The two runs at
+  12 races, 80 apart, and a standard deviation of 29 among the six at 21 put about 4 either side
+  of the 39.0. From 12 to 24 races the real runs give 47.8 a race, 38.3 before the bonus. Run 9
+  alone gave 53.2 a race, 42.6 before the bonus.
 
 Pairs at one race count with different Race Bonus, against what 44 to 46 a race predicts:
 
