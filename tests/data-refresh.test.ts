@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { REFRESH_PATHS, changedSources, contentForComparison, snapshotDigest } from '../scripts/data-refresh.ts';
-import { RECORD_FILE } from '../scripts/keep-wiki-state.ts';
+import { RECORDS } from '../scripts/keep-request-records.ts';
 import recorded from '../data/raw/hashes.json' with { type: 'json' };
 
 test('a refresh is due when a recorded source file has a new hash in the GameTora manifest', () => {
@@ -41,8 +41,8 @@ test('refresh comparison ignores fitting roundoff but retains source and model c
   assert.notDeepEqual(contentForComparison('data/raw/support-cards.json', original), contentForComparison('data/raw/support-cards.json', refitted));
 });
 
-test('the wiki request record and its lock are outside the data snapshot', async (t) => {
-  for (const path of REFRESH_PATHS) assert.ok(!`${RECORD_FILE}.lock`.startsWith(`${path}/`) && !RECORD_FILE.startsWith(`${path}/`) && RECORD_FILE !== path, path);
+test('the source request records and their locks are outside the data snapshot', async (t) => {
+  for (const { file } of RECORDS) for (const path of REFRESH_PATHS) assert.ok(!`${file}.lock`.startsWith(`${path}/`) && !file.startsWith(`${path}/`) && file !== path, path);
   const root = await mkdtemp(join(tmpdir(), 'uma-snapshot-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const path of REFRESH_PATHS) {
@@ -51,10 +51,34 @@ test('the wiki request record and its lock are outside the data snapshot', async
   }
   await writeFile(join(root, 'data', 'cards.json'), '[]');
   const before = await snapshotDigest(root);
-  await mkdir(join(root, dirname(RECORD_FILE)), { recursive: true });
-  await writeFile(join(root, RECORD_FILE), '{"wait":{}}');
-  await writeFile(join(root, `${RECORD_FILE}.lock`), '1');
+  for (const { file } of RECORDS) {
+    await mkdir(join(root, dirname(file)), { recursive: true });
+    await writeFile(join(root, file), '{"wait":{}}');
+    await writeFile(join(root, `${file}.lock`), '1');
+  }
   assert.equal(await snapshotDigest(root), before);
   await writeFile(join(root, 'data', 'raw', 'umamusu-wiki-skills.json'), '{}');
   assert.notEqual(await snapshotDigest(root), before, 'the cache is data');
+});
+
+test('the update workflow keeps the request records after any failure, and a stopped source fails the run without holding back the deploy', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/update-data.yml', import.meta.url), 'utf8');
+  const step = (name: string) => workflow.split('\n      - ').find((s) => s.startsWith(`name: ${name}`)) ?? '';
+  const keep = step('Keep the source request records');
+  assert.match(keep, /if: always\(\) && steps\.base\.outcome == 'success'/, 'it runs after a failed --due check or refresh');
+  assert.match(keep, /continue-on-error: true/, 'its own failure does not stop the data commit');
+  assert.match(keep, /node scripts\/keep-request-records\.ts/);
+  assert.match(workflow, /attention: \$\{\{ steps\.keep\.outputs\.attention \}\}/);
+  const sources = workflow.slice(workflow.indexOf('\n  sources:'), workflow.indexOf('\n  deploy:'));
+  assert.match(sources, /needs: refresh\n    if: always\(\)/);
+  assert.match(sources, /if: needs\.refresh\.outputs\.attention != 'false'[\s\S]*exit 1/, 'only an explicit all-clear passes');
+  const deploy = workflow.slice(workflow.indexOf('\n  deploy:'));
+  assert.match(deploy, /needs: refresh\n/, 'the deploy does not wait on the sources check');
+});
+
+test('each committed source request record can be read', async () => {
+  for (const { file, validate } of RECORDS) {
+    const text = await readFile(join(import.meta.dirname, '..', file), 'utf8').catch(() => null);
+    if (text !== null) assert.doesNotThrow(() => validate(JSON.parse(text)), file);
+  }
 });

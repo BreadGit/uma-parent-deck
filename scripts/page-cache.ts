@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isPlainObject } from '../src/types.ts';
 import { CHAR_PAGE_GROUPS, REWARD_ID_OFFSET } from './event-import.ts';
+import { withoutScripts, withoutTags } from './source-request.ts';
 
 export type PageRevision = { input: string; payload: string };
 /** The source row a page belongs to: a support card, or a character card for character and outfit pages. */
@@ -66,8 +67,7 @@ export const UNLOCK_LINE = /^Unlocked at level \d+$/;
 
 /** Inline formatting must not split an effect before its value or activation condition. */
 export function uniqueEffectText(page: string): string {
-  const text = page.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<\/?(?:div|p|h[1-6]|br)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '');
+  const text = withoutTags(withoutScripts(page), (tag) => (/^<\/?(?:div|p|h[1-6]|br)\b/i.test(tag) ? '\n' : ''));
   const after = text.split(/Unique Effect\s*\n/)[1] ?? '';
   const line = after.split('\n').map(l => l.trim()).find(l => l && !UNLOCK_LINE.test(l));
   if (!line) throw new Error('No unique effect description');

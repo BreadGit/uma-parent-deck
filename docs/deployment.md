@@ -54,7 +54,7 @@ release's code, so production carries the newest data without waiting for a rele
 the build gate both steps: `main` receives only data that passes them against `main`, and the deploy
 happens only when they and the browser suites pass against the released code. Data the released code
 rejects stays on `main` and ships with the next release; the run summary says which happened. A
-failed refresh leaves the site unchanged and changes `main` at most by the wiki request record below. The data checks are the tests behind
+failed refresh leaves the site unchanged and changes `main` at most by the request records below. The data checks are the tests behind
 `npm run check:data` in [package.json](../package.json). A push made with the workflow's token starts
 no CI run, so the workflow's own validation stands in for it. The workflow's manual **Run workflow**
 button forces a refresh.
@@ -64,15 +64,18 @@ explains why in its summary. The validated data remains on `main` for the next r
 
 Each scheduled run first asks GameTora's manifest whether any source file the snapshot uses has
 changed, and refreshes only then; run `node scripts/refresh-data.ts --help` for the details. The skill
-ratings refresh only within such a run: at most one request for umamusu.wiki's list of skills and as many
-evolved skill pages as the `UMAMUSU_WIKI` policy in `scripts/source-request.ts` caps a run at, none while a
-refusal or wait is recorded. A failed wiki request does not fail the run: the run keeps the cached values and
-shows a warning in its summary. Right after the refresh, `scripts/keep-wiki-state.ts` pushes the wiki's request
-record to `main` when the run changed it, even if the refresh failed. The data commit leaves the record out, and the
-run checks out `main`'s tip so a queued run sees it
-([umamusu.wiki skill ratings](data-quality.md#umamusuwiki-skill-ratings)). GitHub
-can start scheduled runs hours late, which only delays a refresh. A run that cannot reach the manifest
-fails, so an outage or a refresh the importer rejects shows as a failed run until it is resolved.
+ratings refresh only within such a run. Requests to both sources follow the limits in
+[source requests](data-quality.md#source-requests), and while a stop is in force for a source, the run
+makes no request to it. A GameTora answer that stops requests fails the refresh. One from the wiki keeps
+the cached ratings, so the refresh carries on and its data is committed and deployed as usual. After the `--due` check and the
+refresh, whether or not they failed, `scripts/keep-request-records.ts` pushes the two sources' request
+records to `main` when the run changed them; the data commit leaves them out, and each run checks out
+`main`'s tip so a queued run sees them. A separate **Check the data sources** job then fails the run when a
+refusal is in force for either source, a source began a wait in this run, a wiki pending value conflicts
+with `main`'s, the wiki cache or a pending value stops requests, or the records could not be kept, so a stop always ends in a failed run; it does not hold
+back the deploy. GitHub can start scheduled runs hours late,
+which only delays a refresh. An outage or a refresh the importer rejects shows as a failed run until it is
+resolved.
 
 GitHub can
 [disable scheduled workflows after 60 days without repository activity](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow);

@@ -1,15 +1,18 @@
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { errorMessage } from '../src/types.ts';
+import { errorMessage, isGameIdKey } from '../src/types.ts';
 
 /** A generic browser user agent: requests to sources carry nothing that identifies this tool or its user. */
 export const BROWSER_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36';
 
 /**
- * GameTora load policy: requests at least `delayMs` apart, no identifying headers, and at most `attempts` requests per
- * file, counting retries and redirects within gametora.com. Only a missing answer or a plain server error is retried, and
- * a refusal or bot check stops the run.
+ * GameTora load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, at most
+ * `attempts` requests per file counting retries and redirects within gametora.com, and at most `requestsPerRun` in a
+ * run: the --due check may make `attempts` of them, and the fetch the rest. Only no answer or a plain server error is
+ * retried, after a backoff and at most `longestRetryWaitMs`; when the retries do not clear it, requests wait `backoffMs`
+ * or longer if Retry-After asks. Any other answer that is not the expected file stops every request until someone has
+ * checked it (gametora-request.ts).
  */
 export const GAMETORA = {
   base: 'https://gametora.com',
@@ -19,6 +22,8 @@ export const GAMETORA = {
   maxBytes: 32 * 1024 * 1024,
   attempts: 3,
   longestRetryWaitMs: 60_000,
+  requestsPerRun: 1_500,
+  backoffMs: 86_400_000,
 } as const;
 /** GameTora's list of its static feed files, each with the hash of its current version. */
 export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json`;
@@ -26,13 +31,19 @@ export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json
 /**
  * umamusu.wiki load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, no retry
  * and no redirect. A refresh reads the list of skills once and at most `skillPagesPerRun` evolved skill pages, only
- * those it has no value for. A plain server error or no answer waits `backoffMs`, or longer if Retry-After asks; any
- * other answer that is not the expected page stops every request until someone has checked it.
+ * those it has no value for; an evolved skill whose page is cleanly missing is skipped for `missingSkipMs`. A plain
+ * server error or no answer waits `backoffMs`, or longer if Retry-After asks; any other answer that is not the expected
+ * page stops every request until someone has checked it.
  */
 export const UMAMUSU_WIKI = {
   listPage: 'https://umamusu.wiki/Game:List_of_Skills',
   listPageName: 'Game:List_of_Skills',
-  skillPage: (id: string) => `https://umamusu.wiki/Game:Skills/${id}`,
+  skillPageBase: 'https://umamusu.wiki/Game:Skills/',
+  /** An evolved skill's page; the id must be a canonical skill id. */
+  skillPage: (id: string) => {
+    if (!isGameIdKey(id)) throw new Error(`${JSON.stringify(id)} is not a skill id`);
+    return `https://umamusu.wiki/Game:Skills/${id}`;
+  },
   skillPageName: 'Game:Skills/',
   license: 'CC BY-SA 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
@@ -41,8 +52,8 @@ export const UMAMUSU_WIKI = {
   timeoutMs: 30_000,
   maxBytes: 3 * 1024 * 1024,
   skillPagesPerRun: 20,
-  maxSkillPagesPerRun: 250,
   backoffMs: 86_400_000,
+  missingSkipMs: 30 * 86_400_000,
 } as const;
 
 /** Milliseconds on a clock that only moves forward, and a sleep on the same clock. */
@@ -50,26 +61,25 @@ export interface Clock { now(): number; sleep(ms: number): Promise<unknown> }
 export const MONOTONIC: Clock = { now: () => performance.now(), sleep: (ms) => sleep(ms) };
 
 /**
- * Spaces requests at least `delayMs` apart on a monotonic clock and counts them. Pass `wait` to requestSource.
- * `settle` waits until a request could follow the last one; `hold` spaces the next request as if one were made now.
+ * Spaces requests at least `delayMs` apart on a monotonic clock and counts them: `wait` before each request, `hold` once
+ * its answer has ended. A new throttle starts as if a request had just ended.
  */
-export function createThrottle(delayMs: number = GAMETORA.delayMs, clock: Clock = MONOTONIC) {
-  let last: number | undefined, count = 0;
-  const settle = async () => {
-    if (last === undefined) return;
-    const next = last + delayMs;
-    // A timer can fire a millisecond early by the clock, so wait until the full delay has passed.
-    for (let ms = next - clock.now(); ms > 0; ms = next - clock.now()) await clock.sleep(ms);
-  };
+export function createThrottle(delayMs: number, clock: Clock = MONOTONIC) {
+  let last = clock.now(), count = 0;
   return {
-    async wait() { await settle(); last = clock.now(); count++; },
-    settle,
+    async wait() {
+      const next = last + delayMs;
+      // A timer can fire a millisecond early by the clock, so wait until the full delay has passed.
+      for (let ms = next - clock.now(); ms > 0; ms = next - clock.now()) await clock.sleep(ms);
+      last = clock.now();
+      count++;
+    },
     hold() { last = clock.now(); },
     get count() { return count; },
   };
 }
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', NonBreakingSpace: ' ' };
 /** Decodes HTML character references; `unknown` gives the text for one it cannot decode. */
 export function decodeEntities(text: string, unknown: (name: string) => string) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, name: string) => {
@@ -80,13 +90,64 @@ export function decodeEntities(text: string, unknown: (name: string) => string) 
 }
 /** HTML without its comments; a comment left open runs to the end, as in a browser. */
 export const withoutComments = (html: string) => html.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+/** HTML with each script, style and template element replaced by a space; one left open runs to the end. Linear time. */
+export function withoutScripts(html: string): string {
+  const open = /<(script|style|template)\b/gi, parts: string[] = [];
+  let at = 0;
+  for (let start = open.exec(html); start; open.lastIndex = at, start = open.exec(html)) {
+    parts.push(html.slice(at, start.index), ' ');
+    const close = new RegExp(`</${start[1]}\\s*>`, 'gi');
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(html);
+    at = end ? close.lastIndex : html.length;
+    if (!end) break;
+  }
+  parts.push(html.slice(at));
+  return parts.join('');
+}
+/** HTML with every tag replaced by `gap`, or by what `gap` gives for the tag; a `<` with no `>` after it is text. Linear time. */
+export function withoutTags(html: string, gap: string | ((tag: string) => string) = ''): string {
+  const parts: string[] = [];
+  let at = 0;
+  for (let open = html.indexOf('<'); open >= 0; open = html.indexOf('<', at)) {
+    const close = html.indexOf('>', open + 1);
+    if (close < 0) break;
+    parts.push(html.slice(at, open), typeof gap === 'string' ? gap : gap(html.slice(open, close + 1)));
+    at = close + 1;
+  }
+  parts.push(html.slice(at));
+  return parts.join('');
+}
+/** The pieces of `text` between each `open` and the next `close` after it, left to right. Linear time. */
+export function between(text: string, open: string, close: string): string[] {
+  const pieces: string[] = [];
+  for (let start = text.indexOf(open); start >= 0;) {
+    const end = text.indexOf(close, start + open.length);
+    if (end < 0) break;
+    pieces.push(text.slice(start + open.length, end));
+    start = text.indexOf(open, end + close.length);
+  }
+  return pieces;
+}
+/** `text` without each piece from an `open` to the next `close` after it. Linear time. */
+export function withoutBetween(text: string, open: string, close: string): string {
+  const parts: string[] = [];
+  let at = 0;
+  for (let start = text.indexOf(open); start >= 0; start = text.indexOf(open, at)) {
+    const end = text.indexOf(close, start + open.length);
+    if (end < 0) break;
+    parts.push(text.slice(at, start));
+    at = end + close.length;
+  }
+  parts.push(text.slice(at));
+  return parts.join('');
+}
 /** The text a reader sees, in lower case: scripts and styles dropped, tags replaced by `gap`, entities decoded, spaces collapsed. */
 export const visibleText = (html: string, gap = '') =>
-  decodeEntities(withoutComments(html).replace(/<(script|style|template)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, ' ').replace(/<[^>]*>/g, gap), (e) => e)
-    .replace(/\s+/g, ' ').toLowerCase();
+  decodeEntities(withoutTags(withoutScripts(withoutComments(html)), gap), (e) => e).replace(/\s+/g, ' ').toLowerCase();
 
 const BOT_PROMPT = /\b(?:not an? (?:ro)?bot|(?:verify|verifying|confirm|prove)(?: that)? you(?: are|'re|’re) (?:an? )?human|are you (?:an? )?(?:human|robot)|(?:complete|solve|enter) the captcha|checking your browser|checking if the site connection is secure)\b/;
-const CHALLENGE_MARKUP = /<title>\s*just a moment|\/cdn-cgi\/challenge-platform\/|_cf_chl_opt|\bclass\s*=\s*["'][^"']*\b(?:cf-turnstile|g-recaptcha|h-captcha)\b|\bsrc\s*=\s*["'][^"']*(?:challenges\.cloudflare\.com|hcaptcha\.com|google\.com\/recaptcha|\.within\.website\/)|\bid\s*=\s*["']anubis_/i;
+const CHALLENGE_MARKUP = /<title>\s*just a moment|\/cdn-cgi\/challenge-platform\/|_cf_chl_opt|\bclass\s*=\s*["'][^"']*\b(?:cf-turnstile|g-recaptcha|h-captcha)\b|challenges\.cloudflare\.com|hcaptcha\.com|google\.com\\?\/recaptcha|recaptcha\.net|\.within\.website\b|\bid\s*=\s*["']anubis_/i;
 /** Whether a page is a bot check: a prompt in its visible text, or a challenge product's markup outside comments. */
 export function isBotCheck(html: string): boolean {
   const markup = withoutComments(html);
@@ -178,56 +239,4 @@ export function requestOnce(url: string, { userAgent, timeoutMs, maxBytes, ca }:
     req.on('error', (error) => end(errorMessage(error)));
     req.end();
   });
-}
-
-/** GameTora answered with a refusal or a bot check: the run makes no further request. */
-export class SourceBlocked extends Error {}
-/** GameTora's answer to one file. */
-export interface SourceResponse { status: number; ok: boolean; bytes: Buffer; text(): string }
-
-const isHtml = (head: Head) => headerValues(head, 'content-type').some((v) => /^text\/html\b/i.test(v));
-const onGameTora = (url: URL) => url.protocol === 'https:' && (url.hostname === 'gametora.com' || url.hostname.endsWith('.gametora.com'));
-
-/**
- * Requests one file under the GAMETORA policy, calling `beforeRequest` before every request. Returns a 2xx answer, or
- * an error status below 500 without Retry-After. Throws SourceBlocked on HTTP 401, 403 or 429 or a bot check, and an
- * Error on a server error the retries did not clear, a Retry-After not waited out, an unreadable, encoded, oversized
- * or cut-short answer, or when every attempt went unanswered.
- */
-export async function requestSource(url: string, beforeRequest: () => Promise<void>,
-  { attempts = GAMETORA.attempts as number, timeoutMs = GAMETORA.timeoutMs as number, wait = (ms: number) => sleep(ms), ca }:
-  { attempts?: number; timeoutMs?: number; wait?: (ms: number) => Promise<unknown>; ca?: string } = {}): Promise<SourceResponse> {
-  if (!Number.isSafeInteger(attempts) || attempts < 1) throw new Error('attempts must be a whole number from 1');
-  let target = url;
-  for (let attempt = 1; ; attempt++) {
-    await beforeRequest();
-    let reply: Reply;
-    try {
-      reply = await requestOnce(target, { ...GAMETORA, timeoutMs, ...(ca ? { ca } : {}) });
-    } catch (error) {
-      if (!(error instanceof NoAnswer) || attempt >= attempts) throw new Error(`${target}: ${errorMessage(error)}`);
-      await wait(GAMETORA.delayMs * 2 ** (attempt - 1));
-      continue;
-    }
-    const { status } = reply;
-    if ([401, 403, 429].includes(status) || headerValues(reply, 'cf-mitigated').length || (isHtml(reply) && isBotCheck(reply.bytes.toString('utf8')))) {
-      throw new SourceBlocked(`${target}: GameTora answered HTTP ${status} or a bot check; no further request is made this run.`);
-    }
-    const codings = contentCodings(reply);
-    if (codings.length) throw new Error(`${target}: the answer is encoded (${codings.join(', ')}), which was not asked for.`);
-    if (!reply.complete && status >= 200 && status < 300) throw new Error(`${target}: ${reply.problem}`);
-    const retryAt = longestRetryAfter(reply, Date.now());
-    const retryWait = retryAt === undefined ? 0 : retryAt === null ? Infinity : retryAt - Date.now();
-    if (attempt < attempts && [500, 502, 503, 504].includes(status) && retryWait <= GAMETORA.longestRetryWaitMs) {
-      await wait(Math.max(GAMETORA.delayMs * 2 ** (attempt - 1), retryWait));
-      continue;
-    }
-    if (status >= 500 || retryAt !== undefined) {
-      throw new Error(`${target}: GameTora answered HTTP ${status}${retryAt === undefined ? '' : ` and asked to wait (Retry-After ${headerValues(reply, 'retry-after').join(', ')})`}; no further request is made this run.`);
-    }
-    const location = headerValues(reply, 'location')[0];
-    const next = status >= 300 && status < 400 && location !== undefined ? new URL(location, target) : undefined;
-    if (attempt < attempts && next && (next.origin === new URL(url).origin || onGameTora(next))) { target = next.href; continue; }
-    return { status, ok: status >= 200 && status < 300, bytes: reply.bytes, text: () => reply.bytes.toString('utf8') };
-  }
 }

@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "fetch": "node scripts/fetch-gametora.ts --download-only && node scripts/fetch-event-names.ts && node scripts/fetch-gametora.ts --normalize-only && node scripts/fetch-skill-ratings.ts && npm run fit && npm run check:data",
+    "fetch": "node scripts/fetch-gametora.ts && node scripts/fetch-skill-ratings.ts && npm run fit && npm run check:data",
     "fit": "python3 analysis/fit_stat_model.py",
     "test": "node --test --test-concurrency=2 tests/*.test.ts",
     "test:quick": "SKIP_ANALYSIS=1 node --test --test-concurrency=2 tests/*.test.ts",
