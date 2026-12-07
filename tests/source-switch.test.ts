@@ -6,7 +6,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GAMETORA, GAMETORA_MANIFEST, requestOnce } from '../scripts/source-request.ts';
-import { DAY_MS, SourceRun, SourceStopped, SwitchOff, oneLine, readLocalSwitch, resumeLocal, withSourceRun } from '../scripts/source-switch.ts';
+import { DAY_MS, SourceRun, SourceStopped, SwitchOff, localState, oneLine, readLocalSwitch, resumeLocal, withSourceRun } from '../scripts/source-switch.ts';
 import { jsonFile, openGameTora, requestGameTora } from '../scripts/gametora-request.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -139,6 +139,29 @@ test('a process killed between switching off and on leaves the switch off, with 
   assert.equal((await resumeLocal({ file, now: () => NOW + DAY_MS })).on, true);
   assert.equal(await readLocalSwitch(file), undefined);
   assert.deepEqual(server.urls, ['/file'], 'nothing else was sent');
+});
+
+test('asking for the status only reads the switch', async (t) => {
+  const { file } = await temp(t);
+  const status = () => script(['scripts/source-switch.ts'], { UMA_SOURCE_SWITCH: file });
+  const run = await SourceRun.start({ file, now: () => NOW });
+  const running = await readFile(file, 'utf8');
+  const shown = await localState({ file, now: () => NOW + 1000 });
+  assert.equal(shown.on, false);
+  assert.match(shown.message, /a fetch started at .* has not finished cleanly\. .* at 2026-12-07T00:00:01\.000Z or later, a day after the failure at 2026-12-06T00:00:01\.000Z\. /,
+    'a fetch that recorded no failure time counts as failed now');
+  assert.match(shown.message, / No failure time is recorded yet, so it counts as now; the next fetch or resume records it\.$/);
+  assert.equal(status().status, 1);
+  assert.equal(await readFile(file, 'utf8'), running, 'a running fetch keeps its record as it wrote it');
+  await run.fail('GameTora asked to wait', NOW + 3 * DAY_MS);
+  const stopped = await readFile(file, 'utf8');
+  assert.equal(status().status, 1);
+  assert.equal((await localState({ file })).on, false);
+  assert.equal(await readFile(file, 'utf8'), stopped, 'a recorded stop keeps its failure time and Retry-After');
+  await writeFile(file, 'garbage');
+  assert.equal(status().status, 1);
+  assert.match((await localState({ file })).message, /switched off since .*: the switch .* cannot be read \(/);
+  assert.equal(await readFile(file, 'utf8'), 'garbage', 'a switch that cannot be read stays as it is');
 });
 
 test('a clean run leaves a switch-off record it did not write in place', async (t) => {

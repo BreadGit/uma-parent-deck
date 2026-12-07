@@ -185,12 +185,13 @@ export async function resumeLocal({ file = localSwitchFile(), now = Date.now }: 
   return { on: true, message: 'Requests to GameTora and umamusu.wiki are on again.' };
 }
 
-/** The local switch's state as a message, and whether it is on. */
+/** The local switch's state as a message, and whether it is on. Only reads: a failure time not recorded counts as `now`. */
 export async function localState({ file = localSwitchFile(), now = Date.now }: { file?: string; now?: () => number } = {}): Promise<{ on: boolean; message: string }> {
   let off: Off | undefined;
-  try { off = await readLocalSwitch(file); } catch { off = { since: iso(now()), reason: 'unreadable' }; }
+  try { off = await readLocalSwitch(file); } catch (error) { off = { since: iso(now()), reason: errorMessage(error) }; }
   if (!off) return { on: true, message: 'Requests to GameTora and umamusu.wiki are on.' };
-  return { on: false, message: offMessage(await offWithFailure(file, now()), LOCAL_RESUME) };
+  const message = offMessage({ ...off, failedAt: off.failedAt ?? iso(now()) }, LOCAL_RESUME);
+  return { on: false, message: off.failedAt ? message : `${message} No failure time is recorded yet, so it counts as now; the next fetch or resume records it.` };
 }
 
 /** Runs an entry point: an error ends the process with exit code 1 and one line per message, never fetched text on a line of its own. */

@@ -34,12 +34,13 @@ leaves it off with nothing left to do: an unexpected answer, a timeout, an error
 killed process, or reaching a cap. If the switch cannot be read or switched off, nothing is sent.
 While it is off, every run fails before sending anything and says since when, why if known, and how to
 resume. Resuming is allowed a day after the failure at the earliest, or at the time a site's Retry-After
-names if that is later; a failure whose time was not recorded counts from when a run found the switch
-off.
+names if that is later. A failure whose time was not recorded, such as a killed fetch, counts from when
+the next fetch or resume finds the switch off; until then the status shows the resume time as if it
+failed now.
 
 - **Local runs** use a file, which exists while requests are off; `node scripts/source-switch.ts --help`
-  says where it is, shows the state without an option and resumes with `--resume`. Deleting the file
-  switches requests on without the wait.
+  says where it is, shows the state without an option, never changing it, and resumes with `--resume`.
+  Deleting the file switches requests on without the wait.
 - **The scheduled workflow** uses a branch; see [game data updates](deployment.md#game-data-updates).
 
 An answer is unexpected unless it is the whole file asked for (`judge` in `scripts/source-host.ts` lists
