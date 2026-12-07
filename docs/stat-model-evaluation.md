@@ -252,14 +252,15 @@ accuracy estimate for a new deck or trainee. The Our Grand Concert run is not us
 
 ### Real runs
 
-Nine runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
+Ten runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
 logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 4 share a deck with
 two of the calibration deck's cards (Agnes Digital and Progenitors and Guides) and 25% Race Bonus.
 Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
 Run 7 repeated the first deck and agenda with Wisdom of the Sea as a second prioritized skill.
 Run 8 repeated run 4.
 Run 9 used the first deck with the game's default agenda of eight G1 races, 12 logged, and bought no skills.
-Runs 1 to 3, 5 to 7 and 9 used the Sprint focus and runs 4 and 8 the Balanced focus. The Predicted columns are the current model's, which
+Run 10 used the first deck with a third trainee (Kitasan Black at 3★, front runner) on 17 G1 races and one G2, 22 logged.
+Runs 1 to 3, 5 to 7, 9 and 10 used the Sprint focus and runs 4 and 8 the Balanced focus. The Predicted columns are the current model's, which
 `tests/calibration.test.ts` reproduces from the record. The prediction made before run 1 had no
 Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The parents' blue sparks
 given to the planner match their screenshots, and the replay enters the skill sparks of both
@@ -353,10 +354,36 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Fans | 357,667 | 359,071 (-0.4%) |
 | Stat score | 14,010 | 14,437 (-3.0%) |
 
+| | Predicted, Kitasan Black | Run 10 |
+|---|---|---|
+| Logged races, wins | 22, 21.5 | 22, 21 |
+| Final stats | 1322/594/1172/640/631 | 1331/587/1150/642/656 (-0.2%) |
+| Card rows, summed | 395/269/560/290/198 | 400/272/565/298/198 (-1.2%) |
+| Events row | 768/212/402/238/337 | 786/165/386/258/350 (+0.6%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 180/50/120/0/20 (-6.5%) |
+| Stat cap increases | 64/12/42/0/0 | 69/16/40/0/3 |
+| Card skill points | 1,269 | 1,329 (-4.5%) |
+| Events skill points | 1,615 | 1,561 (+3.5%) |
+| Skill points | 2,884 | 2,890 (-0.2%) |
+| Fans | 551,875 | 549,764 (+0.4%) |
+| Rating | 18,343 ± 508 | 17,949 (+2.2%) |
+
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in all nine. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8 and 9, 3.5% low in run 3 and
+in all ten. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 and 10, 3.5% low in run 3 and
 4.3% low in run 7, and 1.1% below the mean of the three Sprint runs with the first deck.
 
+- Run 10 changed the trainee and kept the deck, focus and parents: Kitasan Black, with speed 20%
+  and stamina 10% growth where Seiun Sky has stamina 10% and wit 20%. The final stat total, skill
+  points and fans are within 0.4% of the prediction. Her card rows, summed, equal run 1's in every
+  cell, and her Events row, 786/165/386/258/350, is inside the range of the four Sprint runs with
+  this deck at 21 races in every stat (speed 776 to 791, wit 335 to 350). The logged rows
+  therefore do not show the growth rates: 20% speed growth added no speed and 20% wit growth no
+  wit. The prediction moved the Events row +27 in speed and -27 in wit between the two trainees
+  (741 to 768 and 364 to 337), the growth adjustment at the factor 0.31. The five Sprint rows at 21
+  and 22 races average 785/170/400/272/345; the calibration row with no growth adjustment at 21
+  races, 787/203/416/229/343 (below), is within 2 of that in speed and wit, 33 above it in
+  stamina, 16 above in power and 43 below in guts.
+- Run 10's unique skill reached Lvl 4, the level predicted for a 3★ trainee.
 - Run 9 tested the low end of the race count: the first deck and focus with eight G1 races, 12
   logged. The card rows, summed, are within 0.1% of the prediction, and the final stat total and
   fans within 0.4%. The Events row logged 2,095 where the prediction has 2,005, 4.3% low, nearly
@@ -479,7 +506,7 @@ in all nine. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8 and 9,
   bought add up to the 2,924 exactly, as in runs 1 and 5. The test holds a deck or agenda run once
   to 15% of its logged skill part.
 - Run 7, the first deck with Wisdom of the Sea prioritized, is rated 584 high, the widest of the
-  eight that bought skills. Its stats are worth 12,227 against 12,501 predicted, 274 high, the one run whose stat
+  nine that bought skills. Its stats are worth 12,227 against 12,501 predicted, 274 high, one of two runs whose stat
   score came in below the prediction, and its skill part is 5,921 against 6,228, 307 high. It
   bought 5,071 of rating with 2,957 skill points, 1.71 a point, and the hint prices of what it
   bought add up to the 2,957 exactly.
@@ -487,8 +514,12 @@ in all nine. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8 and 9,
   worth 12,681 against 12,285 predicted, 396 low, and its skill part is 6,342 against 6,228, 114
   low. The hint prices of what it bought add up to 2,849 of its 2,898 skill points, for 5,492 of
   rating, 1.93 a point.
-- Over the eight runs that bought skills the skill part is predicted 273 high on average, above the log in six, and
-  the stat score 215 low on average, below it in seven, so the rating is between 507 low and 584
+- Run 10, the first deck with Kitasan Black at 3★, is rated 394 high. Its stats are worth 12,173
+  against 12,189 predicted, 16 high, and its skill part is 5,776 against 6,124, 348 high. The hint
+  prices of what it bought add up to the 2,867 skill points it spent exactly, for 5,096 of rating,
+  1.78 a point.
+- Over the nine runs that bought skills the skill part is predicted 281 high on average, above the log in seven, and
+  the stat score 190 low on average, below it in seven, so the rating is between 507 low and 584
   high.
 - What the skill part gets wrong is the choice of skills, not their ratings: every skill the runs
   bought has a rating, and each logged rating is exactly its stat score, unique skill and bought

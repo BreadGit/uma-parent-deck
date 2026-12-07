@@ -99,7 +99,7 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const rewardHints = Object.values(GRANDMASTERS_REWARD_SKILLS).map(name);
   const prioritized = new Map(realRuns.runs.map((run) => [run.id, realSetup(run.setupId).prioritizedSkills]));
   const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Map(run.hints.event.map(([skill, level]) => [skill, level])) }));
-  assert.equal(logs.length, 15);
+  assert.equal(logs.length, 16);
   const chosen = logs.map((run) => {
     const goddess = goddesses.find((g) => prioritized.get(run.id)?.includes(g.gold)) ?? goddesses[0]!;
     assert.deepEqual([run.hints.get(goddess.gold), run.hints.get(goddess.white)], [3, 1], `${run.id}: ${goddess.gold} and ${goddess.white}`);
@@ -110,7 +110,7 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   assert.deepEqual([...new Set(chosen)], ['Wisdom of the Sun', 'Wisdom of the Sea']);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 12);
+  assert.equal(withGroupCard.length, 13);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
@@ -212,11 +212,12 @@ test('a real deck with more Race Bonus logged more career SP on the same agenda,
   within(predicted, logged, 0.25, 'career SP added by 38 points of Race Bonus');
 });
 
+/** The unique skill's level as the Skills tab shows it. */
+const loggedUniqueLevel = (run: (typeof realRuns.runs)[number]) => Number(must(/\(Lvl (\d)\)$/.exec(run.skills[0]!), run.id)[1]);
+
 test('the predicted unique skill level is the one each logged rating shows', () => {
-  for (const run of realRuns.runs) {
-    assert.ok(run.skills[0]!.endsWith('(Lvl 5)'));
-    assert.equal(replayReal(run).plan.rank.uniqueLevel, 5, run.id);
-  }
+  assert.deepEqual([...new Set(realRuns.runs.map((run) => `${realSetup(run.setupId).traineeStars}★ Lvl ${loggedUniqueLevel(run)}`))], ['4★ Lvl 5', '3★ Lvl 4']);
+  for (const run of realRuns.runs) assert.equal(replayReal(run).plan.rank.uniqueLevel, loggedUniqueLevel(run), run.id);
   for (const run of recorded.runs) {
     const { plan } = replay(run);
     const unrated = run.rating - sum(run.stats.map(statScore));
@@ -273,22 +274,23 @@ test('the skills run 1 bought, with their prerequisites at their hint levels, co
 });
 
 test('a run without Fast Learner could afford the skills it bought at their hint levels', () => {
-  const bought = (run: RealRun) => run.skills.slice(1).map((name) => (name === 'Breakaway Scheme' ? 'Escape Artist' : name));
+  const evolvedFrom: Record<string, string> = { 'Breakaway Scheme': 'Escape Artist', 'Get the Festival Going!': 'Taking the Lead' };
+  const bought = (run: RealRun) => run.skills.slice(1).map((name) => evolvedFrom[name] ?? name);
   const spent = (run: RealRun) => sum(bought(run).flatMap((name) => {
     const { target, forms } = withPrerequisites(name);
     return forms.map((form) => hintPrice(must(form.cost), levelFor(learnLevels(run), form, target)));
   }));
   const priced = realRuns.runs.filter((run) => run.skillsBought !== false && !run.conditions.includes('Fast Learner')).map((run) => [run.id, spent(run), run.skillPoints] as const);
-  assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843], ['real-run-5', 2920, 2964], ['real-run-6', 2924, 2966], ['real-run-7', 2957, 2971], ['real-run-8', 2849, 2898]]);
+  assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843], ['real-run-5', 2920, 2964], ['real-run-6', 2924, 2966], ['real-run-7', 2957, 2971], ['real-run-8', 2849, 2898], ['real-run-10', 2867, 2890]]);
   const withLearnScreen = realRuns.runs.filter((run) => run.skillPointsLeft !== undefined && !run.conditions.includes('Fast Learner'));
-  assert.deepEqual(withLearnScreen.map((run) => run.id), ['real-run-1', 'real-run-5', 'real-run-6', 'real-run-7']);
+  assert.deepEqual(withLearnScreen.map((run) => run.id), ['real-run-1', 'real-run-5', 'real-run-6', 'real-run-7', 'real-run-10']);
   for (const run of withLearnScreen) assert.equal(spent(run), run.skillPoints - must(run.skillPointsLeft), `${run.id}: the hint prices add up to the skill points spent`);
 });
 
 /** What the logged rating leaves after the stat score, the unique skill and the bought skills' ratings. */
 function unexplainedRating(run: RealRun) {
   const bought = run.skills.slice(1).map(skillNamed);
-  const unique = uniqueSkillScore(realRuns.setups['seiun-sky-front'].traineeStars, 5);
+  const unique = uniqueSkillScore(realSetup(run.setupId).traineeStars, loggedUniqueLevel(run));
   return { rest: run.rating - sum(run.stats.map(statScore)) - unique - sum(bought.map((s) => skillScore(s, run.aptitudes as Aptitudes))),
     unrated: bought.filter((s) => s.rating === undefined).map((s) => s.name) };
 }

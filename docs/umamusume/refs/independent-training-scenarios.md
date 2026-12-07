@@ -277,9 +277,9 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Nine runs made to train a parent, recorded in
+Ten runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
-4★ as a front runner, with the same parents in each. Runs 1 to 4 used a deck with
+4★ as a front runner in runs 1 to 9, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
 card and changed the other four, for 63% Race Bonus ([run 5](#run-5-a-deck-with-63-race-bonus)).
 Run 6 used the first deck and added three G1 races ([run 6](#run-6-three-more-races)).
@@ -288,9 +288,12 @@ Run 7 used the first deck and agenda and listed Wisdom of the Sea as a second pr
 Run 8 repeated run 4 ([run 8](#run-8-the-balanced-focus-repeated)).
 Run 9 used the first deck with the game's default agenda of eight G1 races and bought no skills
 ([run 9](#run-9-the-default-agenda-of-eight-g1-races)).
-Runs 1 to 3, 5 to 7 and 9 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
+Run 10 used the first deck with Kitasan Black [Gilded Shrine to Glory] at 3★ as a front runner, on
+17 G1 races and one G2 ([run 10](#run-10-another-trainee)).
+Runs 1 to 3, 5 to 7, 9 and 10 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
 and 8 entered 17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was
 second in the Yasuda Kinen and run 8 in the Mile Championship. Run 9 logged 12 races and won all.
+Run 10 logged 22 races and was second in the Classic Mile Championship.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -540,13 +543,57 @@ with the debut and the three scenario races. The run won all 12 and bought no sk
 - The Event hints hold Top Runner, a gold skill, and Right-Handed ○, both at level 1; no other
   real run's Event hints hold either. Wet Conditions ○ got no hint.
 
+### Run 10: another trainee
+
+The first deck, the Sprint focus and the same parents with Kitasan Black [Gilded Shrine to Glory]
+at 3★, a front runner whose growth rates are speed 20% and stamina 10% where Seiun Sky's are
+stamina 10% and wit 20%. The agenda is the 17 G1 races of runs 1 to 4 with the Japan Cup and
+Mile Championship trading years, and St. Lite Kinen, a G2 among her career goals: 22 races logged.
+The run was second in the Classic Mile Championship and won the other 21.
+
+| | Run 10 |
+|---|---|
+| Final stats | 1331/587/1150/642/656 |
+| Skill points | 2,890 |
+| Fans | 549,764 |
+| Rank, rating | SS, 17,949 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 75/24/70/124/24, 192 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/62/129/24/24, 192 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 26/62/137/26/26, 278 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 112/28/73/28/28, 216 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 42/36/70/36/36, 248 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 121/60/86/60/60, 203 |
+| Card rows, summed | 400/272/565/298/198, 1,329 |
+| Events row | 786/165/386/258/350, 1,561 |
+| Inspiration line | 180/50/120/0/20 |
+| Stat cap increases | 69/16/40/0/3 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- The card rows, summed, equal run 1's in every cell and are 7/4/11/5/3 below those of runs 2 to
+  4. Card skill points equal run 2's 1,329.
+- The Events row is inside the range of the four Sprint runs with this deck at 21 races in every
+  stat (runs 1, 2, 3 and 7: speed 776 to 791, stamina 151 to 192, power 384 to 415, guts 242 to
+  291, wit 335 to 350), and within 2 of run 7's 784/165/384/242/350 in every stat but guts.
+- So the trainee's growth rates do not show in the log. With 20% speed growth her card rows and
+  Events row hold the speed of a trainee with none, and with no wit growth they hold the wit of a
+  trainee with 20%. The final stats differ from Seiun Sky's by the base stats, 97/100/79/86/88
+  against 109/109/98/92/92, and by the Inspiration line.
+- The Events row's skill points, 1,561, are inside the 1,535 to 1,604 of the six runs with this
+  deck at 21 races, and the fans inside their 536,499 to 552,516.
+- The unique skill reached Lvl 4 at 3★, where the 4★ trainee's reached Lvl 5. The rating is the
+  stat score of the final stats, 12,173, plus 680 for the unique skill and 5,096 for the 19
+  other skills on the Skills tab.
+- Wet Conditions ○ had a max hint from Shinko Windy and was bought to ◎. The Learn screen showed
+  2,890 skill points before buying and 23 after.
+
 ## Unique skill level and the rating
 
 The rating is the stat score, the bought skills' ratings and the unique skill's level-based
 rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that split as follows.
 
 - The real runs show the unique skill at Lvl 5 for a 4★ trainee: the initial level 2 and all
-  three fan checks, including the April check that needs the chairperson bond.
+  three fan checks, including the April check that needs the chairperson bond. Run 10 shows Lvl 4
+  for a 3★ trainee: the initial level 1 and the same three checks.
 - Calibration runs 1, 2, 3, 5 and 6 (9 to 28 races, both scenarios) bought no skills
   (`skillsBought` is false in [their records](../grandmasters-calibration-runs.json)). Each logs a
   rating exactly 680 above the stat score of its final stats, 4 × 170: unique level 4 for a 3★
@@ -554,13 +601,14 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
   [records](../grandmasters-independent-training-runs.json)) records no skills and its rating is
   also 680 above its stat score, which leaves nothing for bought skills; fan run 1 logs no rating.
   The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
-- With the unique skill at level 5 and each bought skill's top form rated for the logged
+- With the unique skill at its logged level and each bought skill's top form rated for the logged
   aptitudes ([the game's values](skill-evaluation.md#umamusuwikis-skill-values)), every real run's
   logged rating is exactly the stat score, the unique skill and the bought skills' ratings. Run 9
-  bought none and its rating is the first two alone. The other eight all
+  bought none and its rating is the first two alone. The other nine all
   bought Divine Speed and a goddess's gold skill (Wisdom of the Sun, or Wisdom of the Sea in run 7),
   633 each, and runs 3 and 4 hold the evolved skill
-  Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Counted
+  Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Run 10
+  holds the evolved Get the Festival Going! in place of Taking the Lead. Counted
   at the tool's fallbacks instead (508 for a gold skill, 200 for an evolved one), runs 1, 2 and 5
   to 8 come out 250 below their logs and runs 3 and 4 726 below.
 
@@ -585,6 +633,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Real run 7 | Grandmasters | 21 | 25% | 1,604 |
 | Real run 8 | Grandmasters | 21 | 25% | 1,563 |
 | Real run 9 | Grandmasters | 12 | 25% | 1,087 |
+| Real run 10, another trainee | Grandmasters | 22 | 25% | 1,561 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
