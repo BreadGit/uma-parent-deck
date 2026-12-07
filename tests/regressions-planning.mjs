@@ -443,10 +443,13 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       await settled(page);
       assert.equal(await page.evaluate(() => { const r = document.activeElement?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), true, 'the focused skill stays on screen once the plan settles');
     }
+    const tipShown = () => page.locator('#tooltip').evaluate((el) => el.classList.contains('show'));
     await tapAndApply(page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true }));
-    assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-wl-key]')?.querySelector('.wl-name')?.textContent), 'Maverick ○', 'focus moves to the moved skill');
+    assert.equal(await page.evaluate(() => document.activeElement?.matches('li[data-wl-key]') && document.activeElement.querySelector('.wl-name')?.textContent), 'Maverick ○', 'focus moves to the moved skill\'s row');
+    assert.equal(await tipShown(), false, 'without opening its tooltip');
     await tapAndApply(page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${skillId('Subdued Late Surgers')}"]`));
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Subdued Late Surgers', 'an add that applies at once focuses the added skill');
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('li[data-wl-key]')?.querySelector('.wl-name')?.textContent), 'Subdued Late Surgers', 'an add that applies at once focuses the added skill');
+    assert.equal(await tipShown(), false);
     await assertFieldsMatchState(page, 'after touch actions at 390 px');
   });
 

@@ -184,6 +184,24 @@ test('the dialog names the parent goal chance an edit changes', () => {
   assert.match(lucky.lines.join('\n'), /^The parent goal chance drops from [\d.]+% to [\d.]+%\.$/m);
 });
 
+test('a goal chance change too small to show at the page\'s precision is not a change', () => {
+  const s = setup(SWEEP, [['Maverick ○', 'required']]), blue = { ...s, input: { ...s.input, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 } } };
+  const plan = planOf(blue), shownAlike = (a: number, b: number) => (a * 100).toFixed(2) === (b * 100).toFixed(2);
+  const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, gm)), shown: actionOutcome(plan, blue.input, a, onDeck(plan, gm), shownAlike) }));
+  assert.ok(adds.some(({ exact }) => exact.effects.some((e) => e.kind === 'goal-chance')), 'listing an extra moves the chance through the rank estimate');
+  for (const { shown } of adds) for (const e of shown.effects) if (e.kind === 'goal-chance') assert.ok(!shownAlike(e.before, e.after));
+  assert.ok(adds.some(({ exact, shown }) => exact.asks && !shown.asks), 'an add that only moves the chance unseen applies at once');
+});
+
+test('a skill a preferred target holds, behind a required one, is offered as required', () => {
+  const s = setup(SWEEP, [['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred'], ['Levelheaded', 'required'], ['Lone Wolf', 'preferred']]);
+  const plan = planOf(s), maverick = lostOf(plan.priorities, 'Maverick ○');
+  assert.equal(maverick.advice?.kind, 'required', 'moving Maverick ○ above Lucky Seven would leave it to Levelheaded');
+  const action = actionFor(plan.priorities, 'goal', 'Maverick ○');
+  assert.equal(actionLabel(textOf(s, plan.priorities), action), 'Make Maverick ○ required');
+  assert.ok(checkAction(s, plan, action).gains, 'and making it required gets it its event');
+});
+
 test('a Parent goal edit on a deck the page rebuilds from the goal names the cards that change', () => {
   const base = setup([], [['Maverick ○', 'required']]), s = { ...base, input: { ...base.input, goal: { ...base.input.goal, blueStats: [] } } };
   const plan = planRun(s.input, gm, inventory, data, { search: false });

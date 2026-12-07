@@ -345,7 +345,7 @@ export function effectLines(t: TextContext, effects: readonly Effect[], shown?: 
       ...shifts.map((c) => { const [from, to] = percents(c.before, c.after); return `${sourcePlace(c)} ${c.after < c.before ? 'drops' : 'rises'} from ${from} to ${to} chance`; })];
     lines.push(`${t.names.skill(skillId)}: ${parts.join('; ')}.`);
   }
-  if (others.length) lines.push(others.length === 1 ? '1 other skill gains or loses hints or events with the new cards.' : `${others.length} other skills gain or lose hints or events with the new cards.`);
+  if (others.length) lines.push(others.length === 1 ? '1 other skill gains or loses hints or events.' : `${others.length} other skills gain or lose hints or events.`);
   return lines;
 }
 /** The confirmation dialog for an action whose edit changes more than its label names. */
@@ -354,7 +354,8 @@ export function confirmText(t: TextContext, action: PanelAction, effects: readon
   const intro = [...(opts.relabeled ? ['The saved run changed since the panel was drawn, so this is worked out for the run as saved now.'] : []),
     ...(action.kind !== 'remove' && !opts.gains ? [`This gets ${nameOf(t, action.key)} no new source${sameCards ? ' with these cards' : ''}.`] : [])];
   const own = t.list.entries.get(action.key)?.skillId ?? action.key;
-  const named = new Set([own, ...[...t.list.entries.values()].filter((w) => w.isTarget || t.list.listed.includes(w)).map((w) => w.skillId)]);
+  const listed = effects.flatMap((e) => e.kind === 'listed' ? [t.list.entries.get(e.key)?.skillId ?? e.key] : []);
+  const named = new Set([own, ...listed, ...[...t.list.entries.values()].filter((w) => w.isTarget || t.list.listed.includes(w)).map((w) => w.skillId)]);
   const items = effectLines(t, effects, sameCards ? undefined : (id) => named.has(id));
   return { title: `${actionLabel(t, action)}?`, intro: [...intro, items.length ? (action.kind === 'goal' && sameCards ? 'With these cards, it changes:' : 'It changes:') : 'It changes nothing else in the estimate.'],
     items, note: opts.search ? 'The deck search then runs again for the changed goal and may pick other cards.' : null };

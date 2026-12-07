@@ -559,7 +559,8 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
   /**
    * The Parent goal edit for `w`, whose event target `by` keeps from it. A required blocker calls for making it required.
    * A preferred one calls for putting it, as a preferred target, just above `by`, or above each preferred targeted skill
-   * that would then keep it from the event in turn, while one does. Both required: the tool's comparison decides.
+   * that would then keep it from the event in turn, while one does, and for making it required when a required target
+   * would then keep it. Both required: the tool's comparison decides.
    */
   const adviceFor = (w: WishlistEntry, by: WishlistEntry): Advice | undefined => {
     if (!by.isTarget) return undefined;
@@ -572,6 +573,7 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
     for (;;) {
       const first = targets.find((t) => above.includes(t))!, moved = movedAbove(w, family, first), next = moved.next;
       if (moved.gains) return raise(first);
+      if (next?.role === 'required') return { kind: 'required', by: next.key, edit: { kind: 'target', id: family, role: 'required' } };
       if (!next || next.role !== 'preferred' || above.includes(next) || targets.indexOf(next) > targets.indexOf(first)) return raise(by);
       above.push(next);
     }

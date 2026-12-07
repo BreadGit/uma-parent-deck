@@ -63,12 +63,12 @@ export function actionSkills(action: PanelAction, list: PriorityList): number[] 
 
 /**
  * Everything `action`'s edit changes, from the saved run and its estimate before and after: Parent goal's targets, then
- * the cards that join and leave the deck, then the parent goal chance, then the list, the action's own skills first, then entries it lists in their new order and entries leaving it in their old,
+ * the cards that join and leave the deck, then the parent goal chance unless `sameChance` finds the two equal, then the list, the action's own skills first, then entries it lists in their new order and entries leaving it in their old,
  * then whether the order changes, then the added extras it drops or saves unlisted, then the sources. Sources are listed
  * by skill: the action's own skills first, then skills that lose any source, then the rest, each by skill id, and within
  * a skill by event label and option, then kind and description.
  */
-export function editEffects(before: EffectState, after: EffectState, action: PanelAction): Effect[] {
+export function editEffects(before: EffectState, after: EffectState, action: PanelAction, sameChance = (a: number, b: number) => Math.abs(a - b) <= CHANCE_EPSILON): Effect[] {
   const out: Effect[] = [];
   const was = new Map(before.saved.targets.map((t) => [t.id, t])), ids = after.saved.targets.map((t) => t.id);
   const next = (order: readonly number[], id: number) => { const i = order.indexOf(id); return order[i + 1] ?? null; };
@@ -82,7 +82,7 @@ export function editEffects(before: EffectState, after: EffectState, action: Pan
   }
   const added = after.deck.filter((id) => !before.deck.includes(id)), removed = before.deck.filter((id) => !after.deck.includes(id));
   if (added.length || removed.length) out.push({ kind: 'deck', added, removed });
-  if (before.chance !== null && after.chance !== null && Math.abs(before.chance - after.chance) > CHANCE_EPSILON) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
+  if (before.chance !== null && after.chance !== null && !sameChance(before.chance, after.chance)) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
   const listedBefore = before.list.listed.map((w) => w.key), listedAfter = after.list.listed.map((w) => w.key);
   const own = actionSkills(action, before.list), skillOf = (key: number) => before.list.entries.get(key)?.skillId ?? after.list.entries.get(key)?.skillId ?? key;
   const ownFirst = (es: Extract<Effect, { key: number }>[]) => es.map((e, i) => ({ e, i, o: own.indexOf(skillOf(e.key)) }))
@@ -144,15 +144,15 @@ export const deckIds = (plan: RunPlan) => plan.deckResult.deck.map((e) => e.card
  * What `action` would do to saved run `run`, whose plan is `before`, when `replan` gives the plan the page shows for a
  * run: the plan after its edit, everything that changes, the part its label does not name, whether its own skill gains,
  * and whether to ask before applying: when something besides the label changes, or when an add, swap or Parent goal edit
- * gets its own skill nothing.
+ * gets its own skill nothing. `sameChance` decides when two parent goal chances count as unchanged.
  */
-export function actionOutcome(before: RunPlan, run: RunInput, action: PanelAction, replan: (run: RunInput) => RunPlan) {
+export function actionOutcome(before: RunPlan, run: RunInput, action: PanelAction, replan: (run: RunInput) => RunPlan, sameChance?: (a: number, b: number) => boolean) {
   const saved: ListInput = { targets: run.targets, addedExtras: run.addedExtras }, edited = editedInput(saved, action.edit);
   const after = replan({ ...run, ...edited });
   const [was, is] = estimateSources(before, after);
   const state = (plan: RunPlan, list: ListInput, sources: Map<number, SkillSource[]>): EffectState =>
     ({ saved: list, list: plan.priorities, sources, deck: deckIds(plan), chance: plan.goalEstimate.probability });
-  const effects = editEffects(state(before, saved, was), state(after, edited, is), action);
+  const effects = editEffects(state(before, saved, was), state(after, edited, is), action, sameChance);
   const side = sideEffects(effects, action, before.priorities), gains = gainsOwnSkill(effects, action, before.priorities);
   return { after, edited, effects, side, gains, asks: side.length > 0 || !gains && action.kind !== 'remove' };
 }

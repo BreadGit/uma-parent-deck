@@ -8,11 +8,11 @@ import { actionOutcome } from '../../model/edit-effects.ts';
 import type { WishlistEntry } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
-import { data, latestPlan, plan, planFor, renderNow, savedElsewhere, searches, stateRevision, store, update, view } from '../context.ts';
+import { data, latestPlan, plan, planFor, renderNow, savedElsewhere, searches, store, update, view } from '../context.ts';
 import { confirmChanges, notice } from '../dialog.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
-import { cardImg, cardUrl, charImg, skillIcon } from '../format.ts';
+import { cardImg, cardUrl, charImg, probability, skillIcon } from '../format.ts';
 import { panel } from '../panel.ts';
 import { registerRichTip, tip } from '../tooltip.ts';
 import { actionLabel, addTip, comesWithText, confirmText, EMPTY_LIST, entryName, panelNames, UNLISTED_TITLE, heldChipTip, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, swapTip, unlistedNote, type TextContext } from '../priority-text.ts';
@@ -60,16 +60,25 @@ function showGoal(targetId: number | null) {
   editor?.querySelector<HTMLElement>('[data-action="remove-target"]')?.focus({ preventScroll: true });
 }
 
-/** After an action, keep the panel where it was on screen and focus the action's skill, or the panel's heading when it has no control. */
+/**
+ * After an action, keep the panel where it was on screen and focus the action's skill: its row in the list or its chip,
+ * which open no tooltip, or the panel's heading when the skill is not shown. The skill is scrolled into view only when
+ * it is off screen.
+ */
 function settle(section: Element | null, top: number, key: number) {
   const now = section?.isConnected ? section : document.querySelector('[data-wl-pool]')?.closest('section') ?? null;
   if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
-  const target = now?.querySelector<HTMLElement>(`[data-wl-key="${key}"] .wl-name, [data-action="wl-add"][data-id="${key}"]:not(:disabled), [data-wl-extra] [data-rich="wl:${key}"]`)
-    ?? now?.querySelector<HTMLElement>('.panel-head h2');
-  if (target && !target.matches('button, [tabindex]')) target.tabIndex = -1;
-  target?.focus({ preventScroll: true });
+  const chip = now?.querySelector(`[data-action="wl-add"][data-id="${key}"], [data-wl-extra] [data-rich="wl:${key}"]`)?.closest<HTMLElement>('.wl-chip');
+  const target = now?.querySelector<HTMLElement>(`li[data-wl-key="${key}"]`) ?? chip ?? now?.querySelector<HTMLElement>('.panel-head h2');
+  if (!target) return;
+  if (!target.matches('button, [tabindex]')) target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  const box = target.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > innerHeight) target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 let choosing = false;
+/** The saved inputs an action's changes are worked out from. */
+const savedInputs = () => JSON.stringify([store.run, store.settings, store.inventory]);
 /**
  * Makes an action's edit to the latest save. It works out, for that save and the deck the page would then show,
  * everything the edit changes in the estimate, and asks first when that is more than the label `shown` names, when the
@@ -93,13 +102,14 @@ async function choose(action: PanelAction, shown: string, from: HTMLElement) {
       return;
     }
     const label = actionLabel(textOf(before.priorities), fresh);
-    const { after, effects, asks, gains } = actionOutcome(before, store.run, fresh, planFor);
+    const { after, effects, asks, gains } = actionOutcome(before, store.run, fresh, planFor, (a, b) => probability(a) === probability(b));
     const search = fresh.edit.kind === 'target' && searches(before) && !deckFixed(before);
     if (asks || search || label !== shown) {
-      const revision = stateRevision();
+      const inputs = savedInputs();
       const text = confirmText(textOf(before.priorities, after.priorities), fresh, effects, { gains, relabeled: label !== shown, search });
       if (!await confirmChanges(text)) return;
-      if (savedElsewhere() || stateRevision() !== revision) {
+      savedElsewhere();
+      if (savedInputs() !== inputs) {
         await notice('The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.');
         settle(section, top, fresh.key);
         return;
@@ -112,6 +122,7 @@ async function choose(action: PanelAction, shown: string, from: HTMLElement) {
   }
 }
 const button = (action: PanelAction, label: string) => (e: Event) => { void choose(action, label, e.currentTarget as HTMLElement); };
+const act = (t: TextContext, action: PanelAction) => button(action, actionLabel(t, action));
 const dismiss = (key: string) => { view.dismissedWarnings = [...view.dismissedWarnings, key]; };
 
 /* The skill tooltip: each card, trainee or scenario event that offers the skill, its event and option, then the skill. */
@@ -191,7 +202,7 @@ function row(t: TextContext, w: WishlistEntry, i: number, locked: boolean) {
   return html`<li data-wl-key=${w.key} data-wl-role=${w.role} class=${extra ? 'wl-extra' : 'wl-target'}>
     <span class="wl-num">${i + 1}.</span>
     <span class="wl-body">${roleTag(w)}${icon(w)}${nameTip(w)}${keepsTip(t, w)}</span>
-    ${extra ? html`<button class="small wl-x" data-action="wl-remove" data-id=${w.key} aria-label="Remove ${entryName(w)}" data-tip="Remove from the list" ?disabled=${locked} @click=${button({ kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } }, actionLabel(t, { kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } }))}>✕</button>`
+    ${extra ? html`<button class="small wl-x" data-action="wl-remove" data-id=${w.key} aria-label="Remove ${entryName(w)}" data-tip="Remove from the list" ?disabled=${locked} @click=${act(t, { kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } })}>✕</button>`
       : html`<button class="small wl-x wl-x-goal" data-action="wl-goal-target" data-id=${w.targetId} aria-label="Edit ${entryName(w)} in ${TITLE.goal}" data-tip=${TARGET_REMOVE} @click=${() => showGoal(w.targetId)}>✕</button>`}
     ${extra ? swapLine(t, w.key, locked) : heldLine(t, w.key, locked)}${comesWithLine(t, w.key)}</li>`;
 }
@@ -229,7 +240,7 @@ function unlistedTargets(t: TextContext, locked: boolean) {
 function poolChip(t: TextContext, w: WishlistEntry, status: ExtraStatus, locked: boolean) {
   if (status.kind === 'anyway') return html`<span class="wl-chip quiet" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}</span>`;
   if (status.kind !== 'add' && status.kind !== 'full') return html`<span class="wl-chip quiet" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}${tip(keptOffTip(t, w, status))}</span>`;
-  return html`<span class="wl-chip add" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-add" data-id=${w.key} aria-label="Add ${entryName(w)} to the list" data-tip=${addTip(t, w, status)} ?disabled=${locked || status.kind === 'full'} @click=${status.kind === 'add' ? button({ kind: 'add', key: w.key, edit: status.edit }, `Add ${entryName(w)} to the list`) : nothing}>${PLUS}</button></span>`;
+  return html`<span class="wl-chip add" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-add" data-id=${w.key} aria-label="Add ${entryName(w)} to the list" data-tip=${addTip(t, w, status)} ?disabled=${locked || status.kind === 'full'} @click=${status.kind === 'add' ? act(t, { kind: 'add', key: w.key, edit: status.edit }) : nothing}>${PLUS}</button></span>`;
 }
 const POOL_TIP = `Skills this deck's events offer outside the targeted skills. Hover or tap a skill for its card, event and option. The deck search does not consider them; it follows ${TITLE.goal}.`;
 const MINUS = html`<svg class="wl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>`;
