@@ -389,7 +389,7 @@ const isAlive = (pid: number) => {
 async function lock(file: string): Promise<{ stale: boolean; release: () => Promise<void> }> {
   const lockFile = `${file}.lock`, name = path.basename(lockFile);
   const token = `${process.pid} ${randomUUID()}`;
-  const draft = `${lockFile}.${randomUUID()}`;
+  const draft = `${file}.${randomUUID()}.lock`;
   await writeFile(draft, token);
   try {
     let stale = false;
@@ -404,8 +404,8 @@ async function lock(file: string): Promise<{ stale: boolean; release: () => Prom
       if (held === null) continue;
       const pid = Number(/^(\d+) [\w-]+$/.exec(held)?.[1]);
       if (!Number.isSafeInteger(pid) || pid <= 0) throw new Error(`${name} names no process; remove it if no skill ratings refresh is running.`);
-      if (isAlive(pid)) throw new Error(`Another skill ratings refresh (process ${pid}) holds ${name}.`);
-      const aside = `${lockFile}.${randomUUID()}.stale`;
+      if (isAlive(pid)) throw new Error(`Another skill ratings refresh (process ${pid}) holds ${name}; remove it if no skill ratings refresh is running.`);
+      const aside = `${file}.${randomUUID()}.stale.lock`;
       try { await rename(lockFile, aside); } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw error;
@@ -460,10 +460,11 @@ export async function refreshSkillRatings(options: RefreshOptions = {}): Promise
     }
     const saveRecord = () => writeFileAtomic(requestRecord, formatRecord(record));
     const answered: string[] = [];
-    /** Requests one page, spaced from the last, and records a refusal or wait before anything else happens. */
+    /** Requests one page, spaced from the end of the last, and records a refusal or wait before anything else happens. */
     const ask = async (url: string, skillPage: boolean): Promise<Answer> => {
       await throttle.wait();
       const answer = await request(url, skillPage);
+      throttle.hold();
       const at = new Date(now()).toISOString();
       answered.push(answer.kind);
       if (answer.kind === 'refused') {

@@ -69,8 +69,9 @@ and a missing evolved skill page is asked again after `missingRecheckMs`. Its `p
 evolved skill pages read whose values the cache does not hold yet, so a run that fails after reading
 them does not ask for them again; the next run moves them into the cache.
 
-Requests are spaced on a monotonic clock, and a run keeps its lock until the delay after its last
-request has passed, so consecutive runs in one checkout stay spaced. Each checkout has its own lock and
+Each request waits the policy's delay after the previous answer, on a monotonic clock, and a run keeps
+its lock until that delay after its last answer has passed, so consecutive runs in one checkout stay
+spaced. Each checkout has its own lock and
 record, so runs in two worktrees at the same time are not spaced from each other.
 
 The scheduled workflow pushes the record to `main` with `scripts/keep-wiki-state.ts` even when the rest

@@ -491,3 +491,19 @@ test('evolved pages a failed run read are not requested again', async (t) => {
   await run({ skillPages: 0 });
   assert.equal((await json(files.requestRecord)).pending, undefined, 'values the cache holds leave the record');
 });
+
+test('the spacing counts from the end of a slow answer, within a run and across runs', async (t) => {
+  const { run, monotonic } = await setup(t);
+  const spans: [number, number][] = [];
+  const slow = async (url: string): Promise<Answer> => {
+    const start = monotonic.now();
+    await monotonic.sleep(UMAMUSU_WIKI.delayMs - 100);
+    spans.push([start, monotonic.now()]);
+    return pages[url] ? { kind: 'page', html: pages[url] } : { kind: 'missing', reason: 'the wiki has no page for it (HTTP 404)' };
+  };
+  await run({ skillPages: 2, request: slow });
+  await run({ skillPages: 1, request: slow });
+  assert.equal(spans.length, 5);
+  const gaps = spans.slice(1).map(([start], i) => start - spans[i]![1]);
+  assert.ok(gaps.every((gap) => gap >= UMAMUSU_WIKI.delayMs), `gaps after each answer ${gaps.join(', ')}`);
+});
