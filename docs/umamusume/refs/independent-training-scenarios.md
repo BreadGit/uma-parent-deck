@@ -277,14 +277,17 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Six runs made to train a parent, recorded in
+Seven runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
 4★ as a front runner, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
 card and changed the other four, for 63% Race Bonus ([run 5](#run-5-a-deck-with-63-race-bonus)).
 Run 6 used the first deck and added three G1 races ([run 6](#run-6-three-more-races)).
-Runs 1 to 3, 5 and 6 used the Sprint focus and run 4 the Balanced focus. Runs 1 to 5 entered 17 G1
-races and logged 21 races each. Runs 1, 2, 4 and 5 won all 21; run 3 was second in the Yasuda Kinen.
+Run 7 used the first deck and agenda and listed Wisdom of the Sea as a second prioritized skill
+([run 7](#run-7-wisdom-of-the-sea-prioritized)).
+Runs 1 to 3 and 5 to 7 used the Sprint focus and run 4 the Balanced focus. Runs 1 to 5 and 7 entered
+17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was second in the
+Yasuda Kinen.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -324,9 +327,10 @@ races and logged 21 races each. Runs 1, 2, 4 and 5 won all 21; run 3 was second 
   Late Jan. Run 3 ran them at Kyoto 2200m, Hanshin 2000m and Nakayama 2200m, and run 6 at Nakayama
   2000m, Hanshin 2000m and Kyoto 2200m, all on turf.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of all six runs hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of runs 1 to 6 hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
-  Speed at level 3. Its own card row lists no hints.
+  Speed at level 3. Its own card row lists no hints. Run 7 holds Wisdom of the Sea at level 3 and
+  Sea's Blessing at level 1 in place of the Sun's two, and the rest the same.
 - The Learn screen (run 1) shows one hint level per skill: the sum of the levels the Skill Hints
   pages list by source, capped at max. Leader's Pride had level 3 from inspiration and 1 from an
   event and shows 4; Early Lead had 1 and 3 from two cards and 1 from an event and shows max.
@@ -414,6 +418,45 @@ in the Classic Takarazuka Kinen, on soft ground, and won the other 23.
 - The items list holds four trophies for each race won twice (Yasuda Kinen, Queen Elizabeth II Cup
   and Arima Kinen) and two for Takarazuka Kinen, entered twice and won once.
 
+### Run 7: Wisdom of the Sea prioritized
+
+The first deck, agenda and Sprint focus, with Wisdom of the Sea listed as a second prioritized skill
+after Wet Conditions ○. The run won all 21 races.
+
+| | Run 7 |
+|---|---|
+| Final stats | 1337/570/1158/653/643 |
+| Skill points | 2,971 |
+| Fans | 552,199 |
+| Rank, rating | SS, 18,148 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 76/24/72/126/24, 198 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/63/131/24/24, 198 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 27/63/140/27/27, 285 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 114/29/74/29/29, 222 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 43/36/72/36/36, 255 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 123/61/87/61/61, 209 |
+| Card rows, summed | 407/276/576/303/201, 1,367 |
+| Events row | 784/165/384/242/350, 1,604 |
+| Inspiration line | 175/20/100/16/0 |
+| Stat cap increases | 69/14/40/0/3 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- The goddess choice followed the prioritized skill. The Event hints hold Wisdom of the Sea at
+  level 3 and Sea's Blessing at level 1, and neither of the Sun's skills, where the six runs
+  without a goddess skill listed hold the Sun's at the same two levels. The run bought Wisdom of
+  the Sea ([Grandmasters skill hints](#grandmasters-skill-hints)).
+- Every card row equals runs 2 to 4, stat for stat. Card skill points, 1,367, are inside the
+  1,204 to 1,395 of runs 1 to 4.
+- The Events row totals 1,925, below the 1,976 to 2,009 of the six earlier runs. Against the first
+  deck's Sprint mean of 786/173/410/286/342 it is -2/-8/-26/-44/+8: guts 242 where runs 1 to 3
+  logged 282 to 291, and power 384 where they logged 407 to 415. One run does not show whether the
+  goddess choice or chance caused that.
+- The Events row's skill points were 1,604 against 1,535 to 1,599 in runs 1 to 4, and the run's
+  2,971 skill points are the most of the five runs with this deck and agenda.
+- Wet Conditions ○, listed first, got a level 4 hint from Shinko Windy's row, against none from
+  that row in run 6, and was not bought. The Learn screen showed 14 skill points left.
+- The Skills tab lists 19 skills with Escape Artist as a gold skill.
+
 ## Race Bonus and the Events skill points
 
 The Events row's skill points against the deck's Race Bonus, the sum of the cards' Race Bonus at
@@ -432,6 +475,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Real runs 1 to 4 | Grandmasters | 21 | 25% | 1,599, 1,545, 1,549 and 1,535 |
 | Real run 5 | Grandmasters | 21 | 63% | 1,862 |
 | Real run 6 | Grandmasters | 24 | 25% | 1,701 |
+| Real run 7 | Grandmasters | 21 | 25% | 1,604 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -499,7 +543,12 @@ win also gives a goddess-dependent reward: skill points for Darley Arabian, stra
 Godolphin Barb (1, 2 and 3 over the three races) and an `rs +10` reward for Byerley Turk, each
 when her wisdom level is at least the race's number.
 
-All six logged Grandmasters runs, at 9 to 53 races and with or without Progenitors and Guides, list
+Real run 7 listed Wisdom of the Sea as a prioritized skill and logged Godolphin Barb's option:
+Wisdom of the Sea at hint level 3 and Sea's Blessing at level 1, with In Body and Mind and Firm
+Course Menace at level 1 and no hint for the Sun's skills. A prioritized goddess skill therefore
+picks that goddess's option, and her option gives the same two levels as Darley Arabian's.
+
+The six logged Grandmasters calibration and fan runs, at 9 to 53 races and with or without Progenitors and Guides, list
 the same four Event hints: Sun's Blessing at hint level 1, Wisdom of the Sun at level 3, In Body and
 Mind at level 1 and Firm Course Menace at level 1. The four calibration runs listed three
 prioritized skills, none of them a goddess skill. The levels match the top option with Darley
@@ -677,8 +726,8 @@ and 2.61 for 3★, and 58.6/12.4/0/21.2/0 for this lineage, against logged avera
 - How a blue spark's rolls spread over its levels. The tool's expected cap increase per proc
   assumes levels that share an increase are equally likely, which comes out slightly below the
   logged runs (Stat cap increases).
-- What the `wl_c 12` condition of the goddess choice is, and which hints Godolphin Barb's and Byerley
-  Turk's options give in independent training. No logged run took either option.
+- What the `wl_c 12` condition of the goddess choice is, and which hints Byerley Turk's option
+  gives in independent training. No logged run took her option; real run 7 took Godolphin Barb's.
 - Which of In Body and Mind and Firm Course Menace needs the three race wins. GameTora's data and
   the Umamusume Wiki disagree, and every logged run got both.
 - Which Event hints are the strategy hints from the scenario races.
