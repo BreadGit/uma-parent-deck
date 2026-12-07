@@ -56,8 +56,15 @@ Known limits, accepted as they are:
 
 - The transport sees at most 1,000 header lines of an answer, Node's limit; a Retry-After,
   `cf-mitigated` or coding header after those is not seen.
-- A `Content-Encoding` or `Transfer-Encoding` value of `identity` counts as no coding.
-- The local switch and the workflow's are separate, so a stop in one does not reach the other.
+- A `Content-Encoding` value of `identity` counts as no coding. A `Transfer-Encoding` other than
+  `chunked`, `identity` included, is unexpected.
+- The local switch and the workflow's are separate, so a stop in one does not reach the other. A
+  different `HOME`, `XDG_STATE_HOME` or `UMA_SOURCE_SWITCH` selects a different local switch.
+- A table that downloads cleanly and later fails the importer's own validation does not stop the
+  remaining requests of that run; the switch stays off afterwards.
+- A change of the computer's clock can shorten or lengthen the wait before a resume. A Retry-After in
+  an obsolete date form or out of range counts as none, so the wait is a day. A Retry-After on an
+  interim answer is lost if the final answer times out.
 
 ## GameTora
 
@@ -108,7 +115,8 @@ at most a run's cap. The `UMAMUSU_WIKI` policy in `scripts/source-request.ts` se
 cap and the size and time limits, and `node scripts/fetch-skill-ratings.ts --help` lists
 the options. A list that drops or changes many cached values, or a build that rates far fewer skills
 than now, is held back with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script);
-`--accept-changes` takes it after a check.
+`--accept-changes` takes it after a check. Holding one back does not end the run's requests or leave the
+switch off.
 
 The wiki follows the rules for [source requests](#source-requests); it is never redirected. A page
 that was read whole but cannot be used also ends the run's wiki requests: one the parser does not

@@ -56,8 +56,9 @@ happens only when they and the browser suites pass against the released code. Da
 rejects stays on `main` and ships with the next release; the run summary says which happened. A
 failed refresh leaves the site and `main` unchanged. The data checks are the tests behind
 `npm run check:data` in [package.json](../package.json). A push made with the workflow's token starts
-no CI run, so the workflow's own validation stands in for it. The workflow's manual **Run workflow**
-button forces a refresh.
+no CI run, so the workflow's own validation stands in for it. A run started with the workflow's
+manual **Run workflow** button refreshes even when the manifest shows no change, but it still asks for
+the manifest first and refreshes only when that request succeeds.
 
 If a newer release appears during validation or upload, the data deployment skips promotion and
 explains why in its summary. The validated data remains on `main` for the next release or refresh.
@@ -70,17 +71,24 @@ ratings refresh only within such a run. Requests to both sources follow the rule
 The workflow's switch is `switch.json` on the `source-requests` branch, which holds nothing else and is
 never merged; its history shows each run that switched requests off and back on. `scripts/workflow-switch.ts`
 switches it off before the `--due` check and back on after the push, only when every step succeeded and
-no request process of the run left its local switch off. Any other ending leaves it off: a failed step,
-a timeout, a cancelled run, a rejected push to `main`. A later step records why, when it can. A separate
+no request process of the run left its local switch off. Any other ending leaves it off: a failed step
+between the two, a timeout, a cancelled run, a rejected push to `main`. A later step records why, when it can. A separate
 **Check the data sources** job then fails the run, so a run that leaves the switch off always fails; it
 does not hold back the deploy, so the data of a run whose wiki requests stopped, which the refresh keeps, still ships.
 While the switch is off, scheduled runs fail at **Switch source requests off**, and their summary says why and when
 requests may resume. To resume, run the workflow by hand with **Resume source requests** ticked once
 that time has passed; the run then refreshes as a manual run does. A branch that does not exist counts
 as on, so deleting it switches requests on without the wait. The workflow's token must be allowed to
-push that branch. When the runner dies, or the step that records why cannot push, the branch keeps
-only the run's switch-off record: requests stay off, but a Retry-After from that run is lost and the
-failure counts from when the next run found the switch off.
+push that branch.
+
+Known limits of the workflow's switch, accepted as they are:
+
+- If the runner dies, or the step that records why cannot push, after a site sent a Retry-After, the
+  wait is lost: the branch keeps only the run's switch-off record, and a resume is allowed a day after
+  the next run finds the switch off.
+- A failure outside the steps from **Switch source requests off** to **Switch source requests back on**,
+  such as the checkout before them or the deploy job after the refresh job, leaves the switch on.
+- Re-running a workflow run from before the branch switch was introduced does not consult it.
 
 GitHub can start scheduled runs hours late, which only delays a refresh. An outage or a refresh the
 importer rejects shows as a failed run until someone resumes requests.
