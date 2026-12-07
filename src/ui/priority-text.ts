@@ -289,11 +289,11 @@ export function keptOffTip(t: TextContext, w: WishlistEntry, status: ExtraStatus
   }
   return 'Listing it would get it no event with this list: skills listed above it keep every event that gives it.';
 }
-/** The options that give an extra, and how often the run reaches each when that is not every run. */
+/** The options that give an extra, and how often the options the run takes at earlier events of a chain go on to each, when that is not always. */
 function optionsText(t: TextContext, w: WishlistEntry) {
   return AND.format(w.events.map((e) => {
     const reach = t.list.reach.get(e.key) ?? 1;
-    return `${e.option ? `option ${e.optionIndex + 1} of ` : ''}${eventName(e.label)}${reach < 1 - REACH_EPSILON ? `, which the run reaches on ${percent(reach)} of runs` : ''}`;
+    return `${e.option ? `option ${e.optionIndex + 1} of ` : ''}${eventName(e.label)}${reach < 1 - REACH_EPSILON ? `, which the chain goes on to ${percent(reach)} of the time after the options the run takes at its earlier events` : ''}`;
   }));
 }
 /** An addable extra's button tooltip: what it does, and where the skill is. */

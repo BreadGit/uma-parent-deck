@@ -213,7 +213,8 @@ test('the deck search worker builds no statuses or advice', () => {
 test('short reasons describe reach, availability and priority as they are', () => {
   const turbo = setup([30026, 20009, 20005, 30107, 30137, 30078], []), tl = planOf(turbo).priorities;
   assert.equal(addTip(textOf(turbo, tl), entry(tl, 'Watchful Eye'), statusOf(tl, 'Watchful Eye') as Extract<ExtraStatus, { kind: 'add' }>),
-    'Adds Watchful Eye to the list. It is option 2 of Twin Turbo\'s chain event 3 "Turbo Is Strong!", which the run reaches on 25% of runs.');
+    'Adds Watchful Eye to the list. It is option 2 of Twin Turbo\'s chain event 3 "Turbo Is Strong!", which the chain goes on to 25% of the time after the options the run takes at its earlier events.',
+    'the 25% is the share the earlier options leave the chain going, not the 3.0% chance the dialog gives the source');
   const fuku = setup(SWEEP.map((c) => c === 20023 ? 20022 : c), [['Lucky Seven', 'preferred']]), fl = planOf(fuku).priorities;
   const superLucky = must(fl.unlisted.find((u) => u.reason === 'hints'));
   assert.match(REASONS.hints.tip(textOf(fuku, fl), superLucky), /It can come from Matikanefukukitaru's chain event 3 "Finding Miraculous Joy!"( \(part of the time\))? and hints\.$/);
