@@ -179,7 +179,7 @@ export function keepsText(t: TextContext, w: WishlistEntry): string | null {
     const rival = t.list.listed.find((x) => x !== w && x.events.some((o) => o.key === e.key && o.optionIndex !== e.optionIndex));
     if (!rival) continue;
     const at = rival.events.find((o) => o.key === e.key)!.optionIndex + 1;
-    return `Listed to keep its event. ${w.name} is ${defaultLabel(w)} of ${e.label}, which the run would take anyway, but ${entryName(rival)} is listed and on option ${at} of that event. Listing ${w.name} above it keeps the run on ${defaultLabel(w)}.`;
+    return `Listed to keep its event. ${w.name} is ${defaultLabel(w)} of ${eventName(e.label)}, which the run would take anyway, but ${entryName(rival)} is listed and on option ${at} of that event. Listing ${w.name} above it keeps the run on ${defaultLabel(w)}.`;
   }
   return null;
 }

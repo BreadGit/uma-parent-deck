@@ -164,7 +164,7 @@ rather than casting `e.target`. Panels in `src/ui/app.ts` use `trackedPanel()` f
 fields a panel reads and re-renders it only when one of them, the plan or the persisted state changes. Writing a
 `view` field schedules that render; see `src/ui/context.ts` for when to render at once.
 Write user-facing text where it is shown, except the prioritized skills panel's, which is in
-`src/ui/priority-text.ts` without DOM code so node tests can check it against the plan; how a skill's source and its chance read there, in its tooltips and in Target coverage comes from `src/ui/source-text.ts`. `src/ui/copy.ts` holds the panel titles and control labels that
+`src/ui/priority-text.ts` without DOM code so node tests can check it against the plan; how a skill's source and its chance read there, in its tooltips and in Target coverage comes from `src/model/source-names.ts` and `src/ui/source-text.ts`. `src/ui/copy.ts` holds the panel titles and control labels that
 other modules' text names, so renaming one updates every mention. Confirmations and notices use `src/ui/dialog.ts`, not
 `window.confirm` or `alert`. Interactive elements may carry `data-tip` for hover and focus help, and only
 non-interactive elements pin the tooltip on click. The smoke test's

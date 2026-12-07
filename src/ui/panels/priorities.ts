@@ -150,7 +150,7 @@ let cardsByName: Map<string, Card> | null = null;
 type Owner = { name: string; card: Card | null; scenario: boolean };
 /** The card, trainee or scenario a source text such as `Owner's chain event 1 "…"` or `Owner: Hint …` names. */
 function ownerOf(text: string): Owner | null {
-  const scenario = SCENARIO_LABEL_STARTS.find((name) => text.startsWith(`${name}'`));
+  const scenario = SCENARIO_LABEL_STARTS.find((name) => text.startsWith(`${name}'`) || text.startsWith(`${name}: `));
   if (scenario) return { name: scenario, card: null, scenario: true };
   cardsByName ??= new Map(data.cards.map((c) => [c.name, c]));
   const names = [...cardsByName.keys(), plan().trainee?.name ?? ''];
@@ -158,7 +158,7 @@ function ownerOf(text: string): Owner | null {
   return name ? { name, card: cardsByName.get(name) ?? null, scenario: false } : null;
 }
 function ownerHead(owner: Owner) {
-  if (owner.scenario) return html`<div class="tt-head"><span class="tt-art tt-scenario" aria-hidden="true">★</span><div><b>Scenario event</b><span class="tt-k">${owner.name}</span></div></div>`;
+  if (owner.scenario) return html`<div class="tt-head"><span class="tt-art tt-scenario" aria-hidden="true">★</span><div><b>${owner.name}</b><span class="tt-k">Scenario</span></div></div>`;
   const { card } = owner, trainee = plan().trainee;
   if (!card) return html`<div class="tt-head">${trainee ? html`<img class="tt-art" src=${charImg(trainee)} alt="" />` : nothing}<div><b>${owner.name}</b><span class="tt-k">Trainee events</span></div></div>`;
   return html`<div class="tt-head"><img class="tt-art" src=${cardImg(card)} alt="" />
@@ -175,7 +175,7 @@ function skillTip(key: string) {
   const sk = data.skillById.get(w.skillId);
   const places = w.events.length
     ? w.events.map((e) => { const owner = ownerOf(e.label); return html`${owner ? ownerHead(owner) : nothing}<div class="tt-ev">${eventLine(e, owner)}</div>`; })
-    : w.reason.split('; ').map((part) => { const owner = ownerOf(part), card = owner?.scenario ? null : owner; return html`${card ? ownerHead(card) : nothing}<div class="tt-ev">${card ? part.slice(card.name.length + 2) : part}</div>`; });
+    : w.reason.split('; ').map((part) => { const owner = ownerOf(part), under = owner && part.startsWith(`${owner.name}: `); return html`${under ? ownerHead(owner) : nothing}<div class="tt-ev">${under ? part.slice(owner.name.length + 2) : part}</div>`; });
   return html`${places.map((p, i) => html`<div class=${i ? 'tt-sec' : ''}>${p}</div>`)}
     <div class="tt-sec"><b>${entryName(w)}</b>${sk && isGold(sk) ? html` <span class="tag gold">gold</span>` : nothing}<div class="tt-k">${sk?.desc ?? ''}</div></div>`;
 }

@@ -3,6 +3,7 @@ import type { Settings } from '../settings.ts';
 import { hasLinkedCard, raceBonusSp, runContribution, unlinkedShare, type Contribution } from './stats.ts';
 import { BORROWED_SLOTS, DECK_SIZE, SCENARIO_NAME } from './rules.ts';
 import type { GoalDeckEntry } from './goal-deck.ts';
+import { sourceOwner, sourcePlaceText } from './source-names.ts';
 import type { RaceWins } from './races.ts';
 import type { PreparedRunSources } from './run-sources.ts';
 import { bestOption, hasWhiteSpark, isDebuff, cardSourcesForTarget, combineSources, purchasedOwnership, eventSources, type EventRef, type EventSource, isChoiceSource, lineageSources, lineageCount, pruneConflicts, scenarioCompletionSources, scenarioOptions, scenarioSources, sparkChance, type Blocker, type ChainRef, isEventSource, traineeEventSources, traineeSources, type Conflict, type Lineage, type Ownership, type ScenarioOption, type SkillSource, type Target } from './sparks.ts';
@@ -421,8 +422,8 @@ export function steeredEvents(srcs: EventSource[], target: Target, settings: Set
 }
 function sourceReasons(sources: SkillSource[], ctx: Ctx): string {
   return [...new Set(sources.map((s) => {
-    const owner = s.cardName ?? (s.kind === 'scenario' ? s.event.label : ctx.trainee?.name);
-    return `${owner ? owner + ': ' : ''}${s.detail}`;
+    const owner = sourceOwner(s, SCENARIO_NAME[ctx.settings.scenarioId] ?? '', ctx.trainee?.name);
+    return `${owner ? owner + ': ' : ''}${sourcePlaceText(isEventSource(s) ? s : { detail: s.detail }, owner)}`;
   }))].join('; ');
 }
 

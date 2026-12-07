@@ -63,7 +63,7 @@ const sourceChanges = (effects: readonly Effect[]) => effects.flatMap((e) => e.k
   ? [`${name(e.source.skillId)} | ${e.source.event ? `${e.source.event.key}@${e.source.event.optionIndex + 1}` : e.source.detail} | ${e.before.toFixed(4)} -> ${e.after.toFixed(4)}`] : []);
 
 /** A source's place as the page's tooltips show it: its event, with the card's character and title, and option, a card's hints, or its description. */
-const placeOf = (src: SkillSource) => isEventSource(src) ? `${src.event.label.replace(/^\[([^\]]*)\] (.+?)'s /, "$2 [$1]'s ")}, option ${src.event.optionIndex + 1}`
+const placeOf = (src: SkillSource) => isEventSource(src) ? `${src.event.label.replace(/^\[([^\]]*)\] (.+?)'s /, "$2 [$1]'s ")}${src.event.option ? `, option ${src.event.optionIndex + 1}` : ''}`
   : src.cardName ? `${src.kind === 'hint' ? 'hints from ' : ''}${cardTitle(src.cardName)}${src.kind === 'hint' ? '' : `: ${src.detail}`}` : src.detail;
 /** A card as the deck names it, character then title. */
 const cardTitle = (cardName: string) => { const c = data.cards.find((x) => x.name === cardName); return c ? `${c.charName} ${c.title}` : cardName; };
@@ -73,8 +73,10 @@ const cardText = (e: RunPlan['deckResult']['deck'][number]) => `${e.card.charNam
  * `families`; a target is named as the panel names it, by its targeted skill's entry in either list, `t`.
  */
 function viewOf(plan: RunPlan, run: RunInput, families: ReturnType<typeof creditedTargets>, t: TextContext): PageView {
-  const sources = new Map<string, Map<string, number>>();
-  for (const list of creditedSources(plan.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb })), plan.ctx, families).values()) for (const src of list) {
+  const sources = new Map<string, Map<string, number>>(), credited = creditedSources(plan.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb })), plan.ctx, families);
+  const shown = (list: readonly SkillSource[]) => list.map((src) => `${name(src.skillId)} ${placeOf(src)} ${sourceChance(src.pObtain)}`).sort();
+  for (const target of plan.targets) assert.deepEqual(shown(credited.get(target.id) ?? []), shown(plan.deckResult.coverage.get(target.id) ?? []), `${target.name}'s sources and chances as Target coverage shows them`);
+  for (const list of credited.values()) for (const src of list) {
     const bySkill = sources.get(name(src.skillId)) ?? new Map<string, number>(), place = placeOf(src);
     bySkill.set(place, (bySkill.get(place) ?? 0) + src.pObtain);
     sources.set(name(src.skillId), bySkill);
@@ -141,12 +143,12 @@ test('an action is worked out again for the latest save, so a stale chip neither
 test('the dialog names every source the estimate loses or gains, including chain events an option cuts off', () => {
   const helios = click(setup(HELIOS, [], ['Late Surger Corners ○', 'Early Lead']), 'swap', 'Pace Chaser Corners ○');
   assert.ok(helios.dialog);
-  assert.ok(helios.lines.includes('Escape Artist: loses Daitaku Helios\'s chain event 3 "A Smile for the World", option 1 (6.0% chance).'), helios.lines.join('\n'));
-  assert.ok(helios.lines.includes('Fast-Paced: loses Daitaku Helios\'s chain event 3 "A Smile for the World", option 1 (6.0% chance).'));
+  assert.ok(helios.lines.includes('Escape Artist: loses Daitaku Helios\'s chain event 3 "A Smile for the World" (6.0% chance).'), helios.lines.join('\n'));
+  assert.ok(helios.lines.includes('Fast-Paced: loses Daitaku Helios\'s chain event 3 "A Smile for the World" (6.0% chance).'));
   const bourbon = click(setup(SWEEP, []), 'add', 'Corner Recovery ○');
   assert.ok(bourbon.dialog, 'an add that cuts off another skill asks first');
   assert.deepEqual(bourbon.lines, ['Lists Corner Recovery ○.', 'Corner Recovery ○: gets Mihono Bourbon\'s chain event 1 "I\'m Not a Cyborg", option 2 (74.0% chance).',
-    'Front Runner Straightaways ○: loses Mihono Bourbon\'s chain event 2 "New Values Installed", option 1 (35.0% chance).']);
+    'Front Runner Straightaways ○: loses Mihono Bourbon\'s chain event 2 "New Values Installed" (35.0% chance).']);
   const lucky = click(setup(SWEEP, [['Maverick ○', 'required']]), 'goal', 'Lucky Seven');
   assert.deepEqual(sourceChanges(lucky.effects), [], 'making Lucky Seven required changes no source the estimate credits');
   assert.equal(lucky.gains, false);
@@ -444,7 +446,7 @@ test('a Parent goal edit that changes the cards shows a lost gold form of a targ
   const s = setup([], [['Maverick ○', 'required'], ['Lucky Seven', 'preferred']]), noBlue = { ...s, input: { ...s.input, goal: { ...s.input.goal, blueStats: [] } } };
   const plan = planRun(noBlue.input, gm, inventory, data, { search: false });
   const dialog = must(checkAction(noBlue, plan, actionFor(plan.priorities, 'goal', 'Countermeasure'), inventory, true).dialog);
-  const line = 'Super Lucky Seven: loses Matikanefukukitaru\'s chain event 3 "Finding Miraculous Joy!", option 1 (2.0% chance).';
+  const line = 'Super Lucky Seven: loses Matikanefukukitaru\'s chain event 3 "Finding Miraculous Joy!" (2.0% chance).';
   assert.ok(dialog.items.includes(line), `Super Lucky Seven is the gold form of the Lucky Seven target, so its loss is listed:\n${dialog.items.join('\n')}`);
   assert.ok(!dialog.more?.items.includes(line), 'and not only under Show all');
 });

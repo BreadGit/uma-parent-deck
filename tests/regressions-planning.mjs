@@ -399,7 +399,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const remove = page.getByRole('button', { name: 'Remove Corner Recovery ○ from the list', exact: true });
     lines = await apply(remove);
     assert.equal(lines.title, 'Remove Corner Recovery ○ from the list?', 'the remove button asks first when the estimate changes beyond the skill it removes');
-    assert.ok(lines.items.includes('Front Runner Straightaways ○: gets Mihono Bourbon\'s chain event 2 "New Values Installed", option 1 (35.0% chance).'), lines.items.join('\n'));
+    assert.ok(lines.items.includes('Front Runner Straightaways ○: gets Mihono Bourbon\'s chain event 2 "New Values Installed" (35.0% chance).'), lines.items.join('\n'));
     assert.deepEqual((await run()).addedExtras, [countermeasure, loneWolf]);
     await assertFieldsMatchState(page, 'after swaps, adds and a remove over other tabs\' saves');
   });
@@ -583,7 +583,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.ok(lines?.items.some((line) => line.startsWith('Wisdom of the Sea: gets Grandmasters\' goddess choice (run completion), option 2 (')), lines?.items.join('\n'));
     await page.locator('.wishlist .wl-name', { hasText: 'Wisdom of the Sea' }).focus();
     await page.waitForSelector('#tooltip.show.rich');
-    assert.deepEqual(await page.locator('#tooltip .tt-head b, #tooltip .tt-head .tt-k').allInnerTexts(), ['Scenario event', 'Grandmasters']);
+    assert.deepEqual(await page.locator('#tooltip .tt-head b, #tooltip .tt-head .tt-k').allInnerTexts(), ['Grandmasters', 'Scenario']);
     assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), ['Goddess choice (run completion), option 2'], 'the tooltip names the event under the scenario as the dialog names it');
   });
 
@@ -601,12 +601,15 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const progenitors = { id: 30137, owner: '[Chasing Eternal Glory] Progenitors and Guides', char: 'Progenitors and Guides' };
     // Matikanefukukitaru's third chain event follows the first option of the first two, each of which ends the chain on its outcome with the end-chain reward.
     const joyReach = settings.chainRatesSSR[2] * goesOn(event(fuku.id, 'chainEvents', 1).choices[0]) * goesOn(event(fuku.id, 'chainEvents', 2).choices[0]);
-    const joy = event(fuku.id, 'chainEvents', 3).choices[0], magic = event(progenitors.id, 'recreationEvents', 2).choices[0];
+    const joyEvent = event(fuku.id, 'chainEvents', 3), magicEvent = event(progenitors.id, 'recreationEvents', 2);
+    const joy = joyEvent.choices[0], magic = magicEvent.choices[0];
+    /** The first option's name, which an event without a choice of options does not have. */
+    const first = (e) => e.choices.length > 1 ? 1 : null;
     const rewards = [
-      { skill: 'Super Lucky Seven', card: fuku, event: 'Chain event 3 "Finding Miraculous Joy!"', option: 1, chance: joyReach * share(joy, 'Super Lucky Seven'), change: 'loses', where: 'items', covered: 'Lucky Seven' },
-      { skill: 'Lucky Seven', card: fuku, event: 'Chain event 3 "Finding Miraculous Joy!"', option: 1, chance: joyReach * share(joy, 'Lucky Seven'), change: 'loses', where: 'items', covered: 'Lucky Seven' },
-      { skill: 'Countermeasure', card: progenitors, event: 'Member outing 2 "Almost like Magic"', option: 1, chance: settings.groupOutingRate * share(magic, 'Countermeasure'), change: 'gets', where: 'items', covered: 'Countermeasure' },
-      { skill: 'Productive Plan', card: progenitors, event: 'Member outing 2 "Almost like Magic"', option: 1, chance: settings.groupOutingRate * share(magic, 'Productive Plan'), change: 'gets', where: 'more', covered: null },
+      { skill: 'Super Lucky Seven', card: fuku, event: 'Chain event 3 "Finding Miraculous Joy!"', option: first(joyEvent), chance: joyReach * share(joy, 'Super Lucky Seven'), change: 'loses', where: 'items', covered: 'Lucky Seven' },
+      { skill: 'Lucky Seven', card: fuku, event: 'Chain event 3 "Finding Miraculous Joy!"', option: first(joyEvent), chance: joyReach * share(joy, 'Lucky Seven'), change: 'loses', where: 'items', covered: 'Lucky Seven' },
+      { skill: 'Countermeasure', card: progenitors, event: 'Member outing 2 "Almost like Magic"', option: first(magicEvent), chance: settings.groupOutingRate * share(magic, 'Countermeasure'), change: 'gets', where: 'items', covered: 'Countermeasure' },
+      { skill: 'Productive Plan', card: progenitors, event: 'Member outing 2 "Almost like Magic"', option: first(magicEvent), chance: settings.groupOutingRate * share(magic, 'Productive Plan'), change: 'gets', where: 'more', covered: null },
     ];
     assert.ok(rewards.every((r) => r.chance > 0), 'every stated reward is reachable');
 
@@ -618,7 +621,8 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       const row = coverage(page, skill);
       return await row.count() ? (await row.locator('[data-source]').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()) : [];
     };
-    const coverageLine = (r, lines) => lines.find((x) => x.startsWith(`${r.card.owner} ${r.skill} `) && x.includes(` ${r.event}, option ${r.option}`));
+    const placeOf = (r) => `${r.event}${r.option ? `, option ${r.option}` : ''}`;
+    const coverageLine = (r, lines) => lines.find((x) => x.startsWith(`${r.card.owner} ${r.skill} `) && x.includes(` ${placeOf(r)}`));
     const chanceIn = (line) => line.match(/ ([<>]?\d+(?:\.\d+)?%) /)[1];
     const before = new Map(await Promise.all(rewards.filter((r) => r.covered).map(async (r) => [r.skill, coverageLine(r, await coverageLines(r.covered))])));
     for (const r of rewards.filter((r) => r.change === 'loses')) assert.ok(before.get(r.skill), `Target coverage shows ${r.skill} from ${r.card.char}'s ${r.event.toLowerCase()} before`);
@@ -629,7 +633,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.ok(lines?.more, 'the cards change, so the other skills are counted under Show all');
     for (const r of rewards) {
       const shown = (r.where === 'items' ? lines.items : lines.more.items).find((x) => x.startsWith(`${r.skill}: `));
-      const place = `${r.card.char}'s ${r.event.charAt(0).toLowerCase()}${r.event.slice(1)}, option ${r.option}`;
+      const place = `${r.card.char}'s ${placeOf(r).charAt(0).toLowerCase()}${placeOf(r).slice(1)}`;
       const m = shown?.match(new RegExp(`${r.change} (?:[^;]*?, and |[^;]*?, |[^;]*? and )?${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(([^)]+) chance\\)`));
       assert.ok(m, `${r.skill}'s line ${r.where === 'items' ? 'above' : 'under'} Show all says it ${r.change} ${place}:\n${shown ?? [...lines.items, ...lines.more.items].join('\n')}`);
       assert.ok(shownAs(r.chance, m[1]), `${r.skill}: ${m[1]} is ${(r.chance * 100).toFixed(3)}% as the page writes it`);
@@ -639,6 +643,16 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       if (r.covered) assert.equal(!!after, r.change === 'gets', `${r.skill}: Target coverage ${r.change === 'gets' ? 'shows' : 'no longer shows'} the source after Apply`);
     }
 
+    // Countermeasure's tooltip names the event listing it steers, Aston Machan's first chain event, as the card data names it.
+    const aston = { id: 20055, char: 'Aston Machan' }, seeOff = event(aston.id, 'chainEvents', 1);
+    const steered = { event: `Chain event 1 "${seeOff.name}"`, option: seeOff.choices.findIndex((c) => share(c, 'Countermeasure') > 0) + 1 };
+    assert.ok(seeOff.choices.length > 1 && steered.option > 0, 'the event offers Countermeasure on one of its options');
+    await page.locator(`[data-rich="wl:${skillId('Countermeasure')}"]`).first().focus();
+    await page.waitForSelector('#tooltip.show.rich');
+    assert.deepEqual((await page.locator('#tooltip .tt-head b').allInnerTexts()).map((x) => x.trim()), [aston.char], 'the tooltip heads the event with its card');
+    assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), [placeOf(steered)], 'the tooltip names the event and option as Target coverage would');
+    await page.keyboard.press('Escape');
+
     // A scenario reward: the goddess choice's second option hints Wisdom of the Sea, at the scenario pick rate.
     const sea = { skill: 'Wisdom of the Sea', event: 'Goddess choice (run completion)', option: 2, chance: settings.scenarioPickRate };
     const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${skillId(sea.skill)}"]`);
@@ -647,7 +661,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.ok(seaLine && shownAs(sea.chance, seaLine[1]), seaLines?.items.join('\n'));
     await page.locator('.wishlist .wl-name', { hasText: sea.skill }).focus();
     await page.waitForSelector('#tooltip.show.rich');
-    assert.deepEqual(await page.locator('#tooltip .tt-head b, #tooltip .tt-head .tt-k').allInnerTexts(), ['Scenario event', 'Grandmasters']);
+    assert.deepEqual(await page.locator('#tooltip .tt-head b, #tooltip .tt-head .tt-k').allInnerTexts(), ['Grandmasters', 'Scenario']);
     assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), [`${sea.event}, option ${sea.option}`], 'the tooltip names the event and option the dialog named');
   });
 
