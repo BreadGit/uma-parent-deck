@@ -277,7 +277,7 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Seven runs made to train a parent, recorded in
+Eight runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
 4★ as a front runner, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
@@ -285,9 +285,10 @@ card and changed the other four, for 63% Race Bonus ([run 5](#run-5-a-deck-with-
 Run 6 used the first deck and added three G1 races ([run 6](#run-6-three-more-races)).
 Run 7 used the first deck and agenda and listed Wisdom of the Sea as a second prioritized skill
 ([run 7](#run-7-wisdom-of-the-sea-prioritized)).
-Runs 1 to 3 and 5 to 7 used the Sprint focus and run 4 the Balanced focus. Runs 1 to 5 and 7 entered
-17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was second in the
-Yasuda Kinen.
+Run 8 repeated run 4 ([run 8](#run-8-the-balanced-focus-repeated)).
+Runs 1 to 3 and 5 to 7 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
+and 8 entered 17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was
+second in the Yasuda Kinen and run 8 in the Mile Championship.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -315,19 +316,21 @@ Yasuda Kinen.
 - The focus does not change the card rows. Run 4, under Balanced, logged the card stats of runs 2
   and 3 in every cell, and card skill points 1.4% to 1.8% below run 2 on each card. Its Events row
   differs from the Sprint runs by more than they differ from each other: 835/243/355/233/317 against
-  a Sprint mean of 786/173/410/286/342, with nearly the same total (1,983 against 1,997).
+  a Sprint mean of 786/173/410/286/342, with nearly the same total (1,983 against 1,997). Run 8
+  repeated it and logged a different row ([run 8](#run-8-the-balanced-focus-repeated)).
 - Under Sprint the Events row repeated closely by stat (speed within 15, power, guts and wit within
   13, stamina within 41) and its skill points stayed within 54. Run 3's lost race left its Events
   skill points between those of the other two.
 - The Inspiration line totalled 358, 451, 330 and 308. Run 2 activated the Our Grand Concert 2★
   spark at both events and logged 56 guts where runs 1, 3 and 4, without it, logged 6, 9 and 0.
 - The Training Log has five pages: Overview, Career, Aptitudes / Attributes, Skill Hints and
-  Inspiration. The Career page (runs 3 and 6) lists each race with its place and the items obtained; the
+  Inspiration. The Career page (runs 3, 6 and 8) lists each race with its place and the items obtained; the
   scenario races are WBC in Classic Year Late Dec, SWBC in Senior Year Late Dec and Grandmasters in
-  Late Jan. Run 3 ran them at Kyoto 2200m, Hanshin 2000m and Nakayama 2200m, and run 6 at Nakayama
-  2000m, Hanshin 2000m and Kyoto 2200m, all on turf.
+  Late Jan. Run 3 ran them at Kyoto 2200m, Hanshin 2000m and Nakayama 2200m, run 6 at Nakayama
+  2000m, Hanshin 2000m and Kyoto 2200m, and run 8 at Kyoto 2400m, Hanshin 2200m and Kyoto 2000m,
+  all on turf.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of runs 1 to 6 hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of runs 1 to 6 and 8 hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
   Speed at level 3. Its own card row lists no hints. Run 7 holds Wisdom of the Sea at level 3 and
   Sea's Blessing at level 1 in place of the Sun's two, and the rest the same.
@@ -442,7 +445,7 @@ after Wet Conditions ○. The run won all 21 races.
 | Conditions | Pure Passion: Progenitors and Guides (removed) |
 
 - The goddess choice followed the prioritized skill. The Event hints hold Wisdom of the Sea at
-  level 3 and Sea's Blessing at level 1, and neither of the Sun's skills, where the six runs
+  level 3 and Sea's Blessing at level 1, and neither of the Sun's skills, where the runs
   without a goddess skill listed hold the Sun's at the same two levels. The run bought Wisdom of
   the Sea ([Grandmasters skill hints](#grandmasters-skill-hints)).
 - Every card row equals runs 2 to 4, stat for stat. Card skill points, 1,367, are inside the
@@ -456,6 +459,48 @@ after Wet Conditions ○. The run won all 21 races.
 - Wet Conditions ○, listed first, got a level 4 hint from Shinko Windy's row, against none from
   that row in run 6, and was not bought. The Learn screen showed 14 skill points left.
 - The Skills tab lists 19 skills with Escape Artist as a gold skill.
+
+### Run 8: the Balanced focus repeated
+
+Run 4 again: the first deck and agenda, the Balanced focus and Wet Conditions ○ the only
+prioritized skill. The run won 20 of 21 races and was second in the Mile Championship. Medium
+stayed at A, as in run 2, where the other six runs ended at S; no Aptitude Sparks activated.
+
+| | Run 8 |
+|---|---|
+| Final stats | 1359/597/1212/621/604 |
+| Skill points | 2,898 |
+| Fans | 539,463 |
+| Rank, rating | SS, 19,023 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 76/24/72/126/24, 193 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 24/63/131/24/24, 193 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 27/63/140/27/27, 279 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 114/29/74/29/29, 217 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 43/36/72/36/36, 249 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 123/61/87/61/61, 204 |
+| Card rows, summed | 407/276/576/303/201, 1,335 |
+| Events row | 800/183/417/215/311, 1,563 |
+| Inspiration line | 202/29/133/11/0 |
+| Stat cap increases | 71/15/48/0/4 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- Every card row equals runs 2 to 4 and 7, stat for stat.
+- The two Balanced Events rows differ by more than the Sprint rows do: 835/243/355/233/317 in
+  run 4 and 800/183/417/215/311 here, 60 apart in stamina and 62 in power, where the three Sprint
+  rows of runs 1 to 3 stay within 41 and 8. Run 8's stamina is inside the Sprint runs' range (151
+  to 192) and its power 2 above theirs (407 to 415).
+- Guts, wit and speed held between the two: guts 233 and 215 against 282 to 291 under Sprint, wit
+  317 and 311 against 335 to 348, speed 835 and 800 against 776 to 791. The mean Balanced row is
+  818/213/386/224/314 against the Sprint mean of 786/173/410/286/342.
+- The Events row totals 1,926, with the Sun's goddess. Run 7's 1,925 with the Sea's is therefore
+  not outside what the Sun's runs log.
+- The Learn screen before buying lists a gold skill at its own price plus the unbought white skill
+  below it: Divine Speed 340 with High Speed at 200, Wisdom of the Sun 320 with Sun's Blessing at
+  180, Escape Artist 324 with Fast-Paced at 144, In Body and Mind 323 with Homestretch Haste at
+  170. Firm Course Menace, 277, adds Firm Conditions ○ at 72 and ◎ at 88 to its own 117.
+- Wet Conditions ○ got a level 4 hint from Shinko Windy's row again and was not bought.
+- The Skills tab lists 21 skills with Escape Artist as a gold skill; the Learn screen marks Escape
+  Artist and Vanguard Spirit Evo.
 
 ## Race Bonus and the Events skill points
 
@@ -476,6 +521,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Real run 5 | Grandmasters | 21 | 63% | 1,862 |
 | Real run 6 | Grandmasters | 24 | 25% | 1,701 |
 | Real run 7 | Grandmasters | 21 | 25% | 1,604 |
+| Real run 8 | Grandmasters | 21 | 25% | 1,563 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching

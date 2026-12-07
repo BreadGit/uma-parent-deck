@@ -11,8 +11,9 @@
   "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
   "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max.",
-  "scenarioRaces": "The Career page of the Training Log (runs 3 and 6): turn, race and course of the three scenario races.",
-  "rowsOver": "Where the rows add up to more than the logged stat: the difference by stat, in displayed points."
+  "scenarioRaces": "The Career page of the Training Log (runs 3, 6 and 8): turn, race and course of the three scenario races.",
+  "rowsOver": "Where the rows add up to more than the logged stat: the difference by stat, in displayed points.",
+  "learnScreen": "The Learn screen before buying (run 8), in list order: name, total hint level (null when none) and the price shown."
  },
  "setups": {
   "seiun-sky-front": {
@@ -4589,9 +4590,829 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,971. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1475/570/1158/653/643; speed above 1,200 counts half, which gives the logged 1,337. The Final Confirmation screenshot shows Sprint selected, G1 17, Scheduled 17, Wet Conditions ○ and Wisdom of the Sea prioritized and Event Boost off. All 21 races were won. The Learn screen showed 14 skill points after buying; notBought lists the three skills whose price was visible on it then. The Career page and the items were not captured. Wet Conditions ○ had a level 4 hint from Shinko Windy and was not bought. The Events hints hold Wisdom of the Sea at level 3 and Sea's Blessing at level 1, and neither Wisdom of the Sun nor Sun's Blessing. Escape Artist is shown as a gold skill, not evolved."
+  },
+  {
+   "id": "real-run-8",
+   "date": "2026-12-06",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "seiun-sky-front",
+   "focus": "Balanced",
+   "races": 21,
+   "wins": 20,
+   "losses": [
+    {
+     "race": "Mile Championship",
+     "slot": 69,
+     "place": 2
+    }
+   ],
+   "fans": 539463,
+   "stats": [
+    1359,
+    597,
+    1212,
+    621,
+    604
+   ],
+   "skillPoints": 2898,
+   "rank": "SS",
+   "rating": 19023,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "G",
+    "mile": "C",
+    "medium": "A",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "D",
+    "end": "E"
+   },
+   "aptitudeChange": "none",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "scenarioRaces": [
+    [
+     "Classic Year Late Dec",
+     "WBC",
+     "Kyoto Turf 2400m"
+    ],
+    [
+     "Senior Year Late Dec",
+     "SWBC",
+     "Hanshin Turf 2200m"
+    ],
+    [
+     "Late Jan GM",
+     "Grandmasters",
+     "Kyoto Turf 2000m"
+    ]
+   ],
+   "itemsObtained": "Shoes x8, x22 and x8, two of a rainbow horseshoe item, 24,800 monies, 560 of the last item, and two trophies for each agenda G1 won (four for Arima Kinen, won twice); none for Mile Championship.",
+   "inspirationStats": [
+    202,
+    29,
+    133,
+    11,
+    0
+   ],
+   "inspirationCapIncrease": [
+    71,
+    15,
+    48,
+    0,
+    4
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      76,
+      24,
+      72,
+      126,
+      24
+     ],
+     "sp": 193
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      63,
+      131,
+      24,
+      24
+     ],
+     "sp": 193
+    },
+    {
+     "id": 20005,
+     "stats": [
+      27,
+      63,
+      140,
+      27,
+      27
+     ],
+     "sp": 279
+    },
+    {
+     "id": 30107,
+     "stats": [
+      114,
+      29,
+      74,
+      29,
+      29
+     ],
+     "sp": 217
+    },
+    {
+     "id": 30137,
+     "stats": [
+      43,
+      36,
+      72,
+      36,
+      36
+     ],
+     "sp": 249
+    },
+    {
+     "id": 30078,
+     "stats": [
+      123,
+      61,
+      87,
+      61,
+      61
+     ],
+     "sp": 204
+    }
+   ],
+   "events": {
+    "stats": [
+     800,
+     183,
+     417,
+     215,
+     311
+    ],
+    "sp": 1563
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Medium Corners ○",
+      1
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Our Grand Concert",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Victory Cheer!",
+      1
+     ],
+     [
+      "Standard Distance ○",
+      2
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Sprint Straightaways ○",
+      2
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Yasuda Kinen",
+      3
+     ],
+     [
+      "Japan C.",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Speed",
+     "stars": 1
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Angling and Scheming",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Victoria Mile",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Japanese Derby",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Kikuka Sho",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Queen Elizabeth II Cup",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Japan C.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Firm Conditions ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Prudent Positioning",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Up-Tempo",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Medium Corners ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Straightaways ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Groundwork",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "High Speed",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Ignited Spirit WIT",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Grandmasters",
+     "stars": 1
+    }
+   ],
+   "skills": [
+    "Angling and Scheming (Lvl 5)",
+    "Standard Distance ◎",
+    "Firm Conditions ◎",
+    "Prudent Positioning",
+    "Early Lead",
+    "Escape Artist",
+    "Up-Tempo",
+    "Medium Corners ○",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Leader's Pride",
+    "Front Runner Savvy ○",
+    "Triple 7s",
+    "Uma Stan",
+    "Groundwork",
+    "Tail Held High",
+    "Slipstream",
+    "Playtime's Over!",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "learnScreen": [
+    [
+     "Lights of Vaudeville",
+     4,
+     130
+    ],
+    [
+     "Barcarole of Blessings",
+     "max",
+     120
+    ],
+    [
+     "Victory Cheer!",
+     1,
+     180
+    ],
+    [
+     "Tokyo Racecourse ○",
+     2,
+     72
+    ],
+    [
+     "Standard Distance ○",
+     "max",
+     54
+    ],
+    [
+     "Firm Course Menace",
+     1,
+     277
+    ],
+    [
+     "Firm Conditions ○",
+     2,
+     72
+    ],
+    [
+     "Wet Conditions ○",
+     4,
+     58
+    ],
+    [
+     "Snowy Days ○",
+     1,
+     81
+    ],
+    [
+     "Straightaway Adept",
+     1,
+     153
+    ],
+    [
+     "Focus",
+     3,
+     98
+    ],
+    [
+     "Lay Low",
+     3,
+     112
+    ],
+    [
+     "Prudent Positioning",
+     3,
+     84
+    ],
+    [
+     "Calm in a Crowd",
+     4,
+     110
+    ],
+    [
+     "In Body and Mind",
+     1,
+     323
+    ],
+    [
+     "Homestretch Haste",
+     null,
+     170
+    ],
+    [
+     "Early Lead",
+     4,
+     78
+    ],
+    [
+     "Escape Artist",
+     null,
+     324
+    ],
+    [
+     "Fast-Paced",
+     2,
+     144
+    ],
+    [
+     "Prepared to Pass",
+     "max",
+     108
+    ],
+    [
+     "Productive Plan",
+     1,
+     144
+    ],
+    [
+     "Up-Tempo",
+     4,
+     104
+    ],
+    [
+     "Steadfast",
+     1,
+     144
+    ],
+    [
+     "Deep Breaths",
+     1,
+     144
+    ],
+    [
+     "Trick (Rear)",
+     1,
+     126
+    ],
+    [
+     "Hesitant Front Runners",
+     4,
+     84
+    ],
+    [
+     "Hesitant Pace Chasers",
+     null,
+     130
+    ],
+    [
+     "Sprint Straightaways ○",
+     3,
+     70
+    ],
+    [
+     "Countermeasure",
+     1,
+     144
+    ],
+    [
+     "Mile Straightaways ○",
+     3,
+     70
+    ],
+    [
+     "Medium Corners ○",
+     3,
+     70
+    ],
+    [
+     "Vanguard Spirit",
+     null,
+     320
+    ],
+    [
+     "Keeping the Lead",
+     null,
+     160
+    ],
+    [
+     "Front Runner Straightaways ○",
+     2,
+     104
+    ],
+    [
+     "Front Runner Corners ○",
+     3,
+     91
+    ],
+    [
+     "Leader's Pride",
+     "max",
+     108
+    ],
+    [
+     "Late Surger Straightaways ○",
+     3,
+     91
+    ],
+    [
+     "Front Runner Savvy ○",
+     null,
+     110
+    ],
+    [
+     "Triple 7s",
+     1,
+     144
+    ],
+    [
+     "Uma Stan",
+     1,
+     144
+    ],
+    [
+     "Groundwork",
+     2,
+     80
+    ],
+    [
+     "Tail Held High",
+     null,
+     100
+    ],
+    [
+     "Slipstream",
+     3,
+     112
+    ],
+    [
+     "Playtime's Over!",
+     "max",
+     96
+    ],
+    [
+     "All I've Got",
+     1,
+     144
+    ],
+    [
+     "Got the Spirit!",
+     4,
+     117
+    ],
+    [
+     "Divine Speed",
+     3,
+     340
+    ],
+    [
+     "High Speed",
+     null,
+     200
+    ],
+    [
+     "Ignited Spirit WIT",
+     2,
+     160
+    ],
+    [
+     "Wisdom of the Sun",
+     3,
+     320
+    ],
+    [
+     "Sun's Blessing",
+     1,
+     180
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      4
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Medium Corners ○",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      2
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      3
+     ],
+     [
+      "Prudent Positioning",
+      3
+     ],
+     [
+      "Victory Cheer!",
+      1
+     ],
+     [
+      "Standard Distance ○",
+      "max"
+     ],
+     [
+      "Up-Tempo",
+      4
+     ],
+     [
+      "Sprint Straightaways ○",
+      3
+     ],
+     [
+      "Leader's Pride",
+      "max"
+     ],
+     [
+      "Tokyo Racecourse ○",
+      2
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Late Surger Straightaways ○",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Lay Low",
+       3
+      ],
+      [
+       "Mile Straightaways ○",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Early Lead",
+       2
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "Calm in a Crowd",
+       1
+      ],
+      [
+       "Trick (Rear)",
+       1
+      ],
+      [
+       "Triple 7s",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Playtime's Over!",
+       2
+      ],
+      [
+       "Focus",
+       3
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ],
+      [
+       "Slipstream",
+       3
+      ]
+     ],
+     "30117": [
+      [
+       "Prepared to Pass",
+       "max"
+      ],
+      [
+       "Got the Spirit!",
+       4
+      ],
+      [
+       "Hesitant Front Runners",
+       4
+      ],
+      [
+       "Wet Conditions ○",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Steadfast",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,898. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1518/597/1224/621/604; speed and power above 1,200 count half, which gives the logged 1,359 and 1,212. The Final Confirmation screenshot shows Balanced selected, G1 17, Scheduled 17, Wet Conditions ○ prioritized and Event Boost off. The Career page lists the 17 agenda races, the debut and the three scenario races, with Mile Championship the one loss. No aptitude changed: Medium stayed A and no Aptitude Sparks activated. The Learn screen was captured before buying only, with 2,898 skill points, so the skill points left are not recorded; learnScreen holds every entry on it. On that screen a gold skill's price is its own price plus the white skill below it: Divine Speed 340 is High Speed 200 plus 140, Wisdom of the Sun 320 is Sun's Blessing 180 plus 140, Escape Artist 324 is Fast-Paced 144 plus 180, In Body and Mind 323 is Homestretch Haste 170 plus 153, and Firm Course Menace 277 is Firm Conditions ○ 72, ◎ 88 and 117. Wet Conditions ○ had a level 4 hint from Shinko Windy and was not bought. The Learn screen marks Escape Artist and Vanguard Spirit Evo; the Skills tab shows Escape Artist as a gold skill. The own sparks list may continue below the last one captured."
   }
  ],
  "unknowns": [
-  "Which goddess option was taken in runs 1 to 6; their hints match the top option, as in the calibration runs. Run 7 prioritized Wisdom of the Sea and its hints are the Sea's."
+  "Which goddess option was taken in runs 1 to 6 and 8; their hints match the top option, as in the calibration runs. Run 7 prioritized Wisdom of the Sea and its hints are the Sea's."
  ]
 }
