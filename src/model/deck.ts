@@ -400,8 +400,8 @@ export type EntryRole = 'required' | 'preferred' | 'extra';
  */
 export interface WishlistEvent extends EventRef { chain?: ChainRef; skillId?: number }
 /**
- * `events` are the choice events that offer the skill (one per event, whichever options), empty for a skill given
- * without a choice. `reached` are a targeted skill's chain events that give it on every option, which it gets whenever
+ * `events` are the choice events that offer the skill (one per event, whichever options), and for an extra also the events
+ * that give it on every option but more often on one, empty for a skill given without a choice. `reached` are a targeted skill's chain events that give it on every option, which it gets whenever
  * the chain reaches them. `others` names a targeted skill's other sources besides hints, which no option takes away.
  * `targetId` is the family's target for a target entry, and `hints` marks one that a card or the lineage can hint.
  * `owner` names the first card, trainee or scenario event that offers an extra.

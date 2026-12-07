@@ -19,7 +19,7 @@ const PART = ' (part of the time)';
 export const stillName = (s: StillSource) => `${eventName(s.label)}${s.partly ? PART : ''}`;
 /** What a targeted skill with no source left in the deck still gets. */
 export const noSource = (w: Pick<WishlistEntry, 'hints'>) => w.hints ? 'only hints' : 'no source in this deck';
-/** A share of runs as a percentage, with `digits` more decimals than the default. */
+/** A share as a percentage, with `digits` more decimals than the default. */
 const percent = (p: number, digits = 0) => p <= 0 ? '0%' : `${(p * 100).toFixed(Math.min(3, (p >= 0.1 ? 0 : p >= 0.01 ? 1 : 2) + digits))}%`;
 
 /** Names the panel needs to describe an edit: entries by key, skills, target families and cards by id, and the saved targets. */

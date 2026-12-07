@@ -233,7 +233,7 @@ export const editedInput = (run: ListInput, edit: RunEdit): ListInput => {
   applyEdit(next, edit);
   return next;
 };
-/** An event a skill gets from the list, and the share of runs in which the options taken before it on its card's chain go on to it. */
+/** An event a skill gets from the list, and the share of the time the options taken before it on its card's chain go on to it. */
 export interface Got { event: WishlistEvent; reach: number }
 /**
  * What would get a skill the event a higher targeted skill keeps from it. `raise`: `edit` moves it, as a preferred
@@ -284,7 +284,7 @@ export interface PriorityList {
   holders: Map<string, number>;
   /** The events each entry gets, by entry key. */
   got: Map<number, Got[]>;
-  /** The share of runs that reach each event an entry is offered at, through the options taken earlier on its card's chain. */
+  /** The share of the time the options taken earlier on its card's chain go on to each event an entry is offered at. */
   reach: Map<string, number>;
   /** More than `CONTESTED_REQUIRED_MAX` required targets compete for events, so they keep Parent goal's order. */
   goalOrderKept?: true;
@@ -519,7 +519,7 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
   const needed = inGoalOrder(current.listedTargets);
   const has = (w: WishlistEntry, outcome: Outcome) => new Set([...gets(w, outcome), ...reaches(w, outcome)].map((e) => e.key));
   const getsAny = (w: WishlistEntry) => has(w, final).size > 0;
-  /** The share of runs in which the options `outcome` takes earlier on the chain of event `key` go on to it. */
+  /** The share of the time the options `outcome` takes earlier on the chain of event `key` go on to it. */
   const reachOf = (outcome: Outcome, key: string) => (exitsOf.get(key) ?? []).reduce((p, x) => p * (x.continues[outcome.get(x.eventKey)?.option ?? 0] ?? 1), 1);
   const gotOf = (outcome: Outcome) => new Map(ordered.map((w) => [w.key, [...gets(w, outcome), ...reaches(w, outcome)].map((event) => ({ event, reach: reachOf(outcome, event.key) }))]));
   /** Whether the list lists `x` once `edit` changes the saved extras. */
