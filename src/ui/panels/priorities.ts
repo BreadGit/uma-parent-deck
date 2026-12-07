@@ -4,8 +4,8 @@ import { html, nothing } from 'lit-html';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { resolveTarget } from '../../model/sparks.ts';
 import { actionId, alternativesTo, applyEdit, deckFixed, heldItems, panelActions, type ExtraStatus, type ListInput, type PanelAction, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
-import { actionOutcome } from '../../model/edit-effects.ts';
-import type { WishlistEntry } from '../../model/deck.ts';
+import { actionOutcome, type Shown } from '../../model/edit-effects.ts';
+import type { WishlistEntry, WishlistEvent } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
 import { data, latestPlan, plan, planFor, renderNow, searchesAfter, store, update, view } from '../context.ts';
@@ -13,6 +13,7 @@ import { confirmChanges, notice, type ChangeList } from '../dialog.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
 import { cardImg, cardUrl, chanceRange, charImg, skillIcon } from '../format.ts';
+import { eventName, eventUnder, optionName, sourceChance } from '../source-text.ts';
 import { panel } from '../panel.ts';
 import { registerRichTip, tip } from '../tooltip.ts';
 import { actionLabel, addTip, comesWithText, confirmText, EMPTY_LIST, entryName, panelNames, UNLISTED_TITLE, heldChipTip, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, swapTip, unlistedNote, type Names, type SearchAfter, type TextContext } from '../priority-text.ts';
@@ -85,6 +86,7 @@ const NOTICES = {
   gone: 'This change no longer applies to the run and deck the page shows now. Nothing was changed.',
   changed: 'The page changed while this was open, so applying it would no longer change what it listed. Nothing was changed.',
 };
+const SHOWN: Shown = { chance: (c) => chanceRange(c.low, c.high), source: sourceChance };
 /**
  * What an action whose label read `shown` does to the latest save and the page it shows now: the action as it now
  * applies, the targets and extras it saves, and the dialog to show first, or null to apply at once. It asks when the
@@ -96,9 +98,9 @@ function outcomeNow(action: PanelAction, shown: string): Outcome {
   const fresh = panelActions(before.priorities).find((a) => actionId(a) === actionId(action));
   if (!fresh) return { kind: 'gone' };
   const label = actionLabel(textOf(before.priorities), fresh);
-  const { after, edited, effects, asks, gains, own } = actionOutcome(before, store.run, fresh, planFor, (c) => chanceRange(c.low, c.high));
+  const { after, edited, effects, asks, gains, own, forms } = actionOutcome(before, store.run, fresh, planFor, SHOWN);
   const search: SearchAfter = searchesAfter({ ...store.run, ...edited }, after) && (deckFixed(before) ? 'borrow' : 'cards');
-  const text = asks || search || label !== shown ? confirmText(textOf(before.priorities, after.priorities), fresh, effects, { own, gains, relabeled: label !== shown, search }) : null;
+  const text = asks || search || label !== shown ? confirmText(textOf(before.priorities, after.priorities), fresh, effects, { own, forms, gains, relabeled: label !== shown, search }) : null;
   return { kind: 'ready', action: fresh, edited, text };
 }
 /** Lets the browser paint the press and the busy cursor before the work an action takes. */
@@ -143,34 +145,35 @@ const dismiss = (key: string) => { view.dismissedWarnings = [...view.dismissedWa
 
 /* The skill tooltip: each card, trainee or scenario event that offers the skill, its event and option, then the skill. */
 let cardsByName: Map<string, Card> | null = null;
-type Owner = { name: string; card: Card | null };
-/** The card or trainee a source text such as `Owner's chain event 1 "…"` or `Owner: Hint …` names; null for the scenario. */
+type Owner = { name: string; card: Card | null; scenario: boolean };
+/** The card, trainee or scenario a source text such as `Owner's chain event 1 "…"` or `Owner: Hint …` names. */
 function ownerOf(text: string): Owner | null {
-  if (SCENARIO_LABEL_STARTS.some((name) => text.startsWith(name))) return null;
+  const scenario = SCENARIO_LABEL_STARTS.find((name) => text.startsWith(`${name}'`));
+  if (scenario) return { name: scenario, card: null, scenario: true };
   cardsByName ??= new Map(data.cards.map((c) => [c.name, c]));
   const names = [...cardsByName.keys(), plan().trainee?.name ?? ''];
   const name = names.find((n) => n && (text === n || text.startsWith(`${n}'s `) || text.startsWith(`${n}: `)));
-  return name ? { name, card: cardsByName.get(name) ?? null } : null;
+  return name ? { name, card: cardsByName.get(name) ?? null, scenario: false } : null;
 }
-function ownerHead(owner: Owner | null, scenario: string) {
-  if (!owner) return html`<div class="tt-head"><span class="tt-art tt-scenario" aria-hidden="true">★</span><div><b>Scenario event</b><span class="tt-k">${scenario}</span></div></div>`;
+function ownerHead(owner: Owner) {
+  if (owner.scenario) return html`<div class="tt-head"><span class="tt-art tt-scenario" aria-hidden="true">★</span><div><b>Scenario event</b><span class="tt-k">${owner.name}</span></div></div>`;
   const { card } = owner, trainee = plan().trainee;
   if (!card) return html`<div class="tt-head">${trainee ? html`<img class="tt-art" src=${charImg(trainee)} alt="" />` : nothing}<div><b>${owner.name}</b><span class="tt-k">Trainee events</span></div></div>`;
   return html`<div class="tt-head"><img class="tt-art" src=${cardImg(card)} alt="" />
     <div><b><img class="type-icon" src="/assets/icons/type_${card.type}.png" alt=${card.type} /> <a class="card-link" href=${cardUrl(card)} target="_blank" rel="noopener">${card.charName}</a></b><span class="tt-k">${card.title}</span></div></div>`;
 }
-function eventLine(label: string, owner: Owner | null) {
-  if (!owner) return 'Lyrics choice';
-  const rest = label.startsWith(`${owner.name}'s `) ? label.slice(owner.name.length + 3) : label;
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
+/** An event and option under its owner's heading, with the option in bold. */
+function eventLine(e: WishlistEvent, owner: Owner | null) {
+  const event = owner ? eventUnder(e.label, owner.name) : eventName(e.label), option = optionName(e);
+  return html`${event}${option ? html`, <b>${option}</b>` : nothing}`;
 }
 function skillTip(key: string) {
   const w = plan().priorities.entries.get(Number(key));
   if (!w) return null;
   const sk = data.skillById.get(w.skillId);
   const places = w.events.length
-    ? w.events.map((e) => { const owner = ownerOf(e.label); return html`${ownerHead(owner, e.label)}<div class="tt-ev">${eventLine(e.label, owner)}, <b>option ${e.optionIndex + 1}</b></div>`; })
-    : w.reason.split('; ').map((part) => { const owner = ownerOf(part); return html`${owner ? ownerHead(owner, part) : nothing}<div class="tt-ev">${owner ? part.slice(owner.name.length + 2) : part}</div>`; });
+    ? w.events.map((e) => { const owner = ownerOf(e.label); return html`${owner ? ownerHead(owner) : nothing}<div class="tt-ev">${eventLine(e, owner)}</div>`; })
+    : w.reason.split('; ').map((part) => { const owner = ownerOf(part), card = owner?.scenario ? null : owner; return html`${card ? ownerHead(card) : nothing}<div class="tt-ev">${card ? part.slice(card.name.length + 2) : part}</div>`; });
   return html`${places.map((p, i) => html`<div class=${i ? 'tt-sec' : ''}>${p}</div>`)}
     <div class="tt-sec"><b>${entryName(w)}</b>${sk && isGold(sk) ? html` <span class="tag gold">gold</span>` : nothing}<div class="tt-k">${sk?.desc ?? ''}</div></div>`;
 }

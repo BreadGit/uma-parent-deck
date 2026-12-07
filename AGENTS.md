@@ -71,17 +71,23 @@ removing shortcuts or accessibility features to avoid mistakes. Merges and rewri
 of both sides; report any behavior removed.
 
 An action's label and tooltip describe the current plan and what the action does; they do not forecast its
-side effects. Make each action one edit to saved state. On click, take the latest save and work out
-everything the edit changes in the full estimate the page would then show. Apply it at once when the only
-change is the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search
-would run again, and the label still fits the latest save. Otherwise show the changes in a dialog with Apply
-and Cancel, and change nothing until the user confirms; Apply saves only if the changes, worked out again on
-what the page then shows, are still the ones listed. For example, a prioritized skills swap that costs
-another skill its event lists that loss before applying, and keeps an extra another tab saved since.
-A change counts when the page would show it differently: the parent goal chance asks only when its headline
-value or range changes, so attempt counts may move without a dialog. A remove asks when another skill gains
-from it. When the cards change, the dialog lists the action's own skills, the targets, listed skills and
-the panel's skills that lose a source, sums the rest in one line, and lists them all under a Show all toggle. Parent goal
+side effects. Make each action one edit to saved state. On click, take the latest save and work out what
+the edit changes in the action's scope. Estimates that follow from that scope change without a dialog and
+are not listed. For example, the prioritized skills dialog covers Parent goal, the list, the deck, skills'
+sources and the parent goal chance, while rank score, the SS or better chance, SP cost and spark estimates
+follow, so a plain add or remove still applies at once. Apply it at once when the only change in scope is
+the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search would
+run, and the label still fits the latest save. Otherwise show the changes in a
+dialog with Apply and Cancel, and change nothing until the user confirms; Apply saves only if the changes,
+worked out again on what the page then shows, are still the ones listed. For example, a prioritized
+skills swap that costs another skill its event lists that loss before applying, and keeps an extra another
+tab saved since. A change counts when the page would show it differently: the parent goal chance asks only
+when its headline value or range changes, so attempt counts may move without a dialog, and a source's
+chance counts when Target coverage would write it differently. A dialog names a source, its event and
+option, and its chance with the same functions as the panels that show it. A remove asks when another
+skill gains from it. When the cards change, the dialog lists the action's own skills, every form of the targets and listed
+skills, and the panel's skills that lose a source, sums the rest in one line, and lists them all under a
+Show all toggle. Parent goal
 chips are offered without checking that they help; the dialog says when one gets its skill nothing.
 
 Follow these principles across the project. Keep implemented defaults and calculations in their
@@ -158,7 +164,7 @@ rather than casting `e.target`. Panels in `src/ui/app.ts` use `trackedPanel()` f
 fields a panel reads and re-renders it only when one of them, the plan or the persisted state changes. Writing a
 `view` field schedules that render; see `src/ui/context.ts` for when to render at once.
 Write user-facing text where it is shown, except the prioritized skills panel's, which is in
-`src/ui/priority-text.ts` without DOM code so node tests can check it against the plan. `src/ui/copy.ts` holds the panel titles and control labels that
+`src/ui/priority-text.ts` without DOM code so node tests can check it against the plan; how a skill's source and its chance read there, in its tooltips and in Target coverage comes from `src/ui/source-text.ts`. `src/ui/copy.ts` holds the panel titles and control labels that
 other modules' text names, so renaming one updates every mention. Confirmations and notices use `src/ui/dialog.ts`, not
 `window.confirm` or `alert`. Interactive elements may carry `data-tip` for hover and focus help, and only
 non-interactive elements pin the tooltip on click. The smoke test's

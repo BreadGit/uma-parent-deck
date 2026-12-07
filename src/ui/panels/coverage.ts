@@ -1,13 +1,19 @@
 import { html, nothing } from 'lit-html';
 import type { RunPlan } from '../../model/run.ts';
-import type { SkillSource } from '../../model/sparks.ts';
-import { combineSources } from '../../model/sparks.ts';
+import { combineSources, isEventSource, type SkillSource } from '../../model/sparks.ts';
+import { SCENARIO_NAME } from '../../model/rules.ts';
 import { num, pill, probability, skillName, skillWithTip } from '../format.ts';
+import { eventOwner, placeUnder, sourceChance } from '../source-text.ts';
 import { tip } from '../tooltip.ts';
 
 const SP_COST_TIP = 'The base cost of every target the deck, trainee or lineage can provide, bought once in its best hinted form, with prerequisites and no hint discounts. Targets nothing can provide are not priced. An upper bound to check against the estimated SP; you choose the purchases at the end of the run.';
 
-const sourceLine = (s: SkillSource) => html`<div class="src">${s.cardName ? html`<span class="muted">${s.cardName}</span> ` : nothing}${skillName(s.skillId)} ${pill(probability(s.pObtain))} <span class="muted">${s.detail}</span></div>`;
+/** A source's card or event owner, its skill and chance, then where it is: its event and option with any note, or its description. */
+function sourceLine(c: RunPlan, s: SkillSource) {
+  const owner = isEventSource(s) ? eventOwner(s, SCENARIO_NAME[c.ctx.settings.scenarioId] ?? '', c.trainee?.name) : s.cardName;
+  const place = isEventSource(s) ? html`${placeUnder(s.event, owner ?? '')}${s.note ? html` <span class="muted">(${s.note})</span>` : nothing}` : html`<span class="muted">${s.detail}</span>`;
+  return html`<div class="src" data-source>${owner ? html`<span class="muted">${owner}</span> ` : nothing}${skillName(s.skillId)} ${pill(sourceChance(s.pObtain))} ${place}</div>`;
+}
 
 function spCost(c: RunPlan) {
   if (!c.targets.length) return nothing;
@@ -25,7 +31,7 @@ export function coverageTable(c: RunPlan) {
         const own = combineSources(srcs);
         const spark = d.sparks.get(t.id) ?? 0;
         return html`<tr><td>${skillWithTip(t.white?.id ?? t.id, t.name)}</td><td class="num col-detail">${pill(probability(own.pGold))}</td><td class="num col-detail">${pill(probability(own.pWhite + own.pCircle))}</td><td class="num">${pill(probability(spark))}</td>
-          <td class="small wrap src-list">${srcs.length ? srcs.map(sourceLine) : html`<span class="warn">no source in the deck</span>`}</td></tr>`;
+          <td class="small wrap src-list">${srcs.length ? srcs.map((s) => sourceLine(c, s)) : html`<span class="warn">no source in the deck</span>`}</td></tr>`;
       })}
       ${c.targets.length ? nothing : html`<tr><td colspan="5" class="muted">No targets yet. Search a skill above or load a template.</td></tr>`}
     </tbody></table></div>

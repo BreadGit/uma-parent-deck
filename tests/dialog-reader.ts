@@ -19,8 +19,12 @@ export interface PageView {
   sources: Map<string, Map<string, number>> | null;
 }
 export interface DialogText { title: string; intro: readonly string[]; items: readonly string[]; more: { line: string; items: readonly string[] } | null; note: string | null }
-/** The action as the user sees it: its label, its dialog or null for one that applies at once, and the names of the skills it is for. */
-export interface Seen { label: string; dialog: DialogText | null; own: readonly string[] }
+/**
+ * The action as the user sees it: its label, its dialog or null for one that applies at once, the names of the skills it is
+ * for, and `featured`, every form of the Parent goal targets and listed skills before and after, whose lines the dialog
+ * must show above Show all.
+ */
+export interface Seen { label: string; dialog: DialogText | null; own: readonly string[]; featured?: readonly string[] }
 
 const GOAL = 'Parent goal';
 const CHANCE = String.raw`(?:<0\.001%|>99\.9%|\d+(?:\.\d+)?%)`;
@@ -35,7 +39,7 @@ function items(text: string, end: string): RegExpExecArray[] {
 }
 const percentOf = (text: string) => text === '<0.001%' ? 0.000005 : text === '>99.9%' ? 0.9995 : Number(text.slice(0, -1)) / 100;
 /** Whether `p` shows as `text` at that text's precision. */
-function shownAs(p: number, text: string) {
+export function shownAs(p: number, text: string) {
   if (text === '0%') return p <= 1e-9;
   if (text === '<0.001%') return p > 0 && p < 0.00001;
   if (text === '>99.9%') return p > 0.999;
@@ -139,9 +143,14 @@ export function checkSeen(seen: Seen, shownBefore: PageView, shownAfter: PageVie
 
     const lines = [...d.items];
     if (d.more) {
-      const n = d.more.line.match(/^(\d+) other skills?'s? sources change\.$/);
+      const n = d.more.line.match(/^(\d+) other (skill gains or loses|skills gain or lose) hints or events\.$/);
       assert.ok(n && Number(n[1]) === d.more.items.length && d.more.items.length > 0, say('the count line counts the lines Show all lists'));
-      for (const line of d.more.items) assert.ok(!seen.own.includes(readSourceLine(line).skill), say(`the action's own skill ${readSourceLine(line).skill} is listed, not only under Show all`));
+      assert.equal(n[2] === 'skill gains or loses', n[1] === '1', say('the count line agrees with its count'));
+      for (const line of d.more.items) {
+        const { skill } = readSourceLine(line);
+        assert.ok(!seen.own.includes(skill), say(`the action's own skill ${skill} is listed, not only under Show all`));
+        assert.ok(!seen.featured?.includes(skill), say(`${skill}, a form of a targeted or listed skill, is listed, not only under Show all`));
+      }
       lines.push(...d.more.items);
     }
     for (const line of lines) {

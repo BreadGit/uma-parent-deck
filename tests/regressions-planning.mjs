@@ -4,7 +4,7 @@ import { defaultState, STATE_KEY } from '../src/state.ts';
 import { planningKey } from '../src/recommendation.ts';
 import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { actionSettled, applyAction, assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
-import { checkSeen } from './dialog-reader.ts';
+import { checkSeen, shownAs } from './dialog-reader.ts';
 import { holdSearchNow, releaseSearch } from './browser-search.mjs';
 import { resolveTarget } from '../src/model/sparks.ts';
 import { data, fresh, editor, state, trainee, target, pin, coverage, inventoryFile, noCards, predictions, openDetails, fujiState, fujiReferencePercent } from './browser-fixtures.mjs';
@@ -312,7 +312,9 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       assert.ok(edited.length <= 1, `${label}: at most one target changes (${edited.join(', ')})`);
       assert.deepEqual(targetsAfter.filter((x) => !edited.includes(x.id)).map((x) => x.id), targetsBefore.filter((x) => !edited.includes(x.id)).map((x) => x.id), `${label}: the other targets keep their order`);
       assert.equal(searching, !!lines?.note, `${label}: a deck search starts after Apply exactly when the dialog says so (${lines?.note ?? 'no note'})`);
-      checkSeen({ label, dialog: lines, own: own ?? (edited.length ? familySkills(edited[0]) : []) }, before, after, `in the browser at ${page.url()}`);
+      const listedIds = [...before.list, ...after.list].flatMap((entry) => data.skills.filter((x) => x.name === entry.replace(/ \(for .+\)$/, '')).map((x) => x.id));
+      const featured = [...new Set([...targetsBefore, ...targetsAfter].map((x) => x.id).concat(listedIds).flatMap((id) => [...resolveTarget(id, data).familyIds]))].map(skillName);
+      checkSeen({ label, dialog: lines, own: own ?? (edited.length ? familySkills(edited[0]) : []), featured }, before, after, `in the browser at ${page.url()}`);
       return lines;
     }
     /** Opens `locator`'s dialog, applies it, and checks the page then shows what the dialog said. */
@@ -339,8 +341,8 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const page = await fresh(t, sweepState([], ['Maverick ○']));
     const { dialog, listed, run, open, close, apply, otherTab } = actions(page);
     const swap = page.getByRole('button', { name: 'Remove Maverick ○ to get Levelheaded', exact: true });
-    const swapLines = ['Takes Maverick ○ off the list.', 'Levelheaded: gets Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35% chance).',
-      'Maverick ○: loses Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 (74% chance).', 'Lucky Seven: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 1 (74% chance).'];
+    const swapLines = ['Takes Maverick ○ off the list.', 'Levelheaded: gets Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35.0% chance).',
+      'Maverick ○: loses Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 (74.0% chance).', 'Lucky Seven: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 1 (74.0% chance).'];
     const start = await run(), startList = await listed();
 
     let lines = await open(swap);
@@ -359,7 +361,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.deepEqual((await run()).addedExtras, [], 'Apply makes the swap');
     const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${maverick}"]`);
     lines = await apply(add);
-    assert.ok(lines.items.includes('Levelheaded: loses Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35% chance).'), 'an add that costs another skill its event asks first');
+    assert.ok(lines.items.includes('Levelheaded: loses Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35.0% chance).'), 'an add that costs another skill its event asks first');
     assert.deepEqual((await run()).addedExtras, [maverick]);
 
     const other = await otherTab({ addedExtras: [maverick, countermeasure] });
@@ -393,7 +395,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const remove = page.getByRole('button', { name: 'Remove Corner Recovery ○ from the list', exact: true });
     lines = await apply(remove);
     assert.equal(lines.title, 'Remove Corner Recovery ○ from the list?', 'the remove button asks first when the estimate changes beyond the skill it removes');
-    assert.ok(lines.items.includes('Front Runner Straightaways ○: gets Mihono Bourbon\'s chain event 2 "New Values Installed", option 1 (35% chance).'), lines.items.join('\n'));
+    assert.ok(lines.items.includes('Front Runner Straightaways ○: gets Mihono Bourbon\'s chain event 2 "New Values Installed", option 1 (35.0% chance).'), lines.items.join('\n'));
     assert.deepEqual((await run()).addedExtras, [countermeasure, loneWolf]);
     await assertFieldsMatchState(page, 'after swaps, adds and a remove over other tabs\' saves');
   });
@@ -420,9 +422,9 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       'Moves Maverick ○ to just above Levelheaded in Parent goal.',
       'Sets Maverick ○\'s priority to 0 instead of 3.',
       'Lists Maverick ○.',
-      'Maverick ○: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 (74% chance).',
-      'Levelheaded: loses Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35% chance).',
-      'Lucky Seven: loses Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 1 (74% chance).',
+      'Maverick ○: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 (74.0% chance).',
+      'Levelheaded: loses Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35.0% chance).',
+      'Lucky Seven: loses Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 1 (74.0% chance).',
     ] });
     await close('[data-dialog-cancel]');
     const before = await run();
@@ -529,6 +531,82 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
   });
 
 
+  test('a scenario event has one name in the dialog and in the skill tooltip', async (t) => {
+    const page = await fresh(t, sweepState([]));
+    const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${skillId('Wisdom of the Sea')}"]`);
+    const lines = await actions(page).act(add, await add.getAttribute('aria-label'));
+    assert.ok(lines?.items.some((line) => line.startsWith('Wisdom of the Sea: gets Grandmasters\' goddess choice (run completion), option 2 (')), lines?.items.join('\n'));
+    await page.locator('.wishlist .wl-name', { hasText: 'Wisdom of the Sea' }).focus();
+    await page.waitForSelector('#tooltip.show.rich');
+    assert.deepEqual(await page.locator('#tooltip .tt-head b, #tooltip .tt-head .tt-k').allInnerTexts(), ['Scenario event', 'Grandmasters']);
+    assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), ['Goddess choice (run completion), option 2'], 'the tooltip names the event under the scenario as the dialog names it');
+  });
+
+
+  test('the dialog names each source with the event, option and chance the card data gives it, as Target coverage and the skill tooltip show it', async (t) => {
+    const saved = sweepState([['Maverick ○', 'required'], ['Lucky Seven', 'preferred']]);
+    saved.run.pinnedIds = [];
+    saved.run.goal.blueStats = [];
+    const { settings } = saved;
+    // Rewards stated from the card data and the saved settings, without the planner's source code.
+    const event = (cardId, kind, index) => data.cards.find((c) => c.id === cardId)[kind].find((e) => e.index === index);
+    const share = (choice, skill) => choice.outcomes.filter((o) => o.some((r) => r.t === 'sk' && r.d === skillId(skill))).length / choice.outcomes.length;
+    const goesOn = (choice) => choice.outcomes.filter((o) => !o.some((r) => r.t === 'ee')).length / choice.outcomes.length;
+    const fuku = { id: 30078, owner: '[Touching Sleeves Is Good Luck! ♪] Matikanefukukitaru', char: 'Matikanefukukitaru' };
+    const progenitors = { id: 30137, owner: '[Chasing Eternal Glory] Progenitors and Guides', char: 'Progenitors and Guides' };
+    // Matikanefukukitaru's third chain event follows the first option of the first two, each of which ends the chain on its outcome with the end-chain reward.
+    const joyReach = settings.chainRatesSSR[2] * goesOn(event(fuku.id, 'chainEvents', 1).choices[0]) * goesOn(event(fuku.id, 'chainEvents', 2).choices[0]);
+    const joy = event(fuku.id, 'chainEvents', 3).choices[0], magic = event(progenitors.id, 'recreationEvents', 2).choices[0];
+    const rewards = [
+      { skill: 'Super Lucky Seven', card: fuku, event: 'Chain event 3 "Finding Miraculous Joy!"', option: 1, chance: joyReach * share(joy, 'Super Lucky Seven'), change: 'loses', where: 'items', covered: 'Lucky Seven' },
+      { skill: 'Lucky Seven', card: fuku, event: 'Chain event 3 "Finding Miraculous Joy!"', option: 1, chance: joyReach * share(joy, 'Lucky Seven'), change: 'loses', where: 'items', covered: 'Lucky Seven' },
+      { skill: 'Countermeasure', card: progenitors, event: 'Member outing 2 "Almost like Magic"', option: 1, chance: settings.groupOutingRate * share(magic, 'Countermeasure'), change: 'gets', where: 'items', covered: 'Countermeasure' },
+      { skill: 'Productive Plan', card: progenitors, event: 'Member outing 2 "Almost like Magic"', option: 1, chance: settings.groupOutingRate * share(magic, 'Productive Plan'), change: 'gets', where: 'more', covered: null },
+    ];
+    assert.ok(rewards.every((r) => r.chance > 0), 'every stated reward is reachable');
+
+    const page = await fresh(t, saved);
+    await openDetails(page);
+    const { act, listed } = actions(page);
+    /** Target coverage's source lines in the row for target `skill`, as text. */
+    const coverageLines = async (skill) => {
+      const row = coverage(page, skill);
+      return await row.count() ? (await row.locator('[data-source]').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()) : [];
+    };
+    const coverageLine = (r, lines) => lines.find((x) => x.startsWith(`${r.card.owner} ${r.skill} `) && x.includes(` ${r.event}, option ${r.option}`));
+    const chanceIn = (line) => line.match(/ ([<>]?\d+(?:\.\d+)?%) /)[1];
+    const before = new Map(await Promise.all(rewards.filter((r) => r.covered).map(async (r) => [r.skill, coverageLine(r, await coverageLines(r.covered))])));
+    for (const r of rewards.filter((r) => r.change === 'loses')) assert.ok(before.get(r.skill), `Target coverage shows ${r.skill} from ${r.card.char}'s ${r.event.toLowerCase()} before`);
+    assert.ok(!(await listed()).includes('Super Lucky Seven') && !(await listed()).some((x) => x.startsWith('Productive Plan')), 'neither Super Lucky Seven nor Productive Plan is in the list');
+
+    const label = 'Add Countermeasure as a required target';
+    const lines = await act(page.getByRole('button', { name: label, exact: true }), label);
+    assert.ok(lines?.more, 'the cards change, so the other skills are counted under Show all');
+    for (const r of rewards) {
+      const shown = (r.where === 'items' ? lines.items : lines.more.items).find((x) => x.startsWith(`${r.skill}: `));
+      const place = `${r.card.char}'s ${r.event.charAt(0).toLowerCase()}${r.event.slice(1)}, option ${r.option}`;
+      const m = shown?.match(new RegExp(`${r.change} (?:[^;]*?, and |[^;]*?, |[^;]*? and )?${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(([^)]+) chance\\)`));
+      assert.ok(m, `${r.skill}'s line ${r.where === 'items' ? 'above' : 'under'} Show all says it ${r.change} ${place}:\n${shown ?? [...lines.items, ...lines.more.items].join('\n')}`);
+      assert.ok(shownAs(r.chance, m[1]), `${r.skill}: ${m[1]} is ${(r.chance * 100).toFixed(3)}% as the page writes it`);
+      const after = r.covered && coverageLine(r, await coverageLines(r.covered));
+      const page = r.change === 'loses' ? before.get(r.skill) : after;
+      if (r.covered) assert.equal(chanceIn(page), m[1], `${r.skill}: Target coverage shows the chance the dialog quotes`);
+      if (r.covered) assert.equal(!!after, r.change === 'gets', `${r.skill}: Target coverage ${r.change === 'gets' ? 'shows' : 'no longer shows'} the source after Apply`);
+    }
+
+    // A scenario reward: the goddess choice's second option hints Wisdom of the Sea, at the scenario pick rate.
+    const sea = { skill: 'Wisdom of the Sea', event: 'Goddess choice (run completion)', option: 2, chance: settings.scenarioPickRate };
+    const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${skillId(sea.skill)}"]`);
+    const seaLines = await act(add, await add.getAttribute('aria-label'));
+    const seaLine = seaLines?.items.find((x) => x.startsWith(`${sea.skill}: `))?.match(/^.+?: gets Grandmasters' goddess choice \(run completion\), option 2 \(([^)]+) chance\)\.$/);
+    assert.ok(seaLine && shownAs(sea.chance, seaLine[1]), seaLines?.items.join('\n'));
+    await page.locator('.wishlist .wl-name', { hasText: sea.skill }).focus();
+    await page.waitForSelector('#tooltip.show.rich');
+    assert.deepEqual(await page.locator('#tooltip .tt-head b, #tooltip .tt-head .tt-k').allInnerTexts(), ['Scenario event', 'Grandmasters']);
+    assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), [`${sea.event}, option ${sea.option}`], 'the tooltip names the event and option the dialog named');
+  });
+
+
   test('every prioritized skills action shows before applying what the page shows right after it', async (t) => {
     const unpinned = sweepState([['Maverick ○', 'required'], ['Levelheaded', 'preferred']], ['Corner Recovery ○']);
     unpinned.run.pinnedIds = [];
@@ -566,8 +644,8 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await page.getByRole('button', { name: 'Add Meticulous Measures as a required target', exact: true }).tap();
     await dialog.waitFor();
     const lines = await read();
-    assert.match(lines.more?.line ?? '', /^\d+ other skills' sources change\.$/);
-    assert.ok(lines.more.items.includes('Firm Conditions ○: loses hints from Winning Ticket [Full-Blown Tantrum] (27% chance).'), lines.more.items.join('\n'));
+    assert.match(lines.more?.line ?? '', /^\d+ other skills gain or lose hints or events\.$/);
+    assert.ok(lines.more.items.includes('Firm Conditions ○: loses hints from Winning Ticket [Full-Blown Tantrum] (27.3% chance).'), lines.more.items.join('\n'));
     const toggle = dialog.locator('[data-dialog-show-all]'), all = dialog.locator('[data-dialog-all]');
     assert.equal(await toggle.innerText(), 'Show all');
     assert.equal(await all.isVisible(), false, 'short by default');

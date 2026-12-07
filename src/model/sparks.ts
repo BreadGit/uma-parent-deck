@@ -67,8 +67,8 @@ interface SourceBase extends SkillForm {
   cardName?: string;     // absent for trainee sources
 }
 export interface PlainSource extends SourceBase { kind: 'hint' | 'innate' | 'awakening' | 'char-event' | 'lineage'; isChoice: false }
-/** Choice-gated when the skill comes from one option among several. */
-export interface EventSource extends SourceBase { kind: CardEvent['kind'] | TraineeEvent['kind'] | 'scenario'; isChoice: boolean; event: EventRef; linkedCharId?: number; chain?: ChainRef; roll?: EventRoll }
+/** Choice-gated when the skill comes from one option among several. `note` says what its event and option leave out, such as how its outcomes split. */
+export interface EventSource extends SourceBase { kind: CardEvent['kind'] | TraineeEvent['kind'] | 'scenario'; isChoice: boolean; event: EventRef; note?: string; linkedCharId?: number; chain?: ChainRef; roll?: EventRoll }
 export interface SkillReward extends SkillForm { skillId: number; share: number; rolled: boolean }
 /** Equally likely outcomes contain independent reward draws; skills within each draw are exclusive. `ends` marks the outcomes that end a chain. */
 export interface EventRoll { pFire: number; outcomes: SkillReward[][][]; ends?: boolean[] }
@@ -265,7 +265,7 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
         extra.chain?.exits?.length ? 'an earlier stage can end the chain' : ''].filter(Boolean).join(', ');
       out.push({ kind: ev.kind, skillId: id, gold: false, circle: false, pObtain: pFire * p, hintLevels: levels(id), isChoice: nChoices > 1 && !inAll,
         event: { key: `${keyPrefix}:${ev.kind}:${ev.index}`, label: `${owner}'s ${name.charAt(0).toLowerCase()}${name.slice(1)}`, option: `option ${ci + 1}`, optionIndex: ci },
-        detail: `${name}${how ? ` (${how})` : ''}`, roll, ...extra });
+        detail: `${name}${how ? ` (${how})` : ''}`, ...(how ? { note: how } : {}), roll, ...extra });
     }
   });
   return out;
@@ -356,7 +356,7 @@ function computeTraineeEventSources(trainee: Character, wins: RaceWins, settings
   }
   // Skills GameTora lists for her events that no decoded event gives: usually an alternate outfit's events, whose
   // page is not fetched, so a placeholder rate applies.
-  for (const id of trainee.eventSkills) if (!offered.has(id)) out.push({ kind: 'story', skillId: id, gold: false, circle: false, pObtain: settings.charUndecodedEventRate, isChoice: false, event: { key: `trainee:flat:${id}`, label: `${trainee.name}'s event`, option: '', optionIndex: 0 }, detail: 'Character event not decoded (listed for her events, trigger unknown)' });
+  for (const id of trainee.eventSkills) if (!offered.has(id)) out.push({ kind: 'story', skillId: id, gold: false, circle: false, pObtain: settings.charUndecodedEventRate, isChoice: false, event: { key: `trainee:flat:${id}`, label: `${trainee.name}'s event`, option: '', optionIndex: 0 }, detail: 'Character event not decoded (listed for her events, trigger unknown)', note: 'not decoded: listed for her events, trigger unknown' });
   return out;
 }
 
@@ -435,7 +435,7 @@ const GODDESS_NAMES = ['Darley Arabian', 'Godolphin Barb', 'Byerley Turk'];
  * character is in the run (the trainee or any deck card) and its normal version otherwise; the unaffiliated option
  * yields its rare hint. A Grandmasters goddess option hints `hintedTogether`, her gold skill and its white form, at once.
  */
-export interface ScenarioOption { skillId: number; event: EventRef; detail: string; linkedCharId?: number; hintedTogether?: number[]; hintLevel?: number }
+export interface ScenarioOption { skillId: number; event: EventRef; detail: string; note: string; linkedCharId?: number; hintedTogether?: number[]; hintLevel?: number }
 
 const scenarioOptionCache = new WeakMap<Data, { linked: Map<number, Set<number>>; options: Map<string, ScenarioOption[]> }>();
 
@@ -467,7 +467,7 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
       for (const skillId of hintedTogether) {
         const other = data.skillById.get(skillId === o.gold ? o.white : o.gold)?.name ?? 'its other form';
         const hintLevel = skillId === o.gold ? GRANDMASTERS_GODDESS_EVENT.hintLevels.gold : GRANDMASTERS_GODDESS_EVENT.hintLevels.white;
-        out.push({ skillId, event, hintedTogether, hintLevel, detail: `Goddess choice, ${goddess}'s option (also hints ${other})` });
+        out.push({ skillId, event, hintedTogether, hintLevel, detail: `Goddess choice, ${goddess}'s option (also hints ${other})`, note: `${goddess}'s option, also hints ${other}` });
       }
     });
     return out;
@@ -480,7 +480,7 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
     const defaults = unaffiliated >= 0 ? { defaultIndex: unaffiliated } : {};
     ev.choices.forEach((ch, optionIndex) => {
       if (ch.linkedCharId == null) {
-        if (ch.skill != null) out.push({ skillId: ch.skill, event: { key, label: SCENARIO_EVENT_LABEL, option: 'unaffiliated option', optionIndex, ...defaults }, detail: 'Scenario skill event, unaffiliated option' });
+        if (ch.skill != null) out.push({ skillId: ch.skill, event: { key, label: SCENARIO_EVENT_LABEL, option: 'unaffiliated option', optionIndex, ...defaults }, detail: 'Scenario skill event, unaffiliated option', note: 'unaffiliated option' });
         return;
       }
       const here = present.has(ch.linkedCharId);
@@ -489,7 +489,8 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
       const name = charName(ch.linkedCharId);
       out.push({ skillId: skill, linkedCharId: ch.linkedCharId,
         event: { key, label: SCENARIO_EVENT_LABEL, option: here ? `${name}'s option, gold version because she is in the run` : `${name}'s option, normal version because she is not in the run`, optionIndex, ...defaults },
-        detail: here ? `Scenario skill event, ${name}'s option (she is in the run)` : `Scenario skill event, ${name}'s option (she is not in the run)` });
+        detail: here ? `Scenario skill event, ${name}'s option (she is in the run)` : `Scenario skill event, ${name}'s option (she is not in the run)`,
+        note: here ? `${name}'s option, gold version because she is in the run` : `${name}'s option, normal version because she is not in the run` });
     });
   }
   return out;
@@ -497,7 +498,7 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
 
 export function scenarioSources(target: Target, options: ScenarioOption[], data: Data, settings: Settings): SkillSource[] {
   return options.filter((o) => target.familyIds.has(o.skillId))
-    .map((o) => ({ kind: 'scenario' as const, skillId: o.skillId, ...formOf(o.skillId, data), pObtain: settings.scenarioPickRate, hintLevels: atHintLevel(o.hintLevel ?? 1), isChoice: true, event: o.event, detail: o.detail, roll: decodeEventRoll({ pFire: settings.scenarioPickRate, outcomes: [(o.hintedTogether ?? [o.skillId]).map((d) => ({ t: 'sk', d }))] }, data, settings), ...(o.linkedCharId != null ? { linkedCharId: o.linkedCharId } : {}) }));
+    .map((o) => ({ kind: 'scenario' as const, skillId: o.skillId, ...formOf(o.skillId, data), pObtain: settings.scenarioPickRate, hintLevels: atHintLevel(o.hintLevel ?? 1), isChoice: true, event: o.event, detail: o.detail, note: o.note, roll: decodeEventRoll({ pFire: settings.scenarioPickRate, outcomes: [(o.hintedTogether ?? [o.skillId]).map((d) => ({ t: 'sk', d }))] }, data, settings), ...(o.linkedCharId != null ? { linkedCharId: o.linkedCharId } : {}) }));
 }
 
 /** The gold and white completion rewards are one outcome roll, not two independent sources. */
@@ -517,8 +518,8 @@ export function scenarioCompletionSources(target: Target, data: Data, settings: 
   const event: EventRef = { key: `scenario:${settings.scenarioId}:completion`, label: "Our Grand Concert's completion reward", option: '', optionIndex: 0 };
   const out: SkillSource[] = [];
   const p = settings.scenarioSongsRate;
-  if (target.familyIds.has(spec.gold) && data.skillById.has(spec.gold)) out.push({ kind: 'scenario', skillId: spec.gold, ...formOf(spec.gold, data), pObtain: p, hintLevels: atHintLevel(spec.hintLevels.gold), isChoice: false, event, detail: `Scenario completion (${spec.songsForGold} or more songs learned)` });
-  if (target.familyIds.has(spec.white) && data.skillById.has(spec.white)) out.push({ kind: 'scenario', skillId: spec.white, ...formOf(spec.white, data), pObtain: 1 - p, hintLevels: atHintLevel(spec.hintLevels.white), isChoice: false, event, detail: `Scenario completion (fewer than ${spec.songsForGold} songs learned)` });
+  if (target.familyIds.has(spec.gold) && data.skillById.has(spec.gold)) out.push({ kind: 'scenario', skillId: spec.gold, ...formOf(spec.gold, data), pObtain: p, hintLevels: atHintLevel(spec.hintLevels.gold), isChoice: false, event, detail: `Scenario completion (${spec.songsForGold} or more songs learned)`, note: `${spec.songsForGold} or more songs learned` });
+  if (target.familyIds.has(spec.white) && data.skillById.has(spec.white)) out.push({ kind: 'scenario', skillId: spec.white, ...formOf(spec.white, data), pObtain: 1 - p, hintLevels: atHintLevel(spec.hintLevels.white), isChoice: false, event, detail: `Scenario completion (fewer than ${spec.songsForGold} songs learned)`, note: `fewer than ${spec.songsForGold} songs learned` });
   return out;
 }
 

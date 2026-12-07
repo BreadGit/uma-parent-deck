@@ -16,7 +16,9 @@ export interface ChanceRange { low: number; high: number }
  * A source the estimate credits: its skill, and the event and option it comes from, or for any other source its kind and
  * the card it comes from, else its description.
  */
-export interface SourceRef { skillId: number; event?: { key: string; label: string; optionIndex: number }; kind: SkillSource['kind']; detail: string; cardName?: string }
+export interface SourceRef { skillId: number; event?: { key: string; label: string; option: string; optionIndex: number }; kind: SkillSource['kind']; detail: string; cardName?: string }
+/** How the page writes the parent goal chance and a source's chance; a change counts only when the page writes it differently. */
+export interface Shown { chance: (chance: ChanceRange) => string; source: (p: number) => string }
 /**
  * One thing an edit changes: a change to Parent goal's targets, to the deck's cards, to the parent goal chance, to the
  * list, to the extras the user added beyond the one the label removes, or to a source's chance, which is 0 before a
@@ -38,7 +40,6 @@ export type Effect =
   | { kind: 'source'; source: SourceRef; before: number; after: number };
 export type SourceEffect = Extract<Effect, { kind: 'source' }>;
 
-const CHANCE_EPSILON = 1e-9;
 /** The sources the estimate credits in two plans, each over the skills either can credit. */
 export function estimateSources(before: RunPlan, after: RunPlan): [Map<number, SkillSource[]>, Map<number, SkillSource[]>] {
   const deck = (p: RunPlan) => p.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb }));
@@ -46,7 +47,7 @@ export function estimateSources(before: RunPlan, after: RunPlan): [Map<number, S
   return [creditedSources(deck(before), before.ctx, all), creditedSources(deck(after), after.ctx, all)];
 }
 const refOf = (s: SkillSource): SourceRef => ({ skillId: s.skillId, kind: s.kind, detail: s.detail, ...(s.cardName ? { cardName: s.cardName } : {}),
-  ...(isEventSource(s) ? { event: { key: s.event.key, label: s.event.label, optionIndex: s.event.optionIndex } } : {}) });
+  ...(isEventSource(s) ? { event: { key: s.event.key, label: s.event.label, option: s.event.option, optionIndex: s.event.optionIndex } } : {}) });
 const idOf = (r: SourceRef) => r.event ? `${r.skillId}|${r.event.key}|${r.event.optionIndex}` : `${r.skillId}|${r.kind}|${r.cardName ?? r.detail}`;
 /** Each credited source by identity, with its chance; sources sharing one add up. */
 function chances(sources: Map<number, SkillSource[]>) {
@@ -76,11 +77,11 @@ export function actionSkills(action: PanelAction, list: PriorityList, after?: Pr
  * Everything `action`'s edit changes, from the saved run and its estimate before and after: Parent goal's targets, then
  * the cards that join and leave the deck and those it then holds otherwise, then the parent goal chance when `shown`
  * writes it differently, then the list, the action's own skills first, then entries it lists in their new order and entries leaving it in their old,
- * then whether the order changes, then the added extras it drops or saves unlisted, then the sources. Sources are listed
+ * then whether the order changes, then the added extras it drops or saves unlisted, then the sources whose chance `shown` writes differently. Sources are listed
  * by skill: the action's own skills first, then skills that lose any source, then the rest, each by skill id, and within
  * a skill by event label and option, then kind and card or description. `family` holds a Parent goal edit's family's skill ids.
  */
-export function editEffects(before: EffectState, after: EffectState, action: PanelAction, shown: (chance: ChanceRange) => string, family: Iterable<number> = []): Effect[] {
+export function editEffects(before: EffectState, after: EffectState, action: PanelAction, shown: Shown, family: Iterable<number> = []): Effect[] {
   const out: Effect[] = [];
   const was = new Map(before.saved.targets.map((t) => [t.id, t])), ids = after.saved.targets.map((t) => t.id);
   /** The target after `id` among those of its role in `targets`, as Parent goal shows each role's targets apart. */
@@ -100,7 +101,7 @@ export function editEffects(before: EffectState, after: EffectState, action: Pan
   const added = after.deck.filter((c) => !inDeck(before.deck, c.id)), removed = before.deck.filter((c) => !inDeck(after.deck, c.id));
   const held = after.deck.flatMap((to) => { const from = inDeck(before.deck, to.id); return from && (from.lb !== to.lb || from.borrowed !== to.borrowed) ? [{ id: to.id, from, to }] : []; });
   if (added.length || removed.length || held.length) out.push({ kind: 'deck', added, removed, held });
-  if (before.chance && after.chance && shown(before.chance) !== shown(after.chance)) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
+  if (before.chance && after.chance && shown.chance(before.chance) !== shown.chance(after.chance)) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
   const listedBefore = before.list.listed.map((w) => w.key), listedAfter = after.list.listed.map((w) => w.key);
   const own = actionSkills(action, before.list, after.list, family), skillOf = (key: number) => before.list.entries.get(key)?.skillId ?? after.list.entries.get(key)?.skillId ?? key;
   const ownFirst = (es: Extract<Effect, { key: number }>[]) => es.map((e, i) => ({ e, i, o: own.indexOf(skillOf(e.key)) }))
@@ -118,7 +119,7 @@ export function editEffects(before: EffectState, after: EffectState, action: Pan
   const changed: SourceEffect[] = [];
   for (const id of new Set([...a.keys(), ...b.keys()])) {
     const p = a.get(id)?.p ?? 0, q = b.get(id)?.p ?? 0;
-    if (Math.abs(p - q) > CHANCE_EPSILON) changed.push({ kind: 'source', source: (b.get(id) ?? a.get(id))!.ref, before: p, after: q });
+    if (shown.source(p) !== shown.source(q)) changed.push({ kind: 'source', source: (b.get(id) ?? a.get(id))!.ref, before: p, after: q });
   }
   const loses = new Set(changed.filter((c) => c.after < c.before).map((c) => c.source.skillId));
   const rank = (skillId: number) => { const i = own.indexOf(skillId); return i >= 0 ? i : own.length + (loses.has(skillId) ? 0 : 1); };
@@ -164,17 +165,21 @@ export const deckCards = (plan: RunPlan): DeckCard[] => plan.deckResult.deck.map
 /**
  * What `action` would do to saved run `run`, whose plan is `before`, when `replan` gives the plan the page shows for a
  * run: the plan after its edit, everything that changes, the part its label does not name, whether its own skill gains,
- * and whether to ask before applying: when something besides the label changes, or when an add, swap or Parent goal edit
- * gets its own skill nothing. The parent goal chance changes when `shownChance` writes it differently.
+ * whether to ask before applying: when something besides the label changes, or when an add, swap or Parent goal edit
+ * gets its own skill nothing, and `forms`, every form of the Parent goal targets and listed extras before or after the
+ * edit. A chance changes when `shown` writes it differently.
  */
-export function actionOutcome(before: RunPlan, run: RunInput, action: PanelAction, replan: (run: RunInput) => RunPlan, shownChance: (chance: ChanceRange) => string) {
+export function actionOutcome(before: RunPlan, run: RunInput, action: PanelAction, replan: (run: RunInput) => RunPlan, shown: Shown) {
   const saved: ListInput = { targets: run.targets, addedExtras: run.addedExtras }, edited = editedInput(saved, action.edit);
   const after = replan({ ...run, ...edited });
   const [was, is] = estimateSources(before, after);
   const state = (plan: RunPlan, list: ListInput, sources: Map<number, SkillSource[]>): EffectState =>
     ({ saved: list, list: plan.priorities, sources, deck: deckCards(plan), chance: chanceOf(plan) });
   const family = action.kind === 'goal' ? [...(targetOf(before.ctx, action.edit.id)?.familyIds ?? [])] : [];
-  const effects = editEffects(state(before, saved, was), state(after, edited, is), action, shownChance, family);
+  const effects = editEffects(state(before, saved, was), state(after, edited, is), action, shown, family);
   const side = sideEffects(effects, action, before.priorities, after.priorities, family), gains = gainsOwnSkill(effects, action, before.priorities, after.priorities, family);
-  return { after, edited, effects, side, gains, own: actionSkills(action, before.priorities, after.priorities, family), asks: side.length > 0 || !gains && action.kind !== 'remove' };
+  const familyOf = (plan: RunPlan, id: number) => [...(targetOf(plan.ctx, id)?.familyIds ?? [id])];
+  const forms = new Set([...saved.targets.flatMap((t) => familyOf(before, t.id)), ...edited.targets.flatMap((t) => familyOf(after, t.id)),
+    ...[before, after].flatMap((plan) => plan.priorities.listed.flatMap((w) => familyOf(plan, w.skillId)))]);
+  return { after, edited, effects, side, gains, own: actionSkills(action, before.priorities, after.priorities, family), forms, asks: side.length > 0 || !gains && action.kind !== 'remove' };
 }

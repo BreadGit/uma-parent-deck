@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { WishlistEntry, WishlistEvent } from '../src/model/deck.ts';
 import type { WhiteTarget } from '../src/model/goal-input.ts';
 import { actionLabel, confirmText, entryName, panelNames, type TextContext } from '../src/ui/priority-text.ts';
+import { sourceChance } from '../src/ui/source-text.ts';
 import { checkSeen, type PageView } from './dialog-reader.ts';
 
 function random(seed: number) {
@@ -45,7 +46,7 @@ function makeCase(rand: () => number): Case {
   const first = rand() < 0.5 ? 2 + int(Math.max(0, events.length - 1)) : 0, second = first && rand() < 0.4 ? int(events.length - first + 1) : 0;
   chain('a', events.slice(0, first));
   if (second >= 2) chain('b', events.slice(first, first + second));
-  const ref = (e: typeof events[number], optionIndex: number): WishlistEvent => ({ key: e.key, label: e.key, option: '', optionIndex, ...(e.defaultIndex ? { defaultIndex: e.defaultIndex } : {}), ...(e.chain ? { chain: e.chain } : {}) });
+  const ref = (e: typeof events[number], optionIndex: number): WishlistEvent => ({ key: e.key, label: e.key, option: `option ${optionIndex + 1}`, optionIndex, ...(e.defaultIndex ? { defaultIndex: e.defaultIndex } : {}), ...(e.chain ? { chain: e.chain } : {}) });
   const reachable = events.filter((e) => e.chain?.exits);
   const picked = (not: readonly WishlistEvent[] = []) => [...new Set(Array.from({ length: 1 + int(2) }, () => int(events.length)))].map((i) => events[i]!).filter((e) => !not.some((r) => r.key === e.key));
   const families = 2 + int(rand() < 0.2 ? 14 : 8);
@@ -170,7 +171,7 @@ test('across random saved runs, what the panel says each skill gets matches what
         && credited(c, after).get(action.key)!.events.size > 0, `${what} lists the extra, or gets it without a listing when it adds nothing; ${where()}`);
       const was = prunedFor(c, list), is = prunedFor(c, after);
       const family = action.kind === 'goal' ? c.forms.filter((f) => f.family === action.edit.id).map((f) => f.skillId) : [];
-      const effects = editEffects({ saved: c.run, list, sources: was, deck: [], chance: null }, { saved: next, list: after, sources: is, deck: [], chance: null }, action, String, family);
+      const effects = editEffects({ saved: c.run, list, sources: was, deck: [], chance: null }, { saved: next, list: after, sources: is, deck: [], chance: null }, action, { chance: String, source: sourceChance }, family);
       const gains = gainsOwnSkill(effects, action, list, after, family), asks = sideEffects(effects, action, list, after, family).length > 0 || !gains && action.kind !== 'remove';
       const before = { list, names: panelNames(list, names), grandmasters: true }, both = { list, names: panelNames({ ...list, entries: new Map([...after.entries, ...list.entries]) }, names), namesAfter: panelNames({ ...after, entries: new Map([...list.entries, ...after.entries]) }, names), grandmasters: true };
       const view = (l: PriorityList, run: ListInput, sources: Map<number, SkillSource[]>): PageView => {
@@ -185,7 +186,7 @@ test('across random saved runs, what the panel says each skill gets matches what
       };
       const own = action.kind === 'goal' ? c.forms.filter((f) => f.family === action.edit.id).map((f) => skillName(f.skillId))
         : [skillName(action.key), ...(action.kind === 'swap' ? [skillName(action.other)] : [])];
-      const dialog = asks ? confirmText(both, action, effects, { own: actionSkills(action, list, after, family), gains, relabeled: false, search: false }) : null;
+      const dialog = asks ? confirmText(both, action, effects, { own: actionSkills(action, list, after, family), forms: [], gains, relabeled: false, search: false }) : null;
       seen[checkSeen({ label: actionLabel(before, action), dialog, own }, view(list, c.run, was), view(after, next, is), `${what} in case ${n}: ${describe(c, list)}`)]++;
     }
   }
