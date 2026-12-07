@@ -902,6 +902,25 @@ test('deck stat contributions use the training focus', () => {
   buildDeck(pool, [], { ...ctx, settings: { ...settings, focus: 'balanced' } }, { pinnedIds: [30052], borrowPool: all4 }).deck.forEach((d) => assert.ok(Math.abs(d.statPower - d.stats.reduce((a, v) => a + v, 0)) < 1e-6));
 });
 
+test('the focus multiplies the card rows in Our Grand Concert, and in Grandmasters only its fitted Events row carries the focus', () => {
+  const deck = all4.slice(0, 6);
+  const cardPart = (scenarioId: number, focus: 'sprint' | 'balanced') => {
+    const s = { ...settings, scenarioId, focus };
+    const p = predictDeck(deck, sw, 21, focus, 0, data.model, s);
+    const built = buildDeck(all4, [], { ...ctxOf({ trainee: sw, races: 21 }), settings: s }, { pinnedIds: deck.map((d) => d.card.id), borrowPool: [] });
+    return { toFinal: p.mean.map((v, i) => v - p.eventStats[i]!), statPower: built.deck.map((d) => d.statPower), steps: built.steps.join('\n') };
+  };
+  const close = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 1e-6);
+  const masters = [cardPart(GRANDMASTERS, 'sprint'), cardPart(GRANDMASTERS, 'balanced')];
+  assert.ok(close(masters[0]!.toFinal, masters[1]!.toFinal), `Grandmasters card part: ${masters.map((m) => m.toFinal.map(Math.round).join('/')).join(' against ')}`);
+  assert.ok(close(masters[0]!.statPower, masters[1]!.statPower), 'Grandmasters stat power');
+  assert.ok(/\+\d+ stats\)/.test(masters[0]!.steps) && !masters[0]!.steps.includes('focus-weighted'), masters[0]!.steps);
+  const concert = [cardPart(OUR_GRAND_CONCERT, 'sprint'), cardPart(OUR_GRAND_CONCERT, 'balanced')];
+  assert.ok(!close(concert[0]!.toFinal, concert[1]!.toFinal), 'Our Grand Concert card part follows the focus');
+  assert.ok(!close(concert[0]!.statPower, concert[1]!.statPower), 'Our Grand Concert stat power follows the focus');
+  assert.ok(concert[0]!.steps.includes('focus-weighted stats'), concert[0]!.steps);
+});
+
 test('base schedule fans include the placing reward for likely losses', () => {
   const brian = must(data.charByCardId.get(101601));
   const sched = buildSchedule(data.races, brian.aptitudes, 0.8, new Map(), new Map(), goalRaces(brian));

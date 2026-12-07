@@ -1,11 +1,12 @@
 import { html, nothing } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
-import { perStat, STATS, type StatValues } from '../../types.ts';
+import { STATS } from '../../types.ts';
 import type { RunPlan } from '../../model/run.ts';
 import type { CardScore } from '../../model/deck.ts';
 import { cardTargetChances, compareTargetChances, rankingRows, type TargetSparkChance } from '../../model/card-ranking.ts';
 import { cardEffectCoverage } from '../../model/support-effects.ts';
+import { cardFocusMultipliers, focusedCardStats } from '../../model/stats.ts';
 import { data, store, update, view } from '../context.ts';
 import { ignoreToggle, pinToggle } from '../card-toggles.ts';
 import { LABEL, TITLE } from '../copy.ts';
@@ -57,7 +58,7 @@ function targetChancesCell(cardId: number, targets: TargetSparkChance[]) {
   </td>`;
 }
 
-function row(c: RunPlan, x: CardScore, chances: TargetSparkChance[], focusMul: StatValues) {
+function row(c: RunPlan, x: CardScore, chances: TargetSparkChance[]) {
   const owned = !c.unowned.has(x.card.id);
   const ignored = store.run.ignoredIds.includes(x.card.id);
   return html`<tr class="${owned ? '' : 'dim'} ${ignored ? 'ignored' : ''}" data-ranking-row=${x.card.id}>
@@ -67,7 +68,7 @@ function row(c: RunPlan, x: CardScore, chances: TargetSparkChance[], focusMul: S
     </div></td>
     <td>${lbSelect(c, x.card, x.lb)}</td>
     ${targetChancesCell(x.card.id, chances)}
-    ${perStat((stat, i) => html`<td class="num" data-card-stat="${stat}">${num(x.stats[i] * focusMul[i])}</td>`)}
+    ${focusedCardStats(x.stats, store.settings.focus, data.model, store.settings.scenarioId).map((v, i) => html`<td class="num" data-card-stat="${STATS[i]}">${num(v)}</td>`)}
     <td class="num" data-card-stat-total><b>${num(x.statPower)}</b></td><td class="num">${num(x.sp)}</td>
     <td class="basis small">${basis(x)}</td>
   </tr>`;
@@ -77,20 +78,21 @@ export function renderRanking(c: RunPlan) {
   const fn = SORT_KEYS[store.ui.sortKey];
   const sortKey = fn ? store.ui.sortKey : 'score';
   const chances = new Map(c.ranking.map((x) => [x.card.id, cardTargetChances(x, store.run.targets, c.ctx)]));
-  // per-stat cells carry the training focus multipliers, like the Total column (their focus-weighted sum)
-  const focusMul = data.model.focus[store.settings.focus];
+  const focusMul = cardFocusMultipliers(store.settings.focus, data.model, store.settings.scenarioId);
   const rows = rankingRows(c.ranking.filter((x) => store.ui.showUnowned || !c.unowned.has(x.card.id)), store.run.pinnedIds, deckOrder(c), (a, b) =>
     fn ? fn(b) - fn(a) : compareTargetChances(chances.get(a.card.id)!, chances.get(b.card.id)!));
   // A native button makes each header sortable from the keyboard; the info tip stays beside it, outside the button.
   const th = (k: string, label: string, help?: string, cls = 'num') => html`<th class=${cls} aria-sort=${sortKey === k ? 'descending' : 'none'}><button type="button" class="sort-button" data-sort="${k}" @click=${() => update((s) => { s.ui.sortKey = k; })}>${label}${sortKey === k ? html`<span aria-hidden="true"> ▾</span>` : nothing}</button>${help ? tip(help) : nothing}</th>`;
   const alone = `Each card is estimated on its own, as if the scenario's linked card is in the deck.`;
-  const totalTip = `What the card adds to the final stats at ${c.ctx.races} races under the ${store.settings.focus} focus: each stat column carries that focus's multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}) and Total is their sum. ${alone} Target spark sorting uses Total when Required and Preferred chances both tie.`;
+  const totalTip = `What the card adds to the final stats at ${c.ctx.races} races${focusMul
+    ? ` under the ${store.settings.focus} focus: each stat column carries that focus's multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}) and Total is their sum.`
+    : ': Total is the sum of the stat columns, which the training focus does not change.'} ${alone} Target spark sorting uses Total when Required and Preferred chances both tie.`;
   const spTip = `What the card adds to the run's SP at ${c.ctx.races} races: its own SP, and the career SP its Race Bonus adds. ${alone}`;
-  const basisColumnTip = `Where each card's stat and SP estimates come from: community results at the shown limit break, an observation adjusted from a nearby limit break, or the formula alone. Each label's info icon gives the source and the effects the formula leaves out. The model uses ${data.model.races.reference} races as its reference, then scales card stats and SP to your ${c.ctx.races}-race schedule; the training focus adjusts stats only.`;
+  const basisColumnTip = `Where each card's stat and SP estimates come from: community results at the shown limit break, an observation adjusted from a nearby limit break, or the formula alone. Each label's info icon gives the source and the effects the formula leaves out. The model uses ${data.model.races.reference} races as its reference, then scales card stats and SP to your ${c.ctx.races}-race schedule; ${focusMul ? 'the training focus adjusts stats only' : 'the training focus changes neither'}.`;
   const actions = html`<label class="row"><span class="row-k">Show not owned</span><input type="checkbox" data-setting="showUnowned" .checked=${live(store.ui.showUnowned)} @change=${(e: Event) => update((s) => { s.ui.showUnowned = isChecked(e); })} /></label>`;
   return panel({ title: TITLE.ranking, kind: 'result', subtitle: `${rows.length} cards · pins and the suggested deck first, then click a header to sort`, tip: 'Every Global support card scored against your targets. Set the limit break of the cards you own here (or mark them not owned); the deck and the predictions follow. Pinned cards and the suggested deck stay on top whatever the sort; each row\'s buttons pin the card or ignore it for this run.', actions, cls: 'panel-live' }, html`
     <div class="scroll"><table class="ranking-table"><thead><tr><th></th><th>Card</th><th>LB</th>${th('score', 'Target spark chances', TARGET_TIP, '')}${STATS.map((s) => th(s, s))}${th('stats', 'Total', totalTip)}${th('sp', 'SP', spTip)}<th>${LABEL.basisColumn}${tip(basisColumnTip)}</th></tr></thead><tbody>
-      ${repeat(rows, (x) => x.card.id, (x) => row(c, x, chances.get(x.card.id)!.targets, focusMul))}
+      ${repeat(rows, (x) => x.card.id, (x) => row(c, x, chances.get(x.card.id)!.targets))}
     </tbody></table></div>
     ${about(SCORING_ABOUT, SCORING_METHOD)}`);
 }

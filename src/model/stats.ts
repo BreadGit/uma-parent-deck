@@ -83,7 +83,7 @@ export interface DeckInput { card: Card; lb: number }
 export interface Prediction {
   mean: StatValues;        // expected final stat gain per stat (excludes the trainee's base stats and inheritance)
   sd: StatValues;
-  cardStats: StatValues;   // before the focus multipliers
+  cardStats: StatValues;   // before cardFocusMultipliers
   eventStats: StatValues;  // the Events row as the Training Log shows it, focus included
   sp: number;
   cardSp: number;
@@ -162,6 +162,19 @@ export function unlinkedShare(model: StatModel, scenarioId: number): UnlinkedSha
   return (scenarioModel(model, scenarioId) ?? model).unlinked;
 }
 
+/**
+ * The training focus's multipliers on a card's row, or none: a scenario with its own Events fit carries the focus in
+ * that row alone.
+ */
+export function cardFocusMultipliers(focus: Focus, model: StatModel, scenarioId: number): StatValues | undefined {
+  return scenarioModel(model, scenarioId)?.eventStats ? undefined : model.focus[focus];
+}
+/** A card's run contribution with the focus applied, as it adds to the final stats. */
+export function focusedCardStats(stats: StatValues, focus: Focus, model: StatModel, scenarioId: number): StatValues {
+  const mul = cardFocusMultipliers(focus, model, scenarioId);
+  return perStat((_, i) => stats[i] * (mul?.[i] ?? 1));
+}
+
 /** What multiplies a card's reference row in this run: the race count, the scenario, and a deck without its linked card. */
 export function runScale(card: Card, linked: boolean, races: number, model: StatModel, settings: Settings): { stats: number; sp: number } {
   const scale = raceScale(races, model, settings);
@@ -189,9 +202,9 @@ export function predictDeck(deck: DeckInput[], trainee: Character | null, races:
     cardSp += c.sp;
   }
   const events = eventStats(trainee, races, focus, model, settings);
-  const focusMul = model.focus[focus];
+  const focused = focusedCardStats(cardStats, focus, model, settings.scenarioId);
   const penalty = settings.lossPenalty * expectedLosses;
-  const mean = perStat((_, i) => Math.max(0, cardStats[i] * focusMul[i] + events[i] - penalty / STATS.length));
+  const mean = perStat((_, i) => Math.max(0, focused[i] + events[i] - penalty / STATS.length));
   const sd: StatValues = [...model.sigma];
   const sp = cardSp + eventSp(deckRaceBonus(deck), races, model, settings.scenarioId);
   const base: StatValues = trainee?.baseStats ?? [0, 0, 0, 0, 0];

@@ -1,6 +1,6 @@
-import { isGold, STAT_INDEXES, type Card, type Character, type Data, type StatValues } from '../types.ts';
+import { isGold, type Card, type Character, type Data, type StatValues } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { hasLinkedCard, raceBonusSp, runContribution, unlinkedShare, type Contribution } from './stats.ts';
+import { cardFocusMultipliers, focusedCardStats, hasLinkedCard, raceBonusSp, runContribution, unlinkedShare, type Contribution } from './stats.ts';
 import { BORROWED_SLOTS, DECK_SIZE, SCENARIO_NAME } from './rules.ts';
 import type { GoalDeckEntry } from './goal-deck.ts';
 import { sourceOwner, sourcePlaceText } from './source-names.ts';
@@ -67,7 +67,7 @@ export interface CardScore {
   lb: number;
   stats: StatValues;    // contribution at the chosen race count
   sp: number;           // the card's own SP and the Events skill points its Race Bonus adds
-  statPower: number;    // stat contribution weighted by the training focus multipliers
+  statPower: number;    // the sum of focusedCardStats: what the card adds to the final stats
   source: Contribution['source'];
   runs?: number;
   coverage: Coverage[];
@@ -124,9 +124,7 @@ function statsOf(card: Card, lb: number, ctx: Ctx, others: { card: Card; lb: num
   const deck = [...others, { card, lb }];
   const linked = (!asIs && deck.length < DECK_SIZE) || hasLinkedCard(deck, ctx.settings);
   const { reference: contrib, stats, sp } = runContribution(card, lb, deck, ctx.races, ctx.data.model, ctx.settings, ctx.fansBefore, linked);
-  const focusMul = ctx.data.model.focus[ctx.settings.focus];
-  let statPower = 0;
-  for (const i of STAT_INDEXES) statPower += stats[i] * focusMul[i];
+  const statPower = focusedCardStats(stats, ctx.settings.focus, ctx.data.model, ctx.settings.scenarioId).reduce((a, b) => a + b, 0);
   return { contrib, stats, statPower, sp: sp + raceBonusSp(card, lb, ctx.races, ctx.data.model, ctx.settings.scenarioId) };
 }
 
@@ -191,7 +189,9 @@ function refreshStats(deck: CardScore[], ctx: Ctx): void {
   });
 }
 const betterValue = (a: { sparks: number; stats: number }, b: { sparks: number; stats: number }) => a.sparks > b.sparks + 1e-9 || (Math.abs(a.sparks - b.sparks) <= 1e-9 && a.stats > b.stats + 1e-6);
-/** A finished deck's value as the prediction sees it: more cards first, then expected sparks, then focus-weighted stats. */
+/** What the deck notes call `statPower`. */
+const statPowerName = (ctx: Ctx) => cardFocusMultipliers(ctx.settings.focus, ctx.data.model, ctx.settings.scenarioId) ? 'focus-weighted stats' : 'stats';
+/** A finished deck's value as the prediction sees it: more cards first, then expected sparks, then stat power. */
 interface Outcome { cards: number; sparks: number; stats: number }
 function outcomeOf(entries: GoalDeckEntry[], targets: Target[], ctx: Ctx): Outcome {
   const withMine = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
@@ -209,16 +209,16 @@ export function linkedNote(option: DeckOption, chosen: boolean, reason: string, 
   const share = unlinkedShare(ctx.data.model, ctx.settings.scenarioId)!;
   return `${name}: ${placement ? `${placement}; ` : ''}with this ${SCENARIO_NAME[ctx.settings.scenarioId]} linked card no card is estimated at ×${share.stats.toFixed(2)} of its stats and ×${share.sp.toFixed(2)} of its SP (${reason})`;
 }
-function builderReason(withIt: Outcome, without: Outcome, chosen: boolean): string {
+function builderReason(withIt: Outcome, without: Outcome, chosen: boolean, ctx: Ctx): string {
   const sparks = (withIt.sparks - without.sparks) * 100, stats = withIt.stats - without.stats;
   const sign = (x: number) => (x < 0 ? '−' : '+');
   const sparkText = Math.abs(sparks) > 1e-7 ? `${sign(sparks)}${Math.abs(sparks) < 0.05 ? '<0.1' : Math.abs(sparks).toFixed(1)}% expected sparks, ` : '';
-  const change = `${sparkText}${sign(stats)}${Math.abs(stats).toFixed(0)} focus-weighted stats`;
+  const change = `${sparkText}${sign(stats)}${Math.abs(stats).toFixed(0)} ${statPowerName(ctx)}`;
   if (chosen) return `${change} over the deck without it`;
   return withIt.cards < without.cards ? 'the deck with it would leave a slot empty' : `the deck with it would change this one by ${change}`;
 }
 /**
- * The option the builder's own order prefers: more cards, then expected sparks, then focus-weighted stats, each deck
+ * The option the builder's own order prefers: more cards, then expected sparks, then stat power, each deck
  * scored in `deckCtx(deck)`. The first option is the deck without a linked card; `note` explains the best linked one.
  */
 export function builderChoice(options: DeckOption[], targets: Target[], deckCtx: (entries: GoalDeckEntry[]) => Ctx): { index: number; note: string | null } {
@@ -228,7 +228,7 @@ export function builderChoice(options: DeckOption[], targets: Target[], deckCtx:
   for (let i = 2; i < options.length; i++) if (betterOutcome(outcomes[i]!, outcomes[best]!)) best = i;
   const chosen = betterOutcome(outcomes[best]!, outcomes[0]!);
   const ctx = deckCtx(options[best]!.result.deck);
-  return { index: chosen ? best : 0, note: linkedNote(options[best]!, chosen, builderReason(outcomes[best]!, outcomes[0]!, chosen), ctx) };
+  return { index: chosen ? best : 0, note: linkedNote(options[best]!, chosen, builderReason(outcomes[best]!, outcomes[0]!, chosen, ctx), ctx) };
 }
 /** The option's deck with `note` in its linked card's step, or at the end. */
 export function withNote(option: DeckOption, note: string | null): DeckResult {
@@ -236,9 +236,9 @@ export function withNote(option: DeckOption, note: string | null): DeckResult {
   const step = option.linked?.step ?? -1;
   return { ...option.result, steps: step < 0 ? [...option.result.steps, note] : option.result.steps.map((s, i) => (i === step ? note : s)) };
 }
-const why = (cs: CardScore) => (cs.marginalValue > 0
+const why = (cs: CardScore, ctx: Ctx) => (cs.marginalValue > 0
   ? `+${(cs.marginalValue * 100).toFixed(1)}% expected sparks (${cs.coverage.filter((c) => c.marginal > 0).map((c) => c.target.name).join(', ')})`
-  : `no uncovered targets left; best stat stick (+${cs.statPower.toFixed(0)} focus-weighted stats)`);
+  : `no uncovered targets left; best stat stick (+${cs.statPower.toFixed(0)} ${statPowerName(ctx)})`);
 
 export interface BuildOptions {
   pinnedIds: number[];
@@ -311,7 +311,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
     const ownCopy = owned.get(linkedId);
     linked = { entry: { card: cs.card, lb: cs.lb, borrowed }, step: steps.length,
       placement: borrowed && ownCopy ? `your own copy at LB${ownCopy.lb} has no owned slot left, so this copy is borrowed` : '' };
-    add(cs, why(cs));
+    add(cs, why(cs, ctx));
   };
   for (;;) {
     const cands: CardScore[] = [];
@@ -325,7 +325,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
     if (!pick) break;
     chosen.add(pick.card.id);
     if (pick.borrowed) pinnedBorrow = true;
-    add(pick, `pinned, ${why(pick)}`);
+    add(pick, `pinned, ${why(pick, ctx)}`);
   }
   const unchosen = pins.filter((p) => !chosen.has(p.card.id)).map((p) => {
     const reason: PinReason = ctx.trainee && p.card.charId === ctx.trainee.charId ? 'trainee' : deck.some((d) => d.card.charId === p.card.charId) ? 'same character' : 'outscored';
@@ -348,7 +348,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
       const leavesOwned = (p: { card: Card }) => ownedChars.size - Number(ownedChars.has(p.card.charId)) >= open;
       const candidates = borrowPool.filter(free);
       const best = (candidates.some(leavesOwned) ? candidates.filter(leavesOwned) : candidates).map((p) => score(p, true)).sort(cmp)[0];
-      if (best) add(best, why(best));
+      if (best) add(best, why(best, ctx));
     }
   }
 
@@ -356,7 +356,7 @@ function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx:
   while (ownedOpen()) {
     const pick = pool.filter((p) => free(p) && !chosen.has(p.card.id)).map((p) => score(p, false)).sort(cmp)[0];
     if (!pick) break;
-    add(pick, why(pick));
+    add(pick, why(pick, ctx));
   }
   refreshStats(deck, ctx);
 

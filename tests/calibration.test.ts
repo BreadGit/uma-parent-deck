@@ -201,7 +201,7 @@ test('a real run with another trainee and deck is predicted within the pass mark
     for (const { logged, predicted } of cards) predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 7, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
     within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.015, `${run.id} card stats`);
     if (!eventFit.leftOut.includes(run.id)) {
-      plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 3 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
+      plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
       within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
       careerStatsWithin(plan.pred.eventStats, run, REAL_CAREER_STATS);
     }

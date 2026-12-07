@@ -832,7 +832,7 @@ test('a goal note for part of the parent goal names how many parts it covers', (
 });
 
 test('a deck option the bounded search does not reach is still weighed by it', () => {
-  const scenario = { ...settings, scenarioId: GRANDMASTERS };
+  const scenario = { ...settings, scenarioId: GRANDMASTERS, focus: 'balanced' as const };
   const input = { ...empty, traineeCardId: 100101, targets: preferredTargets(['Speed Eater', 'Final Push', 'Slipstream']) };
   const suggested = planRun(input, scenario, inventory, data, { search: false });
   const searched = planRun(input, scenario, inventory, data, { budget: 1 });
