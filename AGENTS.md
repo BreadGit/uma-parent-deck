@@ -78,8 +78,8 @@ sources and the parent goal chance, while rank score, the SS or better chance, S
 follow, so a plain add or remove still applies at once. Apply it at once when the only change in scope is
 the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search that
 could change the deck would run, and the label still fits the latest save. Otherwise show the changes in a
-dialog with Apply and Cancel, and change nothing until the user confirms; Apply saves only if the changes,
-worked out again on what the page then shows, are still the ones listed. For example, a prioritized
+dialog with Apply and Cancel, and change nothing until the user confirms; Apply works the changes out again
+on the state it then writes to and saves only if they are still the ones listed. For example, a prioritized
 skills swap that costs another skill its event lists that loss before applying, and keeps an extra another
 tab saved since. A change counts when the page would show it differently: the parent goal chance asks only
 when its headline value or range changes, so attempt counts may move without a dialog, and a source's

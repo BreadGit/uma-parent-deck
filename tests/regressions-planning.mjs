@@ -547,6 +547,35 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
   });
 
 
+  test('Apply writes its edit to the save it checked, so a save another tab writes during Apply is kept and nothing is applied', async (t) => {
+    const [maverick, levelheaded, luckySeven] = ['Maverick ○', 'Levelheaded', 'Lucky Seven'].map(skillId);
+    const saved = sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]);
+    saved.run.goal.blueStats = [];
+    const page = await fresh(t, saved);
+    const { dialog, open, close, run } = actions(page);
+    await open(page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true }));
+    // Another tab saves Levelheaded at priority 2 right after Apply's first read of the save.
+    await dialog.locator('[data-dialog-confirm]').evaluate((button, { key, levelheaded }) => {
+      button.addEventListener('click', () => {
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (k) {
+          const value = get.call(this, k);
+          if (k !== key) return value;
+          Storage.prototype.getItem = get;
+          const s = JSON.parse(value);
+          s.run.targets = s.run.targets.map((x) => x.id === levelheaded ? { ...x, priority: 2 } : x);
+          this.setItem(key, JSON.stringify(s));
+          return value;
+        };
+      }, { capture: true, once: true });
+    }, { key: STATE_KEY, levelheaded });
+    await dialog.locator('[data-dialog-confirm]').click();
+    await dialog.locator('[data-dialog-message]', { hasText: 'The page changed while this was open, so applying it would no longer change what it listed. Nothing was changed.' }).waitFor();
+    await close('[data-dialog-confirm]');
+    assert.deepEqual((await run()).targets.map((x) => [x.id, x.priority]), [[levelheaded, 2], [luckySeven, 0], [maverick, 3]], 'the other tab\'s save stays as it wrote it');
+  });
+
+
   test('a scenario event has one name in the dialog and in the skill tooltip', async (t) => {
     const page = await fresh(t, sweepState([]));
     const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${skillId('Wisdom of the Sea')}"]`);

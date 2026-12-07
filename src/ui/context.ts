@@ -141,10 +141,11 @@ export function latestPlan(): RunPlan {
 /**
  * Apply a change to the persisted state, save it and re-render. Returns whether the save was written. A save another tab
  * wrote since this page rendered is taken over first, so `fn` reads what it changes from `s`, not from values the page
- * rendered.
+ * rendered. When `check` is given, it runs on the state `fn` would change, and nothing changes unless it returns true.
  */
-export function update(fn: (s: AppState) => void): boolean {
+export function update(fn: (s: AppState) => void, check?: () => boolean): boolean {
   adoptLatest();
+  if (check && !check()) return false;
   fn(store);
   revision++;
   const nextKey = planningKey(store.run, store.settings, store.inventory);

@@ -112,8 +112,8 @@ const busy = (on: boolean, pressed: HTMLElement) => {
   else pressed.removeAttribute('aria-busy');
 };
 /**
- * Makes an action's edit to the latest save. After a dialog, Apply works the outcome out again on what the page then
- * shows and saves only when the dialog would read the same and save the same edit.
+ * Makes an action's edit to the latest save. The edit is worked out again on the state it is written to, after any other
+ * tab's save is taken over, and saved only when it would save the same edit with the same dialog, or still none.
  */
 async function choose(action: PanelAction, shown: string, from: HTMLElement) {
   if (choosing) return;
@@ -126,13 +126,15 @@ async function choose(action: PanelAction, shown: string, from: HTMLElement) {
     const first = outcomeNow(action, shown);
     busy(false, from);
     if (first.kind !== 'ready') return await refuse(NOTICES[first.kind], action.key);
-    if (first.text) {
-      if (!await confirmChanges(first.text)) return;
-      const now = outcomeNow(action, shown);
-      if (now.kind !== 'ready') return await refuse(NOTICES[now.kind], action.key);
-      if (JSON.stringify([now.edited, now.text]) !== JSON.stringify([first.edited, first.text])) return await refuse(NOTICES.changed, action.key);
-    }
-    update((s) => applyEdit(s.run, first.action.edit));
+    if (first.text && !await confirmChanges(first.text)) return;
+    const checked = { now: first as Outcome, refusal: null as string | null };
+    const same = () => {
+      const now = checked.now = outcomeNow(action, shown);
+      checked.refusal = now.kind !== 'ready' ? NOTICES[now.kind] : JSON.stringify([now.edited, now.text]) !== JSON.stringify([first.edited, first.text]) ? NOTICES.changed : null;
+      return checked.refusal === null;
+    };
+    update((s) => { if (checked.now.kind === 'ready') applyEdit(s.run, checked.now.action.edit); }, same);
+    if (checked.refusal) return await refuse(checked.refusal, action.key);
     settle(section, top, first.action.key);
   } finally {
     busy(false, from);
