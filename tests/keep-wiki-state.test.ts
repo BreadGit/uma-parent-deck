@@ -12,6 +12,7 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd,
 const identity = (cwd: string) => { git(cwd, 'config', 'user.name', 'Test'); git(cwd, 'config', 'user.email', 'test@example.invalid'); };
 const refusal = (reason: string) => ({ refusal: { at: '2026-12-06T00:00:00.000Z', url: 'https://umamusu.wiki/Game:List_of_Skills', reason } });
 const wait = { wait: { until: '2026-12-07T00:00:00.000Z', at: '2026-12-06T00:00:00.000Z', url: 'https://umamusu.wiki/Game:List_of_Skills', reason: 'HTTP 503' } };
+const missing = { missing: { 102001211: { at: '2026-12-06T00:00:00.000Z', reason: 'the wiki has no page for it (HTTP 404)' } } };
 const text = (value: unknown) => `${JSON.stringify(value, null, 1)}\n`;
 
 /** A bare origin with the cache on main, a clone standing in for the workflow's checkout, and another for a person. */
@@ -51,32 +52,39 @@ test('the state push sends a new or changed request record, and nothing else, to
   assert.equal(await keepWikiState({ root: run, base, log }), false, 'main already has it');
 });
 
-test('a record main changed during the run is not overwritten, but a refusal of the run is added to it', async (t) => {
+test('a record main changed during the run is merged with the run\'s, keeping every new stop', async (t) => {
   const { run, base, show, pushFromOther, log } = await repos(t);
   await pushFromOther(RECORD, text(wait));
   await writeFile(join(run, RECORD), text(refusal('HTTP 429')));
   assert.equal(await keepWikiState({ root: run, base, log }), true);
-  assert.deepEqual(JSON.parse(show(RECORD)!), { ...wait, ...refusal('HTTP 429') });
-  assert.deepEqual(JSON.parse(readFileSync(join(run, RECORD), 'utf8')), { ...wait, ...refusal('HTTP 429') }, 'the checkout holds main\'s record');
+  assert.deepEqual(JSON.parse(show(RECORD)!), { ...refusal('HTTP 429'), ...wait });
+  assert.deepEqual(JSON.parse(readFileSync(join(run, RECORD), 'utf8')), { ...refusal('HTTP 429'), ...wait }, 'the checkout holds main\'s record');
 
   const second = await repos(t);
-  await second.pushFromOther(RECORD, text(refusal('cleared by hand later')));
+  await second.pushFromOther(RECORD, text(missing));
   await writeFile(join(second.run, RECORD), text(wait));
-  const notes: string[] = [];
-  assert.equal(await keepWikiState({ root: second.run, base: second.base, log: second.log, summary: (m) => notes.push(m) }), false);
-  assert.deepEqual(JSON.parse(second.show(RECORD)!), refusal('cleared by hand later'));
-  assert.deepEqual(JSON.parse(readFileSync(join(second.run, RECORD), 'utf8')), refusal('cleared by hand later'));
-  assert.match(notes[0]!, /^main changed data\/raw\/umamusu-wiki-requests\.json during this run.*this run's copy:\n\n```json\n\{\n "wait"/s);
+  assert.equal(await keepWikiState({ root: second.run, base: second.base, log: second.log }), true);
+  assert.deepEqual(JSON.parse(second.show(RECORD)!), { ...wait, ...missing }, 'a new wait survives an unrelated change on main');
+  assert.deepEqual(JSON.parse(readFileSync(join(second.run, RECORD), 'utf8')), { ...wait, ...missing });
+  assert.equal(await keepWikiState({ root: second.run, base: second.base, log: second.log }), false, 'main already has it');
 });
 
-test('the merge keeps main\'s record and only adds a missing refusal', () => {
+test('the merge keeps each side\'s changes, and where both changed an entry, the stricter stop', () => {
   const base = text({}), ours = text(refusal('ours')), theirs = text(wait);
   assert.equal(recordToPush(base, base, base), null);
-  assert.deepEqual(recordToPush(ours, base, base), { text: ours, merged: false });
-  assert.deepEqual(recordToPush(ours, null, null), { text: ours, merged: false });
-  assert.deepEqual(JSON.parse(recordToPush(ours, base, theirs)!.text), { ...wait, ...refusal('ours') });
+  assert.equal(recordToPush(ours, base, base), ours);
+  assert.equal(recordToPush(ours, null, null), ours);
+  assert.equal(recordToPush(ours, base, ours), null, 'main already has it');
+  assert.deepEqual(JSON.parse(recordToPush(ours, base, theirs)!), { ...refusal('ours'), ...wait });
   assert.equal(recordToPush(ours, base, text(refusal('theirs'))), null, 'main\'s own refusal stays');
-  assert.equal(recordToPush(text(wait), base, text({ missing: {} })), null, 'only a refusal is merged');
+  assert.equal(recordToPush(text({ ...refusal('old'), ...wait }), text(refusal('old')), text({})), text(wait), 'a refusal removed by hand on main stays removed');
+  const later = { wait: { ...wait.wait, until: '2026-12-09T00:00:00.000Z' } };
+  assert.equal(recordToPush(text(wait), base, text(later)), null, 'main\'s later wait stays');
+  assert.equal(recordToPush(text(later), base, text(wait)), text(later), 'the run\'s later wait replaces main\'s');
+  assert.deepEqual(JSON.parse(recordToPush(text({ ...wait, ...missing }), text(missing), text({}))!), wait, 'main removed a missing note; the run added a wait');
+  const page = { pending: { 102001211: { base: 633, nameJp: '脱出大作戦', evolvesFrom: 200541, fetchedAt: '2026-12-06T00:00:00.000Z' } } };
+  assert.deepEqual(JSON.parse(recordToPush(text(page), base, text(missing))!), { ...missing, ...page });
+  assert.throws(() => recordToPush(text({ refusal: 1 }), base, base), /expected an optional refusal/);
 });
 
 test('the state push checks its arguments', async (t) => {
