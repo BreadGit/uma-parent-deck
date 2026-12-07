@@ -5,7 +5,7 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { isNormal, perStat, RARITIES, type StatValues } from '../src/types.ts';
 import { DEFAULT_SETTINGS, parseSetting } from '../src/settings.ts';
-import { alternativesTo, arrangePriorities, contestedRequired, deriveOrder, derivePriority, effectiveLb, isLegalRunSelection, permutations, planRun, swapAdded, withRequiredOrder, type RunInput } from '../src/model/run.ts';
+import { alternativesTo, arrangePriorities, contestedRequired, deriveOrder, derivePriority, effectiveLb, isLegalRunSelection, permutations, planRun, withRequiredOrder, type ExtraStatus, type RunInput } from '../src/model/run.ts';
 import { targetSpCost } from '../src/model/skill-purchases.ts';
 import { clampStars, hasExactStarTable, statsAtStars } from '../src/model/trainee.ts';
 import { rankMoments, skillPointsOf, uniqueSkillLevel } from '../src/model/rank.ts';
@@ -186,6 +186,8 @@ test('prioritized skills: required targets sharing an event are the contested on
   assert.deepEqual(permutations<number>([]), [[]]);
 });
 
+/** A status's kind and the skills it names, without the details each kind carries. */
+const brief = (s: ExtraStatus | undefined) => s && Object.fromEntries(Object.entries(s).filter(([k]) => ['kind', 'with', 'by', 'lists', 'chain'].includes(k)));
 const optionEntry = (key: number, events: [string, number][], isTarget = false): WishlistEntry =>
   ({ ...entry(key, 1), isTarget, gated: events.length > 0, role: isTarget ? 'preferred' : 'extra', targetId: isTarget ? key : null, events: events.map(([k, optionIndex]) => ({ key: k, label: k, option: '', optionIndex })) });
 
@@ -218,7 +220,7 @@ test('prioritized skills: added extras follow the targets while they steer a fre
   const ordered = [steering, first, blockedBySteering, blockedByFirst, withTarget, firstOption, added, rival, free];
   const list = arrangePriorities(ordered, [15, 16, 11, 1, 999]);
   assert.deepEqual(list.listed.map((w) => w.key), [1, 15], 'an added extra on a held event, a target id and an unknown id are not listed');
-  assert.deepEqual(list.extras.map((x) => [x.entry.key, x.status]), [
+  assert.deepEqual(list.extras.map((x) => [x.entry.key, brief(x.status)]), [
     [11, { kind: 'blocked', by: 1 }], [12, { kind: 'blocked', by: 2 }], [13, { kind: 'anyway', with: 1 }], [14, { kind: 'swap', with: 15 }],
     [16, { kind: 'swap', with: 15 }], [17, { kind: 'add', lists: [] }]]);
   assert.deepEqual(alternativesTo(list, 15).map((w) => w.key), [14, 16], 'the first option it moved the run off is an alternative too');
@@ -231,7 +233,7 @@ test('prioritized skills: added extras follow the targets while they steer a fre
   assert.equal(arrangePriorities([...ordered, twoEvents], [18], 2).extras.find((x) => x.entry.key === 18)?.status.kind, 'full', 'the targeted skill it lists needs room too');
   // A on X's default; B on X's other option and Y's default; C on Y's other option and a free event.
   const a = optionEntry(21, [['x', 0]], true), b = optionEntry(22, [['x', 1], ['y', 0]], true), c = optionEntry(23, [['y', 1], ['z', 1]]);
-  assert.deepEqual(arrangePriorities([a, b, c], []).extras[0]!.status, { kind: 'add', lists: [21, 22] }, 'adding C lists B, which in turn needs A above it');
+  assert.deepEqual(brief(arrangePriorities([a, b, c], []).extras[0]!.status), { kind: 'add', lists: [21, 22] }, 'adding C lists B, which in turn needs A above it');
   const chained = arrangePriorities([a, b, c], [23]);
   assert.deepEqual(chained.listed.map((w) => w.key), [21, 22, 23]);
   assert.ok(!chained.unlisted.some((u) => u.entry.key === 21), 'A keeps its event and is listed, not left as option 1');
@@ -281,8 +283,9 @@ test('an option that ends a card\'s chain takes the later chain events from the 
   const extras = planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras: added }, gm, inventory, data, { selection, search: false }).priorities;
   assert.deepEqual(extras.listed.map((w) => w.skillId), [maverick]);
   const levelheadedSwap = must(extras.extras.find((x) => x.entry.skillId === levelheaded)).status;
-  assert.deepEqual(levelheadedSwap, { kind: 'swap', with: maverick, chain: 'ended' });
-  const swappedIn = swapAdded(extras, added, levelheaded, maverick);
+  assert.deepEqual(brief(levelheadedSwap), { kind: 'swap', with: maverick, chain: 'ended' });
+  assert.ok(levelheadedSwap.kind === 'swap');
+  const swappedIn = levelheadedSwap.added;
   assert.deepEqual(swappedIn, [levelheaded], 'the swap also removes Lone Wolf, which would take chain event 2 once Maverick ○ no longer ends the chain');
   const afterSwap = planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras: swappedIn }, gm, inventory, data, { selection, search: false }).priorities;
   assert.deepEqual(afterSwap.extras.find((x) => x.entry.skillId === levelheaded)?.status, { kind: 'anyway', with: null }, 'after the swap the run gets Levelheaded on the default option');
@@ -293,6 +296,63 @@ test('an option that ends a card\'s chain takes the later chain events from the 
   assert.ok([[maverick, levelheaded], [levelheaded, maverick]].some(([kept, lost]) => summary(required).lost.some(([id, by]) => id === lost && by === kept)), 'one of them keeps the card');
 });
 
+test('every reason, advice and action the prioritized skills panel shows for a card\'s chain is borne out by the list it leads to', () => {
+  // Sweep Tosho's chain event 1 gives Lucky Seven on option 1 and Maverick ○ on option 2, which ends the chain; event 2 gives Levelheaded or Lone Wolf.
+  const maverick = 200272, levelheaded = 201492, luckySeven = byName('Lucky Seven').id;
+  const gm = { ...settings, scenarioId: GRANDMASTERS };
+  /** The deck of the test above with `card` in Agnes Digital's place. */
+  const deckWith = (card?: number) => [20023, 20009, card ?? 20005, 30107, 30137, 30078].map((id, i) => ({ id, lb: id === 30137 ? 0 : 4, borrowed: i === 5 }));
+  const planFor = (targets: [number, 'required' | 'preferred'][], card?: number, addedExtras: number[] = []) => planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras,
+    targets: targets.map(([id, role]) => ({ id, role, stars: 2, priority: 0 })) }, gm, inventory, data, { selection: deckWith(card), search: false }).priorities;
+  const lostOf = (list: ReturnType<typeof planFor>, id: number) => must(list.unlisted.find((u) => u.entry.skillId === id && u.reason === 'lost'), `${id} is lost`);
+
+  // Required targets have no order to change: the tool keeps the order that gives the better parent goal chance, and says so.
+  for (const order of [[maverick, levelheaded], [levelheaded, maverick]]) {
+    const required = planFor(order.map((id) => [id, 'required']));
+    assert.deepEqual(required.listed.map((w) => w.skillId), [maverick], 'either goal order keeps Maverick ○');
+    assert.deepEqual(lostOf(required, levelheaded).advice, { kind: 'decided' }, 'Levelheaded is not offered a reorder in Parent goal');
+  }
+
+  // A swap keeps the added extras that cannot take the incoming skill's event back: Countermeasure steers only Aston Machan.
+  const countermeasure = byName('Countermeasure').id, aston = 20055;
+  const extras = planFor([], aston, [maverick, countermeasure]);
+  const swap = must(extras.extras.find((x) => x.entry.skillId === levelheaded)).status;
+  assert.ok(swap.kind === 'swap' && swap.with === maverick, 'Levelheaded is offered in Maverick ○\'s place');
+  assert.deepEqual([swap.added, swap.removes, swap.joins], [[levelheaded, countermeasure], [], [countermeasure]], 'the swap keeps Countermeasure and says it is then listed');
+  const swapped = planFor([], aston, swap.added);
+  assert.deepEqual(swapped.listed.map((w) => w.skillId), [countermeasure], 'after the swap Countermeasure is listed on Aston Machan');
+  assert.deepEqual(swapped.extras.find((x) => x.entry.skillId === levelheaded)?.status, { kind: 'anyway', with: null }, 'and the run gets Levelheaded on Sweep Tosho by default');
+
+  // The reorder accounts for every higher skill in the way and says what the run then gets.
+  const three = lostOf(planFor([[levelheaded, 'preferred'], [luckySeven, 'preferred'], [maverick, 'preferred']]), maverick);
+  assert.deepEqual(three.advice, { kind: 'raise', above: [luckySeven, levelheaded], costs: [levelheaded], partly: [luckySeven], then: 'listed' },
+    'Maverick ○ has to rank above Lucky Seven and Levelheaded; Lucky Seven keeps Matikanefukukitaru\'s chain event 3');
+  assert.deepEqual(planFor([[maverick, 'preferred'], [levelheaded, 'preferred'], [luckySeven, 'preferred']]).listed.map((w) => w.skillId), [maverick], 'ranked above both, Maverick ○ is listed');
+  assert.deepEqual(lostOf(planFor([[maverick, 'preferred'], [levelheaded, 'preferred']]), levelheaded).advice, { kind: 'raise', above: [maverick], costs: [maverick], partly: [], then: 'default' },
+    'raised above Maverick ○, Levelheaded is got on option 1 without a listing');
+
+  // A lost target names the source it loses and the one it still gets.
+  const lucky = lostOf(planFor([[maverick, 'preferred'], [luckySeven, 'preferred']]), luckySeven);
+  assert.deepEqual(lucky.lost!.map((e) => e.key), ['20023:chain:1']);
+  assert.deepEqual(lucky.still, ['[Touching Sleeves Is Good Luck! ♪] Matikanefukukitaru\'s chain event 3 "Finding Miraculous Joy!"'], 'Lucky Seven does not get only hints');
+
+  // The event an ending option cuts off is named by the form it gives: Yukino Bijin's chain event 3 gives Corner Connoisseur.
+  const playtime = lostOf(planFor([[byName('Corner Acceleration ○').id, 'preferred'], [byName('Playtime\'s Over!').id, 'preferred']], 30070), byName('Playtime\'s Over!').id);
+  assert.deepEqual([playtime.chain, playtime.at?.key, playtime.at?.skillId], ['ends', '30070:chain:3', byName('Corner Connoisseur').id]);
+
+  // Twin Turbo's chain event 1 ends the chain on half the outcomes of option 1, so Leader's Pride at chain event 2 comes only part of the time.
+  const pride = must(planFor([[byName('Leader\'s Pride').id, 'preferred']], 30026).unlisted.find((u) => u.entry.skillId === byName('Leader\'s Pride').id));
+  assert.deepEqual([pride.reason, pride.partial], ['first', true]);
+  // Adding Maverick ○ gives up Lucky Seven at chain event 1, and Levelheaded at chain event 2, which its option cuts off.
+  const add = must(planFor([]).extras.find((x) => x.entry.skillId === maverick)).status;
+  assert.ok(add.kind === 'add');
+  assert.deepEqual(add.steers.map((s) => [s.event.key, s.lost, s.ends, s.cuts.map((c) => [c.label, c.lost])]),
+    [['20023:chain:1', [luckySeven], true, [['[Lamplit Training of a Witch-to-Be] Sweep Tosho\'s chain event 2 "Premeditated Mischief"', [levelheaded]]]]]);
+  // Mihono Bourbon's chain event 1 option 2 ends the chain before an event no extra is on: the Add tooltip still says so.
+  const corner = must(planFor([]).extras.find((x) => x.entry.skillId === byName('Corner Recovery ○').id)).status;
+  assert.ok(corner.kind === 'add' && corner.steers[0]!.ends && !corner.steers[0]!.cuts.length);
+});
+
 test('prioritized skills: an option that ends a chain is weighed only against what it takes, and a swap is offered only when it lists the extra', () => {
   const exit = (eventKey: string, stage: number, continues: number[]) => ({ stage, eventKey, continues, option: 0 });
   const at = (key: string, optionIndex: number, chain?: ChainRef) => ({ key, label: key, option: '', optionIndex, ...(chain ? { chain } : {}) });
@@ -301,7 +361,7 @@ test('prioritized skills: an option that ends a chain is weighed only against wh
     ({ ...optionEntry(key, [], isTarget), gated: true, events, ...(reached ? { reached } : {}) });
 
   const full = [...[1, 2, 3, 4, 5].map((k) => make(k, true, [at(`e${k}`, 1)])), make(7, true, [at('e7', 0)]), make(6, true, [at('e6', 1)]), make(101, false, [at('e7', 1)])];
-  assert.deepEqual(arrangePriorities(full, [], 6).extras[0]!.status, { kind: 'blocked', by: 7 },
+  assert.deepEqual(brief(arrangePriorities(full, [], 6).extras[0]!.status), { kind: 'blocked', by: 7 },
     'with the list full, the extra on target 7\'s event is blocked by 7, not by target 6, which listing 7 would push out');
 
   const ends = exit('s3', 3, [1, 0]);
@@ -312,13 +372,15 @@ test('prioritized skills: an option that ends a chain is weighed only against wh
 
   const needing = (n: number, from: number) => Array.from({ length: n }, (_, i) => make(from + i, true, [at(`n${i}`, 1)]));
   const crowded = arrangePriorities([...needing(10, 1), make(20, true, [at('A', 0)]), make(21, true, [at('B', 0), at('A', 2)]), make(101, false, [at('X', 1), at('B', 2)])], [], 10);
-  assert.deepEqual(crowded.extras[0]!.status, { kind: 'full', lists: [21] }, 'an extra that needs target 21 listed, which in turn needs 20, is full, not blocked');
+  assert.deepEqual(brief(crowded.extras[0]!.status), { kind: 'full', lists: [21] }, 'an extra that needs target 21 listed, which in turn needs 20, is full, not blocked');
   const pushing = [...needing(8, 10), make(1, true, [at('e4', 0)]), make(101, false, [at('e2', 0), { ...at('e1', 2), defaultIndex: 1 }]),
     make(103, false, [{ ...at('e1', 0), defaultIndex: 1 }, at('e4', 1)]), make(104, false, [at('e0', 2)])];
   assert.deepEqual(arrangePriorities(pushing, [101, 104], 10).extras.find((x) => x.entry.key === 103)?.status, { kind: 'full', lists: [1] },
     'a swap that would push another listed extra off the full list is not offered');
   const sameOption = arrangePriorities([make(1, true, [at('F', 2)]), make(101, false, [at('E', 1)]), make(102, false, [at('E', 2), at('F', 1)]), make(103, false, [at('F', 1)])], [101, 103]);
-  assert.deepEqual(swapAdded(sameOption, [101, 103], 102, 101), [102, 103], 'an added extra on the same option of the incoming extra\'s event stays');
+  const swapIn = sameOption.extras.find((x) => x.entry.key === 102)!.status;
+  assert.ok(swapIn.kind === 'swap' && swapIn.with === 101);
+  assert.deepEqual(swapIn.added, [102, 103], 'an added extra on the same option of the incoming extra\'s event stays');
 
   const exitA = exit('A1', 1, [1, 0]), exitB = exit('B1', 1, [1, 0]);
   const reaches = [make(1, true, [at('A2', 1, stage('A', 2, exitA)), at('B2', 1, stage('B', 2, exitB))]), make(2, true, [at('A1', 1, stage('A', 1))], [at('B2', 0, stage('B', 2, exitB))])];

@@ -53,8 +53,9 @@ export interface ChainExit { stage: number; eventKey: string; continues: number[
 /**
  * A stage of a card's chain (or a Pal card's dates): reaching stage k means every earlier stage happened and continued.
  * `pReach` is the chance of reaching it when no earlier outcome ends the chain; `exits` are the earlier stages that can.
+ * `continues` is each of its own options' share of outcomes that continue, when one of them can end the chain.
  */
-export interface ChainRef { key: string; stage: number; pReach: number; exits?: ChainExit[] }
+export interface ChainRef { key: string; stage: number; pReach: number; exits?: ChainExit[]; continues?: number[] }
 /** The chance of reaching a chain stage through the options taken at its earlier stages. */
 export const chainReach = (chain: ChainRef): number => (chain.exits ?? []).reduce((p, exit) => p * (exit.continues[exit.option] ?? 1), chain.pReach);
 
@@ -277,8 +278,8 @@ function computeEventSources(card: Card, settings: Settings, data: Data): EventS
   const exits: ChainExit[] = card.chainEvents.map((ev) => ({ stage: ev.index, eventKey: `${card.id}:chain:${ev.index}`, continues: ev.choices.map((c) => continuingShare(c.outcomes)), option: 0 }))
     .filter((exit) => exit.continues.some((c) => c < 1));
   card.chainEvents.forEach((ev) => {
-    const before = exits.filter((exit) => exit.stage < ev.index);
-    const chain: ChainRef = { key: `${card.id}:chain`, stage: ev.index, pReach: chainRates[ev.index - 1] ?? 0, ...(before.length ? { exits: before } : {}) };
+    const before = exits.filter((exit) => exit.stage < ev.index), own = exits.find((exit) => exit.stage === ev.index);
+    const chain: ChainRef = { key: `${card.id}:chain`, stage: ev.index, pReach: chainRates[ev.index - 1] ?? 0, ...(before.length ? { exits: before } : {}), ...(own ? { continues: own.continues } : {}) };
     scan(ev, chainReach(chain), EVENT_LABEL.chain, chain);
   });
   const randomScale = Math.min(1, 2 / Math.max(1, card.randomEvents.length));
