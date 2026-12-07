@@ -178,6 +178,8 @@ export function targetSpCost(targets: Target[], coverage: Map<number, SkillSourc
   return { total, incomplete, items };
 }
 
+/** The target family skill `id` belongs to, from the context's prepared sources when it has them. */
+export const targetOf = (ctx: Ctx, id: number): Target | null => ctx.sources ? ctx.sources.target(id) : resolveTarget(id, ctx.data);
 /**
  * A skill can only be bought once the run has a hint or event for it, so the forms come from the sources under the
  * context's list. The cost reads the resolved sources directly, so rare outcomes the joint form sampling misses count.
@@ -185,7 +187,7 @@ export function targetSpCost(targets: Target[], coverage: Map<number, SkillSourc
 export function estimatePurchases(deck: { card: Card; lb: number }[], goalTargets: Target[], ctx: Ctx): Purchases {
   const families = new Map(goalTargets.map((t) => [t.id, t]));
   for (const id of ctx.priority ?? []) {
-    const t = ctx.sources ? ctx.sources.target(id) : resolveTarget(id, ctx.data);
+    const t = targetOf(ctx, id);
     if (t && !families.has(t.id)) families.set(t.id, t);
   }
   const all = [...families.values()];
@@ -293,7 +295,7 @@ export function creditedTargets(deck: { card: Card; lb: number }[], ctx: Ctx): T
     ...(completion ? [completion.white, completion.gold] : []),
     ...(ctx.settings.scenarioId === GRANDMASTERS ? [...GRANDMASTERS_GODDESS_EVENT.options.flatMap((o) => [o.gold, o.white]), ...Object.values(GRANDMASTERS_REWARD_SKILLS)] : [])];
   return [...new Map(ids.flatMap((id) => {
-    const t = id === undefined ? null : ctx.sources ? ctx.sources.target(id) : resolveTarget(id, ctx.data);
+    const t = id === undefined ? null : targetOf(ctx, id);
     return t ? [[t.id, t] as const] : [];
   })).values()];
 }

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { test, suite } from 'node:test';
 import { defaultState, STATE_KEY } from '../src/state.ts';
+import { planningKey } from '../src/recommendation.ts';
 import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
-import { applyAction, assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
+import { actionSettled, applyAction, assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
+import { checkSeen } from './dialog-reader.ts';
+import { holdSearchNow, releaseSearch } from './browser-search.mjs';
+import { resolveTarget } from '../src/model/sparks.ts';
 import { data, fresh, editor, state, trainee, target, pin, coverage, inventoryFile, noCards, predictions, openDetails, fujiState, fujiReferencePercent } from './browser-fixtures.mjs';
 
 suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_TEST_CONCURRENCY ?? 2) }, () => {
@@ -253,34 +257,71 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     return saved;
   }
   const skillId = (name) => data.skills.find((s) => s.name === name && !s.unreleasedEn).id;
-  /** Helpers for the prioritized skills actions on `page`: the dialog an action opens, and the list it says follows. */
+  const skillName = (id) => data.skills.find((s) => s.id === id)?.name ?? String(id);
+  /** Helpers for the prioritized skills actions on `page`: the dialog an action opens, and the page it says follows. */
   function actions(page) {
     const dialog = page.locator('dialog[data-dialog][open]');
     const listed = () => page.locator('.wishlist > li .wl-name').allInnerTexts();
     const run = async () => { const { targets, addedExtras } = (await state(page)).run; return { targets, addedExtras }; };
+    /** The open dialog's accessible name: the text of the element that labels it. */
+    const dialogName = () => dialog.evaluate((el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent ?? '');
+    async function read() {
+      assert.ok(await dialogName(), 'every dialog has an accessible name');
+      const more = dialog.locator('[data-dialog-more]'), note = dialog.locator('[data-dialog-note]');
+      return { title: await dialog.locator('[data-dialog-title]').innerText(), intro: await dialog.locator('[data-dialog-intro]').allInnerTexts(),
+        items: await dialog.locator('[data-dialog-items] > [data-dialog-item]').allInnerTexts(),
+        more: await more.count() ? { line: await more.evaluate((el) => el.firstChild.textContent), items: await more.locator('[data-dialog-all] > [data-dialog-item]').allTextContents() } : null,
+        note: await note.count() ? await note.innerText() : null };
+    }
     async function open(locator) {
       await locator.click();
       await dialog.waitFor();
-      return { title: await dialog.locator('[data-dialog-title]').innerText(), intro: await dialog.locator('[data-dialog-intro]').allInnerTexts(), items: await dialog.locator('[data-dialog-items] li').allInnerTexts() };
+      return read();
     }
-    const close = async (button) => { await dialog.locator(button).click(); await dialog.waitFor({ state: 'detached' }); };
-    /** The list a dialog's lines say applying leads to. */
-    const predicted = (before, items) => {
-      const out = new Set(before);
-      for (const line of items) {
-        let m;
-        if ((m = line.match(/^Lists (.+)\.$/))) out.add(m[1]);
-        else if ((m = line.match(/^Takes (.+) off the list\.$/))) out.delete(m[1]);
-      }
-      return [...out].sort();
-    };
-    /** Opens `locator`'s dialog, applies it, and checks the page then lists what the dialog said. */
+    const close = async (button) => { const open = await dialog.elementHandle(); await dialog.locator(button).click(); await open.waitForElementState('hidden'); };
+    /** What the page shows that an action can change, as the dialog reader compares it; `act` checks the saved targets, and the unit tests the sources. */
+    async function view() {
+      const chance = page.locator('.goal-total[data-goal-probability]');
+      return { list: await listed(), extras: (await state(page)).run.addedExtras.map(skillName), targets: null, sources: null,
+        chance: await chance.count() ? (await chance.innerText()).split('\n')[0] : null,
+        deck: await page.locator('.deck .slot').evaluateAll((els) => els.map((el) => {
+          const name = el.querySelector('.name a'), title = name.querySelector('.title').textContent, lb = el.querySelector('.lb select')?.value;
+          return `${name.textContent.replace(title, '')} ${title} (${lb === undefined ? `borrowed at ${el.querySelector('.lb').textContent.split(' ')[0]}` : `owned at LB${lb}`})`;
+        })) };
+    }
+    /** The skills of the target family `id`, as the reader names a Parent goal action's own skills. */
+    const familySkills = (id) => [...resolveTarget(id, data).familyIds].map(skillName);
+    /**
+     * Clicks `locator`, applies its dialog if one opens, and checks with the dialog reader that the page right after
+     * Apply, with any deck search held, shows what the label and dialog said: the saved targets change for at most one
+     * family, whose skills are a Parent goal action's own unless `own` names them, and a search starts exactly when the
+     * dialog says one runs. Returns the dialog, or null.
+     */
+    async function act(locator, label, own = null) {
+      const before = await view(), targetsBefore = (await state(page)).run.targets, held = await page.evaluate(() => window.__searchHeld === true);
+      if (!held) await holdSearchNow(page);
+      await locator.click();
+      await actionSettled(page);
+      const lines = await dialog.count() ? await read() : null;
+      if (lines) await close('[data-dialog-confirm]');
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
+      const searching = await page.locator('[data-plan-pending]').count() > 0, after = await view();
+      if (!held) await releaseSearch(page);
+      const targetsAfter = (await state(page)).run.targets, entry = (ts, id) => JSON.stringify(ts.find((x) => x.id === id) ?? null);
+      const edited = [...new Set([...targetsBefore, ...targetsAfter].map((x) => x.id))].filter((id) => entry(targetsBefore, id) !== entry(targetsAfter, id));
+      assert.ok(edited.length <= 1, `${label}: at most one target changes (${edited.join(', ')})`);
+      assert.deepEqual(targetsAfter.filter((x) => !edited.includes(x.id)).map((x) => x.id), targetsBefore.filter((x) => !edited.includes(x.id)).map((x) => x.id), `${label}: the other targets keep their order`);
+      assert.equal(searching, !!lines?.note, `${label}: a deck search starts after Apply exactly when the dialog says so (${lines?.note ?? 'no note'})`);
+      checkSeen({ label, dialog: lines, own: own ?? (edited.length ? familySkills(edited[0]) : []) }, before, after, `in the browser at ${page.url()}`);
+      return lines;
+    }
+    /** Opens `locator`'s dialog, applies it, and checks the page then shows what the dialog said. */
     async function apply(locator) {
-      const lines = await open(locator), before = await listed();
-      await close('[data-dialog-confirm]');
+      const label = await locator.getAttribute('aria-label');
+      const lines = await act(locator, label);
+      assert.ok(lines, `${label} asks first`);
       await waitForPlan(page);
       await settled(page);
-      assert.deepEqual((await listed()).sort(), predicted(before, lines.items), `the list is the one the dialog described:\n${lines.items.join('\n')}`);
       return lines;
     }
     /** Writes the save as another tab would; storage events do not reach the tab that wrote, so this page finds it on its next action. */
@@ -290,7 +331,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       localStorage.setItem(key, JSON.stringify(s));
       return { targets: s.run.targets, addedExtras: s.run.addedExtras };
     }, { key: STATE_KEY, edit });
-    return { dialog, listed, run, open, close, apply, otherTab };
+    return { dialog, dialogName, listed, run, open, read, close, act, apply, view, otherTab };
   }
 
   test('a prioritized skills extra action lists what it changes before applying, and Cancel and Escape change nothing', async (t) => {
@@ -303,7 +344,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const start = await run(), startList = await listed();
 
     let lines = await open(swap);
-    assert.deepEqual(lines, { title: 'Remove Maverick ○ to get Levelheaded?', intro: ['It changes:'], items: swapLines });
+    assert.deepEqual(lines, { title: 'Remove Maverick ○ to get Levelheaded?', intro: ['It changes:'], items: swapLines, more: null, note: null });
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-dialog-confirm')), true, 'focus lands on Apply');
     await close('[data-dialog-cancel]');
     assert.deepEqual(await run(), start, 'Cancel changes nothing');
@@ -334,7 +375,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await stale.waitFor();
     const added = await otherTab({ addedExtras: [countermeasure, cornerRecovery] });
     await stale.click();
-    await dialog.locator('[data-dialog-message]', { hasText: 'This change no longer applies: the saved run changed since the panel was drawn. Nothing was changed.' }).waitFor();
+    await dialog.locator('[data-dialog-message]', { hasText: 'This change no longer applies to the run and deck the page shows now. Nothing was changed.' }).waitFor();
     await close('[data-dialog-confirm]');
     assert.deepEqual(await run(), added, 'an add another tab already made changes nothing');
 
@@ -344,7 +385,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const meanwhile = await actions(second).otherTab({ addedExtras: [countermeasure, cornerRecovery, loneWolf] });
     await page.waitForFunction((key) => document.querySelector('[data-wl-key="' + key + '"]') !== null, loneWolf);
     await dialog.locator('[data-dialog-confirm]').click();
-    await dialog.locator('[data-dialog-message]', { hasText: 'The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.' }).waitFor();
+    await dialog.locator('[data-dialog-message]', { hasText: /^(The page changed while this was open, so applying it would no longer change what it listed|This change no longer applies to the run and deck the page shows now)\. Nothing was changed\.$/ }).waitFor();
     await close('[data-dialog-confirm]');
     assert.deepEqual(await run(), meanwhile, 'a save another tab made while the dialog was open is kept and nothing is applied over it');
     await second.close();
@@ -365,7 +406,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const tab = actions(searching);
     await tab.otherTab({ targets: (await tab.run()).targets.map((x) => x.id === levelheaded ? { ...x, priority: 2 } : x) });
     await searching.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true }).click();
-    await tab.dialog.locator('[data-dialog-message]', { hasText: 'The saved run changed since the panel was drawn, and the deck search is running for it. Nothing was changed; try again when the search finishes.' }).waitFor();
+    await tab.dialog.locator('[data-dialog-message]', { hasText: 'The deck search is running, so the cards may change. Nothing was changed; try again when the search finishes.' }).waitFor();
     await tab.close('[data-dialog-confirm]');
     assert.equal((await tab.run()).targets.find((x) => x.id === maverick).priority, 3, 'a target change from another tab starts a deck search, and the action waits for it');
 
@@ -375,7 +416,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const { listed, run, open, close, apply, otherTab } = actions(page);
     const move = page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true });
     let lines = await open(move);
-    assert.deepEqual(lines, { title: 'Move Maverick ○ above Levelheaded in Parent goal?', intro: ['With these cards, it changes:'], items: [
+    assert.deepEqual(lines, { title: 'Move Maverick ○ above Levelheaded in Parent goal?', intro: ['With these cards, it changes:'], more: null, note: null, items: [
       'Moves Maverick ○ to just above Levelheaded in Parent goal.',
       'Sets Maverick ○\'s priority to 0 instead of 3.',
       'Lists Maverick ○.',
@@ -400,8 +441,9 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await page.goto(page.url().split(/[?#]/)[0]);
     await waitForPlan(page);
     lines = await apply(page.getByRole('button', { name: 'Make Levelheaded required', exact: true }));
-    assert.deepEqual(lines, { title: 'Make Levelheaded required?', intro: ['This gets Levelheaded no new source with these cards.', 'With these cards, it changes:'],
-      items: ['Makes Levelheaded a required target at 2★+ in Parent goal.', 'The parent goal chance drops from 4.9% to 0%.'] }, 'an edit that gets its skill nothing asks first and says so, with what it does to the goal');
+    assert.deepEqual(lines, { title: 'Make Levelheaded required?', intro: ['This gets Levelheaded no new source with these cards.', 'With these cards, it changes:'], more: null,
+      note: 'The deck search then runs again for the changed goal and may borrow a different one of your pinned cards.',
+      items: ['Makes Levelheaded a required target at 2★+ in Parent goal, at the end of Parent goal\'s required targets.', 'The parent goal chance drops from 4.9% to 0%.'] }, 'an edit that gets its skill nothing asks first and says so, with what it does to the goal');
     assert.deepEqual((await run()).targets.map((x) => [x.id, x.role]), [[maverick, 'required'], [levelheaded, 'required']]);
     await assertFieldsMatchState(page, 'after making a target required');
 
@@ -421,6 +463,139 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     for (const card of [...cardsAfter.filter((c) => !cardsBefore.includes(c)), ...cardsBefore.filter((c) => !cardsAfter.includes(c))]) assert.ok(deckLine.includes(card), `${deckLine} names ${card}`);
     assert.notDeepEqual(cardsAfter, cardsBefore, 'the cards change as the dialog said');
     await assertFieldsMatchState(page, 'after a Parent goal edit that rebuilds the deck');
+  });
+
+
+  const NOTICE = {
+    searching: 'The deck search is running, so the cards may change. Nothing was changed; try again when the search finishes.',
+    changed: 'The page changed while this was open, so applying it would no longer change what it listed. Nothing was changed.',
+    gone: 'This change no longer applies to the run and deck the page shows now. Nothing was changed.',
+  };
+
+  test('Apply saves nothing when the page shows another deck than the dialog described, though another tab restored the saved run', async (t) => {
+    const maverick = skillId('Maverick ○'), kitasan = data.cards.find((c) => c.name.endsWith(' Kitasan Black') && c.rarity === 'SSR').id;
+    // A legal cached recommendation with Sweep Tosho for a run without pins: the pinned search's deck, saved for that run.
+    const cached = await state(await fresh(t, sweepState([])));
+    assert.ok(cached.recommendation?.selection.some((e) => e.id === 20023), 'the cached deck has Sweep Tosho');
+    cached.run.pinnedIds = [];
+    cached.recommendation.key = planningKey(cached.run, cached.settings, cached.inventory);
+    for (const pending of [true, false]) {
+      const page = await fresh(t, cached, { settle: false });
+      await page.locator('.deck .slot .name', { hasText: 'Sweep Tosho' }).waitFor();
+      assert.equal(await page.locator('[data-plan-pending]').count(), 0, 'the cached deck is shown without a search');
+      const { dialog, dialogName, open, close, run } = actions(page);
+      const lines = await open(page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${maverick}"]`));
+      assert.equal(lines.title, 'Add Maverick ○ to the list?');
+      if (pending) await holdSearchNow(page);
+      // Another tab pins the deck with Kitasan Black in Sweep Tosho's place, then restores the pins it had.
+      const other = await page.context().newPage();
+      await other.goto(new URL('/src/style.css', page.url()).href);
+      await other.evaluate(({ key, kitasan }) => {
+        const s = JSON.parse(localStorage.getItem(key));
+        delete s.recommendation;
+        s.run.pinnedIds = [...s.run.pinnedIds, kitasan];
+        localStorage.setItem(key, JSON.stringify(s));
+        s.run.pinnedIds = [];
+        localStorage.setItem(key, JSON.stringify(s));
+      }, { key: STATE_KEY, kitasan });
+      await other.close();
+      await page.locator('.deck .slot .name', { hasText: 'Kitasan Black' }).waitFor();
+      if (!pending) await waitForPlan(page);
+      await dialog.locator('[data-dialog-confirm]').click();
+      const notice = dialog.locator('[data-dialog-message]');
+      await notice.waitFor();
+      // Once the search finishes, the deck it finds may no longer offer the add at all.
+      assert.ok((pending ? [NOTICE.searching] : [NOTICE.changed, NOTICE.gone]).includes(await notice.innerText()), `with the replacement search ${pending ? 'running' : 'finished'}, Apply refuses: ${await notice.innerText()}`);
+      assert.equal(await dialogName(), await notice.innerText(), 'the notice is named by its message');
+      await close('[data-dialog-confirm]');
+      assert.deepEqual((await run()).addedExtras, [], 'nothing is saved');
+    }
+  });
+
+
+  test('with six pinned cards a Parent goal edit says a deck search follows, which may borrow another of them', async (t) => {
+    const saved = sweepState([['Maverick ○', 'required']]);
+    saved.inventory[20023] = 0;
+    saved.inventory[30137] = 0;
+    saved.run.goal.blueStats = ['speed'];
+    const page = await fresh(t, saved);
+    const { act, run } = actions(page);
+    const label = 'Add Lucky Seven as a required target';
+    const lines = await act(page.getByRole('button', { name: label, exact: true }), label);
+    assert.equal(lines?.note, 'The deck search then runs again for the changed goal and may borrow a different one of your pinned cards.', 'a search runs after Apply, and the dialog says so');
+    await waitForPlan(page);
+    assert.deepEqual((await run()).targets.map((x) => [x.id, x.role]), [[skillId('Maverick ○'), 'required'], [skillId('Lucky Seven'), 'required']]);
+    await assertFieldsMatchState(page, 'after a Parent goal edit on six pinned cards');
+  });
+
+
+  test('every prioritized skills action shows before applying what the page shows right after it', async (t) => {
+    const unpinned = sweepState([['Maverick ○', 'required'], ['Levelheaded', 'preferred']], ['Corner Recovery ○']);
+    unpinned.run.pinnedIds = [];
+    unpinned.run.goal.blueStats = [];
+    let direct = 0;
+    for (const saved of [sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]], ['Corner Recovery ○', 'Lone Wolf']), unpinned]) {
+      const page = await fresh(t, saved);
+      const buttons = '[data-action="wl-add"]:not([disabled]), [data-action="wl-remove"]:not([disabled]), [data-action="wl-swap"]:not([disabled]), [data-action="wl-goal"]:not([disabled])';
+      const labels = [...new Set(await page.locator(buttons).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label'))))];
+      assert.ok(labels.length >= 5, `the setup offers actions: ${labels.join('; ')}`);
+      const ways = { dialog: 0, direct: 0 };
+      for (const label of labels) {
+        await page.evaluate(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), { key: STATE_KEY, saved });
+        await page.goto(page.url().split(/[?#]/)[0]);
+        await waitForPlan(page);
+        const lines = await actions(page).act(page.locator(`[aria-label="${label.replace(/"/g, '\\"')}"]`).first(), label);
+        ways[lines ? 'dialog' : 'direct']++;
+      }
+      assert.ok(ways.dialog > 0, `some actions ask first (${JSON.stringify(ways)})`);
+      direct += ways.direct;
+    }
+    assert.ok(direct > 0, 'some actions apply at once');
+  });
+
+
+  test('a long dialog lists every other skill under Show all, by touch and keyboard at 390 px, with its buttons in reach', async (t) => {
+    const saved = sweepState([['Maverick ○', 'required']]);
+    saved.run.pinnedIds = [];
+    saved.run.goal.blueStats = [];
+    const page = await fresh(t, saved, { touch: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settled(page);
+    const { dialog, read, close, run } = actions(page);
+    const start = await run();
+    await page.getByRole('button', { name: 'Add Meticulous Measures as a required target', exact: true }).tap();
+    await dialog.waitFor();
+    const lines = await read();
+    assert.match(lines.more?.line ?? '', /^\d+ other skills' sources change\.$/);
+    assert.ok(lines.more.items.includes('Firm Conditions ○: loses hints from Winning Ticket [Full-Blown Tantrum] (27% chance).'), lines.more.items.join('\n'));
+    const toggle = dialog.locator('[data-dialog-show-all]'), all = dialog.locator('[data-dialog-all]');
+    assert.equal(await toggle.innerText(), 'Show all');
+    assert.equal(await all.isVisible(), false, 'short by default');
+    await toggle.tap();
+    assert.equal(await all.isVisible(), true, 'a tap opens the full list');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await all.locator('li').count(), lines.more.items.length);
+    assert.ok(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight), 'the long list scrolls inside the dialog');
+    await dialog.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    const apply = await dialog.locator('[data-dialog-confirm]').boundingBox(), box = await dialog.boundingBox();
+    assert.ok(apply.y >= box.y && apply.y + apply.height <= box.y + box.height && apply.y + apply.height <= 844, 'Apply stays in reach at the bottom');
+    await dialog.evaluate((el) => { el.scrollTop = 0; });
+    const top = await dialog.locator('[data-dialog-confirm]').boundingBox();
+    assert.ok(top.y + top.height <= box.y + box.height, 'and at the top, since the buttons stick to the bottom');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no horizontal scroll at 390 px');
+    await toggle.tap();
+    assert.equal(await all.isVisible(), false, 'a second tap closes it');
+    await dialog.locator('[data-dialog-confirm]').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await toggle.evaluate((el) => el === document.activeElement), true, 'the toggle is in the keyboard order before the buttons');
+    await page.keyboard.press('Enter');
+    assert.equal(await all.isVisible(), true, 'Enter opens it');
+    assert.equal(await dialog.getByRole('button', { name: 'Show fewer' }).count(), 1);
+    await page.keyboard.press('Space');
+    assert.equal(await all.isVisible(), false, 'Space closes it');
+    await close('[data-dialog-cancel]');
+    assert.deepEqual(await run(), start, 'Cancel changes nothing');
   });
 
 

@@ -120,8 +120,8 @@ function adopt(saved: AppState) {
   revision++;
   inputKey = planningKey(store.run, store.settings, store.inventory);
 }
-/** Whether a change to the planning input of `value` starts a deck search. */
-export const searches = (value: RunPlan) => !!value.trainee && !value.issues.length && store.run.goal.blueStats.length > 0;
+/** Whether a change to the planning input of `value`, the plan for `run`, starts a deck search. */
+export const searches = (value: RunPlan, run: RunInput = store.run) => !!value.trainee && !value.issues.length && run.goal.blueStats.length > 0;
 /** Take over the latest save before writing the whole state, so another tab's change is not lost. */
 function adoptLatest() {
   const latest = storedIfChanged(data);
@@ -177,9 +177,21 @@ function restoredFor(run: RunInput, key: string) {
 }
 const shownOptions = (restored: ReturnType<typeof restoredFor>): RunOptions =>
   restored ? { selection: restored.selection, summary: restored.summary, search: false } : { previous, search: false };
+let planned: { key: string; value: RunPlan }[] = [];
 /** The plan the page would show for `run` before any deck search, without the panel's statuses and advice; it changes nothing. */
 export function planFor(run: RunInput): RunPlan {
-  return planRun(run, store.settings, store.inventory, data, { ...shownOptions(restoredFor(run, planningKey(run, store.settings, store.inventory))), panel: false });
+  const options = { ...shownOptions(restoredFor(run, planningKey(run, store.settings, store.inventory))), panel: false };
+  const key = JSON.stringify([run, store.settings, store.inventory, options]);
+  const known = planned.find((p) => p.key === key);
+  if (known) return known.value;
+  const value = planRun(run, store.settings, store.inventory, data, options);
+  planned = [{ key, value }, ...planned.slice(0, 3)];
+  return value;
+}
+/** Whether saving `run`, for which the page would first show `shown`, starts a deck search. */
+export function searchesAfter(run: RunInput, shown: RunPlan): boolean {
+  const key = planningKey(run, store.settings, store.inventory);
+  return key !== inputKey && !restoredFor(run, key) && searches(shown, run);
 }
 /**
  * Keep the displayed cards while updating their estimates and searching after a pause in editing. An edit to the

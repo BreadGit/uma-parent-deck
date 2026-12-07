@@ -75,8 +75,14 @@ side effects. Make each action one edit to saved state. On click, take the lates
 everything the edit changes in the full estimate the page would then show. Apply it at once when the only
 change is the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search
 would run again, and the label still fits the latest save. Otherwise show the changes in a dialog with Apply
-and Cancel, and change nothing until the user confirms. For example, a prioritized skills swap that costs
+and Cancel, and change nothing until the user confirms; Apply saves only if the changes, worked out again on
+what the page then shows, are still the ones listed. For example, a prioritized skills swap that costs
 another skill its event lists that loss before applying, and keeps an extra another tab saved since.
+A change counts when the page would show it differently: the parent goal chance asks only when its headline
+value or range changes, so attempt counts may move without a dialog. A remove asks when another skill gains
+from it. When the cards change, the dialog lists the action's own skills, the targets, listed skills and
+the panel's skills that lose a source, sums the rest in one line, and lists them all under a Show all toggle. Parent goal
+chips are offered without checking that they help; the dialog says when one gets its skill nothing.
 
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and

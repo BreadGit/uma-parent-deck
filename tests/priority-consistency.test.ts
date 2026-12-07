@@ -5,19 +5,18 @@
 // as the priority, is the ground truth for which options the run takes. Some setups make the first events stages of a
 // card's chain, whose options other than the first may end it, and some targets come from chain events on every option;
 // the chain reach that pruneConflicts gives each source decides whether it still yields, and how often. Each action is
-// checked by making its edit to the saved run, arranging the list that run leads to the way the page does, and comparing
-// the effects its dialog lists with the difference between the two lists' credited sources, worked out apart from the
-// dialog's code.
+// checked by making its edit to the saved run, arranging the list that run leads to the way the page does, and reading
+// its label and dialog text against the two lists, the saved targets and extras, and the sources each list credits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actionId, arrangePriorities, CONTESTED_REQUIRED_MAX, derivePriority, editedInput, listOrders, panelActions, type ArrangeOptions, type ListInput, type PriorityList } from '../src/model/run.ts';
-import { editEffects, sideEffects } from '../src/model/edit-effects.ts';
+import { actionSkills, editEffects, gainsOwnSkill, sideEffects } from '../src/model/edit-effects.ts';
 import { chainReach, pruneConflicts, type ChainExit, type ChainRef, type EventSource, type SkillSource } from '../src/model/sparks.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { WishlistEntry, WishlistEvent } from '../src/model/deck.ts';
 import type { WhiteTarget } from '../src/model/goal-input.ts';
-import { effectLines, panelNames, type TextContext } from '../src/ui/priority-text.ts';
-import { expectedEffects, onlyNamed } from './effect-oracle.ts';
+import { actionLabel, confirmText, entryName, panelNames, type TextContext } from '../src/ui/priority-text.ts';
+import { checkSeen, type PageView } from './dialog-reader.ts';
 
 function random(seed: number) {
   return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -26,7 +25,8 @@ function random(seed: number) {
 /** A skill of the setup: its family, and its events as a choice entry, with chain events on every option for a family's first form. */
 interface Form { skillId: number; family: number; events: WishlistEvent[]; reached: WishlistEvent[]; weight: number }
 interface Case { forms: Form[]; run: ListInput; max: number; options: Map<string, number> }
-const familyName = (id: number) => `f${id}`;
+/** A family's id is its first form's skill id, as a targeted skill's id is its family's, and it is named after it. */
+const familyName = (id: number) => `s${id}`;
 const skillName = (id: number) => `s${id}`;
 
 function makeCase(rand: () => number): Case {
@@ -52,10 +52,10 @@ function makeCase(rand: () => number): Case {
   const forms: Form[] = [];
   for (let f = 1; f <= families; f++) {
     const reached = reachable.length && rand() < 0.3 ? [ref(reachable[int(reachable.length)]!, 0)] : [];
-    forms.push({ skillId: f * 10 + 1, family: f, events: reached.length && rand() < 0.5 ? [] : picked(reached).map((e) => ref(e, int(e.options))), reached, weight: 1 + int(4) });
-    if (rand() < 0.3) forms.push({ skillId: f * 10 + 2, family: f, events: picked().map((e) => ref(e, int(e.options))), reached: [], weight: 1 + int(4) });
+    forms.push({ skillId: f * 10 + 1, family: f * 10 + 1, events: reached.length && rand() < 0.5 ? [] : picked(reached).map((e) => ref(e, int(e.options))), reached, weight: 1 + int(4) });
+    if (rand() < 0.3) forms.push({ skillId: f * 10 + 2, family: f * 10 + 1, events: picked().map((e) => ref(e, int(e.options))), reached: [], weight: 1 + int(4) });
   }
-  const targets: WhiteTarget[] = [...Array(families).keys()].map((i) => i + 1).filter(() => rand() < 0.6).sort(() => rand() - 0.5)
+  const targets: WhiteTarget[] = [...Array(families).keys()].map((i) => i * 10 + 11).filter(() => rand() < 0.6).sort(() => rand() - 0.5)
     .map((id) => ({ id, role: rand() < 0.3 ? 'required' : 'preferred', stars: 2, priority: [0, 0, 0, 1, 2][int(5)]! }));
   const extras = forms.filter((f) => !targets.some((t) => t.id === f.family));
   const addedExtras = extras.filter(() => rand() < 0.5).map((f) => f.skillId).sort(() => rand() - 0.5);
@@ -154,7 +154,7 @@ test('across random saved runs, what the panel says each skill gets matches what
       // Only a required target loses to another required target, and no order is offered for them.
       if (a?.kind === 'decided' || a?.kind === 'order' || a?.kind === 'tied') assert.ok(u.entry.role === 'required' && list.entries.get(u.by!)?.role === 'required', `${u.entry.key} (${a.kind}) and its holder are both required; ${where()}`);
     }
-    const names: TextContext['names'] = panelNames(list, { skill: skillName, family: familyName, card: String, target: (id) => c.run.targets.find((t) => t.id === id) });
+    const names: Omit<TextContext['names'], 'entry'> = { skill: skillName, family: familyName, card: String, target: (id) => c.run.targets.find((t) => t.id === id) };
     for (const action of panelActions(list)) {
       const what = `${actionId(action)} (${JSON.stringify(action.edit)})`;
       const next = editedInput(c.run, action.edit);
@@ -169,23 +169,25 @@ test('across random saved runs, what the panel says each skill gets matches what
       if (action.kind === 'swap' || action.kind === 'add') assert.ok(after.listed.some((w) => w.key === action.key) || action.kind === 'swap' && action.edit.add === undefined
         && credited(c, after).get(action.key)!.events.size > 0, `${what} lists the extra, or gets it without a listing when it adds nothing; ${where()}`);
       const was = prunedFor(c, list), is = prunedFor(c, after);
-      const effects = editEffects({ saved: c.run, list, sources: was, deck: [], chance: null }, { saved: next, list: after, sources: is, deck: [], chance: null }, action);
-      assert.deepEqual(effects, expectedEffects({ saved: c.run, list, sources: was.values(), deck: [], chance: null }, { saved: next, list: after, sources: is.values(), deck: [], chance: null }, action),
-        `${what}'s dialog lists exactly what applying it changes, in order; ${where()}`);
-      const side = sideEffects(effects, action, list);
-      assert.equal(side.length === 0, onlyNamed(effects, action, list), `${what} applies without a dialog exactly when only what its label names changes; ${where()}`);
-      seen[side.length ? 'dialog' : 'direct']++;
-      // Each skill whose sources change gets one line naming every event it changes at, after one line per other effect.
-      const lines = effectLines({ list, names: panelNames({ ...list, entries: new Map([...after.entries, ...list.entries]) }, names), grandmasters: true }, effects);
-      const skills = [...new Set(effects.flatMap((e) => e.kind === 'source' ? [e.source.skillId] : []))];
-      assert.equal(lines.length, effects.filter((e) => e.kind !== 'source').length + skills.length, `${what}: one line per effect and per skill; ${where()}\n${lines.join('\n')}`);
-      skills.forEach((skill, i) => {
-        const line = lines[lines.length - skills.length + i]!;
-        assert.ok(line.startsWith(`${skillName(skill)}: `), `${what}: line for ${skill} in order; ${where()}\n${lines.join('\n')}`);
-        for (const e of effects) if (e.kind === 'source' && e.source.skillId === skill) assert.match(line, new RegExp(`\\b${e.source.event!.key}, option ${e.source.event!.optionIndex + 1}\\b`), `${what}: ${skill}'s line names ${e.source.event!.key}; ${where()}\n${line}`);
-      });
+      const family = action.kind === 'goal' ? c.forms.filter((f) => f.family === action.edit.id).map((f) => f.skillId) : [];
+      const effects = editEffects({ saved: c.run, list, sources: was, deck: [], chance: null }, { saved: next, list: after, sources: is, deck: [], chance: null }, action, String, family);
+      const gains = gainsOwnSkill(effects, action, list, after, family), asks = sideEffects(effects, action, list, after, family).length > 0 || !gains && action.kind !== 'remove';
+      const before = { list, names: panelNames(list, names), grandmasters: true }, both = { list, names: panelNames({ ...list, entries: new Map([...after.entries, ...list.entries]) }, names), namesAfter: panelNames({ ...after, entries: new Map([...list.entries, ...after.entries]) }, names), grandmasters: true };
+      const view = (l: PriorityList, run: ListInput, sources: Map<number, SkillSource[]>): PageView => {
+        const bySkill = new Map<string, Map<string, number>>();
+        for (const list of sources.values()) for (const src of list) {
+          const places = bySkill.get(skillName(src.skillId)) ?? new Map<string, number>(), place = `${(src as EventSource).event.label}, option ${(src as EventSource).event.optionIndex + 1}`;
+          places.set(place, (places.get(place) ?? 0) + src.pObtain);
+          bySkill.set(skillName(src.skillId), places);
+        }
+        return { list: l.listed.map(entryName), extras: run.addedExtras.map((key) => (l === after ? both.namesAfter : both.names).entry(key)), deck: null, chance: null, orderKept: !!l.goalOrderKept, sources: bySkill,
+          targets: run.targets.map((t) => ({ name: both.names.family(t.id), role: t.role, stars: t.stars, priority: t.priority })) };
+      };
+      const own = action.kind === 'goal' ? c.forms.filter((f) => f.family === action.edit.id).map((f) => skillName(f.skillId))
+        : [skillName(action.key), ...(action.kind === 'swap' ? [skillName(action.other)] : [])];
+      const dialog = asks ? confirmText(both, action, effects, { own: actionSkills(action, list, after, family), gains, relabeled: false, search: false }) : null;
+      seen[checkSeen({ label: actionLabel(before, action), dialog, own }, view(list, c.run, was), view(after, next, is), `${what} in case ${n}: ${describe(c, list)}`)]++;
     }
   }
-  if (process.env.SHOW_SEEN) console.log(seen);
   for (const [kind, count] of Object.entries(seen)) assert.ok(count > 20, `the setups exercise ${kind} (${count})`);
 });

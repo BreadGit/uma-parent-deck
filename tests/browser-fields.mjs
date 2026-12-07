@@ -76,12 +76,16 @@ export async function assertServesThisTree(url) {
  */
 export async function applyAction(page, locator) {
   await locator.click();
+  await actionSettled(page);
   const dialog = page.locator('dialog[data-dialog][open]');
   if (!await dialog.count()) return null;
-  const lines = { title: await dialog.locator('[data-dialog-title]').innerText(), items: await dialog.locator('[data-dialog-items] li').allInnerTexts() };
+  const lines = { title: await dialog.locator('[data-dialog-title]').innerText(), items: await dialog.locator('[data-dialog-items] > [data-dialog-item]').allInnerTexts() };
   await dialog.locator('[data-dialog-confirm]').click();
   return lines;
 }
+
+/** Waits until a prioritized skills action has opened its dialog or applied at once. */
+export const actionSettled = (page) => page.waitForFunction(() => document.querySelector('dialog[data-dialog][open]') || !document.documentElement.hasAttribute('data-action-pending'));
 
 /** Waits for a completed search; rejects search failures and held workers. Call it explicitly before asserting on the result. */
 export async function waitForPlan(page) {

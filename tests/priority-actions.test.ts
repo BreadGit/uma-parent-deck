@@ -5,12 +5,13 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings.ts';
 import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
 import { actionId, applyEdit, deckFixed, editedInput, heldItems, panelActions, planRun, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
-import { actionOutcome, editEffects, type Effect } from '../src/model/edit-effects.ts';
+import { actionOutcome, editEffects, type ChanceRange, type DeckCard, type Effect } from '../src/model/edit-effects.ts';
 import { creditedSources, creditedTargets } from '../src/model/skill-purchases.ts';
-import { resolveTarget } from '../src/model/sparks.ts';
-import { expectedEffects, onlyNamed } from './effect-oracle.ts';
+import { isEventSource, resolveTarget, type SkillSource } from '../src/model/sparks.ts';
+import { checkSeen, type PageView } from './dialog-reader.ts';
 import type { WishlistEntry } from '../src/model/deck.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
+import { chanceRange } from '../src/ui/chance-text.ts';
 import { actionLabel, addTip, adviceText, comesWithText, confirmText, effectLines, EMPTY_LIST, entryName, heldChipTip, keptOffTip, lostWarning, panelNames, REASONS, swapTip, type TextContext } from '../src/ui/priority-text.ts';
 
 const data = loadData();
@@ -29,9 +30,12 @@ type TargetSpec = [string, 'required' | 'preferred', number?, number?];
 const setup = (deck: number[], targets: TargetSpec[], extras: string[] = [], settings: Settings = gm): Setup => ({ deck, settings,
   input: { ...empty, addedExtras: extras.map(id), targets: targets.map(([name, role, priority, stars]) => ({ id: id(name), role, stars: stars ?? 2, priority: priority ?? 0 })) } });
 const planOf = ({ input, deck, settings }: Setup) => planRun(input, settings, inventory, data, { selection: deck.map((c, i) => ({ id: c, lb: c === 30137 ? 0 : 4, borrowed: i === 5 })), search: false });
-const textOf = (s: Setup, list: PriorityList, also?: PriorityList): TextContext => ({ list, grandmasters: true,
-  names: panelNames(also ? { ...list, entries: new Map([...also.entries, ...list.entries]) } : list, { skill: (i) => data.skillById.get(i)?.name ?? String(i), family: (i) => resolveTarget(i, data)?.name ?? String(i),
-    card: (i) => { const c = data.cardById.get(i); return c ? `${c.charName} ${c.title}` : String(i); }, target: (i) => s.input.targets.find((t) => t.id === i) }) });
+const textOf = (s: Setup, list: PriorityList, after?: PriorityList): TextContext => {
+  const base = { skill: (i: number) => data.skillById.get(i)?.name ?? String(i), family: (i: number) => resolveTarget(i, data)?.name ?? String(i),
+    card: (i: number) => { const c = data.cardById.get(i); return c ? `${c.charName} ${c.title}` : String(i); }, target: (i: number) => s.input.targets.find((t) => t.id === i) };
+  return { list, grandmasters: true, names: panelNames(after ? { ...list, entries: new Map([...after.entries, ...list.entries]) } : list, base),
+    ...(after ? { namesAfter: panelNames({ ...after, entries: new Map([...list.entries, ...after.entries]) }, base) } : {}) };
+};
 /** Plans the run as the page does after an edit while it keeps the cards shown: on the same deck. */
 const onDeck = (plan: RunPlan, settings: Settings) => (run: RunInput) => planRun(run, settings, inventory, data, { selection: selectionOf(plan), search: false, panel: false });
 const selectionOf = (plan: RunPlan) => plan.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, ...(e.borrowed ? { borrowed: true } : {}) }));
@@ -40,42 +44,65 @@ const statusOf = (list: PriorityList, name: string) => must(list.extras.find((x)
 const lostOf = (list: PriorityList, name: string) => must(list.unlisted.find((u) => u.entry.skillId === id(name) && u.reason === 'lost'), `${name} lost`);
 const actionFor = (list: PriorityList, kind: PanelAction['kind'], name: string) => must(panelActions(list).find((a) => a.kind === kind && (list.entries.get(a.key)?.skillId === id(name) || a.kind === 'goal' && a.edit.id === id(name))), `${kind} for ${name}`);
 const name = (skillId: number) => data.skillById.get(skillId)!.name;
+/** The parent goal chance as the page's headline writes it. */
+const shown = (c: ChanceRange) => chanceRange(c.low, c.high);
 
 /** What clicking `action` on `s` shows: the effects, whether a dialog asks first, and the dialog's lines. */
 function click(s: Setup, kind: PanelAction['kind'], skill: string) {
   const plan = planOf(s), action = actionFor(plan.priorities, kind, skill);
-  const outcome = actionOutcome(plan, s.input, action, onDeck(plan, s.settings));
+  const outcome = actionOutcome(plan, s.input, action, onDeck(plan, s.settings), shown);
   const t = textOf(s, plan.priorities, outcome.after.priorities);
   return { plan, action, ...outcome, lines: effectLines(t, outcome.effects), dialog: outcome.asks,
-    text: confirmText(t, action, outcome.effects, { gains: outcome.gains, relabeled: false, search: false }) };
+    text: confirmText(t, action, outcome.effects, { own: outcome.own, gains: outcome.gains, relabeled: false, search: false }) };
 }
 const sourceChanges = (effects: readonly Effect[]) => effects.flatMap((e) => e.kind === 'source'
   ? [`${name(e.source.skillId)} | ${e.source.event ? `${e.source.event.key}@${e.source.event.optionIndex + 1}` : e.source.detail} | ${e.before.toFixed(4)} -> ${e.after.toFixed(4)}`] : []);
 
-/** Checks an action's dialog against applying it: the effects, their order, the lines naming them, and whether it asks first. */
-function checkAction(s: Setup, plan: RunPlan, action: PanelAction) {
-  const outcome = actionOutcome(plan, s.input, action, onDeck(plan, s.settings));
-  const edited = editedInput(s.input, action.edit);
-  const applied = planRun({ ...s.input, ...edited }, s.settings, inventory, data, { selection: selectionOf(plan), search: false });
-  const what = `${actionId(action)} on ${JSON.stringify({ deck: s.deck, targets: s.input.targets, extras: s.input.addedExtras })}`;
+/** A source's place as the page's tooltips show it: its event, with the card's character and title, and option, a card's hints, or its description. */
+const placeOf = (src: SkillSource) => isEventSource(src) ? `${src.event.label.replace(/^\[([^\]]*)\] (.+?)'s /, "$2 [$1]'s ")}, option ${src.event.optionIndex + 1}`
+  : src.cardName ? `${src.kind === 'hint' ? 'hints from ' : ''}${cardTitle(src.cardName)}${src.kind === 'hint' ? '' : `: ${src.detail}`}` : src.detail;
+/** A card as the deck names it, character then title. */
+const cardTitle = (cardName: string) => { const c = data.cards.find((x) => x.name === cardName); return c ? `${c.charName} ${c.title}` : cardName; };
+const cardText = (e: RunPlan['deckResult']['deck'][number]) => `${e.card.charName} ${e.card.title} (${e.borrowed ? 'borrowed' : 'owned'} at LB${e.lb})`;
+/**
+ * What the page shows for `plan`, the plan of saved run `run`, with the sources the estimate credits each skill from among
+ * `families`; a target is named as the panel names it, by its targeted skill's entry in either list, `t`.
+ */
+function viewOf(plan: RunPlan, run: RunInput, families: ReturnType<typeof creditedTargets>, t: TextContext): PageView {
+  const sources = new Map<string, Map<string, number>>();
+  for (const list of creditedSources(plan.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb })), plan.ctx, families).values()) for (const src of list) {
+    const bySkill = sources.get(name(src.skillId)) ?? new Map<string, number>(), place = placeOf(src);
+    bySkill.set(place, (bySkill.get(place) ?? 0) + src.pObtain);
+    sources.set(name(src.skillId), bySkill);
+  }
+  const g = plan.goalEstimate;
+  return { list: plan.priorities.listed.map(entryName), extras: run.addedExtras.map(name), orderKept: !!plan.priorities.goalOrderKept,
+    targets: run.targets.map((x) => ({ name: t.names.family(x.id), role: x.role, stars: x.stars, priority: x.priority })),
+    deck: plan.deckResult.deck.map(cardText), chance: g.probability === null ? null : chanceRange(g.probability, g.upperProbability ?? g.probability), sources };
+}
+/** The skills an action is for: the extra it adds, removes or swaps in and the one it swaps out, or every skill of the target family it edits. */
+function ownSkills(plan: RunPlan, action: PanelAction) {
+  const skill = (key: number) => plan.priorities.entries.get(key)?.skillId ?? key;
+  if (action.kind === 'goal') return [...must(resolveTarget(action.edit.id, data)).familyIds].map(name);
+  return [name(skill(action.key)), ...(action.kind === 'swap' ? [name(skill(action.other))] : [])];
+}
+/**
+ * Clicks `action` on `plan` as the page does, where `replan` is the plan the page first shows for a saved run, applies
+ * it, and checks what the user saw against the page after, with the dialog's text read by the reader.
+ */
+function checkAction(s: Setup, plan: RunPlan, action: PanelAction, inv = inventory, page = false) {
+  const options = page ? { previous: selectionOf(plan), search: false } : { selection: selectionOf(plan), search: false };
+  const outcome = actionOutcome(plan, s.input, action, (run) => planRun(run, s.settings, inv, data, { ...options, panel: false }), shown);
+  const edited = editedInput(s.input, action.edit), run = { ...s.input, ...edited };
+  const applied = planRun(run, s.settings, inv, data, options);
+  const label = actionLabel(textOf(s, plan.priorities), action);
+  const dialog = outcome.asks ? confirmText(textOf(s, plan.priorities, outcome.after.priorities), action, outcome.effects, { own: outcome.own, gains: outcome.gains, relabeled: false, search: false }) : null;
   const deck = (p: RunPlan) => p.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb }));
   const families = [...creditedTargets(deck(plan), plan.ctx), ...creditedTargets(deck(applied), applied.ctx)];
-  const ids = (p: RunPlan) => p.deckResult.deck.map((e) => e.card.id);
-  const range = ({ goalEstimate: g }: RunPlan) => g.probability === null ? null : { low: g.probability, high: g.upperProbability ?? g.probability };
-  const expected = expectedEffects({ saved: s.input, list: plan.priorities, sources: creditedSources(deck(plan), plan.ctx, families).values(), deck: ids(plan), chance: range(plan) },
-    { saved: edited, list: applied.priorities, sources: creditedSources(deck(applied), applied.ctx, families).values(), deck: ids(applied), chance: range(applied) }, action);
-  assert.deepEqual(outcome.effects, expected, `${what}: the dialog lists exactly what applying changes, in order`);
-  if (!outcome.side.length) assert.ok(onlyNamed(outcome.effects, action, plan.priorities), `${what}: applied without a dialog, it changes only what its label names`);
-  else assert.ok(!onlyNamed(outcome.effects, action, plan.priorities), `${what}: it asks first only when something besides its label changes`);
-  const t = textOf(s, plan.priorities, applied.priorities), lines = effectLines(t, outcome.effects);
-  const sources = outcome.effects.filter((e) => e.kind === 'source'), skills = [...new Set(sources.map((e) => e.source.skillId))];
-  const sourceLines = lines.slice(lines.length - skills.length);
-  assert.equal(lines.length, outcome.effects.length - sources.length + skills.length, `${what}: one line per effect and per skill`);
-  skills.forEach((skill, i) => {
-    assert.ok(sourceLines[i]!.startsWith(`${name(skill)}: `), `${what}: line ${i} is ${name(skill)}'s\n${lines.join('\n')}`);
-    for (const e of sources.filter((x) => x.source.skillId === skill)) assert.ok(sourceLines[i]!.includes(e.source.event ? e.source.event.label.replace(/^\[[^\]]*\] /, '') : e.source.detail), `${what}: ${name(skill)}'s line names each of its sources\n${lines.join('\n')}`);
-  });
-  return outcome;
+  const where = `${actionId(action)} on ${JSON.stringify({ deck: s.deck, targets: s.input.targets, extras: s.input.addedExtras, blue: s.input.goal.blueStats, pins: s.input.pinnedIds })}`;
+  const both = textOf(s, plan.priorities, applied.priorities);
+  const way = checkSeen({ label, dialog, own: ownSkills(plan, action) }, viewOf(plan, s.input, families, both), viewOf(applied, run, families, both), where);
+  return { ...outcome, way, dialog };
 }
 
 test('an action is worked out again for the latest save, so a stale chip neither recreates, demotes nor copies an old promise', () => {
@@ -185,18 +212,18 @@ test('the dialog names the parent goal chance an edit changes', () => {
   assert.match(lucky.lines.join('\n'), /^The parent goal chance drops from [\d.]+% to [\d.]+%\.$/m);
   assert.ok(lucky.lines.includes('Adds Lucky Seven to Parent goal as a required target at 2★+, at the end of Parent goal\'s required targets.'), 'a new required target joins the end of the required group');
   const state = { saved: withGoal.input, list: lucky.plan.priorities, sources: new Map(), deck: [] };
-  const range = editEffects({ ...state, chance: { low: 0, high: 0.051 } }, { ...state, chance: { low: 0, high: 0.063 } }, lucky.action);
+  const range = editEffects({ ...state, chance: { low: 0, high: 0.051 } }, { ...state, chance: { low: 0, high: 0.063 } }, lucky.action, shown);
   assert.deepEqual(range, [{ kind: 'goal-chance', before: { low: 0, high: 0.051 }, after: { low: 0, high: 0.063 } }], 'a range that moves only at its top end is a change');
   assert.deepEqual(effectLines(textOf(withGoal, lucky.plan.priorities), range), ['The parent goal chance rises from between 0% and 5.1% to between 0% and 6.3%.']);
 });
 
-test('a goal chance change too small to show at the page\'s precision is not a change', () => {
+test('a goal chance change asks only when the headline the page shows changes', () => {
   const s = setup(SWEEP, [['Maverick ○', 'required']]), blue = { ...s, input: { ...s.input, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 } } };
-  const plan = planOf(blue), shownAlike = (a: number, b: number) => (a * 100).toFixed(2) === (b * 100).toFixed(2);
-  const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, gm)), shown: actionOutcome(plan, blue.input, a, onDeck(plan, gm), shownAlike) }));
+  const plan = planOf(blue), exactly = (c: ChanceRange) => `${c.low} ${c.high}`;
+  const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, gm), exactly), page: actionOutcome(plan, blue.input, a, onDeck(plan, gm), shown) }));
   assert.ok(adds.some(({ exact }) => exact.effects.some((e) => e.kind === 'goal-chance')), 'listing an extra moves the chance through the rank estimate');
-  for (const { shown } of adds) for (const e of shown.effects) if (e.kind === 'goal-chance') assert.ok(!shownAlike(e.before.low, e.after.low) || !shownAlike(e.before.high, e.after.high));
-  assert.ok(adds.some(({ exact, shown }) => exact.asks && !shown.asks), 'an add that only moves the chance unseen applies at once');
+  for (const { page } of adds) for (const e of page.effects) if (e.kind === 'goal-chance') assert.notEqual(shown(e.before), shown(e.after));
+  assert.ok(adds.some(({ exact, page }) => exact.asks && !page.asks), 'an add that only moves the chance below the headline\'s precision applies at once');
 });
 
 test('a skill a preferred target holds, behind a required one, is offered as required', () => {
@@ -214,10 +241,10 @@ test('a Parent goal edit on a deck the page rebuilds from the goal names the car
   const base = setup([], [['Maverick ○', 'required']]), s = { ...base, input: { ...base.input, goal: { ...base.input.goal, blueStats: [] } } };
   const plan = planRun(s.input, gm, inventory, data, { search: false });
   const replan = (run: RunInput) => planRun(run, gm, inventory, data, { previous: selectionOf(plan), search: false, panel: false });
-  const moves = panelActions(plan.priorities).filter((a) => a.kind === 'goal').map((a) => ({ a, o: actionOutcome(plan, s.input, a, replan) }));
+  const moves = panelActions(plan.priorities).filter((a) => a.kind === 'goal').map((a) => ({ a, o: actionOutcome(plan, s.input, a, replan, shown) }));
   const changed = must(moves.find(({ o }) => o.effects.some((e) => e.kind === 'deck')), 'a goal edit that changes the cards without blue sparks');
   const t = textOf(s, plan.priorities, changed.o.after.priorities);
-  const text = confirmText(t, changed.a, changed.o.effects, { gains: changed.o.gains, relabeled: false, search: false });
+  const text = confirmText(t, changed.a, changed.o.effects, { own: changed.o.own, gains: changed.o.gains, relabeled: false, search: false });
   assert.ok(changed.o.asks, 'a change of cards asks first');
   assert.ok(!text.intro.some((x) => x.includes('these cards')), 'the dialog does not say it keeps these cards');
   assert.match(effectLines(t, changed.o.effects).join('\n'), /^The deck (then uses .+ in place of|gains|loses) .+\.$/m);
@@ -229,8 +256,9 @@ test('the deck search note shows only when a search can change the deck', () => 
   assert.equal(deckFixed(planOf({ ...s, input: { ...s.input, pinnedIds: SWEEP } })), true, 'six pinned cards are the whole deck');
   const lucky = click(setup(SWEEP, [['Maverick ○', 'required']]), 'goal', 'Lucky Seven');
   const t = textOf(setup(SWEEP, []), lucky.plan.priorities);
-  assert.equal(confirmText(t, lucky.action, lucky.effects, { gains: false, relabeled: false, search: false }).note, null);
-  assert.equal(confirmText(t, lucky.action, lucky.effects, { gains: false, relabeled: false, search: true }).note, 'The deck search then runs again for the changed goal and may pick other cards.');
+  assert.equal(confirmText(t, lucky.action, lucky.effects, { own: lucky.own, gains: false, relabeled: false, search: false }).note, null);
+  assert.equal(confirmText(t, lucky.action, lucky.effects, { own: lucky.own, gains: false, relabeled: false, search: 'cards' }).note, 'The deck search then runs again for the changed goal and may pick other cards.');
+  assert.equal(confirmText(t, lucky.action, lucky.effects, { own: lucky.own, gains: false, relabeled: false, search: 'borrow' }).note, 'The deck search then runs again for the changed goal and may borrow a different one of your pinned cards.');
 });
 
 test('an add that changes nothing else applies at once', () => {
@@ -283,23 +311,54 @@ test('a Parent goal move whose anchor another tab removed keeps the target in it
   assert.deepEqual(run.targets.map((x) => x.id), [30, 10, 20]);
 });
 
-test('every action offered on real decks lists exactly what applying it changes in the estimate, and asks first unless only its label changes', () => {
+test('on real decks, every offered action shows before applying exactly what the page shows after it', () => {
   const decks = [SWEEP, sweepWith(20029), sweepWith(20055), sweepWith(30070), HELIOS, [30070, 30017, 20021, 20005, 30032, 30036], [30026, 20009, 20005, 30107, 30137, 30078]];
-  const names = ['Maverick ○', 'Levelheaded', 'Lucky Seven', 'Lone Wolf', 'Playtime\'s Over!', 'Corner Acceleration ○', 'Snowy Days ○', 'Ramp Up', 'Early Lead', 'Sea\'s Blessing', 'Earth\'s Blessing', 'Late Surger Corners ○', 'Corner Recovery ○'];
+  const names = ['Maverick ○', 'Levelheaded', 'Lucky Seven', 'Lone Wolf', 'Playtime\'s Over!', 'Corner Acceleration ○', 'Snowy Days ○', 'Ramp Up', 'Early Lead', 'Sea\'s Blessing', 'Earth\'s Blessing', 'Late Surger Corners ○', 'Corner Recovery ○', 'Meticulous Measures', 'Firm Conditions ○'];
   let seed = 7;
   const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
-  const seen = { add: 0, remove: 0, swap: 0, goal: 0, direct: 0, dialog: 0, chance: 0 };
-  for (let n = 0; n < 21; n++) {
-    const deck = decks[n % decks.length]!, picked = names.filter(() => rand() < 0.35);
-    const targets = picked.filter(() => rand() < 0.6).map((t): TargetSpec => [t, rand() < 0.3 ? 'required' : 'preferred', Math.floor(rand() * 3)]);
-    const plain = setup(deck, targets, picked.filter((t) => !targets.some(([x]) => x === t)));
-    const s = n % 2 ? { ...plain, input: { ...plain.input, goal: { ...plain.input.goal, blueStats: ['speed' as const], blueStars: 3 } } } : plain, plan = planOf(s);
+  const seen = { add: 0, remove: 0, swap: 0, goal: 0, direct: 0, dialog: 0, chance: 0, deck: 0, more: 0 };
+  const blue = (s: Setup): Setup => ({ ...s, input: { ...s.input, goal: { ...s.input.goal, blueStats: ['speed' as const], blueStars: 3 } } });
+  const noBlue = (s: Setup): Setup => ({ ...s, input: { ...s.input, goal: { ...s.input.goal, blueStats: [] } } });
+  const pick = () => {
+    const picked = names.filter(() => rand() < 0.35), targets = picked.filter(() => rand() < 0.6).map((t): TargetSpec => [t, rand() < 0.3 ? 'required' : 'preferred', Math.floor(rand() * 3)]);
+    return { targets, extras: picked.filter((t) => !targets.some(([x]) => x === t)) };
+  };
+  const run = (s: Setup, plan: RunPlan, inv = inventory, page = false) => {
     for (const action of panelActions(plan.priorities)) {
-      const { side, effects } = checkAction(s, plan, action);
+      const { effects, way, dialog } = checkAction(s, plan, action, inv, page);
       seen[action.kind]++;
+      seen[way]++;
       if (effects.some((e) => e.kind === 'goal-chance')) seen.chance++;
-      seen[side.length ? 'dialog' : 'direct']++;
+      if (effects.some((e) => e.kind === 'deck')) seen.deck++;
+      if (dialog?.more) seen.more++;
     }
+  };
+  // On a fixed deck, as when the page keeps the cards it shows.
+  for (let n = 0; n < 21; n++) {
+    const { targets, extras } = pick(), plain = setup(decks[n % decks.length]!, targets, extras);
+    const s = n % 2 ? blue(plain) : plain;
+    run(s, planOf(s));
+  }
+  // As the page plans: the deck it rebuilds from the goal without blue sparks, every card owned at LB4.
+  for (let n = 0; n < 2; n++) {
+    const { targets, extras } = n ? pick() : { targets: [], extras: [] }, s = noBlue(setup([], [['Maverick ○', 'required'], ...targets.filter(([t]) => t !== 'Maverick ○')], extras.filter((t) => t !== 'Maverick ○')));
+    run(s, planRun(s.input, gm, inventory, data, { search: false }), inventory, true);
+  }
+  // Six pinned cards, two owned at LB0: with blue sparks the page keeps the borrowed card the search picked, without them
+  // it picks one again from the goal.
+  const mixed: Record<string, number> = { ...inventory, 20023: 0, 30137: 0 };
+  for (let n = 0; n < 5; n++) {
+    const { targets, extras } = n ? pick() : { targets: [], extras: [] }, plain = setup(SWEEP, [['Maverick ○', 'required'], ...targets.filter(([t]) => t !== 'Maverick ○')], extras.filter((t) => t !== 'Maverick ○'));
+    const base = n % 2 ? blue(plain) : noBlue(plain), s = { ...base, input: { ...base.input, pinnedIds: SWEEP } };
+    const borrowed = SWEEP[n]!;
+    run(s, n % 2 ? planRun(s.input, gm, mixed, data, { selection: SWEEP.map((c) => ({ id: c, lb: c === borrowed ? 4 : mixed[c]!, borrowed: c === borrowed })), search: false })
+      : planRun(s.input, gm, mixed, data, { search: false }), mixed, true);
+  }
+  // Grandmasters with the skill event option never taken.
+  const never = { ...gm, scenarioPickRate: 0 };
+  for (let n = 0; n < 3; n++) {
+    const { targets, extras } = pick(), s = setup(decks[n]!, targets, extras, never);
+    run(s, planOf(s));
   }
   for (const [kind, count] of Object.entries(seen)) assert.ok(count >= 3, `the setups exercise ${kind} (${count})`);
 });
@@ -310,4 +369,67 @@ test('labels name what each action does', () => {
   for (const label of ['Remove Maverick ○ to get Levelheaded', 'List Lone Wolf instead of Maverick ○', 'Remove Maverick ○ from the list']) assert.ok(labels.includes(label), `${label} among ${labels.join('; ')}`);
   const w: WishlistEntry = entry(list, 'Maverick ○');
   assert.equal(entryName(w), 'Maverick ○');
+});
+
+/** Grandmasters, 4★ Seiun Sky, Speed blue goal, the Sweep deck pinned with Sweep Tosho and Progenitors and Guides owned at LB0, Maverick ○ required. */
+const MIXED: Record<string, number> = { ...inventory, 20023: 0, 30137: 0 };
+function pinnedMixed(borrowed: number) {
+  const base = setup(SWEEP, [['Maverick ○', 'required']]);
+  const s = { ...base, input: { ...base.input, pinnedIds: SWEEP, goal: { ...base.input.goal, blueStats: ['speed' as const], blueStars: 3 } } };
+  return { s, plan: planRun(s.input, gm, MIXED, data, { selection: SWEEP.map((c) => ({ id: c, lb: c === borrowed ? 4 : MIXED[c]!, borrowed: c === borrowed })), search: false }) };
+}
+
+test('the deck change names the limit break and the borrowed card, not only which cards', () => {
+  const { s, plan } = pinnedMixed(30137), lucky = actionFor(plan.priorities, 'goal', 'Lucky Seven');
+  const state = (deck: DeckCard[]) => ({ saved: s.input, list: plan.priorities, sources: new Map(), deck, chance: null });
+  const progenitors = { id: 30137, lb: 4, borrowed: true }, sweep = { id: 20023, lb: 0, borrowed: false };
+  const effects = editEffects(state([sweep, progenitors]), state([{ id: 20023, lb: 4, borrowed: true }, { id: 30137, lb: 0, borrowed: false }]), lucky, shown);
+  assert.equal(effects.length, 1, 'the same six cards, held otherwise, are a change to the deck');
+  assert.deepEqual(effectLines(textOf(s, plan.priorities), effects), ['The deck then has Sweep Tosho [Lamplit Training of a Witch-to-Be] borrowed at LB4 instead of owned at LB0 and Progenitors and Guides [Chasing Eternal Glory] owned at LB0 instead of borrowed at LB4.']);
+});
+
+test('the dialog quotes the parent goal chance exactly as the headline shows it', () => {
+  const { s, plan } = pinnedMixed(30137), { dialog } = checkAction(s, plan, actionFor(plan.priorities, 'goal', 'Lucky Seven'), MIXED, true);
+  const edited = planRun({ ...s.input, ...editedInput(s.input, actionFor(plan.priorities, 'goal', 'Lucky Seven').edit) }, gm, MIXED, data, { previous: selectionOf(plan), search: false });
+  const headline = (p: RunPlan) => chanceRange(p.goalEstimate.probability!, p.goalEstimate.upperProbability ?? p.goalEstimate.probability!);
+  assert.ok(must(dialog).items.includes(`The parent goal chance drops from ${headline(plan)} to ${headline(edited)}.`), must(dialog).items.join('\n'));
+  assert.match(headline(edited), /^0\.00\d%$/, 'below 0.1% the headline shows three decimals, and so does the dialog');
+});
+
+test('when the deck changes, the dialog counts the other skills and lists each of them in full, naming the card a hint comes from', () => {
+  const s = setup([], [['Maverick ○', 'required']]), noBlue = { ...s, input: { ...s.input, goal: { ...s.input.goal, blueStats: [] } } };
+  const plan = planRun(noBlue.input, gm, inventory, data, { search: false });
+  const dialog = must(checkAction(noBlue, plan, actionFor(plan.priorities, 'goal', 'Meticulous Measures'), inventory, true).dialog);
+  const more = must(dialog.more, 'a count of the other skills');
+  assert.equal(more.line, `${more.items.length} other skills' sources change.`);
+  assert.ok(more.items.includes('Firm Conditions ○: loses hints from Winning Ticket [Full-Blown Tantrum] (27% chance).'), more.items.join('\n'));
+  const own = must(dialog.items.find((x) => x.startsWith('Meticulous Measures: ')));
+  for (const card of ['Curren Chan [Cutie Pie with Shining Eyes]', 'Biko Pegasus [Double Carrot Punch!]', 'Hishi Akebono [Who Wants the First Bite?]']) assert.ok(own.includes(`hints from ${card} (`), own);
+});
+
+test('when the deck swaps one card of a character for another, the dialog names which card each event is on', () => {
+  const s = setup([], [['Maverick ○', 'required'], ['Lone Wolf', 'preferred', 0], ['Playtime\'s Over!', 'preferred', 1], ['Late Surger Corners ○', 'required', 2], ['Firm Conditions ○', 'preferred', 0]], ['Earth\'s Blessing', 'Meticulous Measures']);
+  const noBlue = { ...s, input: { ...s.input, goal: { ...s.input.goal, blueStats: [] } } }, plan = planRun(noBlue.input, gm, inventory, data, { search: false });
+  const dialog = must(checkAction(noBlue, plan, actionFor(plan.priorities, 'goal', 'Medium Straightaways ○'), inventory, true).dialog);
+  const lines = [...dialog.items, ...dialog.more?.items ?? []];
+  assert.ok(lines.includes('Lone Wolf: gets Narita Brian [Two Pieces]\'s random event 2 "Lone Wolf", option 2 (50% chance); loses Narita Brian [Glad Tidings]\'s random event 2 "Lone Wolf", option 2 (50% chance).'), lines.join('\n'));
+  for (const line of lines) assert.doesNotMatch(line, /Narita Brian's/, 'every Narita Brian event names its card');
+});
+
+test('an event names its card when the other card of its character only gives hints', () => {
+  const s = setup(SWEEP, []), list = planOf(s).priorities, lone = id('Lone Wolf');
+  const effects: Effect[] = [
+    { kind: 'source', source: { skillId: lone, kind: 'random', detail: '', cardName: '[Glad Tidings] Narita Brian', event: { key: 'a', label: "[Glad Tidings] Narita Brian's random event 2 \"Lone Wolf\"", optionIndex: 1 } }, before: 0.5, after: 0 },
+    { kind: 'source', source: { skillId: lone, kind: 'hint', detail: 'Hint', cardName: '[Two Pieces] Narita Brian' }, before: 0, after: 0.3 },
+  ];
+  assert.deepEqual(effectLines(textOf(s, list), effects), ['Lone Wolf: gets hints from Narita Brian [Two Pieces] (30% chance); loses Narita Brian [Glad Tidings]\'s random event 2 "Lone Wolf", option 2 (50% chance).']);
+});
+
+test('an add that gets its skill no credited source asks first, though the list takes it', () => {
+  const s = setup(SWEEP, [], [], { ...gm, scenarioPickRate: 0 }), plan = planOf(s);
+  const { asks, gains, dialog } = checkAction(s, plan, actionFor(plan.priorities, 'add', 'Sea\'s Blessing'));
+  assert.equal(gains, false);
+  assert.ok(asks, 'with the skill event option never taken, listing Sea\'s Blessing gets it nothing');
+  assert.deepEqual(must(dialog).intro, ['This gets Sea\'s Blessing no new source with these cards.', 'It changes:']);
+  assert.deepEqual(must(dialog).items, ['Lists Sea\'s Blessing.']);
 });

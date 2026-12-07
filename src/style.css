@@ -110,6 +110,8 @@ a.card-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .ok { color: var(--ok); }
 .footer { padding: 12px 20px; color: var(--muted); font-size: var(--fs-sm); }
 
+html[data-action-pending], html[data-action-pending] * { cursor: progress; }
+button[aria-busy='true'] { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* dialog: confirmations and notices, outside the lit root */
 dialog.dialog { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px; max-width: min(440px, calc(100vw - 32px)); background: var(--panel); color: var(--text); box-shadow: 0 12px 32px var(--shadow); }
 dialog.dialog::backdrop { background: var(--backdrop); }
@@ -120,6 +122,9 @@ dialog.dialog-changes h2 { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.
 dialog.dialog-changes p { margin: 0 0 10px; }
 dialog.dialog-changes ul { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 6px; overflow-wrap: anywhere; }
 dialog.dialog-changes [data-dialog-note] { color: var(--muted); font-size: 0.9em; }
+dialog.dialog-changes ul ul { margin: 8px 0 0; }
+dialog.dialog-changes ul[hidden] { display: none; }
+dialog.dialog-changes .dialog-toggle { margin-left: 2px; min-height: 32px; }
 dialog.dialog-changes .dialog-actions { position: sticky; bottom: -16px; margin: 0 -18px -16px; padding: 10px 18px 16px; background: var(--panel); }
 
 /* layout utilities, so templates carry no inline styles */

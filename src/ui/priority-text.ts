@@ -1,10 +1,11 @@
 // The prioritized skills panel's wording, written from the list and from what an action's edit changes. No DOM.
 import { CONTESTED_REQUIRED_MAX, goalChances, REACH_EPSILON, type Advice, type ChainLoss, type ExtraStatus, type HeldItem, type PanelAction, type PriorityList, type StillSource, type TargetEdit, type UnlistedReason } from '../model/run.ts';
-import type { Effect, SourceEffect } from '../model/edit-effects.ts';
+import type { DeckCard, Effect, SourceEffect, SourceRef } from '../model/edit-effects.ts';
 import type { WhiteTarget } from '../model/goal-input.ts';
 import type { WishlistEntry, WishlistEvent } from '../model/deck.ts';
 import { defaultOption } from '../model/sparks.ts';
 import { PRIORITIZED_SKILLS_MAX } from '../model/rules.ts';
+import { chanceRange, probability } from './chance-text.ts';
 import { TITLE } from './copy.ts';
 import type { ChangeList } from './dialog.ts';
 
@@ -69,10 +70,12 @@ export function decidedText(name: string, by: string, advice: Extract<Advice, { 
   return `${head}: neither can meet the whole parent goal, and ${alone}, keeping ${by} gives a ${k} chance of meeting ${kept.count} of ${kept.total} parent goal parts against ${o} with ${name} kept instead.`;
 }
 
-/** What the panel's wording needs besides the list: names and the scenario. */
+/** What the panel's wording needs besides the list: names, the names after an edit where they differ, and the scenario. */
 export interface TextContext {
   list: PriorityList;
   names: Names;
+  /** Names entries as the list after an edit shows them, for those the edit lists. */
+  namesAfter?: Names;
   grandmasters: boolean;
 }
 const nameOf = (t: TextContext, key: number) => t.names.entry(key);
@@ -303,75 +306,93 @@ function optionsText(t: TextContext, w: WishlistEntry) {
 export const addTip = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'add' | 'full' }>) =>
   status.kind === 'full' ? fullText(entryName(w), status.lists.map((k) => nameOf(t, k)), status.free) : `Adds ${entryName(w)} to the list. It is ${optionsText(t, w)}.`;
 
+/** The parent goal chance as its headline shows it, with a range written out. */
+const shownChance = (r: { low: number; high: number }) => r.low === r.high ? chanceRange(r.low, r.high) : `between ${probability(r.low)} and ${probability(r.high)}`;
 function chanceSentence({ before, after }: Extract<Effect, { kind: 'goal-chance' }>) {
-  const [lowFrom, lowTo] = percents(before.low, after.low), [highFrom, highTo] = percents(before.high, after.high);
   const way = after.low <= before.low && after.high <= before.high ? 'drops' : after.low >= before.low && after.high >= before.high ? 'rises' : 'changes';
-  const side = (r: { low: number; high: number }, low: string, high: string) => r.low === r.high ? low : `between ${low} and ${high}`;
-  return `The parent goal chance ${way} from ${side(before, lowFrom, highFrom)} to ${side(after, lowTo, highTo)}.`;
+  return `The parent goal chance ${way} from ${shownChance(before)} to ${shownChance(after)}.`;
 }
+/** How the deck holds a card, as its slot shows it. */
+const heldText = (c: Pick<DeckCard, 'lb' | 'borrowed'>) => c.borrowed ? `borrowed at LB${c.lb}` : `owned at LB${c.lb}`;
 function deckSentence(t: TextContext, e: Extract<Effect, { kind: 'deck' }>) {
-  const cards = (ids: readonly number[]) => AND.format(ids.map((id) => t.names.card(id)));
-  if (!e.removed.length) return `The deck gains ${cards(e.added)}.`;
-  if (!e.added.length) return `The deck loses ${cards(e.removed)}.`;
-  return `The deck then uses ${cards(e.added)} in place of ${cards(e.removed)}.`;
+  const cards = (cs: readonly DeckCard[]) => AND.format(cs.map((c) => `${t.names.card(c.id)} (${heldText(c)})`));
+  const swapped = !e.removed.length ? `gains ${cards(e.added)}` : !e.added.length ? `loses ${cards(e.removed)}` : `then uses ${cards(e.added)} in place of ${cards(e.removed)}`;
+  const held = AND.format(e.held.map((h) => `${t.names.card(h.id)} ${heldText(h.to)} instead of ${heldText(h.from)}`));
+  if (!e.added.length && !e.removed.length) return `The deck then has ${held}.`;
+  return `The deck ${swapped}${e.held.length ? `, and has ${held}` : ''}.`;
 }
 /** One effect of an edit as a sentence; sources are worded per skill by `effectLines`. */
 function effectSentence(t: TextContext, e: Exclude<Effect, SourceEffect>): string {
-  const family = (id: number) => t.names.family(id);
+  const family = (id: number) => t.names.family(id), then = (key: number) => (t.namesAfter ?? t.names).entry(key);
   const place = (above: number | null, role: WhiteTarget['role']) => above === null ? `at the end of ${TITLE.goal}'s ${role} targets` : `just above ${family(above)}`;
   switch (e.kind) {
     case 'target-added': return e.role === 'required' ? `Adds ${family(e.id)} to ${TITLE.goal} as a required target at ${e.stars}★+, ${place(e.above, 'required')}.`
       : `Adds ${family(e.id)} to ${TITLE.goal} as a preferred target at priority ${e.priority}, ${place(e.above, 'preferred')}.`;
-    case 'target-role': return e.to === 'required' ? `Makes ${family(e.id)} a required target at ${e.stars}★+ in ${TITLE.goal}.` : `Makes ${family(e.id)} a preferred target in ${TITLE.goal}.`;
+    case 'target-role': return e.to === 'required' ? `Makes ${family(e.id)} a required target at ${e.stars}★+ in ${TITLE.goal}, ${place(e.above, 'required')}.` : `Makes ${family(e.id)} a preferred target in ${TITLE.goal}, ${place(e.above, 'preferred')}.`;
     case 'target-moved': return `Moves ${family(e.id)} to ${place(e.above, t.names.target(e.id)?.role ?? 'preferred')} in ${TITLE.goal}.`;
     case 'target-priority': return `Sets ${family(e.id)}'s priority to ${e.to} instead of ${e.from}.`;
     case 'deck': return deckSentence(t, e);
     case 'goal-chance': return chanceSentence(e);
-    case 'extra-dropped': return `Removes ${nameOf(t, e.key)} from the extras you added; the list leaves it out now.`;
-    case 'extra-waiting': return `Saves ${nameOf(t, e.key)} among the extras you added, though the list leaves it out.`;
-    case 'listed': return `Lists ${nameOf(t, e.key)}.`;
+    case 'extra-dropped': return e.listed ? `Removes ${nameOf(t, e.key)} from the extras you added.` : `Removes ${nameOf(t, e.key)} from the extras you added; the list leaves it out now.`;
+    case 'extra-waiting': return `Saves ${then(e.key)} among the extras you added, though the list leaves it out.`;
+    case 'listed': return `Lists ${then(e.key)}.`;
     case 'unlisted': return `Takes ${nameOf(t, e.key)} off the list.`;
-    case 'list-order': return `The list then reads: ${e.keys.map((k) => nameOf(t, k)).join(', ')}.`;
+    case 'list-order': return `The list then reads: ${e.keys.map(then).join(', ')}.`;
     case 'goal-order-kept': return `More than ${CONTESTED_REQUIRED_MAX} required targets then compete for events, so the tool keeps them in ${TITLE.goal}'s order.`;
   }
 }
-const sourcePlace = (e: SourceEffect) => e.source.event ? `${eventName(e.source.event.label)}, option ${e.source.event.optionIndex + 1}` : e.source.detail;
-/**
- * One line per skill whose sources change, in the effects' order, after a sentence for each other effect. With `shown`,
- * the skills it leaves out share one line counting them.
- */
-export function effectLines(t: TextContext, effects: readonly Effect[], shown?: (skillId: number) => boolean): string[] {
-  const lines = effects.filter((e): e is Exclude<Effect, SourceEffect> => e.kind !== 'source').map((e) => effectSentence(t, e));
-  const bySkill = new Map<number, SourceEffect[]>();
-  for (const e of effects) if (e.kind === 'source') bySkill.set(e.source.skillId, [...(bySkill.get(e.source.skillId) ?? []), e]);
-  const others = shown ? [...bySkill.keys()].filter((id) => !shown(id)) : [];
-  for (const id of others) bySkill.delete(id);
-  for (const [skillId, changes] of bySkill) {
+/** A card's name as the deck names it, its character then its title, from a name such as `[Title] Character`. */
+const cardTitled = (name: string) => { const m = name.match(/^(\[[^\]]*\]) (.+)$/); return m ? `${m[2]} ${m[1]}` : name; };
+/** Where a source is: its event and option, a card's hints, or its description; `titled` names an event's card title too, as in `Character [Title]'s chain event 1`. */
+const placeOf = ({ source: s }: SourceEffect, titled = false) => s.event
+  ? `${titled && s.cardName && s.event.label.startsWith(`${s.cardName}'s `) ? `${cardTitled(s.cardName)}${s.event.label.slice(s.cardName.length)}` : eventName(s.event.label)}, option ${s.event.optionIndex + 1}`
+  : s.cardName ? (s.kind === 'hint' ? `hints from ${cardTitled(s.cardName)}` : `${cardTitled(s.cardName)}: ${s.detail}`) : s.detail;
+/** The card title and character a source comes from, if a card's, from a card name such as `[Title] Character`. */
+const sourceCard = (s: SourceRef) => s.cardName?.match(/^\[([^\]]*)\] (.+)$/)?.slice(1, 3) as [string, string] | undefined;
+/** One line for each skill whose sources change, in the effects' order. Events of a character with two cards among them name the card's title. */
+function skillLines(t: TextContext, effects: readonly Effect[]): { skillId: number; line: string }[] {
+  const bySkill = new Map<number, SourceEffect[]>(), titles = new Map<string, Set<string>>();
+  for (const e of effects) if (e.kind === 'source') {
+    bySkill.set(e.source.skillId, [...(bySkill.get(e.source.skillId) ?? []), e]);
+    const card = sourceCard(e.source);
+    if (card) titles.set(card[1], (titles.get(card[1]) ?? new Set()).add(card[0]));
+  }
+  const sourcePlace = (c: SourceEffect) => { const card = sourceCard(c.source); return placeOf(c, !!card && titles.get(card[1])!.size > 1); };
+  return [...bySkill].map(([skillId, changes]) => {
     const gets = changes.filter((c) => c.before === 0), loses = changes.filter((c) => c.after === 0), shifts = changes.filter((c) => c.before > 0 && c.after > 0);
     const parts = [...(gets.length ? [`gets ${AND.format(gets.map((c) => `${sourcePlace(c)} (${percent(c.after)} chance)`))}`] : []),
       ...(loses.length ? [`loses ${AND.format(loses.map((c) => `${sourcePlace(c)} (${percent(c.before)} chance)`))}`] : []),
       ...shifts.map((c) => { const [from, to] = percents(c.before, c.after); return `${sourcePlace(c)} ${c.after < c.before ? 'drops' : 'rises'} from ${from} to ${to} chance`; })];
-    lines.push(`${t.names.skill(skillId)}: ${parts.join('; ')}.`);
-  }
-  if (others.length) lines.push(others.length === 1 ? '1 other skill gains or loses hints or events.' : `${others.length} other skills gain or lose hints or events.`);
-  return lines;
+    return { skillId, line: `${t.names.skill(skillId)}: ${parts.join('; ')}.` };
+  });
 }
+const otherSentences = (t: TextContext, effects: readonly Effect[]) => effects.filter((e): e is Exclude<Effect, SourceEffect> => e.kind !== 'source').map((e) => effectSentence(t, e));
+/** A sentence for each effect other than sources, in order, then one line for each skill whose sources change. */
+export const effectLines = (t: TextContext, effects: readonly Effect[]): string[] => [...otherSentences(t, effects), ...skillLines(t, effects).map((l) => l.line)];
+/** Whether a deck search runs after an edit, and whether the pins leave it only which card to borrow. */
+export type SearchAfter = false | 'cards' | 'borrow';
+const SEARCH_NOTE: Record<Exclude<SearchAfter, false>, string> = {
+  cards: 'The deck search then runs again for the changed goal and may pick other cards.',
+  borrow: 'The deck search then runs again for the changed goal and may borrow a different one of your pinned cards.',
+};
 /**
  * The confirmation dialog for an action whose edit changes more than its label names. When the cards change, it names the
- * sources of the action's skill, the targets, listed skills and the panel's skills that lose one, and counts the rest.
+ * sources of the action's skills `opts.own`, the targets, listed skills and the panel's skills that lose one, and counts the
+ * rest, whose lines it holds in `more`.
  */
-export function confirmText(t: TextContext, action: PanelAction, effects: readonly Effect[], opts: { gains: boolean; relabeled: boolean; search: boolean }): ChangeList {
+export function confirmText(t: TextContext, action: PanelAction, effects: readonly Effect[], opts: { own: readonly number[]; gains: boolean; relabeled: boolean; search: SearchAfter }): ChangeList {
   const sameCards = !effects.some((e) => e.kind === 'deck');
   const intro = [...(opts.relabeled ? ['The saved run changed since the panel was drawn, so this is worked out for the run as saved now.'] : []),
     ...(action.kind !== 'remove' && !opts.gains ? [`This gets ${nameOf(t, action.key)} no new source${sameCards ? ' with these cards' : ''}.`] : [])];
-  const own = t.list.entries.get(action.key)?.skillId ?? action.key;
   const listed = effects.flatMap((e) => e.kind === 'listed' ? [t.list.entries.get(e.key)?.skillId ?? e.key] : []);
   const inPanel = new Set([...t.list.entries.values()].map((w) => w.skillId));
   const losing = effects.flatMap((e) => e.kind === 'source' && e.after < e.before && inPanel.has(e.source.skillId) ? [e.source.skillId] : []);
-  const named = new Set([own, ...listed, ...losing, ...[...t.list.entries.values()].filter((w) => w.isTarget || t.list.listed.includes(w)).map((w) => w.skillId)]);
-  const items = effectLines(t, effects, sameCards ? undefined : (id) => named.has(id));
-  return { title: `${actionLabel(t, action)}?`, intro: [...intro, items.length ? (action.kind === 'goal' && sameCards ? 'With these cards, it changes:' : 'It changes:') : 'It changes nothing else in the estimate.'],
-    items, note: opts.search ? 'The deck search then runs again for the changed goal and may pick other cards.' : null };
+  const named = new Set([...opts.own, ...listed, ...losing, ...[...t.list.entries.values()].filter((w) => w.isTarget || t.list.listed.includes(w)).map((w) => w.skillId)]);
+  const skills = skillLines(t, effects), shown = skills.filter((l) => sameCards || named.has(l.skillId)), others = skills.filter((l) => !shown.includes(l));
+  const items = [...otherSentences(t, effects), ...shown.map((l) => l.line)];
+  const more = others.length ? { line: others.length === 1 ? "1 other skill's sources change." : `${others.length} other skills' sources change.`, items: others.map((l) => l.line) } : null;
+  return { title: `${actionLabel(t, action)}?`, intro: [...intro, items.length || more ? (action.kind === 'goal' && sameCards ? 'With these cards, it changes:' : 'It changes:') : 'It changes nothing else in the estimate.'],
+    items, more, note: opts.search ? SEARCH_NOTE[opts.search] : null };
 }
 
 export const EMPTY_LIST = 'Nothing needs listing: no event in this deck needs steering for the targeted skills.';

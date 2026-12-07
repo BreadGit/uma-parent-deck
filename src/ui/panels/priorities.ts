@@ -3,19 +3,19 @@
 import { html, nothing } from 'lit-html';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { resolveTarget } from '../../model/sparks.ts';
-import { actionId, alternativesTo, applyEdit, deckFixed, heldItems, panelActions, type ExtraStatus, type PanelAction, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
+import { actionId, alternativesTo, applyEdit, deckFixed, heldItems, panelActions, type ExtraStatus, type ListInput, type PanelAction, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
 import { actionOutcome } from '../../model/edit-effects.ts';
 import type { WishlistEntry } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
-import { data, latestPlan, plan, planFor, renderNow, searches, store, update, view } from '../context.ts';
-import { confirmChanges, notice } from '../dialog.ts';
+import { data, latestPlan, plan, planFor, renderNow, searchesAfter, store, update, view } from '../context.ts';
+import { confirmChanges, notice, type ChangeList } from '../dialog.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
-import { cardImg, cardUrl, charImg, probability, skillIcon } from '../format.ts';
+import { cardImg, cardUrl, chanceRange, charImg, skillIcon } from '../format.ts';
 import { panel } from '../panel.ts';
 import { registerRichTip, tip } from '../tooltip.ts';
-import { actionLabel, addTip, comesWithText, confirmText, EMPTY_LIST, entryName, panelNames, UNLISTED_TITLE, heldChipTip, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, swapTip, unlistedNote, type TextContext } from '../priority-text.ts';
+import { actionLabel, addTip, comesWithText, confirmText, EMPTY_LIST, entryName, panelNames, UNLISTED_TITLE, heldChipTip, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, swapTip, unlistedNote, type Names, type SearchAfter, type TextContext } from '../priority-text.ts';
 
 const GOAL_TARGETS_ID = 'goal-white-targets';
 const ROLE_TAGS = {
@@ -26,15 +26,17 @@ const ROLE_TAGS = {
 const TARGET_REMOVE = `Targeted skills come from ${TITLE.goal}. Opens it there, where you can remove this skill or change its priority.`;
 const SCENARIO_LABEL_STARTS = Object.values(SCENARIO_NAME);
 
-/** The panel's wording context for `list`; `also` names entries another plan's list has. */
-const textOf = (list: PriorityList, also?: PriorityList): TextContext => ({
+const baseNames = (): Omit<Names, 'entry'> => ({
+  skill: (id) => data.skillById.get(id)?.name ?? String(id),
+  family: (id) => resolveTarget(id, data)?.name ?? data.skillById.get(id)?.name ?? String(id),
+  target: (id) => store.run.targets.find((t) => t.id === id),
+  card: (id) => { const c = data.cardById.get(id); return c ? `${c.charName} ${c.title}` : String(id); },
+});
+/** The panel's wording context for `list`; `after`, the list after an edit, names the entries it has and lists. */
+const textOf = (list: PriorityList, after?: PriorityList): TextContext => ({
   list,
-  names: panelNames(also ? { ...list, entries: new Map([...also.entries, ...list.entries]) } : list, {
-    skill: (id) => data.skillById.get(id)?.name ?? String(id),
-    family: (id) => resolveTarget(id, data)?.name ?? data.skillById.get(id)?.name ?? String(id),
-    target: (id) => store.run.targets.find((t) => t.id === id),
-    card: (id) => { const c = data.cardById.get(id); return c ? `${c.charName} ${c.title}` : String(id); },
-  }),
+  names: panelNames(after ? { ...list, entries: new Map([...after.entries, ...list.entries]) } : list, baseNames()),
+  ...(after ? { namesAfter: panelNames({ ...after, entries: new Map([...list.entries, ...after.entries]) }, baseNames()) } : {}),
   grandmasters: store.settings.scenarioId === GRANDMASTERS,
 });
 
@@ -77,47 +79,61 @@ function settle(section: Element | null, top: number, key: number) {
   if (box.top < 0 || box.bottom > innerHeight) target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 let choosing = false;
-/** The saved inputs an action's changes are worked out from. */
-const savedInputs = () => JSON.stringify([store.run, store.settings, store.inventory]);
+type Outcome = { kind: 'searching' | 'gone' } | { kind: 'ready'; action: PanelAction; edited: ListInput; text: ChangeList | null };
+const NOTICES = {
+  searching: 'The deck search is running, so the cards may change. Nothing was changed; try again when the search finishes.',
+  gone: 'This change no longer applies to the run and deck the page shows now. Nothing was changed.',
+  changed: 'The page changed while this was open, so applying it would no longer change what it listed. Nothing was changed.',
+};
 /**
- * Makes an action's edit to the latest save. It works out, for that save and the deck the page would then show,
- * everything the edit changes in the estimate, and asks first when that is more than the label `shown` names, when the
- * edit gets its skill nothing, when the deck search would run again, or when the label no longer fits.
+ * What an action whose label read `shown` does to the latest save and the page it shows now: the action as it now
+ * applies, the targets and extras it saves, and the dialog to show first, or null to apply at once. It asks when the
+ * edit changes more than the label names, gets its skill nothing, starts a deck search, or no longer fits the label.
+ */
+function outcomeNow(action: PanelAction, shown: string): Outcome {
+  const before = latestPlan();
+  if (view.searchPending) return { kind: 'searching' };
+  const fresh = panelActions(before.priorities).find((a) => actionId(a) === actionId(action));
+  if (!fresh) return { kind: 'gone' };
+  const label = actionLabel(textOf(before.priorities), fresh);
+  const { after, edited, effects, asks, gains, own } = actionOutcome(before, store.run, fresh, planFor, (c) => chanceRange(c.low, c.high));
+  const search: SearchAfter = searchesAfter({ ...store.run, ...edited }, after) && (deckFixed(before) ? 'borrow' : 'cards');
+  const text = asks || search || label !== shown ? confirmText(textOf(before.priorities, after.priorities), fresh, effects, { own, gains, relabeled: label !== shown, search }) : null;
+  return { kind: 'ready', action: fresh, edited, text };
+}
+/** Lets the browser paint the press and the busy cursor before the work an action takes. */
+const painted = () => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); setTimeout(resolve, 100); });
+/** Marks the page and the pressed button while an action works out its outcome; the dialog, or the change, follows in the same task as the marks' removal. */
+const busy = (on: boolean, pressed: HTMLElement) => {
+  document.documentElement.toggleAttribute('data-action-pending', on);
+  if (on) pressed.setAttribute('aria-busy', 'true');
+  else pressed.removeAttribute('aria-busy');
+};
+/**
+ * Makes an action's edit to the latest save. After a dialog, Apply works the outcome out again on what the page then
+ * shows and saves only when the dialog would read the same and save the same edit.
  */
 async function choose(action: PanelAction, shown: string, from: HTMLElement) {
   if (choosing) return;
   choosing = true;
   const section = from.closest('section'), top = section?.getBoundingClientRect().top ?? 0;
+  const refuse = async (text: string, key: number) => { await notice(text); settle(section, top, key); };
   try {
-    const before = latestPlan();
-    if (view.searchPending) {
-      await notice('The saved run changed since the panel was drawn, and the deck search is running for it. Nothing was changed; try again when the search finishes.');
-      settle(section, top, action.key);
-      return;
+    busy(true, from);
+    await painted();
+    const first = outcomeNow(action, shown);
+    busy(false, from);
+    if (first.kind !== 'ready') return await refuse(NOTICES[first.kind], action.key);
+    if (first.text) {
+      if (!await confirmChanges(first.text)) return;
+      const now = outcomeNow(action, shown);
+      if (now.kind !== 'ready') return await refuse(NOTICES[now.kind], action.key);
+      if (JSON.stringify([now.edited, now.text]) !== JSON.stringify([first.edited, first.text])) return await refuse(NOTICES.changed, action.key);
     }
-    const fresh = panelActions(before.priorities).find((a) => actionId(a) === actionId(action));
-    if (!fresh) {
-      await notice('This change no longer applies: the saved run changed since the panel was drawn. Nothing was changed.');
-      settle(section, top, action.key);
-      return;
-    }
-    const label = actionLabel(textOf(before.priorities), fresh);
-    const { after, effects, asks, gains } = actionOutcome(before, store.run, fresh, planFor, (a, b) => probability(a) === probability(b));
-    const search = fresh.edit.kind === 'target' && searches(before) && !deckFixed(before);
-    if (asks || search || label !== shown) {
-      const inputs = savedInputs();
-      const text = confirmText(textOf(before.priorities, after.priorities), fresh, effects, { gains, relabeled: label !== shown, search });
-      if (!await confirmChanges(text)) return;
-      latestPlan();
-      if (savedInputs() !== inputs) {
-        await notice('The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.');
-        settle(section, top, fresh.key);
-        return;
-      }
-    }
-    update((s) => applyEdit(s.run, fresh.edit));
-    settle(section, top, fresh.key);
+    update((s) => applyEdit(s.run, first.action.edit));
+    settle(section, top, first.action.key);
   } finally {
+    busy(false, from);
     choosing = false;
   }
 }
