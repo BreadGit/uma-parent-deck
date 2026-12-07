@@ -372,7 +372,7 @@ const summary = await page.evaluate(() => ({
   top3: [...document.querySelectorAll('section.panel:last-child tbody tr')].slice(0, 3).map((r) => r.children[1].textContent.trim().split('\n')[0]),
 }));
 console.log(JSON.stringify(summary, null, 1));
-// the ranking's five stat cells carry the focus multipliers, so they add up to the Total cell (within rounding)
+// the ranking's five stat cells, with the focus multipliers wherever the scenario applies them, add up to the Total cell (within rounding)
 const rowSums = await page.evaluate(() => [...document.querySelectorAll('section.panel:last-child tbody tr')].slice(0, 5).map((r) => {
   const stats = [...r.querySelectorAll('[data-card-stat]')].map((td) => Number(td.textContent.trim()));
   return { sum: stats.reduce((a, b) => a + b, 0), total: Number(r.querySelector('[data-card-stat-total]').textContent.trim()) };

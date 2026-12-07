@@ -49,8 +49,9 @@ export interface Settings {
 }
 
 /**
- * Logged bought-skill rating over the best case the estimate buys with the same SP, over the user's real runs that
- * bought skills: their count, mean and range, rounded to whole percentages. calibration.test.ts recomputes it.
+ * Logged bought-skill rating over the best case the estimate buys with the SP it predicts for the run's setup, over the
+ * user's Grandmasters runs that bought skills: their count, mean and range, rounded to whole percentages.
+ * calibration.test.ts recomputes it.
  */
 export const SKILL_RATING_SHARE_RECORD = { runs: 10, mean: 0.96, low: 0.86, high: 1.1 } as const;
 
@@ -204,14 +205,19 @@ const blueRollPhrase = `${blueRolls.slice(0, -1).join(', ')}, and ${blueRolls.at
 /** Text for each supported scenario, keyed by scenario id. */
 type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 5 of 5 logged runs gave ${event}.`;
-const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
+const concertUnmeasured = 'Nobody has measured it in Our Grand Concert.';
 const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
 const aprilBond = (fansCounted: string, evidence: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in ${evidence} whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
 
-function skillRatingShareHelp(): string {
+function skillRatingShareHelp(): PerScenario {
   const { runs, mean, low, high } = SKILL_RATING_SHARE_RECORD;
   const percent = (share: number) => `${Math.round(share * 100)}%`;
-  return `The part of the best-case rating of bought skills that a run is expected to get, as a fraction. The best case spends all estimated SP on the skills that add the most rating per SP; a run also buys skills for its races. The unique skill's rating is not scaled, and 1 gives the best case. The default, ${mean}, is the mean over ${runs} of the user's logged runs that bought skills, which got ${percent(low)} to ${percent(high)} of the best case for their setup.`;
+  const what = 'The part of the best-case rating of bought skills that a run is expected to get, as a fraction. The best case spends all estimated SP on the skills that add the most rating per SP; a run also buys skills for its races. The unique skill\'s rating is not scaled, and 1 gives the best case.';
+  const measured = (logged: string) => `The default, ${mean}, is the mean over ${runs} of the user's logged ${logged} that bought skills, which got ${percent(low)} to ${percent(high)} of the best case for their setup.`;
+  return {
+    [OUR_GRAND_CONCERT]: `${what} ${measured('runs in another scenario')} ${concertUnmeasured}`,
+    [GRANDMASTERS]: `${what} ${measured('Grandmasters runs')}`,
+  };
 }
 
 /**
@@ -231,11 +237,11 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   randomEventRate: 'Chance a given random event fires during a run. Nobody has measured this, so the rate is a placeholder. Cards with more than two random events are scaled so two fire on average.',
   palChainRate: 'Chance a Pal card runs its whole date chain, which hands over the finale skill. The rate is an assumption; Loopacord recorded 102 completions in 102 runs with one 23-race deck.',
   groupOutingRate: {
-    [OUR_GRAND_CONCERT]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${groupUnmeasured}`,
+    [OUR_GRAND_CONCERT]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${concertUnmeasured}`,
     [GRANDMASTERS]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${groupMeasured('the hints of every member outing')}`,
   },
   groupFinaleRate: {
-    [OUR_GRAND_CONCERT]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${groupUnmeasured}`,
+    [OUR_GRAND_CONCERT]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${concertUnmeasured}`,
     [GRANDMASTERS]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${groupMeasured('its finale hint, Divine Speed')}`,
   },
   specialEventRate: 'Assumed chance of Pal/Group unlock and New Year events. Loopacord recorded the Pal dating-before-Classic event in 0 of 102 runs. Extending that observation to every event in this group is a modeling assumption.',

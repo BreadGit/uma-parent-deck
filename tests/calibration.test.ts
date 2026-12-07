@@ -192,7 +192,7 @@ function replayReal(run: (typeof realRuns.runs)[number]) {
   /** Ranked with the runs' own prioritized list, not the lineage targets the planner adds to it. */
   const bestBought = estimateSkillRating(deck, { ...plan.ctx, priority: recordedPriority(setup) }, plan.pred.sp, plan.apt).score;
   const skillPart = skillPointsOf(bestBought, plan.trainee, setup.traineeStars, plan.rank.uniqueLevel, settings.skillRatingShare);
-  assert.equal(skillPart - bestBought * settings.skillRatingShare, plan.rank.uniquePts, `${run.id}: the unique skill as the plan rates it`);
+  assert.ok(Math.abs(skillPart - bestBought * settings.skillRatingShare - plan.rank.uniquePts) < 1e-6, `${run.id}: the unique skill as the plan rates it`);
   return { plan, cards, skillPart, bestBought };
 }
 

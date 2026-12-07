@@ -248,7 +248,11 @@ A card row counts only when the card has a reference row at the limit break it w
 The run-to-run spread is still Our Grand Concert's. The focus does not multiply the card rows
 (`cardFocusMultipliers` in `src/model/stats.ts`): the real runs logged the same card rows under
 Sprint and Balanced ([real runs](#real-runs)), so in Grandmasters the focus moves only the Events
-row, whose fit carries it. Our Grand Concert's card rows keep its focus multipliers. A partial deck is
+row, whose fit carries it. Our Grand Concert's card rows keep its focus multipliers. Under Stamina,
+which has no offset, the Events row is the Balanced line times Our Grand Concert's Stamina
+multipliers and the card rows stay unchanged, so the multipliers reach the Events row alone: with
+the real runs' first deck at 21 races the final stamina is 649, 18 above Balanced, where multiplying
+the card rows as well gave 672. No Stamina run is logged to say which is closer. A partial deck is
 scored as if the linked card joins it, so the card ranking shows what a card adds to a normal deck;
 a complete deck without the linked card takes the measured share and says so in the deck notes.
 
@@ -543,8 +547,8 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
 - Over the ten runs that bought skills the skill part is predicted 11 low on average, above the log
   in six, with a standard deviation of 357 between runs, and the stat score 78 low on average, above
   the log in three, so the rating is between 740 low and 468 high, 84 low on average, with a standard
-  deviation of 410. Eight of the ten are within one predicted standard deviation of the rating, runs
-  8 and 11 just outside. Before the career stats were fitted on these runs the stat score was 223
+  deviation of 410. Eight of the ten are within one predicted standard deviation of the rating; run
+  8 is at 1.0 and run 11 at 1.4. Before the career stats were fitted on these runs the stat score was 223
   low on average and offset most of the skill part's excess; before the share of the best case the
   skill part was 204 high and the rating 131 high on average, with a standard deviation of 414.
 - What the skill part gets wrong is the choice of skills, not their ratings: every skill the runs
@@ -789,8 +793,9 @@ and 11, mean 0.963, so 0.96; run 9 bought no skills. The test recomputes the cou
 from the record and fails when the setting's source figures differ. The runs bought skills for their
 races as well as for rating, and the estimate misses skills they held
 ([real runs](#real-runs)), so the share holds both on average. It does not change which skills the
-estimate buys. After it the logged skill parts spread 357 about the prediction, standard deviation
-over the ten runs, against the 400 the skill-score spread setting assumes, so that setting stays.
+estimate buys. After it the logged skill parts miss the prediction by 11 on average, with a
+standard deviation of 357 over the ten runs and a root mean square of 339, against the 400 the
+skill-score spread setting assumes, so that setting stays.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are
@@ -906,7 +911,9 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   (272, 289, 306 and 323 over the four paths). The level spread differs, which matters only when
   other hints push the total past level 3, where the steps shrink to 5%.
 
-Effect on the predicted rank score. With the real runs' deck and trainee and no lineage, the agendas give 14, 20,
+Effect on the predicted rank score, as best-case skill rating: the rank score now counts these
+gains at the share of the best case ([skill purchases and rating](#skill-purchases-and-rating)),
+0.96 by default. With the real runs' deck and trainee and no lineage, the agendas give 14, 20,
 21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
 and 28. Each figure is the change from discounts alone; the April unique-skill check adds 85 to each
 for these trainees.
