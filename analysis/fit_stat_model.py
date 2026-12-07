@@ -11,7 +11,9 @@ Model (per card, per stat s, at R races and a training focus):
   card[s] = (floor + initial[s] + role[s] * max(0, k_type_role + fitted support-effect contributions)) * raceScale(R)
   where role is 'primary' (s == card type), 'secondary' (facility's second stat) or none,
   raceScale(R) = (T - R) / (T - 28), T fitted from the 28 vs 23 race decks.
-Event stats (deck independent) = eventBase[s] * (1 + growth[s]/100) * raceScaleEvent(R), scaled per training focus.
+Event stats (deck independent), in the fitted scenario: eventBase[s] at R races * (1 + growthEffect * growth[s]/100),
+scaled per training focus. In another scenario with logged runs: a line in R per stat with an offset per logged focus
+(scenario_calibration.fit_event_stats), with no growth term.
 """
 import json, collections, hashlib
 import numpy as np
@@ -19,7 +21,7 @@ import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
 from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
-from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, fitted_unlinked, load_runs, public_link_rows
+from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, load_event_runs, load_runs, public_link_rows
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
 cards = json.load(open(ROOT / 'data/cards.json'))
@@ -123,15 +125,26 @@ for k in np.linspace(0, 2.0, 201):
 GROWTH_EFFECT = float(round(best[0], 2))
 print(f'  growth effect on event stats k = {GROWTH_EFFECT} (1.0 = full growth %, 0 = none)')
 # how much the fit prefers that k: the pooled within-race-count variance of event stats at k = 0, the best k and k = 1
-def sse_at(k):
+def sse_at(k, rows=evs):
     sse = 0
     for R in (28, 23):
-        rows_R = [(e, g) for r, e, g, _ in evs if r == R]
+        rows_R = [(e, g) for r, e, g, _ in rows if r == R]
         if not rows_R: continue
         E = np.array([e / (1 + k * g / 100) for e, g in rows_R])
         sse += ((E - E.mean(axis=0)) ** 2).sum()
     return sse
 print('  event-stat variance at k=0: %.0f, at best k: %.0f, at k=1: %.0f (n=%d runs; a flat curve means the data cannot tell)' % (sse_at(0), sse_at(best[0]), sse_at(1.0), len(evs)))
+def best_k(rows):
+    grid = np.linspace(-1, 2, 301)
+    return float(grid[np.argmin([sse_at(k, rows) for k in grid])])
+rng = np.random.default_rng(0)
+resampled = [best_k([row for R in (28, 23) for row in (lambda sub: [sub[i] for i in rng.integers(0, len(sub), len(sub))])([e for e in evs if e[0] == R])])
+             for _ in range(500)]
+trainees = sorted({e[3] for e in evs})
+by_trainee = [best_k([e for u in rng.choice(trainees, len(trainees)) for e in evs if e[3] == u]) for _ in range(500)]
+without_one = {u: best_k([e for e in evs if e[3] != u]) for u in trainees}
+print('  k, 95%% of resamples: runs within race count %.2f to %.2f, whole trainees %.2f to %.2f; leaving out one trainee %.2f to %.2f' % (
+    *np.percentile(resampled, [2.5, 97.5]), *np.percentile(by_trainee, [2.5, 97.5]), min(without_one.values()), max(without_one.values())))
 event_base = {}; event_sp = {}; sigma_res = []; sigma_groups = 0
 for R in (28, 23):
     rows_R = [(e, g) for r, e, g, _ in evs if r == R]
@@ -157,17 +170,23 @@ sigma = np.sqrt(np.sum(np.array(sigma_res) ** 2, axis=0) / (len(sigma_res) - sig
 print('  run-to-run sd per stat (pooled within trainee, n=%d):' % len(sigma_res), np.round(sigma, 1).tolist())
 # ---------- other scenarios, relative to the fitted one (from logged runs with a known deck) ----------
 scenario_runs = load_runs()
+event_runs = load_event_runs()
 references = {(o['cardId'], o['lb']): (o['stats'], o['sp']) for o in observed}
-growth_of = {c['cardId']: c['growth'] for c in chars}
 scenarios = {}
 for scenario in json.load(open(ROOT / 'data/scenarios.json')):
     if scenario['id'] == FITTED_SCENARIO or not any(r['scenarioId'] == scenario['id'] for r in scenario_runs): continue
     linked_chars = {c['charId'] for c in scenario['linkedChars']}
     link_cards = {c['id'] for c in cards if c['charId'] in linked_chars}
-    result = calibrate(scenario_runs, scenario['id'], link_cards, references, growth_of, T, RACES_REF, GROWTH_EFFECT,
+    result = calibrate(scenario_runs, scenario['id'], link_cards, references, T, RACES_REF,
                        lambda run: deck_race_bonus([(c['id'], c['lb']) for c in run['cards']], card_by_id),
                        public_link_rows(scenario['id'], link_cards))
+    result['eventStats'] = fit_event_stats(event_runs, scenario['id'])
     scenarios[str(scenario['id'])] = result
+    fitted = result['eventStats']
+    print(f"{scenario['name']} Events stats from " + ', '.join(f'{n} {focus}' for focus, n in fitted['runs'].items())
+          + f" runs at {fitted['races'][0]} to {fitted['races'][1]} races:")
+    for focus in fitted['focus']:
+        print(f'  {focus}: ' + ', '.join(f'{races} races {np.round(event_stats_at(fitted, races, focus)).astype(int).tolist()}' for races in (9, 18, 28, 53)))
     print(f"{scenario['name']}: card stats x{result['cardStats']:.3f}, card SP by races {({k: round(v, 3) for k, v in result['cardSp'].items()})}, "
           f"without the linked card {result.get('unlinked')}, event SP {({k: round(v) for k, v in result['eventSp'].items()})}, "
           f"before Race Bonus {result['eventSpRaceBonus']['perRace']:.2f} a race at {result['eventSpRaceBonus']['reference']}")

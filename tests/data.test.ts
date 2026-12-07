@@ -248,6 +248,12 @@ test('model coefficients, reference conditions and observed provenance are usabl
     assert.ok(isNum(m.eventSp[races]) && m.eventSp[races]! >= 0, `event SP at ${races} races`);
   }
   assert.deepEqual(Object.keys(m.eventSp).sort(), Object.keys(m.eventBase).sort(), 'event stats and SP are measured at the same race counts');
+  for (const [id, scenario] of Object.entries(m.scenarios ?? {})) {
+    const fit = scenario.eventStats;
+    assert.ok(Number.isInteger(fit.races[0]) && fit.races[0] < fit.races[1], `scenario ${id} career stats race range`);
+    for (const values of [fit.intercept, fit.perRace, ...Object.values(fit.focus)]) assert.ok(values.length === STATS.length && values.every(isNum), `scenario ${id} career stats fit`);
+    assert.ok(Object.values(fit.runs).every((n) => Number.isInteger(n) && n > 0) && fit.runs.balanced, `scenario ${id} career stats runs`);
+  }
   for (const events of [m, ...Object.values(m.scenarios ?? {})]) {
     assert.deepEqual(Object.keys(events.eventSpRaceBonus.reference).sort(), Object.keys(events.eventSp).sort(), 'each career SP row records its decks\' Race Bonus');
     assert.ok(Object.values(events.eventSpRaceBonus.reference).every((v) => isNum(v) && v >= 0) && isNum(events.eventSpRaceBonus.perRace) && events.eventSpRaceBonus.perRace > 0, 'career SP Race Bonus');

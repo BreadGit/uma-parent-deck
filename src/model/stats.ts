@@ -1,4 +1,4 @@
-import { STATS, perStat, type Card, type Character, type Focus, type ScenarioModel, type StatModel, type StatValues, type UnlinkedShare } from '../types.ts';
+import { STATS, perStat, type Card, type EventStatFit, type Character, type Focus, type ScenarioModel, type StatModel, type StatValues, type UnlinkedShare } from '../types.ts';
 import type { Settings } from '../settings.ts';
 import { BLUE_GENERATION_BANDS, SCENARIO_LINK_CHAR } from './rules.ts';
 
@@ -83,8 +83,8 @@ export interface DeckInput { card: Card; lb: number }
 export interface Prediction {
   mean: StatValues;        // expected final stat gain per stat (excludes the trainee's base stats and inheritance)
   sd: StatValues;
-  cardStats: StatValues;
-  eventStats: StatValues;
+  cardStats: StatValues;   // before the focus multipliers
+  eventStats: StatValues;  // the Events row as the Training Log shows it, focus included
   sp: number;
   cardSp: number;
   finalMean: StatValues;   // + trainee base stats (no inheritance)
@@ -103,8 +103,31 @@ function atRaces(measured: Record<string, number>, races: number): number {
   return Math.max(0, measured[low]! + (measured[high]! - measured[low]!) * weight);
 }
 
-/** The Events row is read at a race count held to this range, on the line through the nearest measured counts. */
+/** Measured Events rows (the fitted scenario's stats, every scenario's skill points) are read at a race count held to this range, on the line through the nearest measured counts. */
 const eventRaces = (races: number) => Math.max(8, Math.min(40, races));
+
+/** A scenario's fitted Events row at a race count, under a focus its runs used or, for another, Balanced times that focus's multipliers. */
+function fittedEventStats(fit: EventStatFit, races: number, focus: Focus, model: StatModel): StatValues {
+  const held = Math.max(fit.races[0], Math.min(fit.races[1], races));
+  const offset = fit.focus[focus];
+  return perStat((_, i) => {
+    const balanced = fit.intercept[i] + fit.perRace[i] * held;
+    return Math.max(0, offset ? balanced + offset[i] : balanced * model.focus[focus][i]);
+  });
+}
+
+/**
+ * The Events row as the Training Log shows it. A scenario with logged runs uses its fit, which has no growth term; the
+ * fitted scenario scales its measured rows by the trainee's growth and the focus multipliers.
+ */
+export function eventStats(trainee: Character | null, races: number, focus: Focus, model: StatModel, settings: Settings): StatValues {
+  const fit = scenarioModel(model, settings.scenarioId)?.eventStats;
+  if (fit) return fittedEventStats(fit, races, focus, model);
+  const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
+  const { low, high, weight } = raceSegment(model.eventBase, eventRaces(races));
+  return perStat((_, i) => (model.eventBase[low]![i] + (model.eventBase[high]![i] - model.eventBase[low]![i]) * weight)
+    * (1 + model.growthEffect * growth[i] / 100) * model.focus[focus][i]);
+}
 
 /** The deck's Race Bonus in percent. */
 export function deckRaceBonus(deck: DeckInput[]): number {
@@ -165,18 +188,14 @@ export function predictDeck(deck: DeckInput[], trainee: Character | null, races:
     cardStats = perStat((_, i) => cardStats[i] + c.stats[i]);
     cardSp += c.sp;
   }
-  const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
-  const events = scenarioModel(model, settings.scenarioId) ?? model;
-  const { low, high, weight } = raceSegment(events.eventBase, eventRaces(races));
-  const eventBase = perStat((_, i) => events.eventBase[low]![i] + (events.eventBase[high]![i] - events.eventBase[low]![i]) * weight);
-  const eventStats = perStat((_, i) => eventBase[i] * (1 + model.growthEffect * growth[i] / 100));
+  const events = eventStats(trainee, races, focus, model, settings);
   const focusMul = model.focus[focus];
   const penalty = settings.lossPenalty * expectedLosses;
-  const mean = perStat((_, i) => Math.max(0, (cardStats[i] + eventStats[i]) * focusMul[i] - penalty / STATS.length));
+  const mean = perStat((_, i) => Math.max(0, cardStats[i] * focusMul[i] + events[i] - penalty / STATS.length));
   const sd: StatValues = [...model.sigma];
   const sp = cardSp + eventSp(deckRaceBonus(deck), races, model, settings.scenarioId);
   const base: StatValues = trainee?.baseStats ?? [0, 0, 0, 0, 0];
-  const out = { mean, sd, cardStats, eventStats, sp, cardSp, finalMean: perStat((_, i) => mean[i] + base[i]) };
+  const out = { mean, sd, cardStats, eventStats: events, sp, cardSp, finalMean: perStat((_, i) => mean[i] + base[i]) };
   for (const v of [...out.mean, ...out.sd, ...out.finalMean, out.sp]) if (!Number.isFinite(v)) throw new Error('prediction produced a non-finite number');
   return out;
 }

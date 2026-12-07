@@ -39,15 +39,16 @@
    "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
-   "analysis/fit_stat_model.py": "23697044be0392d47d55c3028d3678cf2f5b3e66bf69eb59d1f88b657c2e4a4a",
+   "analysis/fit_stat_model.py": "ae7fc0d1999c2ef2bf4f5a906d98f0db5148e7903612e87ef768bd6e9fd05947",
    "analysis/card_regression.py": "06dcafc8bbb767a77e056a67ed1e102431854603408fd13b6ea2228e784f7f0c",
    "analysis/card_effects.py": "e821811de8e4dc506322c0be5e88efe0a720d160cdaab943e2eae32b6629738f",
    "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9",
    "data/scenarios.json": "157376a0c18e267e1ff0464c8c7c45fef5a85d6ec7aa67229c6a6e6f401b659d",
    "docs/umamusume/grandmasters-calibration-runs.json": "5b785f7e0780310a6917223b619b369dd974e8682f57580dcc3c8f64318ff14e",
    "docs/umamusume/grandmasters-independent-training-runs.json": "19cced47c14d5dcabc3e2e39877bf563982b0a8699436aacace5c2e7a48acd23",
+   "docs/umamusume/grandmasters-real-runs.json": "547e5dbdac0908b4e72b9eccf36da8a21bb6094bceaf4f60924c50d82839ef26",
    "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
-   "analysis/scenario_calibration.py": "14ecf50b1d1ea7ccc2cdd6a142a00bb9aba027054be4e83373e54c6719d0fad9"
+   "analysis/scenario_calibration.py": "e2a859b214ddb151f400d838348c099dd268dc7abf269e8d6ac65dfdd7f00468"
   },
   "workbookRuns": {
    "28": 11,
@@ -849,36 +850,6 @@
     "28": 0.9574257425742574,
     "53": 0.41325228762213
    },
-   "eventBase": {
-    "9": [
-     762.7118644067796,
-     228.0,
-     416.1008729388943,
-     218.0,
-     337.0
-    ],
-    "18": [
-     788.1355932203389,
-     213.0,
-     396.70223084384094,
-     193.0,
-     349.0
-    ],
-    "28": [
-     609.6986817325801,
-     237.0,
-     383.60814742967995,
-     277.0,
-     291.0
-    ],
-    "53": [
-     411.9585687382297,
-     235.0,
-     319.10766246362755,
-     207.5,
-     224.0
-    ]
-   },
    "eventSp": {
     "9": 1045.0,
     "18": 1470.0,
@@ -945,6 +916,46 @@
     "stats": 0.6692046439231819,
     "sp": 0.656413469304569,
     "runs": 1
+   },
+   "eventStats": {
+    "races": [
+     9,
+     53
+    ],
+    "intercept": [
+     972.6824132609887,
+     212.82547662900112,
+     448.1789038777441,
+     232.50077156652907,
+     374.2622330628703
+    ],
+    "perRace": [
+     -10.08423942029395,
+     0.469247562632004,
+     -2.2789230780171033,
+     -0.13855485944688628,
+     -2.814276469709784
+    ],
+    "focus": {
+     "balanced": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "sprint": [
+      35.400019911394025,
+      -59.72751256906768,
+      -0.5331773607447814,
+      51.97112847827167,
+      28.34869829259797
+     ]
+    },
+    "runs": {
+     "balanced": 8,
+     "sprint": 9
+    }
    }
   }
  },

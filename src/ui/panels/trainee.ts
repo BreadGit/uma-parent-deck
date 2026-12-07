@@ -3,6 +3,8 @@ import { live } from 'lit-html/directives/live.js';
 import { perStat } from '../../types.ts';
 import type { Character } from '../../types.ts';
 import type { RunPlan } from '../../model/run.ts';
+import { SCENARIO_NAME } from '../../model/rules.ts';
+import { scenarioModel } from '../../model/stats.ts';
 import { clampStars, hasExactStarTable, STARS_MAX } from '../../model/trainee.ts';
 import { data, store, update, view } from '../context.ts';
 import { matchesWords, numbered, options, queryWords, selectValue } from '../form.ts';
@@ -60,5 +62,9 @@ const picker = () => html`
 
 export function renderTrainee(c: RunPlan) {
   const actions = c.trainee ? html`<button class="small" data-action="clear-trainee" @click=${() => pickTrainee(null)}>Change</button>` : nothing;
-  return panel({ title: 'Trainee', step: 1, tip: 'The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, and her growth rates and aptitudes feed the stat and race models.', actions }, c.trainee ? chosen(c) : picker());
+  const growthUsed = !scenarioModel(data.model, store.settings.scenarioId)?.eventStats;
+  const tipText = `The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, and ${growthUsed
+    ? 'her growth rates and aptitudes feed the stat and race models.'
+    : `her aptitudes feed the race model. Her growth rates leave the ${SCENARIO_NAME[store.settings.scenarioId]} estimate unchanged: its logged runs show no effect of them.`}`;
+  return panel({ title: 'Trainee', step: 1, tip: tipText, actions }, c.trainee ? chosen(c) : picker());
 }

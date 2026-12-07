@@ -162,11 +162,23 @@ export interface UnlinkedShare { stats: number; sp: number; runs: number }
 /** The Race Bonus of the decks behind each `eventSp` row, by the same race counts, and the Events skill points a race earns before Race Bonus. */
 export interface EventSpRaceBonus { perRace: number; reference: Record<string, number> }
 
+/**
+ * The Events stats a scenario's logged runs fit, as the Training Log shows them: intercept + perRace × races + the focus's
+ * offset, with races held to the logged range. A focus no run used has no offset or run count.
+ */
+export interface EventStatFit {
+  races: [number, number];
+  intercept: StatValues;
+  perRace: StatValues;
+  focus: Partial<Record<Focus, StatValues>>;
+  runs: Partial<Record<Focus, number>>;
+}
+
 /** Measurements of a scenario other than the one the card model is fitted on, from logged runs with a known deck. */
 export interface ScenarioModel {
   cardStats: number;                        // card stats against the fitted reference rows, with the scenario's linked card in the deck
   cardSp: Record<string, number>;           // card SP against the fitted reference rows, by logged races
-  eventBase: Record<string, StatValues>;
+  eventStats: EventStatFit;
   eventSp: Record<string, number>;           // from runs whose agenda has no race below G1
   eventSpRaceBonus: EventSpRaceBonus;
   linkedCardRows: { cardId: number; lb: number; source: string; runs: number; stats: StatValues; sp: number }[];  // in this scenario, at the reference race count

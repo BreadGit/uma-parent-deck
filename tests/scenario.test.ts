@@ -7,6 +7,7 @@ import scenariosJson from '../data/scenarios.json' with { type: 'json' };
 import { ALL_ADVANCED_SETTINGS, advancedSettingGroups, DEFAULT_SETTINGS, SCENARIO_ONLY_SETTINGS, settingHelp, type Settings } from '../src/settings.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { DECK_SIZE, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT, SCENARIO_FINALE_FANS, SCENARIO_LINK_CHAR, SCENARIO_NAME, SCENARIO_STAT_CAPS, SUPPORTED_SCENARIOS } from '../src/model/rules.ts';
+import { FOCUSES, perStat, type Focus } from '../src/types.ts';
 import { cardContribution, deckRaceBonus, eventSp, hasLinkedCard, predictDeck, raceScale, referenceObservation, runContribution, scenarioModel } from '../src/model/stats.ts';
 import { defaultOption, isEventSource, resolveEventSources, resolveTarget, scenarioCompletionSources, scenarioOptions, scenarioSources } from '../src/model/sparks.ts';
 import { DEFAULT_RUN, defaultPins, defaultState, scenarioLinkCardIds } from '../src/state.ts';
@@ -41,7 +42,7 @@ test('only the fitted scenario has no scenario model, and Grandmasters measures 
   const gm = must(scenarioModel(data.model, GRANDMASTERS));
   assert.ok(gm.cardStats > 0.9 && gm.cardStats < 1);
   const races = Object.keys(gm.eventSp);
-  assert.ok(races.every((n) => n in gm.eventBase && n in gm.eventSpRaceBonus.reference));
+  assert.ok(races.every((n) => n in gm.eventSpRaceBonus.reference));
   assert.ok(races.includes(String(data.model.races.reference)) && Object.keys(gm.cardSp).includes(String(data.model.races.reference)));
   assert.ok(must(gm.unlinked).stats > 0.6 && must(gm.unlinked).stats < 0.75 && must(gm.unlinked).sp > 0.6 && must(gm.unlinked).sp < 0.75);
   assert.deepEqual([...new Set(gm.linkedCardRows.map((row) => row.cardId))], [linkCard.id]);
@@ -148,9 +149,18 @@ test('the Our Grand Concert share is the published runs without a pal card again
   assert.ok(rows.every((r) => r.runs === share.runs && r.logged.races === share.races));
 });
 
-test('Grandmasters career rewards come from its own measurements at each measured race count', () => {
-  const gm = must(scenarioModel(data.model, GRANDMASTERS));
-  for (const races of Object.keys(gm.eventBase).map(Number).filter((n) => n <= 40)) assert.deepEqual(predictDeck([], null, races, 'balanced', 0, data.model, masters).eventStats, gm.eventBase[races]);
+test('Grandmasters career rewards come from its own measurements: stats on the fitted line, held outside the logged race counts', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS)), fit = gm.eventStats, [low, high] = fit.races;
+  const row = (races: number, focus: Focus) => predictDeck([], null, races, focus, 0, data.model, { ...masters, focus }).eventStats;
+  for (const focus of FOCUSES) {
+    for (let races = low; races <= high; races++) {
+      const offset = fit.focus[focus], balanced = perStat((_, i) => fit.intercept[i]! + fit.perRace[i]! * races);
+      row(races, focus).forEach((v, i) => close(v, Math.max(0, offset ? balanced[i]! + offset[i]! : balanced[i]! * data.model.focus[focus][i]!), `${focus} stat ${i} at ${races} races`));
+    }
+    assert.deepEqual(row(low - 5, focus), row(low, focus), `${focus} below ${low} races`);
+    assert.deepEqual(row(high + 10, focus), row(high, focus), `${focus} above ${high} races`);
+  }
+  assert.deepEqual(Object.keys(fit.focus).sort(), Object.keys(fit.runs).sort(), 'a focus has an offset exactly when runs used it');
   for (const races of Object.keys(gm.eventSp).map(Number)) close(eventSp(gm.eventSpRaceBonus.reference[races]!, races, data.model, GRANDMASTERS), gm.eventSp[races]!, `career SP at ${races} races with the measured decks' Race Bonus`);
   assert.notDeepEqual(predictDeck([], null, 28, 'balanced', 0, data.model, masters).eventStats, predictDeck([], null, 28, 'balanced', 0, data.model, concert).eventStats);
 });

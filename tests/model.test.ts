@@ -6,13 +6,13 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, isValidSetting, SETTING_SPEC, type Settings } from '../src/settings.ts';
 import { cardContribution, modelContribution, predictDeck, raceBonusSp, raceScale } from '../src/model/stats.ts';
 import { EFFECT, passives, uniqueExtras, uniqueUnlocked } from '../src/model/support-effects.ts';
-import { isGold, isNormal, isNormalOrGold, STATS, type Card, type Race, type Skill, type StatModel } from '../src/types.ts';
+import { isGold, isNormal, isNormalOrGold, STATS, type Card, type Race, type Skill, type StatModel, type StatValues } from '../src/types.ts';
 import { resolveTarget, cardSourcesForTarget, chainPaths, chainReach, combineSources, endsChain, eventKeyOf, isEventSource, resolveEventSources, isCircle, isDebuff, isWhite, nestedReaches, eventSources, expectedHints, goldRollChance, lineageFromSides, lineageFromTotals, lineageSparks, pruneConflicts, sanitizeLineage, scenarioOptions, sparkChance, withLineageCopies, withLineageStars, type ChainRef, type EventSource, type SkillSource, type Target } from '../src/model/sparks.ts';
 import { buildDeck, describeDeck, evaluate, makeCtx, purchaseCoverage, rankCards, traineeCoverage, wishlistCandidates, type Ctx } from '../src/model/deck.ts';
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
 import { skillScore, statScore, uniqueSkillLevel, uniqueSkillScore } from '../src/model/rank.ts';
 import { affinityMultiplier, defaultParentSparks, inheritedFromSparks, gainOfSparks, gainsOfParentSparks, inheritedFromGain, inheritedFromParents, inspirationUncapPerProc, MAX_START_GAIN, parentSparksFromGains, sparksFromGain, sparksFromStars, START_GAINS, withParentGain, type ParentSparks } from '../src/model/inherit.ts';
-import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, INSPIRATION_EVENTS, OUR_GRAND_CONCERT, SCENARIO_LINK_CHAR, SLOT_COUNT } from '../src/model/rules.ts';
+import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, BLUE_SPARK_ROLL_LEVELS, GRANDMASTERS, INSPIRATION_EVENTS, OUR_GRAND_CONCERT, SCENARIO_LINK_CHAR, SLOT_COUNT } from '../src/model/rules.ts';
 import calibrationRuns from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
 import lineageRuns from '../docs/umamusume/grandmasters-independent-training-runs.json' with { type: 'json' };
 import realRuns from '../docs/umamusume/grandmasters-real-runs.json' with { type: 'json' };
@@ -84,16 +84,21 @@ test('compound unique effects are evaluated at run time: deck-dependent ones fro
   assert.deepEqual(cardContribution(card, 4, data.model, { [EFFECT.trainingEff]: 15 }).stats, obs.stats, 'an observed row already contains its deck effects');
 });
 
-test('prediction: focus multiplies the split, growth raises event stats, race losses cost stat points', () => {
+test('prediction: in Our Grand Concert focus multiplies the split and growth raises event stats; in Grandmasters growth leaves them; race losses cost stat points', () => {
   const grown = must(characters.find((c) => c.growth.some((g) => g >= 20)));
   const gi = grown.growth.findIndex((g) => g >= 20);
   const deck = cards.filter((c) => c.rarity === 'SSR').slice(0, 6).map((card) => ({ card, lb: 4 }));
-  const balanced = predictDeck(deck, grown, 20, 'balanced', 0, data.model, settings);
-  const sprint = predictDeck(deck, grown, 20, 'sprint', 0, data.model, settings);
+  const concert = { ...settings, scenarioId: OUR_GRAND_CONCERT }, masters = { ...settings, scenarioId: GRANDMASTERS };
+  const balanced = predictDeck(deck, grown, 20, 'balanced', 0, data.model, concert);
+  const sprint = predictDeck(deck, grown, 20, 'sprint', 0, data.model, concert);
   const f = data.model.focus;
   balanced.mean.forEach((v, i) => assert.ok(Math.abs(sprint.mean[i]! / v - f.sprint[i]! / f.balanced[i]!) < 1e-6, `focus ratio on stat ${i}`));
-  const flat = predictDeck(deck, { ...grown, growth: [0, 0, 0, 0, 0] }, 20, 'balanced', 0, data.model, settings);
-  assert.ok(Math.abs(balanced.eventStats[gi]! / flat.eventStats[gi]! - (1 + data.model.growthEffect * grown.growth[gi]! / 100)) < 1e-9, 'growth scales the event stats');
+  const flat = { ...grown, growth: [0, 0, 0, 0, 0] as StatValues };
+  const flatConcert = predictDeck(deck, flat, 20, 'balanced', 0, data.model, concert);
+  assert.ok(Math.abs(balanced.eventStats[gi]! / flatConcert.eventStats[gi]! - (1 + data.model.growthEffect * grown.growth[gi]! / 100)) < 1e-9, 'growth scales the Our Grand Concert event stats');
+  for (const focus of ['balanced', 'sprint'] as const) {
+    assert.deepEqual(predictDeck(deck, grown, 20, focus, 0, data.model, masters).eventStats, predictDeck(deck, flat, 20, focus, 0, data.model, masters).eventStats, `growth leaves the Grandmasters event stats under ${focus}`);
+  }
   const penalised = predictDeck(deck, grown, 20, 'balanced', 2, data.model, { ...settings, lossPenalty: 50 });
   balanced.mean.forEach((v, i) => assert.ok(Math.abs(v - penalised.mean[i]! - 100 / 5) < 1e-9, 'each expected loss removes lossPenalty points spread over five stats'));
 });

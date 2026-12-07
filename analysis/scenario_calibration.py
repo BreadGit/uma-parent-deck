@@ -2,20 +2,24 @@
 
 A run's card rows are compared with the reference rows the stat model is fitted on, so a card counts only
 when it has a reference at the limit break it was run at. Card stats are assumed to follow the model's race
-scaling; card skill points and the Events row are tabulated by race count instead. The Events skill points also
-carry the Race Bonus of the decks they were logged with, so the planner can move them to another deck's.
+scaling; card skill points and the Events skill points are tabulated by race count instead. The Events skill
+points also carry the Race Bonus of the decks they were logged with, so the planner can move them to another
+deck's. The Events stats are a line in the race count with an offset per training focus, fitted on every run.
 """
 import collections
 import json
 import pathlib
+import numpy as np
 from card_effects import passives
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN_FILES = ['docs/umamusume/grandmasters-calibration-runs.json', 'docs/umamusume/grandmasters-independent-training-runs.json']
+REAL_RUN_FILE = 'docs/umamusume/grandmasters-real-runs.json'
+BASE_FOCUS = 'balanced'
 PUBLIC_ROWS = 'docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json'
 PUBLIC_VIEW = {5: 'grand-masters'}
 FITTED_NO_PAL_VIEW = 'our-grand-concert-no-pal'
-INPUT_FILES = [*RUN_FILES, PUBLIC_ROWS, 'analysis/scenario_calibration.py']
+INPUT_FILES = [*RUN_FILES, REAL_RUN_FILE, PUBLIC_ROWS, 'analysis/scenario_calibration.py']
 STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
 RACE_BONUS = 15
 
@@ -77,10 +81,50 @@ def load_runs(root=ROOT):
     return runs
 
 
-def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_turns, reference_races, growth_effect, race_bonus, public_rows=()):
+def load_event_runs(root=ROOT):
+    """
+    Every logged run's Events stats with its scenario, race count and training focus, from the calibration, 53-race
+    and real-run records. A run without a recorded focus counts as Balanced.
+    """
+    runs = []
+    for name in [*RUN_FILES, REAL_RUN_FILE]:
+        doc = json.loads((root / name).read_text())
+        shared = doc.get('shared', {})
+        for run in doc['runs']:
+            runs.append(dict(id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
+                             focus=run.get('focus', shared.get('focus', BASE_FOCUS)).lower(), stats=run['events']['stats']))
+    return runs
+
+
+def fit_event_stats(runs, scenario_id):
+    """
+    The Events stats by race count R and focus f, fitted per stat by least squares over every run of the scenario:
+    intercept + perRace * R + focus[f], with focus[balanced] = 0. R is held to the range of logged race counts.
+    A focus no run used has no entry.
+    """
+    runs = [r for r in runs if r['scenarioId'] == scenario_id]
+    focuses = sorted({r['focus'] for r in runs} - {BASE_FOCUS})
+    if not any(r['focus'] == BASE_FOCUS for r in runs) or len({r['races'] for r in runs}) < 2:
+        raise ValueError(f'scenario {scenario_id} needs Balanced runs and two race counts to fit the Events stats')
+    X = np.array([[1, r['races'], *[r['focus'] == f for f in focuses]] for r in runs], float)
+    Y = np.array([r['stats'] for r in runs], float)
+    coef, *_ = np.linalg.lstsq(X, Y, rcond=None)
+    races = [r['races'] for r in runs]
+    return dict(races=[min(races), max(races)], intercept=coef[0].tolist(), perRace=coef[1].tolist(),
+                focus={BASE_FOCUS: [0.0] * len(STATS), **{f: coef[2 + i].tolist() for i, f in enumerate(focuses)}},
+                runs={f: sum(r['focus'] == f for r in runs) for f in [BASE_FOCUS, *focuses]})
+
+
+def event_stats_at(fit, races, focus):
+    """The fitted Events stats at a race count under a focus the fit has."""
+    held = min(max(races, fit['races'][0]), fit['races'][1])
+    return [max(0.0, a + b * held + d) for a, b, d in zip(fit['intercept'], fit['perRace'], fit['focus'][focus])]
+
+
+def calibrate(runs, scenario_id, link_card_ids, references, total_turns, reference_races, race_bonus, public_rows=()):
     """
     references: {(cardId, lb): (stats, sp)} at `reference_races` with the fitted scenario's linked card in the deck.
-    growth_of: {traineeCardId: growth percentages}. race_bonus: a run's deck Race Bonus in percent. public_rows:
+    race_bonus: a run's deck Race Bonus in percent. public_rows:
     published medians of the linked card in this scenario, as dicts with cardId, lb, runs, stats, sp and races.
     Events skill points come only from runs whose agenda has no race below G1.
     """
@@ -116,11 +160,6 @@ def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_tur
         for races in sorted({r['races'] for r in without_link} - set(card_sp)):
             card_sp[races] = mean(measured[r['id']][1] for r in without_link if r['races'] == races) / unlinked['sp']
 
-    by_races = collections.defaultdict(list)
-    for r in runs:
-        growth = growth_of[r['traineeCardId']]
-        by_races[r['races']].append(([v / (1 + growth_effect * g / 100) for v, g in zip(r['events']['stats'], growth)], r['events']['sp']))
-    event_base = {races: [mean(row[0][i] for row in rows) for i in range(len(STATS))] for races, rows in sorted(by_races.items())}
     g1_by_races = collections.defaultdict(list)
     for r in runs:
         if not r['lowerGradeRaces']:
@@ -145,7 +184,7 @@ def calibrate(runs, scenario_id, link_card_ids, references, growth_of, total_tur
             linked_rows.append(dict(cardId=row['cardId'], lb=row['lb'], source='fujikiseki', runs=row['runs'], stats=stats, sp=sp))
 
     result = dict(cardStats=card_stats, cardSp={str(k): v for k, v in sorted(card_sp.items())},
-                  eventBase={str(k): v for k, v in event_base.items()}, eventSp={str(k): v for k, v in event_sp.items()},
+                  eventSp={str(k): v for k, v in event_sp.items()},
                   eventSpRaceBonus=sp_race_bonus, linkedCardRows=sorted(linked_rows, key=lambda row: (row['cardId'], row['lb'])),
                   runs=dict(linked=len(with_link), unlinked=len(without_link), events=len(runs)))
     if unlinked:

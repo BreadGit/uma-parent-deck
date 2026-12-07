@@ -187,7 +187,12 @@ Independent Training measurements without counting rewards twice.
 Growth uses explicit outfit IDs. Oguri maps to 100601, Biwa to 102301, XBiwa to 102302,
 Ines Fujin to 103101, and NYOpera to 101502. This keeps ordinary and Christmas Biwa's growth
 separate and includes all three NYOpera runs. Unknown labels stop fitting. All 22 runs enter
-the growth fit; the current fitted growth factor is 0.31.
+the growth fit; the current fitted growth factor is 0.31. `npm run fit` prints how firmly the runs
+hold it: 95% of resamples of the runs within each race count give 0.06 to 0.58, and leaving out any
+one trainee gives 0.28 to 0.36. Five trainees carry the estimate, so a trait of one trainee other
+than her growth rates could produce part of it; resampling whole trainees gives -0.05 to 0.72. The
+runs favour a factor above zero, so Our Grand Concert keeps it. Grandmasters has no growth term
+([scenario calibration](#scenario-calibration)).
 
 The `Race Mode` sheet has total, event and card summaries of the same runs. Only its total
 summary determines the overall focus multiplier. For example, Stamina focus uses 1070/1083
@@ -214,14 +219,25 @@ A card row counts only when the card has a reference row at the limit break it w
 - A deck without the linked card keeps a measured share of every card's stats and skill points,
   from a run that differs from a linked run only in that card. Race counts that only unlinked
   decks reached are divided by that share to extend the skill point table.
-- The Events stats are averaged per race count over every run of the scenario, with the trainee's
-  growth divided out by the fitted growth factor. The Events skill points are averaged per race
-  count over the runs whose agenda has no race below G1, with those runs' mean deck Race Bonus
+- The Events stats are fitted per stat on every logged run of the scenario, the
+  [real runs](umamusume/grandmasters-real-runs.json) included (`fit_event_stats` in
+  `analysis/scenario_calibration.py`): a straight line in the logged race count, plus an offset
+  for each training focus the runs used. The fitted row is the Events row as the Training Log shows
+  it, focus included, and carries no growth term: Kitasan Black's run showed none
+  ([real runs](#real-runs)). A run without a recorded focus counts as Balanced; the calibration and
+  53-race runs did not record theirs. Outside the logged race counts (9 to 53) the row is held at
+  the nearest end. A new run in the records enters at the next `npm run fit`.
+- The Stamina focus has no logged run. Its Events row is the Balanced line times Our Grand
+  Concert's Stamina multipliers. Under Sprint the logged runs moved stamina, guts and wit by 2.7 to
+  4.5 times what Our Grand Concert's Sprint multipliers give ([real runs](#real-runs)), so the
+  Stamina row probably understates that focus; the page calls it a rough estimate.
+- The Events skill points are averaged per race count over the runs whose agenda has no race below
+  G1, with those runs' mean deck Race Bonus
   ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)).
 - The linked card has no Our Grand Concert reference. Its rows are the user's runs normalized to
   28 races, and Fujikiseki's per-limit-break medians for the limit breaks the user did not run.
 
-The run-to-run spread and the focus multipliers are still Our Grand Concert's. A partial deck is
+The run-to-run spread and the focus multipliers on the card rows are still Our Grand Concert's. A partial deck is
 scored as if the linked card joins it, so the card ranking shows what a card adds to a normal deck;
 a complete deck without the linked card takes the measured share and says so in the deck notes.
 
@@ -248,12 +264,18 @@ understates cards at 43 races, the share is a few percent too high; one card can
 `tests/calibration.test.ts` replays every recorded run through `planRun` and compares card rows,
 skill points, career rewards, final stats and fans with the log. The Grandmasters runs are the
 ones the calibration is fitted on, so that comparison guards against regressions; it is not an
-accuracy estimate for a new deck or trainee. The Our Grand Concert run is not used in any fit.
+accuracy estimate for a new deck or trainee. The same holds for the real runs' Events rows, which
+the career stats are fitted on; their errors with each run left out of the fit are in
+[real runs](#real-runs). The Our Grand Concert run is not used in any fit.
 
 ### Real runs
 
-Eleven runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
-logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 4 share a deck with
+Eleven runs with another trainee (Seiun Sky at 4★, front runner) and 21
+logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Their Events stats
+are part of the Grandmasters career stats fit ([scenario calibration](#scenario-calibration)), so
+the Events rows below are in-sample; [the Events row](#the-events-row) gives each run's error with
+that run, and with its whole setup, left out of the fit. Their card rows, skill points, fans and
+ratings are not part of any fit. Runs 1 to 4 share a deck with
 two of the calibration deck's cards (Agnes Digital and Progenitors and Guides) and 25% Race Bonus.
 Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
 Run 7 repeated the first deck and agenda with Wisdom of the Sea as a second prioritized skill.
@@ -275,132 +297,125 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | | Predicted | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|---|
 | Logged races, wins | 21, 20.5 | 21, 21 | 21, 21 | 21, 20 |
-| Final stats | 1319/606/1199/643/666 | 1351/579/1183/681/650 (-0.2%) | 1371/565/1203/733/642 (-1.8%) | 1331/618/1198/695/628 (-0.8%) |
+| Final stats | 1347/560/1196/696/646 | 1351/579/1183/681/650 (0.0%) | 1371/565/1203/733/642 (-1.6%) | 1331/618/1198/695/628 (-0.6%) |
 | Card rows, summed | 402/274/572/296/202 | 400/272/565/298/198 (+0.8%) | 407/276/576/303/201 (-0.9%) | 407/276/576/303/201 (-0.9%) |
-| Events row | 741/209/404/229/364 | 790/175/407/285/348 (-2.9%) | 791/151/409/282/343 (-1.5%) | 776/192/415/291/335 (-3.1%) |
+| Events row | 796/163/400/282/344 | 790/175/407/285/348 (-1.0%) | 791/151/409/282/343 (+0.4%) | 776/192/415/291/335 (-1.2%) |
 | Inspiration line, with the spark allowance | 183/35/116/11/1 | 204/23/113/6/12 (-3.4%) | 236/29/124/56/6 (-23%) | 171/41/109/9/0 (+4.8%) |
 | Stat cap increases | 64/12/42/0/0 | 70/13/46/0/4 | 68/13/46/0/2 | 61/15/41/0/5 |
 | Card skill points | 1,284 | 1,204 (+6.6%) | 1,329 (-3.4%) | 1,395 (-8.0%) |
 | Events skill points | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) | 1,549 (+0.6%) |
 | Skill points | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) | 2,944 (-3.5%) |
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
-| Rating | 18,732 ± 501 | 18,723 (0.0%) | 19,034 (-1.6%) | 18,999 (-1.4%) |
+| Rating | 18,942 ± 505 | 18,723 (+1.2%) | 19,034 (-0.5%) | 18,999 (-0.3%) |
 
 | | Predicted, Balanced | Run 4 | Run 8 |
 |---|---|---|---|
 | Logged races, wins | 21, 20.5 | 21, 21 | 21, 20 |
-| Final stats | 1314/645/1177/617/648 | 1365/645/1138/628/612 (+0.3%) | 1359/597/1212/621/604 (+0.2%) |
+| Final stats | 1327/641/1184/629/611 | 1365/645/1138/628/612 (+0.1%) | 1359/597/1212/621/604 (0.0%) |
 | Card rows, summed | 402/274/572/296/202 | 407/276/576/303/201 (-0.9%) | 407/276/576/303/201 (-0.9%) |
-| Events row | 735/227/393/218/352 | 835/243/355/233/317 (-2.9%) | 800/183/417/215/311 (-0.1%) |
+| Events row | 761/223/400/230/315 | 835/243/355/233/317 (-2.7%) | 800/183/417/215/311 (+0.1%) |
 | Inspiration line, with the spark allowance | 183/35/116/11/1 | 180/17/109/0/2 (+12%) | 202/29/133/11/0 (-7.7%) |
 | Stat cap increases | 64/12/42/0/0 | 68/13/42/0/2 | 71/15/48/0/4 |
 | Card skill points | 1,284 | 1,308 (-1.8%) | 1,335 (-3.8%) |
 | Events skill points | 1,558 | 1,535 (+1.5%) | 1,563 (-0.3%) |
 | Skill points | 2,842 | 2,843 (0.0%) | 2,898 (-1.9%) |
 | Fans | 543,309 | 550,745 (-1.4%) | 539,463 (+0.7%) |
-| Rating | 18,516 ± 507 | 18,396 (+0.7%) | 19,023 (-2.7%) |
+| Rating | 18,591 ± 507 | 18,396 (+1.1%) | 19,023 (-2.3%) |
 
 | | Predicted, 63% Race Bonus deck | Run 5 |
 |---|---|---|
 | Logged races, wins | 21, 20.5 | 21, 21 |
-| Final stats | 1319/623/1115/613/658 | 1336/592/1118/633/642 (+0.2%) |
+| Final stats | 1347/576/1111/665/638 | 1336/592/1118/633/642 (+0.4%) |
 | Card rows, summed | 402/292/484/267/195 | 406/295/493/268/193 (-0.9%) |
-| Events row | 741/209/404/229/364 | 788/159/409/273/356 (-1.9%) |
+| Events row | 796/163/400/282/344 | 788/159/409/273/356 (0.0%) |
 | Inspiration line, with the spark allowance | 183/35/116/11/1 | 171/29/118/0/1 (+8.5%) |
 | Stat cap increases | 64/12/42/0/0 | 64/12/43/0/0 |
 | Card skill points | 1,072 | 1,102 (-2.7%) |
 | Events skill points | 1,919 | 1,862 (+3.1%) |
 | Skill points | 2,991 | 2,964 (+0.9%) |
 | Fans | 676,508 | 684,938 (-1.2%) |
-| Rating | 18,202 ± 508 | 17,732 (+2.7%) |
+| Rating | 18,401 ± 511 | 17,732 (+3.8%) |
 
 | | Predicted, three more races | Run 6 |
 |---|---|---|
 | Logged races, wins | 24, 23.2 | 24, 23 |
-| Final stats | 1280/598/1166/651/635 | 1320/572/1152/720/634 (-1.5%) |
+| Final stats | 1320/546/1159/677/625 | 1320/572/1152/720/634 (-1.6%) |
 | Card rows, summed | 379/258/538/279/190 | 386/260/545/286/190 (-1.4%) |
-| Events row | 687/216/400/256/345 | 799/153/364/342/322 (-3.8%) |
+| Events row | 766/164/393/281/335 | 799/153/364/342/322 (-2.0%) |
 | Inspiration line, with the spark allowance | 183/35/116/11/1 | 147/50/145/0/30 (-7.0%) |
 | Stat cap increases | 64/12/42/0/0 | 61/16/42/0/4 |
 | Card skill points | 1,240 | 1,265 (-2.0%) |
 | Events skill points | 1,728 | 1,701 (+1.6%) |
 | Skill points | 2,968 | 2,966 (+0.1%) |
 | Fans | 604,300 | 599,698 (+0.8%) |
-| Rating | 18,238 ± 505 | 17,857 (+2.1%) |
+| Rating | 18,452 ± 509 | 17,857 (+3.3%) |
 
 | | Predicted | Run 7 |
 |---|---|---|
 | Logged races, wins | 21, 20.5 | 21, 21 |
-| Final stats | 1319/606/1199/643/666 | 1337/570/1158/653/643 (+1.7%) |
+| Final stats | 1347/560/1196/696/646 | 1337/570/1158/653/643 (+1.9%) |
 | Card rows, summed | 402/274/572/296/202 | 407/276/576/303/201 (-0.9%) |
-| Events row | 741/209/404/229/364 | 784/165/384/242/350 (+1.1%) |
+| Events row | 796/163/400/282/344 | 784/165/384/242/350 (+3.1%) |
 | Inspiration line, with the spark allowance | 183/35/116/11/1 | 175/20/100/16/0 (+11%) |
 | Stat cap increases | 64/12/42/0/0 | 69/14/40/0/3 |
 | Card skill points | 1,284 | 1,367 (-6.1%) |
 | Events skill points | 1,558 | 1,604 (-2.9%) |
 | Skill points | 2,842 | 2,971 (-4.3%) |
 | Fans | 543,309 | 552,199 (-1.6%) |
-| Rating | 18,732 ± 501 | 18,148 (+3.2%) |
+| Rating | 18,942 ± 505 | 18,148 (+4.4%) |
 
 | | Predicted, eight G1 races | Run 9 | Run 11 |
 |---|---|---|---|
 | Logged races, wins | 12, 12.0 | 12, 12 | 12, 12 |
-| Final stats | 1373/654/1263/689/714 | 1427/624/1261/708/692 (-0.4%) | 1429/614/1260/745/687 (-0.9%) |
+| Final stats | 1428/600/1263/752/708 | 1427/624/1261/708/692 (+0.8%) | 1429/614/1260/745/687 (+0.4%) |
 | Card rows, summed | 474/323/673/349/238 | 475/321/672/353/234 (+0.1%) | 475/321/672/353/234 (+0.1%) |
-| Events row | 778/212/421/220/374 | 887/153/426/263/366 (-4.3%) | 907/147/430/300/361 (-6.5%) |
+| Events row | 887/159/420/283/369 | 887/153/426/263/366 (+1.1%) | 907/147/430/300/361 (-1.3%) |
 | Stat cap increases | 64/12/42/0/0 | 68/15/44/0/2 | 68/15/42/0/2 |
 | Card skill points | 1,527 | 1,604 (-4.8%) | 1,581 (-3.4%) |
 | Events skill points | 1,132 | 1,087 (+4.1%) | 1,167 (-3.0%) |
 | Skill points | 2,660 | 2,691 (-1.2%) | 2,748 (-3.2%) |
 | Fans | 357,667 | 359,071 (-0.4%) | 359,071 (-0.4%) |
-| Stat score | 14,010 | 14,437 (-3.0%) | 14,528 (-3.6%) |
-| Rating | 19,969 ± 505 | no skills bought | 20,972 (-4.8%) |
+| Stat score | 14,606 | 14,437 (+1.2%) | 14,528 (+0.5%) |
+| Rating | 20,564 ± 512 | no skills bought | 20,972 (-1.9%) |
 
 | | Predicted, Kitasan Black | Run 10 |
 |---|---|---|
 | Logged races, wins | 22, 21.5 | 22, 21 |
-| Final stats | 1322/594/1172/640/631 | 1331/587/1150/642/656 (-0.2%) |
+| Final stats | 1332/546/1168/683/635 | 1331/587/1150/642/656 (0.0%) |
 | Card rows, summed | 395/269/560/290/198 | 400/272/565/298/198 (-1.2%) |
-| Events row | 768/212/402/238/337 | 786/165/386/258/350 (+0.6%) |
+| Events row | 786/163/398/281/341 | 786/165/386/258/350 (+1.2%) |
 | Inspiration line, with the spark allowance | 183/35/116/11/1 | 180/50/120/0/20 (-6.5%) |
 | Stat cap increases | 64/12/42/0/0 | 69/16/40/0/3 |
 | Card skill points | 1,269 | 1,329 (-4.5%) |
 | Events skill points | 1,615 | 1,561 (+3.5%) |
 | Skill points | 2,884 | 2,890 (-0.2%) |
 | Fans | 551,875 | 549,764 (+0.4%) |
-| Rating | 18,343 ± 508 | 17,949 (+2.2%) |
+| Rating | 18,409 ± 510 | 17,949 (+2.6%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
 in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 and 10, 3.5% low in run 3,
 4.3% low in run 7 and 3.2% low in run 11, and 1.1% below the mean of the three Sprint runs with the first deck.
 
-- Run 11 repeated run 9 and the Events row's shortfall at 12 races repeated: 2,145 logged against
-  2,005, 6.5% low, and 7.6% low before the focus multipliers, where run 9 was 5.3% low. The two
-  logged rows average 897/150/428/282/364 against the predicted 778/212/421/220/374: speed 119
-  above the prediction, guts 62 above and stamina 62 below. At 21 and 22 races the five Sprint
-  rows average 785 in speed, so the logged row holds 112 more speed with nine or ten fewer races,
-  and the predicted row 37 more (741 to 778). The test holds a run under 18 races to 8% on the
-  Events row before the focus multipliers and 5% on Events skill points.
+- Run 11 repeated run 9. The two Events rows average 897/150/428/282/364; the career stats give
+  887/159/420/283/369 at 12 races under Sprint, and 883/162/417/283/371 with both runs left out of
+  the fit ([the Events row](#the-events-row)). The test holds a run under 18 races to 5% on Events
+  skill points.
 - Run 11's Events skill points are 3.0% low where run 9's were 4.1% high; the mean of the two,
   1,127, is 0.4% below the predicted 1,132. Its card rows and fans equal run 9's.
 - Run 10 changed the trainee and kept the deck, focus and parents: Kitasan Black, with speed 20%
   and stamina 10% growth where Seiun Sky has stamina 10% and wit 20%. The final stat total, skill
   points and fans are within 0.4% of the prediction. Her card rows, summed, equal run 1's in every
-  cell, and her Events row, 786/165/386/258/350, is inside the range of the four Sprint runs with
-  this deck at 21 races in every stat (speed 776 to 791, wit 335 to 350). The logged rows
-  therefore do not show the growth rates: 20% speed growth added no speed and 20% wit growth no
-  wit. The prediction moved the Events row +27 in speed and -27 in wit between the two trainees
-  (741 to 768 and 364 to 337), the growth adjustment at the factor 0.31. The five Sprint rows at 21
-  and 22 races average 785/170/400/272/345; the calibration row with no growth adjustment at 21
-  races, 787/203/416/229/343 (below), is within 2 of that in speed and wit, 33 above it in
-  stamina, 16 above in power and 43 below in guts.
+  cell, and her Events row is inside the range of the four Sprint runs with this deck at 21 races in
+  every stat ([run 10](umamusume/refs/independent-training-scenarios.md#run-10-another-trainee)).
+  The growth factor fitted on Our Grand Concert, 0.31, gave her 45 more speed and 21 less wit than
+  Seiun Sky at 22 races; her logged row has 1 more speed and 6 more wit than the mean of those four
+  runs, whose standard deviation in the two is 8 and 7. So the Grandmasters career stats have no growth term, and the test checks that both
+  trainees get the same Events row.
 - Run 10's unique skill reached Lvl 4, the level predicted for a 3★ trainee.
 - Run 9 tested the low end of the race count: the first deck and focus with eight G1 races, 12
   logged. The card rows, summed, are within 0.1% of the prediction, and the final stat total and
-  fans within 0.4%. The Events row logged 2,095 where the prediction has 2,005, 4.3% low, nearly
-  all of it speed (887 against 778); before the focus multipliers the prediction is 5.3% low,
-  outside the 5% mark the runs at 21 and 24 races hold. Events skill points are 4.1% high, outside
-  their 4% mark. The run bought no skills, so its
+  fans within 0.8%. Events skill points are 4.1% high, outside their 4% mark. The run bought no
+  skills, so its
   rating, 15,287, is its stat score and the unique skill alone.
 - Runs 9 and 11 with the six runs of this deck at 21 races give 48.8 Events skill points a race,
   39.0 before the bonus, and run 6 with the runs at 21 gave 38.4; the rule's 45.3 is above both.
@@ -409,15 +424,7 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
 - Run 8 repeated run 4 and the two Balanced Events rows differ by stat more than the Sprint rows
   do: 835/243/355/233/317 and 800/183/417/215/311, 60 apart in stamina and 62 in power, against a
   Sprint standard deviation of 21 and 4. Run 8's stamina is inside the Sprint runs' range and
-  its power 2 above it. The mean Balanced row, 818/213/386/224/314, is +32/+40/-24/-62/-28 from the Sprint mean
-  of 786/173/410/286/342; the multipliers, on the card rows and the Events row together, move the
-  prediction -9/+39/-27/-26/-19. So with two
-  Balanced runs the logged focus effect matches the multipliers in stamina, power and wit, is more
-  than twice theirs in guts and has the other sign in speed. The reading from run 4 alone, below,
-  put stamina and power at twice the multipliers' size.
-- The prediction's Events row is within 0.1% of run 8's total and by stat is -65/+44/-24/+3/+41
-  from it; against the Balanced mean it is -83/+14/+7/-6/+38. Speed is below and wit above the
-  logged rows under both focuses (Sprint: -45 and +22), the direction of the growth adjustment.
+  its power 2 above it.
 - Run 8's Events row totals 1,926 with the Sun's goddess, so run 7's 1,925 is inside what the
   Sun's runs log.
 - The six runs with the first deck and the 17-G1 agenda logged 2,803 to 2,971 skill points, with a
@@ -429,8 +436,8 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
   2.4%. The prediction, 2,842, is 1.6% below their mean of 2,887; the test holds one run's skill
   points to 5%.
 - Run 7's Events row totals 1,925, the first outside 1,976 to 2,009, with guts 242 against 282 to
-  291 in the three Sprint runs it repeats. The prediction's total, 1,947, is 1.1% above it, the
-  first run where the row came in below the prediction. Whether the goddess choice moved guts is
+  291 in the three Sprint runs it repeats. The prediction's total, 1,985, is 3.1% above it, the
+  widest miss in the Events row's total of the eleven. Whether the goddess choice moved guts is
   not known from one run.
 
 - Run 6 tested the race count: the first deck and focus with three more G1 races, 24 logged. The
@@ -441,13 +448,13 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
   bonus, with about 9 either side, the second pair to read near 38 against the 45.3 the rule uses.
 - Run 6's card rows are 1.4% above the prediction, each card by 1 to 7 in a stat, against 0.9% in
   runs 2 to 5; the test's mark on the card total for a real run is 1.5%.
-- Run 6's Events row did not lose the speed the model takes for more races. The model lowers the
-  row from 741/209/404/229/364 at 21 races to 687/216/400/256/345 at 24. The log went from the
-  Sprint mean of 786/173/410/286/342 to 799/153/364/342/322: speed 13 higher where the model takes
-  54, guts 56 higher where it adds 27, power 46 lower where it takes 4. The row's total, 1,980, is
-  inside the 1,976 to 2,009 of the five runs at 21 races, where the model lowers it by 43. Final
-  speed is 1.8 and final guts 2.1 standard deviations above the prediction, inside the test's
-  three. This rests on one run.
+- Run 6's Events row did not lose the speed the career stats take for more races. They lower the
+  row from 796/163/400/282/344 at 21 races to 766/164/393/281/335 at 24. The log went from the
+  Sprint mean of 786/173/410/286/342 to 799/153/364/342/322: speed 13 higher where the fit takes
+  30, guts 56 higher where it takes 1, power 46 lower where it takes 7. The row's total, 1,980, is
+  inside the 1,976 to 2,009 of the five runs at 21 races, where the fit lowers it by 46. Final
+  speed equals the prediction and final guts is 1.3 standard deviations above it. This rests on one
+  run.
 
 - Run 5 tested the Race Bonus rule on a deck built for it. The prediction was saved before the
   run. With 38 points more Race Bonus on the same agenda, the Events row logged 305 more skill
@@ -459,8 +466,8 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
   the rule uses.
 - Every card row of run 5 is within 4 of the prediction in each stat, including the four cards
   with no real run before it, and card skill points are 2% to 3% low on each card.
-- Run 5's Events row repeats the first deck's Sprint rows by stat: speed 47 and guts 44 above the
-  prediction, stamina 50 below.
+- Run 5's Events row repeats the first deck's Sprint rows by stat, within 14 of the career stats
+  in each, so the deck change showed no effect on the Events stats.
 - Card skill points are one factor per run. With nothing changed, the six cards together logged
   1,204, 1,329 and 1,395, each card moving by the same share, and the prediction is 1.9% below their
   mean. Run 4 logged 1,308. A single run can therefore miss the 3% skill point mark with a correct model; the test holds
@@ -468,76 +475,58 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
 - Events skill points are within 2.5% in all four. Before the Race Bonus rule
   ([Race Bonus and career skill points](#race-bonus-and-career-skill-points)) the prediction was
   3.8% to 7.4% high: the deck had 25% Race Bonus against the calibration decks' 35% to 38%.
-- The Events row is right in total and off by stat the same way in the three Sprint runs. The mean logged
-  row is 786/173/410/286/342: speed 45 and guts 57 above the prediction, stamina 36 and wit 22
-  below. The speed and wit differences are the size of the growth adjustment. The model divides the
-  calibration trainee's growth rates (Oguri Cap, speed 20% and power 10%) out of the baseline and
-  applies the planned trainee's (Seiun Sky, stamina 10% and wit 20%) at the factor 0.31 fitted on
-  Our Grand Concert. The calibration rows with no growth adjustment, interpolated to 21 races under
-  the Sprint multipliers, give 787/203/416/229/343: speed, power and wit within 6 of the logged
-  mean, stamina 30 above it and guts 57 below. The Sprint runs differ from the calibration runs
-  in trainee and in focus (Sprint against Balanced).
-- The focus moves only the Events row, and by more than the multipliers. Run 4's card rows equal
-  those of runs 2 and 3 in every cell. Its Events row is 835/243/355/233/317 against the Sprint
-  mean of 786/173/410/286/342: from Balanced to Sprint the row moved -49/-70/+55/+53/+25 and its
-  total by 14. The multipliers, applied to the card rows and the Events row together, move the
-  prediction +9/-39/+27/+26/+19: the same direction at about half the size in stamina, power, guts
-  and wit, and the other direction in speed. This rests on run 4 alone; run 8 changes it (above). The three Sprint
+- The focus moves only the Events row. The card rows of runs 4 and 8 equal those of runs 2 and 3
+  in every cell, yet the planner still applies Our Grand Concert's focus multipliers to the card
+  rows: under Sprint at 21 races that moves them +3/-21/+16/+15/+7, which the final stats carry and
+  the logged card rows do not show. The card rows are outside the Events row fit. The three Sprint
   Events rows have a standard deviation of 8/21/4/5/7; the three calibration runs at 28 races,
   Balanced with a different fifth card each, logged speed from 618 to 677 and power from 367 to 456.
-- Run 4 does not settle the growth adjustment. Against the calibration rows with no growth
-  adjustment (780/220/405/218/332 at 21 races) its Events row is +55/+23/-50/+15/-15, and against
-  the prediction +100/+16/-38/+15/-35. Wit, where Seiun Sky has 20% growth, logged at or below the
-  unadjusted row under both focuses (317 against 332, and a mean of 342 against 343), so neither
-  shows the bonus the model adds to wit. Stamina, with 10% growth, logged above the unadjusted row
-  under Balanced and below it under Sprint. Speed and power under Balanced are 50 or more from both
-  rows.
 - The final stats of the three Sprint runs spread less than the predicted standard deviations: 20/27/10/27/11
   logged against 22/40/17/33/23. The Inspiration line itself totalled 358, 451 and 330. Run 2
   activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
-  allowance of 11; its final guts was 2.7 standard deviations above the prediction, more than half
-  of it the Events row's guts offset.
-- The rating is 9 and 120 high in runs 1 and 4 and 302 and 267 low in runs 2 and 3. By the
-  planner's stat score the logged stats are worth 12,674, 13,120, 12,678 and 12,421 against 12,501
-  predicted under Sprint and 12,285 under Balanced, so stats are 173, 619, 177 and 136 low. That
+  allowance of 11; its final guts was 1.1 standard deviations above the prediction, with its
+  Events row's guts equal to the career stats'.
+- The rating is 219 and 195 high in runs 1 and 4 and 92 and 57 low in runs 2 and 3. By the
+  planner's stat score the logged stats are worth 12,674, 13,120, 12,678 and 12,421 against 12,711
+  predicted under Sprint and 12,361 under Balanced, so stats are 37 high, 409 low, 33 high and 60 low. That
   leaves 6,049, 5,914, 6,321 and 5,975 for skills, the unique skill included, against 6,231
   predicted under either focus: off by +182, +317, -90 and +256, +166 on average. The prediction
   spends all its SP on skills its sources supply, none at the reference rate. The test holds each run to twice the spread of the four
   logged skill parts (180, so 359) and their mean to twice its standard error (180); the runs share
   every input to the skill part, so that spread is what the model cannot predict. Priced at full
   price, the skill part is 5,662, 403 low on average, and the test fails.
-- Run 5, the one run with the other deck, is rated 470 high. Its stats are worth 11,952 against
-  11,865 predicted, 87 low, and its skill part is 5,780 against 6,326, 546 high: more than twice
+- Run 5, the one run with the other deck, is rated 669 high. Its stats are worth 11,952 against
+  12,064 predicted, 112 high, and its skill part is 5,780 against 6,326, 546 high: more than twice
   the first deck's spread. The run bought 4,930 of rating with 2,920 skill points, 1.69 a point,
   where run 1 bought 5,199 with 2,774, 1.87 a point; the estimate lowers the second deck's rate by
   less than that.
-- Run 6, the first deck with three more races, is rated 381 high. Its stats are worth 12,226
-  against 11,817 predicted, 409 low, and its skill part is 5,631 against 6,419, 788 high, or 14%.
+- Run 6, the first deck with three more races, is rated 595 high. Its stats are worth 12,226
+  against 12,031 predicted, 195 low, and its skill part is 5,631 against 6,419, 788 high, or 14%.
   It bought 4,781 of rating with 2,924 skill points, 1.64 a point, with Standard Distance, Firm
   Conditions, Spring Runner and Outer Post Proficiency each taken to ◎. The hint prices of what it
   bought add up to the 2,924 exactly, as in runs 1 and 5. The test holds a deck or agenda run once
   to 15% of its logged skill part.
-- Run 7, the first deck with Wisdom of the Sea prioritized, is rated 584 high, the highest of the
-  ten that bought skills. Its stats are worth 12,227 against 12,501 predicted, 274 high, one of two runs whose stat
-  score came in below the prediction, and its skill part is 5,921 against 6,228, 307 high. It
+- Run 7, the first deck with Wisdom of the Sea prioritized, is rated 794 high, the highest of the
+  ten that bought skills. Its stats are worth 12,227 against 12,711 predicted, 484 high, the widest
+  stat-score miss of the eleven, and its skill part is 5,921 against 6,228, 307 high. It
   bought 5,071 of rating with 2,957 skill points, 1.71 a point, and the hint prices of what it
   bought add up to the 2,957 exactly.
-- Run 8, run 4's setup again, is rated 507 low, one predicted standard deviation. Its stats are
-  worth 12,681 against 12,285 predicted, 396 low, and its skill part is 6,342 against 6,228, 114
+- Run 8, run 4's setup again, is rated 432 low, 0.9 predicted standard deviations. Its stats are
+  worth 12,681 against 12,361 predicted, 320 low, and its skill part is 6,342 against 6,228, 114
   low. The hint prices of what it bought add up to 2,849 of its 2,898 skill points, for 5,492 of
   rating, 1.93 a point.
-- Run 10, the first deck with Kitasan Black at 3★, is rated 394 high. Its stats are worth 12,173
-  against 12,189 predicted, 16 high, and its skill part is 5,776 against 6,124, 348 high. The hint
+- Run 10, the first deck with Kitasan Black at 3★, is rated 460 high. Its stats are worth 12,173
+  against 12,255 predicted, 82 high, and its skill part is 5,776 against 6,124, 348 high. The hint
   prices of what it bought add up to the 2,867 skill points it spent exactly, for 5,096 of rating,
   1.78 a point.
-- Run 11, run 9's eight G1 races with skills bought, is rated 1,003 low, 2.0 predicted standard
-  deviations and the widest miss of the ten that bought skills. Its stats are worth 14,528 against
-  14,010 predicted, 518 low, and its skill part is 6,444 against 5,956, 488 low. The hint prices
+- Run 11, run 9's eight G1 races with skills bought, is rated 408 low, 0.8 predicted standard
+  deviations. Its stats are worth 14,528 against 14,606 predicted, 78 high, and its skill part is 6,444 against 5,956, 488 low. The hint prices
   of what it bought add up to the 2,747 skill points it spent exactly, for 5,594 of rating, 2.04 a
   point, the highest rate of the runs priced. It holds Divine Speed and Breakaway Scheme.
 - Over the ten runs that bought skills the skill part is predicted 204 high on average, above the log in seven, and
-  the stat score 223 low on average, below it in eight, so the rating is between 1,003 low and 584
-  high.
+  the stat score 16 low on average, below it in four, so the rating is between 432 low and 794
+  high, 194 high on average. Before the career stats were fitted on these runs the stat score was
+  223 low on average and offset most of the skill part's excess.
 - What the skill part gets wrong is the choice of skills, not their ratings: every skill the runs
   bought has a rating, and each logged rating is exactly its stat score, unique skill and bought
   skills' ratings
@@ -551,6 +540,81 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
   levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)) and the
   replay entered the lineage, it predicted 17,826, with 5,325 for skills. The lineage and prioritized
   skill add 156 to the skill part.
+
+### The Events row
+
+`npm run fit` fits the Grandmasters career stats on 17 runs
+([scenario calibration](#scenario-calibration)): 8 Balanced (calibration runs 1, 2, 3 and 5, the
+two 53-race runs, and real runs 4 and 8) and 9 Sprint (the other real runs), and prints the fitted
+rows at 9, 18, 28 and 53 races. The fit has three numbers per stat (the intercept, the change a
+race and the Sprint offset) for 17 runs, so one run moves it little: leaving a run out moves its own prediction by at most 14 in a stat (run 4's
+speed).
+
+The table gives each real run's Events row error, predicted minus logged, by stat, with the total's
+error in brackets. Before is the model this fit replaced: rows interpolated by race count between
+the calibration runs' means, the trainee's growth applied at 0.31, and Our Grand Concert's focus
+multipliers; it used none of the real runs. Run left out refits without that run; setup left out
+refits without every run of its setup and focus (runs 1 to 3, runs 4 and 8, runs 9 and 11; the
+others are alone in theirs).
+
+| Run | Races, focus | Logged | Before | After, in sample | After, run left out | After, setup left out |
+|---|---|---|---|---|---|---|
+| 1 | 21, Sprint | 790/175/407/285/348 | -49/+34/-3/-56/+16 (-2.9%) | +6/-12/-7/-3/-4 (-1.0%) | +7/-14/-8/-4/-5 (-1.2%) | +12/-17/-13/-6/-4 (-1.4%) |
+| 2 | 21, Sprint | 791/151/409/282/343 | -50/+58/-5/-53/+21 (-1.5%) | +5/+12/-9/0/+1 (+0.4%) | +6/+13/-10/0/+1 (+0.5%) | +11/+7/-15/-3/+1 (+0.1%) |
+| 3 | 21, Sprint | 776/192/415/291/335 | -35/+17/-11/-62/+29 (-3.1%) | +20/-29/-15/-9/+9 (-1.2%) | +23/-33/-17/-11/+10 (-1.4%) | +26/-34/-21/-12/+9 (-1.6%) |
+| 4 | 21, Balanced | 835/243/355/233/317 | -100/-16/+38/-15/+35 (-2.9%) | -74/-20/+45/-3/-2 (-2.7%) | -88/-24/+54/-4/-2 (-3.2%) | -100/-16/+52/-1/-1 (-3.3%) |
+| 5 | 21, Sprint | 788/159/409/273/356 | -47/+50/-5/-44/+8 (-1.9%) | +8/+4/-9/+9/-12 (0.0%) | +9/+4/-10/+10/-14 (0.0%) | +9/+4/-10/+10/-14 (0.0%) |
+| 6 | 24, Sprint | 799/153/364/342/322 | -112/+63/+36/-86/+23 (-3.9%) | -33/+11/+29/-61/+13 (-2.0%) | -38/+13/+33/-69/+15 (-2.3%) | -38/+13/+33/-69/+15 (-2.3%) |
+| 7 | 21, Sprint | 784/165/384/242/350 | -43/+44/+20/-13/+14 (+1.1%) | +12/-2/+16/+40/-6 (+3.1%) | +14/-2/+18/+45/-7 (+3.5%) | +14/-2/+18/+45/-7 (+3.5%) |
+| 8 | 21, Balanced | 800/183/417/215/311 | -65/+44/-24/+3/+41 (-0.1%) | -39/+40/-17/+15/+4 (+0.1%) | -46/+47/-20/+17/+5 (+0.2%) | -65/+44/-10/+17/+5 (-0.5%) |
+| 9 | 12, Sprint | 887/153/426/263/366 | -109/+59/-5/-43/+8 (-4.3%) | 0/+6/-6/+20/+3 (+1.1%) | 0/+7/-7/+23/+3 (+1.3%) | -4/+9/-9/+20/+5 (+1.0%) |
+| 10 | 22, Sprint | 786/165/386/258/350 | -18/+47/+16/-20/-13 (+0.6%) | 0/-2/+12/+23/-9 (+1.2%) | 0/-2/+13/+26/-11 (+1.4%) | 0/-2/+13/+26/-11 (+1.4%) |
+| 11 | 12, Sprint | 907/147/430/300/361 | -129/+65/-9/-80/+13 (-6.5%) | -20/+12/-10/-17/+8 (-1.3%) | -23/+14/-11/-20/+9 (-1.5%) | -24/+15/-13/-17/+10 (-1.3%) |
+
+Over the eleven runs the root mean square error by stat and of the total is:
+
+| | Speed/stamina/power/guts/wit | Total |
+|---|---|---|
+| Before | 78/48/20/51/23 | 65 |
+| After, in sample | 29/18/19/25/8 | 32 |
+| After, run left out | 34/21/23/29/9 | 36 |
+| After, setup left out | 40/20/22/28/9 | 37 |
+
+- Before, every Sprint run had too little speed and guts and too much stamina; the mean
+  error was -69/+42/+4/-43/+18. After, it is -10/+2/+3/+1/0 in sample.
+- With both 12-race runs left out, the row at 12 races misses run 9 by -4/+9/-9/+20/+5. The race
+  count's slope comes from the Balanced runs at 9 to 53 races, and the 12-race runs agree with it.
+- The Balanced runs at 21 races are the worst fitted: speed 74 and 39 low in sample, 100 and 65 low
+  with both left out. Their mean, 818, is 57 above the fitted Balanced row at 21 races, 761, which
+  the Oguri Cap runs at 9 to 53 races and the slope shared with the Sprint runs mostly set. Two runs
+  that differ from each other by 35 in speed cannot tell whether that is the trainee or chance.
+- The Sprint offset the runs fit is +35/-60/0/+52/+28 on the Balanced line. Our Grand Concert's Sprint
+  multipliers move the Balanced row at 21 races by +6/-17/+11/+12/+11: the logged runs moved stamina,
+  guts and wit 2.7 to 4.5 times as far, speed further still, and power not at all.
+- The growth rates: Our Grand Concert's workbook runs favour a factor above zero
+  ([workbook run calibration](#workbook-run-calibration)), and the
+  [umaguide independent training page](umamusume/refs/umaguide-independent-training.md) says event
+  stats depend on the trainee's growth bonuses. Run 10 shows no such effect in Grandmasters (above).
+
+The stat score of the final stats (`statScore`, as the rating counts it) against the logged one, before
+and after; the after column uses this fit, so it is in sample for the Events row:
+
+| Run | Logged stat score | Before | After |
+|---|---|---|---|
+| 1 | 12,674 | 12,501 (-173) | 12,711 (+37) |
+| 2 | 13,120 | 12,501 (-619) | 12,711 (-409) |
+| 3 | 12,678 | 12,501 (-177) | 12,711 (+33) |
+| 4 | 12,421 | 12,285 (-136) | 12,361 (-60) |
+| 5 | 11,952 | 11,865 (-87) | 12,064 (+112) |
+| 6 | 12,226 | 11,817 (-409) | 12,031 (-195) |
+| 7 | 12,227 | 12,501 (+274) | 12,711 (+484) |
+| 8 | 12,681 | 12,285 (-396) | 12,361 (-320) |
+| 9 | 14,437 | 14,010 (-427) | 14,606 (+169) |
+| 10 | 12,173 | 12,189 (+16) | 12,255 (+82) |
+| 11 | 14,528 | 14,010 (-518) | 14,606 (+78) |
+
+Over the eleven runs the stat score was 241 low on average, with a standard deviation of 261 between
+runs; it is now 1 high, with 245.
 
 ## Race Bonus and career skill points
 
@@ -576,7 +640,7 @@ amount and each row's Race Bonus are `eventSpRaceBonus` in `data/stat-model.json
 - **Rows with lower-grade races.** The 53-race Grandmasters runs had G2 and G3 races and 65% Race
   Bonus, and the records cannot separate the two. They give no career SP row, so above 28 races the
   18-to-28 rise continues. Moving their row from 65% with the G1 amount would cut that rise to about
-  36 a race, below anything measured for G1 agendas. Their Events stats still form the 53-race stat row.
+  36 a race, below anything measured for G1 agendas. Their Events stats still enter the career stats fit.
 - **Card ranking and deck search.** A card's SP in the ranking includes the career SP its Race Bonus
   adds, its Race Bonus × the amount × the races / 100. The deck search scores rank through the
   plan's SP, which includes it.
