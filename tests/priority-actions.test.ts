@@ -156,6 +156,12 @@ test('the dialog names every source the estimate loses or gains, including chain
   assert.ok(lucky.text.intro.includes('This gets Lucky Seven no new source with these cards.'), 'and the dialog says it gains nothing rather than claim Super Lucky Seven');
 });
 
+test('a skill every option of an event gives names no option and keeps its source when the option taken changes', () => {
+  const sasami = click(setup([30080, ...SWEEP.filter((c) => c !== 30078 && c !== 20005), 30078], []), 'add', 'Risky Business');
+  assert.ok(!sasami.lines.some((line) => line.startsWith('Nothing Ventured: ')), `Sasami Anshinzawa's date 3 gives Nothing Ventured on either option, so taking option 2 for Risky Business changes nothing for it:\n${sasami.lines.join('\n')}`);
+  assert.equal(sasami.dialog, false, 'and adding Risky Business applies at once');
+});
+
 test('removing an extra says what joins the list, and a swap says which added extras it drops', () => {
   const s = setup(sweepWith(20055), [], ['Maverick ○', 'Lone Wolf']);
   const remove = click(s, 'remove', 'Maverick ○');

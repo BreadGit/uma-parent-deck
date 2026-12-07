@@ -46,6 +46,7 @@ export function formOf(id: number, data: Data): SkillForm {
 
 /** Sources sharing a key come from one event, of which one option is taken per run. */
 /** `defaultIndex` is the option the run takes when no listed skill is on another; absent, it is the top option, 0. */
+/** `option` describes the option, and is empty when the option makes no difference to the source's skill: the event has one choice, or every option gives the skill. */
 export interface EventRef { key: string; label: string; option: string; optionIndex: number; defaultIndex?: number }
 export const defaultOption = (e: EventRef) => e.defaultIndex ?? 0;
 /** An earlier stage of a chain with an outcome that ends it: each option's share of outcomes that continue, and the option taken. */
@@ -264,7 +265,7 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
       const how = [nOut > 1 ? `one of ${nOut} outcomes` : '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : '',
         extra.chain?.exits?.length ? 'an earlier stage can end the chain' : ''].filter(Boolean).join(', ');
       out.push({ kind: ev.kind, skillId: id, gold: false, circle: false, pObtain: pFire * p, hintLevels: levels(id), isChoice: nChoices > 1 && !inAll,
-        event: { key: `${keyPrefix}:${ev.kind}:${ev.index}`, label: `${owner}'s ${name.charAt(0).toLowerCase()}${name.slice(1)}`, option: nChoices > 1 ? `option ${ci + 1}` : '', optionIndex: ci },
+        event: { key: `${keyPrefix}:${ev.kind}:${ev.index}`, label: `${owner}'s ${name.charAt(0).toLowerCase()}${name.slice(1)}`, option: nChoices > 1 && !inAll ? `option ${ci + 1}` : '', optionIndex: ci },
         detail: `${name}${how ? ` (${how})` : ''}`, ...(how ? { note: how } : {}), roll, ...extra });
     }
   });

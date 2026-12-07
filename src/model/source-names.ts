@@ -1,9 +1,9 @@
 // How the page names where a skill comes from. The prioritized skills dialog, its skill tooltips and Target coverage
 // all name a source with these, so one source reads the same in each.
 
-/** The event a source is on: its label, its option's description, empty for an event without a choice, and the option's place. */
+/** The event a source is on: its label, its option's description, empty when the option makes no difference to the skill, and the option's place. */
 export interface EventPlace { label: string; option: string; optionIndex: number }
-/** The option a source is on, such as `option 2`, or null for an event without a choice of options. */
+/** The option a source is on, such as `option 2`, or null when the option makes no difference to the skill. */
 export const optionName = (e: EventPlace) => e.option ? `option ${e.optionIndex + 1}` : null;
 /** An event's label without its card's title, such as `Sweep Tosho's chain event 1 "…"`. */
 export const eventName = (label: string) => label.replace(/^\[[^\]]*\] /, '');

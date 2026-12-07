@@ -48,7 +48,7 @@ export function estimateSources(before: RunPlan, after: RunPlan): [Map<number, S
 }
 const refOf = (s: SkillSource): SourceRef => ({ skillId: s.skillId, kind: s.kind, detail: s.detail, ...(s.cardName ? { cardName: s.cardName } : {}),
   ...(isEventSource(s) ? { event: { key: s.event.key, label: s.event.label, option: s.event.option, optionIndex: s.event.optionIndex } } : {}) });
-const idOf = (r: SourceRef) => r.event ? `${r.skillId}|${r.event.key}|${r.event.optionIndex}` : `${r.skillId}|${r.kind}|${r.cardName ?? r.detail}`;
+const idOf = (r: SourceRef) => r.event ? `${r.skillId}|${r.event.key}${r.event.option ? `|${r.event.optionIndex}` : ''}` : `${r.skillId}|${r.kind}|${r.cardName ?? r.detail}`;
 /** Each credited source by identity, with its chance; sources sharing one add up. */
 function chances(sources: Map<number, SkillSource[]>) {
   const out = new Map<string, { ref: SourceRef; p: number }>();

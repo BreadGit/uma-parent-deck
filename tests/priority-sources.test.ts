@@ -43,7 +43,8 @@ test('automatic sources retain both hints and events without repeating identical
   const entry = wishlistCandidates([{ card, lb: 4 }], [skill], ctx).find((w) => w.targetId === skill.id)!;
   assert.equal(entry.gated, false);
   assert.match(entry.reason, /Source test card: Hint/);
-  assert.deepEqual(entry.reason.match(/Chain event 1 "Shared reward", option \d/g), ['Chain event 1 "Shared reward", option 1', 'Chain event 1 "Shared reward", option 2'], 'each option once');
+  assert.match(entry.reason, /Source test card: Chain event 1 "Shared reward"(;|$)/, 'every option gives it, so no option is named');
+  assert.equal(entry.reason.match(/Shared reward/g)?.length, 1);
 });
 
 test('trainee and scenario rewards identify their owner and preserve conditions', () => {
