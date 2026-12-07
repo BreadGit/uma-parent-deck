@@ -71,6 +71,19 @@ export async function assertServesThisTree(url) {
 }
 
 /** Waits for a completed search; rejects search failures and held workers. Call it explicitly before asserting on the result. */
+/**
+ * Clicks a prioritized skills action and applies it: it applies at once, or opens a dialog listing what changes, which
+ * this confirms. Returns the dialog's lines, or null when there was none.
+ */
+export async function applyAction(page, locator) {
+  await locator.click();
+  const dialog = page.locator('dialog[data-dialog][open]');
+  if (!await dialog.count()) return null;
+  const lines = { title: await dialog.locator('[data-dialog-title]').innerText(), items: await dialog.locator('[data-dialog-items] li').allInnerTexts() };
+  await dialog.locator('[data-dialog-confirm]').click();
+  return lines;
+}
+
 export async function waitForPlan(page) {
   assert.notEqual(await page.evaluate(() => window.__searchHeld), true, 'release held search before asserting optimizer completion');
   await page.waitForSelector('.results');

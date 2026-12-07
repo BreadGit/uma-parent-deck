@@ -1,6 +1,7 @@
-// The prioritized skills panel's wording, written from the list and from what each action's edit changes. No DOM.
-import { CONTESTED_REQUIRED_MAX, goalChances, REACH_EPSILON, type Action, type Advice, type ChainLoss, type ExtraStatus, type Got, type ListChange, type PriorityList, type RunEdit, type SourceChange, type StillSource, type UnlistedReason } from '../model/run.ts';
-import { preferredWeight, type WhiteTarget } from '../model/goal-input.ts';
+// The prioritized skills panel's wording, written from the list and from what an action's edit changes. No DOM.
+import { CONTESTED_REQUIRED_MAX, goalChances, REACH_EPSILON, type Advice, type ChainLoss, type ExtraStatus, type HeldItem, type PanelAction, type PriorityList, type StillSource, type TargetEdit, type UnlistedReason } from '../model/run.ts';
+import type { Effect, SourceEffect } from '../model/edit-effects.ts';
+import type { WhiteTarget } from '../model/goal-input.ts';
 import type { WishlistEntry, WishlistEvent } from '../model/deck.ts';
 import { defaultOption } from '../model/sparks.ts';
 import { PRIORITIZED_SKILLS_MAX } from '../model/rules.ts';
@@ -14,51 +15,15 @@ export const eventNames = (labels: readonly string[]) => AND.format(labels.map(e
 export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const PART = ' (part of the time)';
 export const stillName = (s: StillSource) => `${eventName(s.label)}${s.partly ? PART : ''}`;
-/** An event in a skill's change line, naming the form it gives when that is not the entry's own skill, and whether the run reaches it only part of the time. */
-function eventNote(e: WishlistEvent, w: WishlistEntry, names: Names, partly = false) {
-  const notes = [...(e.skillId != null && e.skillId !== w.skillId ? [`gives ${names.skill(e.skillId)}`] : []), ...(partly ? ['part of the time'] : [])];
-  return `${eventName(e.label)}${notes.length ? ` (${notes.join(', ')})` : ''}`;
-}
 /** What a targeted skill with no source left in the deck still gets. */
 export const noSource = (w: Pick<WishlistEntry, 'hints'>) => w.hints ? 'only hints' : 'no source in this deck';
-
-/** `, which ends the card's chain` when the option the run takes after the edit at a chain event can end that chain. */
-function endsChain(e: WishlistEvent, change: ListChange) {
-  const to = change.steered.find((x) => x.key === e.key)?.to ?? e.optionIndex, go = e.chain?.continues?.[to];
-  if (go === undefined || go >= 1) return '';
-  return go === 0 ? ", which ends the card's chain" : ", which can end the card's chain";
-}
-/** One line per skill whose sources the edit changes, the action's own skill first. */
-function sourceLines(change: ListChange, subject: number | null, names: Names): string[] {
-  const option = (key: string) => { const s = change.steered.find((x) => x.key === key); return s ? `, option ${s.to + 1} instead of option ${s.from + 1}` : ''; };
-  const line = (c: SourceChange) => {
-    const parts: string[] = [], named = (e: WishlistEvent) => eventNote(e, c.entry, names);
-    const gotName = (g: Got) => eventNote(g.event, c.entry, names, g.reach < 1 - REACH_EPSILON);
-    if (c.lost.length) parts.push(`loses ${AND.format(c.lost.map(named))}`);
-    if (c.less.length) parts.push(`gets ${AND.format(c.less.map((g) => named(g.event)))} less often`);
-    if (c.gained.length) parts.push(`gets ${AND.format(c.gained.map((e) => `${named(e)}${option(e.key)}${endsChain(e, change)}`))}`);
-    if (c.more.length) parts.push(`gets ${AND.format(c.more.map((g) => named(g.event)))} more often`);
-    if (c.lost.length) {
-      const still = [...c.still.map(gotName), ...(c.entry.isTarget ? c.entry.others ?? [] : [])];
-      if (still.length) parts.push(`still gets it from ${AND.format(still)}`);
-      else if (c.entry.isTarget) parts.push(`then gets ${noSource(c.entry)}`);
-    }
-    return `${entryName(c.entry)}: ${parts.join('; ')}.`;
-  };
-  const own = change.sources.filter((c) => c.entry.key === subject), rest = change.sources.filter((c) => c.entry.key !== subject);
-  return [...own, ...rest].map(line);
-}
-/**
- * What an edit changes besides what its lead sentence says: entries it lists or that leave the list, the action's own
- * skill first, and every source change. `said` holds the entries the lead sentence names, and `added` marks a lead
- * sentence that lists one.
- */
-export function changeLines(change: ListChange, subject: number | null, names: Names, said: ReadonlySet<number> = new Set(), added = false): string[] {
-  const listed = change.listed.filter((w) => !said.has(w.key)).sort((a, b) => Number(b.key === subject) - Number(a.key === subject));
-  const removed = new Set(change.removed.map((w) => w.key));
-  const left = change.unlisted.filter((w) => !removed.has(w.key) && !said.has(w.key));
-  return [...(listed.length ? [`${added ? 'Also lists' : 'Lists'} ${AND.format(listed.map(entryName))}.`] : []),
-    ...(left.length ? [`${AND.format(left.map(entryName))} ${left.length === 1 ? 'leaves' : 'leave'} the list.`] : []), ...sourceLines(change, subject, names)];
+/** A share of runs as a percentage, with `digits` more decimals than the default. */
+const percent = (p: number, digits = 0) => p <= 0 ? '0%' : `${(p * 100).toFixed(Math.min(3, (p >= 0.1 ? 0 : p >= 0.01 ? 1 : 2) + digits))}%`;
+/** Two chances as percentages, with as many decimals as it takes to tell them apart. */
+function percents(a: number, b: number): [string, string] {
+  let digits = 0;
+  while (digits < 3 && percent(a, digits) === percent(b, digits)) digits++;
+  return [percent(a, digits), percent(b, digits)];
 }
 
 /** Names the panel needs to describe an edit: entries by key, skills and target families by id, and the saved targets. */
@@ -80,51 +45,26 @@ export function panelNames(list: PriorityList, base: Omit<Names, 'entry'>): Name
     family: (id) => { const w = shown(id) ?? list.entries.get(id); return w ? entryName(w) : base.family(id); },
   };
 }
-const weight = (priority: number) => String(preferredWeight(priority));
-/** The edit itself, as one sentence. */
-export function editText(edit: RunEdit, names: Names): string {
-  if (edit.kind === 'extras') {
-    const { add, at } = edit, others = edit.remove.filter((k) => k !== at).map(names.entry);
-    const also = others.length ? ` and removes ${AND.format(others)}` : '';
-    if (add !== undefined && at !== undefined) return `Replaces ${names.entry(at)} with ${names.entry(add)} in the list${also}.`;
-    if (add !== undefined) return `Adds ${names.entry(add)} to the list${also}.`;
-    return `Removes ${AND.format(edit.remove.map(names.entry))} from the list.`;
-  }
-  const name = names.family(edit.id), saved = names.target(edit.id), above = edit.before === undefined ? '' : names.family(edit.before);
-  if (edit.role === 'required') return saved ? `Makes ${name} a required target at ${saved.stars}★+ in ${TITLE.goal}.` : `Adds ${name} to ${TITLE.goal} as a required target at 2★+.`;
-  const priority = (edit.before === undefined ? undefined : names.target(edit.before)?.priority) ?? saved?.priority ?? 0;
-  if (!saved) return `Adds ${name} to ${TITLE.goal} as a preferred target at priority ${priority}${above ? `, just above ${above}` : ''}.`;
-  const change = priority !== saved.priority ? `, and sets its priority to ${priority} instead of ${saved.priority} (weight ${weight(priority)} instead of ${weight(saved.priority)})` : '';
-  return `Moves ${name} to just above ${above} in ${TITLE.goal}'s preferred targets${change}.`;
-}
-/** An action's full tooltip: the edit, then everything it changes; for an edit to Parent goal, on these cards. */
-export function actionText(action: Action, subject: WishlistEntry, names: Names, opts: { order?: boolean; searches?: boolean } = {}): string {
-  const { edit, change } = action, goal = edit.kind === 'target';
-  const said = new Set(edit.kind === 'extras' ? [...edit.remove, ...(edit.add === undefined ? [] : [edit.add])] : []);
-  const lines = [editText(edit, names)];
-  if (opts.order) lines.push(`More than ${CONTESTED_REQUIRED_MAX} required targets would then compete for events, so the tool keeps ${TITLE.goal}'s order.`);
-  const outcome = changeLines(change, subject.key, names, said, edit.kind === 'extras' && edit.add !== undefined);
-  lines.push(...(goal && outcome.length ? ['With these cards:', ...outcome] : outcome));
-  if (goal && opts.searches) lines.push('The deck search then runs again for the changed goal and may pick other cards.');
-  return lines.join('\n');
-}
-
 /** Why the game leaves `name` out for want of room. */
 export function fullText(name: string, lists: readonly string[], free: number): string {
   if (!lists.length) return `The game takes ${PRIORITIZED_SKILLS_MAX} skills and the list is full.`;
   return `The game takes ${PRIORITIZED_SKILLS_MAX} skills, and the list has room for ${free} more. Adding ${name} also lists ${AND.format(lists)}, so it needs ${lists.length + 1}.`;
 }
 
-/** Why the tool kept `by` over `name` when both are required. */
-export function decidedText(name: string, by: string, advice: Extract<Advice, { kind: 'decided' }>): string {
+/**
+ * Why the tool kept `by` over `name` when both are required. The chances are those the tool compared: each order's list of
+ * targeted skills alone, as the deck search scores it and as Parent goal shows a fallback's chance.
+ */
+export function decidedText(name: string, by: string, advice: Extract<Advice, { kind: 'decided' }>, extrasListed: boolean): string {
   const head = `${name} and ${by} are both required, and the tool kept ${by}`, { kept, other } = advice;
-  if (!kept || !other) return `${head}, which gives the better parent goal chance${advice.targetsOnly ? ' for the targeted skills alone; with your extras listed, keeping ' + name + ' would give a better one' : ''}.`;
-  if (kept.count !== other.count) return `${head}, which can meet ${kept.count} of ${kept.total} parent goal parts against ${other.count} with ${name} kept instead.`;
+  const alone = extrasListed ? 'for the targeted skills alone, without your extras' : 'for the targeted skills alone';
+  if (!kept || !other) return `${head}, which gives the better parent goal chance ${alone}.`;
+  if (kept.count !== other.count) return `${head}: ${alone}, it can meet ${kept.count} of ${kept.total} parent goal parts against ${other.count} with ${name} kept instead.`;
   const [k, o] = goalChances(kept, other);
-  if (k === o) return kept.preferred > other.preferred ? `${head}: both give a parent goal chance of ${k}, and keeping ${by} gives more preferred sparks.`
-    : `${head}: both round to a parent goal chance of ${k}, and keeping ${by} gives the slightly higher one.`;
-  if (kept.count === kept.total) return `${head}, which gives a parent goal chance of ${k} against ${o} with ${name} kept instead.`;
-  return `${head}: neither can meet the whole parent goal, and keeping ${by} gives a ${k} chance of meeting ${kept.count} of ${kept.total} parent goal parts against ${o} with ${name} kept instead.`;
+  if (k === o) return kept.preferred > other.preferred ? `${head}: ${alone}, both give a parent goal chance of ${k}, and keeping ${by} gives more preferred sparks.`
+    : `${head}: ${alone}, both round to a parent goal chance of ${k}, and keeping ${by} gives the slightly higher one.`;
+  if (kept.count === kept.total) return `${head}, which gives a parent goal chance of ${k} ${alone}, against ${o} with ${name} kept instead.`;
+  return `${head}: neither can meet the whole parent goal, and ${alone}, keeping ${by} gives a ${k} chance of meeting ${kept.count} of ${kept.total} parent goal parts against ${o} with ${name} kept instead.`;
 }
 
 /** What the panel's wording needs besides the list: names, whether a Parent goal edit starts a deck search, and the scenario. */
@@ -136,6 +76,7 @@ export interface TextContext {
 }
 const nameOf = (t: TextContext, key: number) => t.names.entry(key);
 const namesOf = (t: TextContext, keys: readonly number[]) => AND.format(keys.map((k) => nameOf(t, k)));
+const extrasListed = (t: TextContext) => t.list.listed.some((w) => !w.isTarget);
 
 export const option1 = (grandmasters: boolean) => `Independent training takes option 1, the top option, of every event unless a listed skill is on another option${grandmasters ? '' : '; the scenario skill event takes its unaffiliated option instead'}. Guides confirm this for option 1 when nothing is listed; with other skills listed it is assumed.`;
 /** `option 1`, or `the default option` where an event names its own. */
@@ -145,47 +86,33 @@ export function rewardAt(t: TextContext, key: number, at: WishlistEvent | undefi
   const w = t.list.entries.get(key)!;
   return at?.skillId != null && at.skillId !== w.skillId ? `${t.names.skill(at.skillId)} (for ${w.form ?? w.name})` : entryName(w);
 }
-export const describe = (t: TextContext, action: Action, subject: WishlistEntry, opts: { order?: boolean } = {}) =>
-  actionText(action, subject, t.names, { ...opts, searches: t.searches });
 
 /** Whether a swap gets the incoming extra by removing the listed one, on an option the run then takes without a listing. */
-export const removesOnly = (action: Action) => action.edit.kind === 'extras' && action.edit.add === undefined;
-
-/** The skills an action costs an event, besides `w` itself. */
-function costNames(action: Action, w: WishlistEntry) {
-  const change = action.change;
-  return [...new Set(change.sources.filter((c) => c.entry.key !== w.key && (c.lost.length || c.less.length)).map((c) => entryName(c.entry)))];
+export const removesOnly = (edit: { add?: number }) => edit.add === undefined;
+/** A Parent goal edit as the start of a sentence, such as `Moving Maverick ○ to just above Levelheaded in Parent goal`. */
+function editClause(t: TextContext, edit: TargetEdit, w: WishlistEntry) {
+  const name = t.names.family(edit.id), saved = t.names.target(edit.id);
+  if (edit.role === 'required') return saved ? `Making ${name} required` : `Adding ${name} as a required target`;
+  const above = edit.before === undefined ? '' : ` just above ${t.names.family(edit.before)}`;
+  return saved ? `Moving ${name} to${above} in ${TITLE.goal}` : `Adding ${name} to ${TITLE.goal}${above}${w.isTarget ? '' : ' as a preferred target'}`;
 }
-const atCost = (action: Action, w: WishlistEntry) => { const lost = costNames(action, w); return lost.length ? `, at a cost to ${AND.format(lost)}` : ''; };
-/** Where an action moves a target family in Parent goal, for the sentence that sums it up. */
-function moveClause(t: TextContext, edit: RunEdit) {
-  if (edit.kind !== 'target') return '';
-  const name = t.names.family(edit.id), above = edit.before === undefined ? '' : ` just above ${t.names.family(edit.before)}`;
-  return t.names.target(edit.id) ? `Moving ${name} to${above} in ${TITLE.goal}` : `Adding ${name} to ${TITLE.goal}${above}`;
+/** Where the panel offers the Parent goal edit for a skill whose event `holder` keeps from it. */
+function offeredText(t: TextContext, w: WishlistEntry, holder: number, edit: TargetEdit) {
+  const where = t.list.listed.some((x) => x.key === holder) ? '' : ` in ${UNLISTED_TITLE}`;
+  return `${editClause(t, edit, w)} is offered under ${nameOf(t, holder)}${where}.`;
 }
-/**
- * What would get `w` the event `holder` keeps from it, summed up, or why no change in Parent goal can. Empty when the
- * model found no change that gets it the event. The action's own tooltip names every change it makes.
- */
+/** Why the event `holder` keeps from `w` stays with it, and which change the panel offers for it. */
 export function adviceText(t: TextContext, w: WishlistEntry, holder: number, advice: Advice | undefined) {
   const name = entryName(w), by = nameOf(t, holder);
   switch (advice?.kind) {
-    case 'decided': return decidedText(name, by, advice);
-    case 'tied': return `${name} and ${by} are both required, and keeping ${name} gives the same parent goal chance as keeping ${by}, which the tool kept.`;
+    case 'decided': return decidedText(name, by, advice, extrasListed(t));
+    case 'tied': return `${name} and ${by} are both required, and ${extrasListed(t) ? 'for the targeted skills alone, without your extras' : 'for the targeted skills alone'}, keeping ${name} gives the same parent goal chance as keeping ${by}, which the tool kept.`;
     case 'order': return `${name} and ${by} are both required, and with more than ${CONTESTED_REQUIRED_MAX} required targets competing for events the tool keeps them in ${TITLE.goal}'s order.`;
     case 'required': {
-      const rival = nameOf(t, advice.by), rule = `${rival} is required, and required targets keep their events over ${w.isTarget ? 'preferred ones' : 'extras'}.`;
-      const family = advice.action?.edit.kind === 'target' ? t.names.family(advice.action.edit.id) : name;
-      const making = w.isTarget ? `Making ${family} required` : `Adding ${family} as a required target`;
-      const order = `${making} would leave more than ${CONTESTED_REQUIRED_MAX} required targets competing for events, and the tool then keeps ${TITLE.goal}'s order`;
-      if (!advice.action) return advice.order ? `${rule} ${order}, where ${rival} comes first.` : rule;
-      return `${rule} ${advice.order ? `${order}, which` : making} would get it the event${atCost(advice.action, w)}.`;
+      const rule = `${nameOf(t, advice.by)} is required, and required targets keep their events over ${w.isTarget ? 'preferred ones' : 'extras'}.`;
+      return advice.edit ? `${rule} ${offeredText(t, w, holder, advice.edit)}` : rule;
     }
-    case 'raise': {
-      const edit = advice.action.edit, it = edit.kind === 'target' && t.names.family(edit.id) !== name ? name : 'it';
-      if (advice.then === 'full') return `${moveClause(t, edit)} would still leave ${it} off the list: the game takes ${PRIORITIZED_SKILLS_MAX} skills and the list is full.`;
-      return `${moveClause(t, edit)} would ${advice.then === 'listed' ? 'list' : 'get'} ${it}${advice.then === 'default' ? ' without a listing' : ''}${atCost(advice.action, w)}.`;
-    }
+    case 'raise': return offeredText(t, w, holder, advice.edit);
     default: return '';
   }
 }
@@ -199,42 +126,52 @@ function heldWhy(t: TextContext, w: WishlistEntry, holderKey: number, chain: Cha
   if (chain === 'ends') return `the option that gives ${name} would end the chain before the event that gives ${rewardAt(t, holderKey, at)}${w.isTarget ? '' : ', a targeted skill'}`;
   return w.isTarget ? 'they share an event that the run takes one option of' : `${name} shares an event with ${holder}, a targeted skill, and the run takes only one option`;
 }
+/** How targeted skill `w` ranks against `holder` in Parent goal: by role, then priority, then the order listed there. */
+function rankText(t: TextContext, w: WishlistEntry, holderKey: number) {
+  const holder = t.list.entries.get(holderKey), by = nameOf(t, holderKey);
+  if (holder?.role === 'required' && w.role !== 'required') return `${entryName(w)} is a preferred target and ${by} a required one in ${TITLE.goal}`;
+  const mine = w.targetId === null ? undefined : t.names.target(w.targetId)?.priority, theirs = holder?.targetId == null ? undefined : t.names.target(holder.targetId)?.priority;
+  if (w.role === 'preferred' && mine !== undefined && theirs !== undefined && mine !== theirs) return `${entryName(w)} ranks below ${by} in ${TITLE.goal}, at priority ${mine} against ${theirs}`;
+  return `${entryName(w)} comes after ${by} in ${TITLE.goal}`;
+}
 export const heldTip = (t: TextContext, w: WishlistEntry, holderKey: number, chain: ChainLoss | undefined, at: WishlistEvent | undefined) =>
-  w.isTarget ? `${entryName(w)} is a targeted skill below ${nameOf(t, holderKey)} in ${TITLE.goal}, and ${heldWhy(t, w, holderKey, chain, at)}.` : `${sentence(heldWhy(t, w, holderKey, chain, at))}.`;
-/** The action an advice offers, if it gets the skill its event or leaves the outcome to the tool's comparison. */
-export const adviceAction = (advice: Advice | undefined) => advice?.kind === 'raise' && advice.then !== 'full' || advice?.kind === 'required' ? advice.action : null;
+  w.isTarget ? `${rankText(t, w, holderKey)}, and ${heldWhy(t, w, holderKey, chain, at)}.` : `${sentence(heldWhy(t, w, holderKey, chain, at))}.`;
 
-/** A skill a targeted skill keeps from its event, where a change in Parent goal would get it that event; one per edit, so a family's two forms share a chip. */
-export interface HeldItem { w: WishlistEntry; chain?: ChainLoss; at?: WishlistEvent; advice?: Advice; action: Action }
-export function heldItems(list: PriorityList, holderKey: number): HeldItem[] {
-  const lost = list.unlisted.filter((u) => u.reason === 'lost' && u.by === holderKey).map((u) => ({ w: u.entry, chain: u.chain, at: u.at, advice: u.advice }));
-  const blocked = list.extras.flatMap((x) => x.status.kind === 'blocked' && x.status.by === holderKey ? [{ w: x.entry, chain: x.status.chain, at: x.status.at, advice: x.status.advice }] : []);
-  const seen = new Set<string>();
-  return [...lost, ...blocked].flatMap((i) => {
-    const action = adviceAction(i.advice), edit = JSON.stringify(action?.edit);
-    if (!action || seen.has(edit)) return [];
-    seen.add(edit);
-    return [{ ...i, action }];
-  });
+/** What an action's button says it does; the confirmation dialog's title asks it. */
+export function actionLabel(t: TextContext, action: PanelAction) {
+  const name = nameOf(t, action.key);
+  switch (action.kind) {
+    case 'add': return `Add ${name} to the list`;
+    case 'remove': return `Remove ${name} from the list`;
+    case 'swap': return removesOnly(action.edit) ? `Remove ${nameOf(t, action.other)} to get ${name}` : `List ${name} instead of ${nameOf(t, action.other)}`;
+    case 'goal': {
+      const edit = action.edit, family = t.names.family(edit.id), w = t.list.entries.get(action.key);
+      if (edit.role === 'required') return w?.isTarget ? `Make ${family} required` : `Add ${family} as a required target`;
+      const above = edit.before === undefined ? '' : ` above ${t.names.family(edit.before)}`;
+      return t.names.target(edit.id) ? `Move ${family}${above} in ${TITLE.goal}` : `Add ${family} to ${TITLE.goal}${above}`;
+    }
+  }
 }
-export const heldChipTip = (t: TextContext, holderKey: number, { w, chain, at, advice, action }: HeldItem) => `${heldTip(t, w, holderKey, chain, at)}\n${describe(t, action, w,
-  advice?.kind === 'required' ? { order: !!advice.order } : {})}`;
-export function heldChipLabel(t: TextContext, { w, action }: HeldItem) {
-  const edit = action.edit;
-  if (edit.kind !== 'target') return entryName(w);
-  const name = t.names.family(edit.id);
-  if (edit.role === 'required') return w.isTarget ? `Make ${name} required` : `Add ${name} as a required target`;
-  const above = edit.before === undefined ? '' : ` above ${t.names.family(edit.before)}`;
-  return t.names.target(edit.id) ? `Move ${name}${above} in ${TITLE.goal}` : `Add ${name} to ${TITLE.goal}${above}`;
-}
+/** A Parent goal chip's tooltip: what it does, then why the skill is where it is. */
+export const heldChipTip = (t: TextContext, holderKey: number, { w, chain, at, edit }: HeldItem) =>
+  `${actionLabel(t, { kind: 'goal', key: w.key, other: holderKey, edit, target: w.isTarget })}. ${heldTip(t, w, holderKey, chain, at)}`;
 /** Why an extra the run gets beside entry `key` needs no listing. */
 export function comesWithText(t: TextContext, key: number) {
   const w = t.list.entries.get(key)!;
   return t.list.listed.includes(w) ? `On the same option as ${entryName(w)}, so the run gets both from that one listing.`
     : `On the same option as ${entryName(w)}, ${defaultLabel(w)} of its event, which the run takes without a listing, so it gets both.`;
 }
-export const swapLabel = (t: TextContext, key: number, w: WishlistEntry, action: Action) =>
-  removesOnly(action) ? `Remove ${nameOf(t, key)} to get ${entryName(w)}` : `List ${entryName(w)} instead of ${nameOf(t, key)}`;
+/** Why an extra competes with listed extra `other` for an event. */
+function swapWhy(t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'swap' }>) {
+  const other = nameOf(t, status.with), name = entryName(w);
+  return status.chain === 'ended' ? `${other}'s option ends the chain before the event that gives ${name}`
+    : status.chain === 'ends' ? `the option that gives ${name} would end the chain before the event that gives ${rewardAt(t, status.with, status.at)}`
+    : `it shares an event with ${other}, and the run takes only one of its options`;
+}
+export const swapLabel = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'swap' }>) =>
+  actionLabel(t, { kind: 'swap', key: w.key, other: status.with, edit: status.edit });
+/** A swap button's tooltip: what it does, then why the two skills compete. */
+export const swapTip = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'swap' }>) => `${swapLabel(t, w, status)}. ${sentence(swapWhy(t, w, status))}.`;
 /** Why a targeted skill on its event's default option is listed: to keep a lower listed skill from taking that event. */
 export function keepsText(t: TextContext, w: WishlistEntry): string | null {
   if (!w.isTarget || w.events.some((e) => e.optionIndex !== defaultOption(e))) return null;
@@ -296,8 +233,8 @@ export function lostWarning(t: TextContext, lost: Lost[]) {
   const items = lost.map((u) => `${entryName(u.entry)} (${lostLabel(t, u)})`).join(', ');
   const kinds = new Set(lost.map((x) => x.advice?.kind));
   const notes = [kinds.has('raise') ? "Consider changing their order if that isn't what you want." : '',
-    kinds.has('decided') ? 'Where both are required, the tool kept the skill that gives the better parent goal chance.' : '',
-    kinds.has('tied') ? 'Where both are required and give the same parent goal chance, the tool kept one of them.' : '',
+    kinds.has('decided') ? `Where both are required, the tool kept the skill that gives the better parent goal chance for the targeted skills alone${extrasListed(t) ? ', without your extras' : ''}.` : '',
+    kinds.has('tied') ? `Where both are required and give the same parent goal chance for the targeted skills alone${extrasListed(t) ? ', without your extras' : ''}, the tool kept one of them.` : '',
     kinds.has('order') ? `Where both are required and more than ${CONTESTED_REQUIRED_MAX} required targets compete for events, the tool keeps ${TITLE.goal}'s order.` : '',
     kinds.has('required') ? 'Required targets keep their events over preferred ones.' : ''].filter(Boolean).join(' ');
   const to = lost.some((x) => amongRequired(x.advice)) ? 'other targeted skills' : 'higher targeted skills';
@@ -320,14 +257,15 @@ function lostTip(t: TextContext, u: Lost) {
   const still = u.still ? ` The run still gets this skill from ${AND.format(u.still.map(stillName))}.` : '';
   return `${why}${still}${advice ? ` ${advice}` : ''}`;
 }
-/** Where a targeted skill with no event choice can come from. */
-function hintsSources(w: WishlistEntry) {
-  const from = [...(w.others ?? []), ...(w.hints ? ['hints'] : [])];
+/** Where a targeted skill with no event choice can come from: chain events it gets on every option, as often as the run reaches them, its other sources, and hints. */
+function hintsSources(t: TextContext, w: WishlistEntry) {
+  const reached = (w.reached ?? []).filter((e) => (t.list.reach.get(e.key) ?? 1) > 0);
+  const from = [...reached.map((e) => `${eventName(e.label)}${(t.list.reach.get(e.key) ?? 1) < 1 - REACH_EPSILON ? PART : ''}`), ...(w.others ?? []), ...(w.hints ? ['hints'] : [])];
   return from.length ? `It can come from ${AND.format(from)}.` : 'This deck gives it no source.';
 }
 /** A row of the unlisted targets table: its reason's short label and tooltip. */
 export const REASONS: Record<UnlistedReason | 'overflow', { label: (t: TextContext, u: Lost) => string; tip: (t: TextContext, u: Lost) => string }> = {
-  hints: { label: () => 'no event choice', tip: (_, u) => `No event in this deck offers this skill as an option to choose, so listing it changes nothing. ${hintsSources(u.entry)}` },
+  hints: { label: () => 'no event choice', tip: (t, u) => `No event in this deck offers this skill as an option to choose, so listing it changes nothing. ${hintsSources(t, u.entry)}` },
   first: { label: (_, u) => `already ${defaultLabel(u.entry)}`, tip: (t, u) => `${option1(t.grandmasters)} This skill is on ${defaultLabel(u.entry)}, so the run gets it without a listing.${u.partial ? PARTIAL : ''}` },
   along: { label: (t, u) => `comes with ${nameOf(t, u.by!)}`, tip: (t, u) => `The option ${nameOf(t, u.by!)} takes at this event also gives this skill, so it needs no listing of its own.${u.partial ? PARTIAL : ''}` },
   lost: { label: lostLabel, tip: lostTip },
@@ -343,21 +281,67 @@ export const UNLISTED_TITLE = 'Targeted skills not listed';
 /** Why an extra the list keeps from its events is not offered to add, and where its action is. */
 export function keptOffTip(t: TextContext, w: WishlistEntry, status: ExtraStatus) {
   if (status.kind === 'swap') {
-    const other = nameOf(t, status.with), name = entryName(w);
-    const why = status.chain === 'ended' ? `${other}'s option ends the chain before the event that gives ${name}`
-      : status.chain === 'ends' ? `the option that gives ${name} would end the chain before the event that gives ${rewardAt(t, status.with, status.at)}`
-      : `it shares an event with ${other}, and the run takes only one of its options`;
-    return `${sentence(why)}. ${removesOnly(status.action) ? `Removing ${other}` : `Listing it instead of ${other}`} is offered under ${other}.`;
+    const other = nameOf(t, status.with);
+    return `${sentence(swapWhy(t, w, status))}. ${removesOnly(status.edit) ? `Removing ${other}` : `Listing it instead of ${other}`} is offered under ${other}.`;
   }
   if (status.kind === 'blocked') {
-    const advice = adviceText(t, w, status.by, status.advice), action = adviceAction(status.advice);
-    const where = t.list.listed.some((x) => x.key === status.by) ? '' : ` in ${UNLISTED_TITLE}`;
-    return `${heldTip(t, w, status.by, status.chain, status.at)}${advice ? ` ${advice}` : ''}${action ? ` That change is offered under ${nameOf(t, status.by)}${where}.` : ''}`;
+    const advice = adviceText(t, w, status.by, status.advice);
+    return `${heldTip(t, w, status.by, status.chain, status.at)}${advice ? ` ${advice}` : ''}`;
   }
   return 'Listing it would get it no event with this list: skills listed above it keep every event that gives it.';
 }
-/** An addable extra's button tooltip. */
+/** The options that give an extra, and how often the run reaches each when that is not every run. */
+function optionsText(t: TextContext, w: WishlistEntry) {
+  return AND.format(w.events.map((e) => {
+    const reach = t.list.reach.get(e.key) ?? 1;
+    return `option ${e.optionIndex + 1} of ${eventName(e.label)}${reach < 1 - REACH_EPSILON ? `, which the run reaches on ${percent(reach)} of runs` : ''}`;
+  }));
+}
+/** An addable extra's button tooltip: what it does, and where the skill is. */
 export const addTip = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'add' | 'full' }>) =>
-  status.kind === 'full' ? fullText(entryName(w), status.lists.map((k) => nameOf(t, k)), status.free) : describe(t, status.action, w);
+  status.kind === 'full' ? fullText(entryName(w), status.lists.map((k) => nameOf(t, k)), status.free) : `Adds ${entryName(w)} to the list. It is ${optionsText(t, w)}.`;
 
+/** One effect of an edit as a sentence; sources are worded per skill by `effectLines`. */
+function effectSentence(t: TextContext, e: Exclude<Effect, SourceEffect>): string {
+  const family = (id: number) => t.names.family(id), place = (above: number | null) => above === null ? `at the end of ${TITLE.goal}'s targets` : `just above ${family(above)}`;
+  switch (e.kind) {
+    case 'target-added': return e.role === 'required' ? `Adds ${family(e.id)} to ${TITLE.goal} as a required target at ${e.stars}★+, ${place(e.above)}.`
+      : `Adds ${family(e.id)} to ${TITLE.goal} as a preferred target at priority ${e.priority}, ${place(e.above)}.`;
+    case 'target-role': return e.to === 'required' ? `Makes ${family(e.id)} a required target at ${e.stars}★+ in ${TITLE.goal}.` : `Makes ${family(e.id)} a preferred target in ${TITLE.goal}.`;
+    case 'target-moved': return `Moves ${family(e.id)} to ${place(e.above)} in ${TITLE.goal}.`;
+    case 'target-priority': return `Sets ${family(e.id)}'s priority to ${e.to} instead of ${e.from}.`;
+    case 'extra-dropped': return `Removes ${nameOf(t, e.key)} from the extras you added; the list leaves it out now.`;
+    case 'extra-waiting': return `Saves ${nameOf(t, e.key)} among the extras you added, though the list leaves it out.`;
+    case 'listed': return `Lists ${nameOf(t, e.key)}.`;
+    case 'unlisted': return `Takes ${nameOf(t, e.key)} off the list.`;
+    case 'list-order': return `The list then reads: ${e.keys.map((k) => nameOf(t, k)).join(', ')}.`;
+    case 'goal-order-kept': return `More than ${CONTESTED_REQUIRED_MAX} required targets then compete for events, so the tool keeps them in ${TITLE.goal}'s order.`;
+  }
+}
+const sourcePlace = (e: SourceEffect) => e.source.event ? `${eventName(e.source.event.label)}, option ${e.source.event.optionIndex + 1}` : e.source.detail;
+/** One line per skill whose sources change, in the effects' order, after a sentence for each other effect. */
+export function effectLines(t: TextContext, effects: readonly Effect[]): string[] {
+  const lines = effects.filter((e): e is Exclude<Effect, SourceEffect> => e.kind !== 'source').map((e) => effectSentence(t, e));
+  const bySkill = new Map<number, SourceEffect[]>();
+  for (const e of effects) if (e.kind === 'source') bySkill.set(e.source.skillId, [...(bySkill.get(e.source.skillId) ?? []), e]);
+  for (const [skillId, changes] of bySkill) {
+    const gets = changes.filter((c) => c.before === 0), loses = changes.filter((c) => c.after === 0), shifts = changes.filter((c) => c.before > 0 && c.after > 0);
+    const parts = [...(gets.length ? [`gets ${AND.format(gets.map((c) => `${sourcePlace(c)} (${percent(c.after)} chance)`))}`] : []),
+      ...(loses.length ? [`loses ${AND.format(loses.map((c) => `${sourcePlace(c)} (${percent(c.before)} chance)`))}`] : []),
+      ...shifts.map((c) => { const [from, to] = percents(c.before, c.after); return `${sourcePlace(c)} ${c.after < c.before ? 'drops' : 'rises'} from ${from} to ${to} chance`; })];
+    lines.push(`${t.names.skill(skillId)}: ${parts.join('; ')}.`);
+  }
+  return lines;
+}
+/** The confirmation dialog for an action whose edit changes more than its label names. */
+export interface ConfirmText { title: string; intro: string[]; items: string[]; note: string | null }
+export function confirmText(t: TextContext, action: PanelAction, effects: readonly Effect[], opts: { gains: boolean; relabeled: boolean; search: boolean }): ConfirmText {
+  const intro = [...(opts.relabeled ? ['The saved run changed since the panel was drawn, so this is worked out for the run as saved now.'] : []),
+    ...(action.kind !== 'remove' && !opts.gains ? [`This gets ${nameOf(t, action.key)} no new source with these cards.`] : [])];
+  const items = effectLines(t, effects);
+  return { title: `${actionLabel(t, action)}?`, intro: [...intro, items.length ? (action.kind === 'goal' ? 'With these cards, it changes:' : 'It changes:') : 'It changes nothing else in the estimate.'],
+    items, note: opts.search ? 'The deck search then runs again for the changed goal and may pick other cards.' : null };
+}
+
+export const EMPTY_LIST = 'Nothing needs listing: no event in this deck needs steering for the targeted skills.';
 export const panelTip = (grandmasters: boolean) => `Enter these in independent training's prioritized skills, in this order. ${option1(grandmasters)} So the list holds the skills that move the run off that option, and a targeted skill on it only when a lower entry would otherwise take its event. Targeted skills come from ${TITLE.goal}, in its order, except that where up to ${CONTESTED_REQUIRED_MAX} required targets compete for events, the tool keeps the order that gives the better parent goal chance; change targeted skills there. Below the list, add other skills from this deck; the deck search does not consider them.`;

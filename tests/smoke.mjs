@@ -1,6 +1,6 @@
 // Checks editor flows with search held pending, then completes a real search and checks six widths in both themes.
 import assert from 'node:assert/strict';
-import { assertFieldsMatchState, BASE_URL as url, launchBrowser, openApp, settled, waitForPlan } from './browser-fields.mjs';
+import { applyAction, assertFieldsMatchState, BASE_URL as url, launchBrowser, openApp, settled, waitForPlan } from './browser-fields.mjs';
 import { holdSearch, releaseSearch } from './browser-search.mjs';
 import { scenarioLinkCardIds, STATE_KEY } from '../src/state.ts';
 import { loadData } from '../src/data.ts';
@@ -613,7 +613,7 @@ await assertFieldsMatchState(page, 'after the native worker publishes the comple
 const addButton = page.locator('[data-wl-pool] [data-action="wl-add"]:not([disabled])').first();
 await addButton.waitFor({ timeout: 10_000 });
 const added = await addButton.getAttribute('data-id');
-await addButton.click();
+await applyAction(page, addButton);
 await savedState(`st.run.addedExtras.at(-1) === ${added}`);
 await settled(page);
 assert.equal(await page.locator(`.wishlist li[data-wl-key="${added}"][data-wl-role="extra"]`).count(), 1, 'the added extra is listed');
@@ -621,14 +621,14 @@ const swapChip = page.locator(`.wishlist [data-action="wl-swap"][data-for="${add
 let listedExtra = added;
 if (await swapChip.count()) {
   const alternative = await swapChip.getAttribute('data-id'), removesOnly = (await swapChip.getAttribute('aria-label')).startsWith('Remove ');
-  await swapChip.click();
+  await applyAction(page, swapChip);
   await savedState(`${removesOnly ? '!' : ''}st.run.addedExtras.includes(${alternative}) && !st.run.addedExtras.includes(${added})`);
   await settled(page);
   listedExtra = removesOnly ? null : alternative;
 }
 await assertFieldsMatchState(page, 'after adding and swapping an extra');
 if (listedExtra !== null && await page.locator(`.wishlist li[data-wl-key="${listedExtra}"]`).count()) {
-  await page.click(`.wishlist [data-action="wl-remove"][data-id="${listedExtra}"]`);
+  await applyAction(page, page.locator(`.wishlist [data-action="wl-remove"][data-id="${listedExtra}"]`));
   await savedState(`!st.run.addedExtras.includes(${listedExtra})`);
   await settled(page);
   assert.equal(await page.locator(`.wishlist li[data-wl-key="${listedExtra}"]`).count(), 0, 'a removed extra leaves the list');

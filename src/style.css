@@ -115,6 +115,12 @@ dialog.dialog { border: 1px solid var(--line); border-radius: var(--radius-lg); 
 dialog.dialog::backdrop { background: var(--backdrop); }
 dialog.dialog p { margin: 0 0 14px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+dialog.dialog-changes { max-width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+dialog.dialog-changes h2 { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+dialog.dialog-changes p { margin: 0 0 10px; }
+dialog.dialog-changes ul { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+dialog.dialog-changes [data-dialog-note] { color: var(--muted); font-size: 0.9em; }
+dialog.dialog-changes .dialog-actions { position: sticky; bottom: -16px; margin: 0 -18px -16px; padding: 10px 18px 16px; background: var(--panel); }
 
 /* layout utilities, so templates carry no inline styles */
 /* `input.wide` outranks the input[type=...] rule above, which would otherwise keep the 200px cap */

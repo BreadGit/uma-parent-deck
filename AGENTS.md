@@ -70,10 +70,12 @@ help icon and the same pin and close behavior for every tooltip. Prevent invalid
 removing shortcuts or accessibility features to avoid mistakes. Merges and rewrites keep the behavior
 of both sides; report any behavior removed.
 
-An action does exactly what its label and tooltip say, and its text names everything the action costs.
-Make each action one edit to saved state, apply that edit to the latest save when it is clicked, and
-write its text from the difference the edit makes to the plan. For example, a prioritized skills swap
-lists every skill that then loses or gains an event, and keeps an extra another tab saved since.
+An action's label and tooltip describe the current plan and what the action does; they do not forecast its
+side effects. Make each action one edit to saved state. On click, take the latest save and work out
+everything the edit changes in the full estimate. Apply it at once when the only change is the one its label
+names and the edit gets its skill something; otherwise show the changes in a dialog with Apply and Cancel,
+and change nothing until the user confirms. For example, a prioritized skills swap that costs another skill its event lists that loss before
+applying, and keeps an extra another tab saved since.
 
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and

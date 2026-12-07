@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, suite } from 'node:test';
 import { defaultState, STATE_KEY } from '../src/state.ts';
 import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
-import { assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
+import { applyAction, assertFieldsMatchState, settled, waitForPlan } from './browser-fields.mjs';
 import { data, fresh, editor, state, trainee, target, pin, coverage, inventoryFile, noCards, predictions, openDetails, fujiState, fujiReferencePercent } from './browser-fixtures.mjs';
 
 suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_TEST_CONCURRENCY ?? 2) }, () => {
@@ -200,7 +200,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.equal(await page.locator('.deck .slot').count(), 6);
     assert.equal(await page.locator('[data-wl-locked]').count(), 0, 'the list unlocks once the search publishes');
     const published = await position();
-    await page.locator('[data-action="wl-add"]:not([disabled])').first().click();
+    await applyAction(page, page.locator('[data-action="wl-add"]:not([disabled])').first());
     assert.ok(Math.abs(await position() - published) <= 1, 'adding an extra does not collapse the content above the editor');
     assert.equal(await page.evaluate(() => window.searchWorkers.length), 2, 'adding an extra starts no search');
     await assertFieldsMatchState(page, 'after debounced search and adding an extra');
@@ -232,87 +232,190 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     assert.deepEqual((await state(page)).run.addedExtras, saved.run.addedExtras, 'the saved ids are kept even where they name targets');
     const add = page.locator('[data-wl-pool] [data-action="wl-add"]:not([disabled])').first();
     const key = await add.getAttribute('data-id');
-    await add.click();
+    await applyAction(page, add);
     assert.equal(await page.locator(`.wishlist li[data-wl-key="${key}"][data-wl-role="extra"]`).count(), 1, 'an added extra is listed after the targets');
-    await page.click(`[data-action="wl-remove"][data-id="${key}"]`);
+    await applyAction(page, page.locator(`[data-action="wl-remove"][data-id="${key}"]`));
     assert.equal(await page.locator(`.wishlist [data-wl-key="${key}"]`).count(), 0, 'a removed extra leaves the list');
     assert.equal(await page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${key}"]`).count(), 1, 'and returns to the pool');
     await assertFieldsMatchState(page, 'after adding and removing an extra');
   });
 
 
-  test('prioritized skills actions change the list as their tooltips say, applied to the latest save', async (t) => {
-    const skill = (name) => data.skills.find((s) => s.name === name && !s.unreleasedEn).id;
-    const [maverick, levelheaded, luckySeven, countermeasure] = ['Maverick ○', 'Levelheaded', 'Lucky Seven', 'Countermeasure'].map(skill);
-    const sweep = [20023, 20009, 20055, 30107, 30137, 30078];
+  /** The Sweep Tosho deck with all six cards pinned, and `targets` and `extras` by skill name. */
+  function sweepState(targets, extras = []) {
     const saved = defaultState(data, GRANDMASTERS);
     saved.inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
     saved.run.traineeCardId = 102001;
     saved.run.traineeStars = 4;
-    saved.run.pinnedIds = sweep;
-    saved.run.addedExtras = [maverick];
-    const page = await fresh(t, saved);
+    saved.run.pinnedIds = [20023, 20009, 20005, 30107, 30137, 30078];
+    saved.run.targets = targets.map(([name, role, priority = 0]) => ({ id: skillId(name), role, stars: 2, priority }));
+    saved.run.addedExtras = extras.map(skillId);
+    return saved;
+  }
+  const skillId = (name) => data.skills.find((s) => s.name === name && !s.unreleasedEn).id;
+  /** Helpers for the prioritized skills actions on `page`: the dialog an action opens, and the list it says follows. */
+  function actions(page) {
+    const dialog = page.locator('dialog[data-dialog][open]');
     const listed = () => page.locator('.wishlist > li .wl-name').allInnerTexts();
-    const names = (text) => text.split(/, and | and |, /);
-    /** The list a tooltip says its action leads to, from its lead sentence and the lines on entries listed or leaving. */
-    function claimed(before, tip) {
+    const run = async () => { const { targets, addedExtras } = (await state(page)).run; return { targets, addedExtras }; };
+    async function open(locator) {
+      await locator.click();
+      await dialog.waitFor();
+      return { title: await dialog.locator('[data-dialog-title]').innerText(), intro: await dialog.locator('[data-dialog-intro]').allInnerTexts(), items: await dialog.locator('[data-dialog-items] li').allInnerTexts() };
+    }
+    const close = async (button) => { await dialog.locator(button).click(); await dialog.waitFor({ state: 'detached' }); };
+    /** The list a dialog's lines say applying leads to. */
+    const predicted = (before, items) => {
       const out = new Set(before);
-      for (const line of tip.split('\n')) {
+      for (const line of items) {
         let m;
-        if ((m = line.match(/^Replaces (.+) with (.+?) in the list(?: and removes (.+))?\.$/))) { out.delete(m[1]); out.add(m[2]); if (m[3]) names(m[3]).forEach((n) => out.delete(n)); }
-        else if ((m = line.match(/^Adds (.+?) to the list(?: and removes (.+))?\.$/))) { out.add(m[1]); if (m[2]) names(m[2]).forEach((n) => out.delete(n)); }
-        else if ((m = line.match(/^Removes (.+) from the list\.$/))) names(m[1]).forEach((n) => out.delete(n));
-        else if ((m = line.match(/^(?:Also lists|Lists) (.+)\.$/))) names(m[1]).forEach((n) => out.add(n));
-        else if ((m = line.match(/^(.+) leaves? the list\.$/))) names(m[1]).forEach((n) => out.delete(n));
+        if ((m = line.match(/^Lists (.+)\.$/))) out.add(m[1]);
+        else if ((m = line.match(/^Takes (.+) off the list\.$/))) out.delete(m[1]);
       }
       return [...out].sort();
-    }
-    async function click(locator) {
-      const tip = await locator.getAttribute('data-tip'), before = await listed();
-      await locator.click();
+    };
+    /** Opens `locator`'s dialog, applies it, and checks the page then lists what the dialog said. */
+    async function apply(locator) {
+      const lines = await open(locator), before = await listed();
+      await close('[data-dialog-confirm]');
       await waitForPlan(page);
       await settled(page);
-      assert.deepEqual((await listed()).sort(), claimed(before, tip), `the list is the one the tooltip describes:\n${tip}`);
-      return tip;
+      assert.deepEqual((await listed()).sort(), predicted(before, lines.items), `the list is the one the dialog described:\n${lines.items.join('\n')}`);
+      return lines;
     }
+    /** Writes the save as another tab would; storage events do not reach the tab that wrote, so this page finds it on its next action. */
+    const otherTab = (edit) => page.evaluate(({ key, edit }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      Object.assign(s.run, edit);
+      localStorage.setItem(key, JSON.stringify(s));
+      return { targets: s.run.targets, addedExtras: s.run.addedExtras };
+    }, { key: STATE_KEY, edit });
+    return { dialog, listed, run, open, close, apply, otherTab };
+  }
 
-    const swap = page.locator(`[data-action="wl-swap"][data-id="${levelheaded}"][data-for="${maverick}"]`);
-    assert.match(await swap.getAttribute('data-tip'), /^Removes Maverick ○ from the list\.\nLevelheaded: gets Sweep Tosho's chain event 2/);
-    await click(swap);
-    assert.deepEqual((await state(page)).run.addedExtras, [], 'the swap removed Maverick ○');
+  test('a prioritized skills extra action lists what it changes before applying, and Cancel and Escape change nothing', async (t) => {
+    const [maverick, countermeasure, cornerRecovery, loneWolf] = ['Maverick ○', 'Countermeasure', 'Corner Recovery ○', 'Lone Wolf'].map(skillId);
+    const page = await fresh(t, sweepState([], ['Maverick ○']));
+    const { dialog, listed, run, open, close, apply, otherTab } = actions(page);
+    const swap = page.getByRole('button', { name: 'Remove Maverick ○ to get Levelheaded', exact: true });
+    const swapLines = ['Takes Maverick ○ off the list.', 'Levelheaded: gets Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35% chance).',
+      'Maverick ○: loses Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 (74% chance).', 'Lucky Seven: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 1 (74% chance).'];
+    const start = await run(), startList = await listed();
 
+    let lines = await open(swap);
+    assert.deepEqual(lines, { title: 'Remove Maverick ○ to get Levelheaded?', intro: ['It changes:'], items: swapLines });
+    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-dialog-confirm')), true, 'focus lands on Apply');
+    await close('[data-dialog-cancel]');
+    assert.deepEqual(await run(), start, 'Cancel changes nothing');
+    assert.deepEqual(await listed(), startList);
+    await open(swap);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.deepEqual(await run(), start, 'Escape cancels');
+    assert.equal(await swap.evaluate((el) => el === document.activeElement), true, 'and focus returns to the button');
+
+    await apply(swap);
+    assert.deepEqual((await run()).addedExtras, [], 'Apply makes the swap');
     const add = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${maverick}"]`);
-    await click(add);
-    assert.deepEqual((await state(page)).run.addedExtras, [maverick]);
+    lines = await apply(add);
+    assert.ok(lines.items.includes('Levelheaded: loses Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35% chance).'), 'an add that costs another skill its event asks first');
+    assert.deepEqual((await run()).addedExtras, [maverick]);
 
-    // Another tab saves Countermeasure after this page drew the swap; storage events do not reach the tab that wrote, so write it directly.
-    await page.evaluate(({ key, countermeasure }) => {
-      const s = JSON.parse(localStorage.getItem(key));
-      s.run.addedExtras.push(countermeasure);
-      localStorage.setItem(key, JSON.stringify(s));
-    }, { key: STATE_KEY, countermeasure });
-    await swap.click();
-    await waitForPlan(page);
-    assert.deepEqual((await state(page)).run.addedExtras, [countermeasure], 'the swap kept the extra the other tab saved');
-    assert.deepEqual(await listed(), ['Countermeasure'], 'and the page lists it');
+    const other = await otherTab({ addedExtras: [maverick, countermeasure] });
+    lines = await open(swap);
+    assert.equal(lines.title, 'Remove Maverick ○ to get Levelheaded?', 'a swap drawn before another tab saved is worked out for that save');
+    assert.ok(lines.items.includes('Takes Maverick ○ off the list.'));
+    await close('[data-dialog-cancel]');
+    assert.deepEqual(await run(), other, 'Cancel keeps the other tab\'s save as it is');
+    await apply(swap);
+    assert.deepEqual((await run()).addedExtras, [countermeasure], 'Apply keeps the extra the other tab saved');
 
-    await page.evaluate(({ key, targets, pins }) => {
-      const s = JSON.parse(localStorage.getItem(key));
-      s.run.addedExtras = [];
-      s.run.targets = targets;
-      s.run.pinnedIds = pins;
-      localStorage.setItem(key, JSON.stringify(s));
-    }, { key: STATE_KEY, targets: [levelheaded, luckySeven, maverick].map((id) => ({ id, role: 'preferred', stars: 2, priority: 0 })), pins: sweep.map((id) => id === 20055 ? 20005 : id) });
-    await page.reload();
-    await waitForPlan(page);
-    const unlisted = page.locator('[data-wl-unlisted]');
-    if (!await unlisted.evaluate((el) => el.open)) await unlisted.locator('summary').click();
-    const reorder = page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal' });
-    const tip = await click(reorder);
-    assert.match(tip, /^.*\nMoves Maverick ○ to just above Levelheaded in Parent goal's preferred targets\.\nWith these cards:\n/);
-    assert.deepEqual((await state(page)).run.targets.map((x) => [x.id, x.priority]), [[maverick, 0], [levelheaded, 0], [luckySeven, 0]], 'the reorder moved Maverick ○ above Levelheaded at the same priority');
+    const stale = page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${cornerRecovery}"]`);
+    await stale.waitFor();
+    const added = await otherTab({ addedExtras: [countermeasure, cornerRecovery] });
+    await stale.click();
+    await dialog.locator('[data-dialog-message]', { hasText: 'This change no longer applies: the saved run changed since the panel was drawn. Nothing was changed.' }).waitFor();
+    await close('[data-dialog-confirm]');
+    assert.deepEqual(await run(), added, 'an add another tab already made changes nothing');
+
+    await open(page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${maverick}"]`));
+    const meanwhile = await otherTab({ addedExtras: [countermeasure, cornerRecovery, loneWolf] });
+    await dialog.locator('[data-dialog-confirm]').click();
+    await dialog.locator('[data-dialog-message]', { hasText: 'The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.' }).waitFor();
+    await close('[data-dialog-confirm]');
+    assert.deepEqual(await run(), meanwhile, 'a save made while the dialog was open is kept and nothing is applied over it');
+
+    const remove = page.getByRole('button', { name: 'Remove Corner Recovery ○', exact: true });
+    lines = await apply(remove);
+    assert.equal(lines.title, 'Remove Corner Recovery ○ from the list?', 'the remove button asks first when the estimate changes beyond the skill it removes');
+    assert.ok(lines.items.includes('Front Runner Straightaways ○: gets Mihono Bourbon\'s chain event 2 "New Values Installed", option 1 (35% chance).'), lines.items.join('\n'));
+    assert.deepEqual((await run()).addedExtras, [countermeasure, loneWolf]);
+    await assertFieldsMatchState(page, 'after swaps, adds and a remove over other tabs\' saves');
+  });
+
+
+  test('a Parent goal action lists what it changes for the run as saved now', async (t) => {
+    const [maverick, levelheaded, luckySeven] = ['Maverick ○', 'Levelheaded', 'Lucky Seven'].map(skillId);
+    const page = await fresh(t, sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]));
+    const { listed, run, open, close, apply, otherTab } = actions(page);
+    const move = page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true });
+    let lines = await open(move);
+    assert.deepEqual(lines, { title: 'Move Maverick ○ above Levelheaded in Parent goal?', intro: ['With these cards, it changes:'], items: [
+      'Moves Maverick ○ to just above Levelheaded in Parent goal.',
+      'Sets Maverick ○\'s priority to 0 instead of 3.',
+      'Lists Maverick ○.',
+      'Maverick ○: gets Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 2 (74% chance).',
+      'Levelheaded: loses Sweep Tosho\'s chain event 2 "Premeditated Mischief", option 1 (35% chance).',
+      'Lucky Seven: loses Sweep Tosho\'s chain event 1 "Some Very Green Friends", option 1 (74% chance).',
+    ] });
+    await close('[data-dialog-cancel]');
+    const before = await run();
+    const other = await otherTab({ targets: before.targets.map((x) => x.id === levelheaded ? { ...x, priority: 2 } : x) });
+    lines = await open(move);
+    assert.equal(lines.title, 'Move Maverick ○ above Lucky Seven in Parent goal?', 'the dialog names the move the latest save gives');
+    assert.equal(lines.intro[0], 'The saved run changed since the panel was drawn, so this is worked out for the run as saved now.');
+    await close('[data-dialog-cancel]');
+    assert.deepEqual(await run(), other, 'Cancel changes nothing');
+    await apply(page.getByRole('button', { name: 'Move Maverick ○ above Lucky Seven in Parent goal', exact: true }));
+    assert.deepEqual((await run()).targets.map((x) => [x.id, x.priority]), [[levelheaded, 2], [maverick, 0], [luckySeven, 0]], 'Maverick ○ moves just above Lucky Seven at its priority');
     assert.deepEqual(await listed(), ['Maverick ○']);
-    await assertFieldsMatchState(page, 'after a swap, an add, a swap over another tab\'s save and a reorder');
+    await assertFieldsMatchState(page, 'after a Parent goal move');
+
+    await page.evaluate(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), { key: STATE_KEY, saved: sweepState([['Maverick ○', 'required'], ['Levelheaded', 'preferred']]) });
+    await page.goto(page.url().split(/[?#]/)[0]);
+    await waitForPlan(page);
+    lines = await apply(page.getByRole('button', { name: 'Make Levelheaded required', exact: true }));
+    assert.deepEqual(lines, { title: 'Make Levelheaded required?', intro: ['This gets Levelheaded no new source with these cards.', 'With these cards, it changes:'],
+      items: ['Makes Levelheaded a required target at 2★+ in Parent goal.'] }, 'an edit that gets its skill nothing asks first and says so');
+    assert.deepEqual((await run()).targets.map((x) => [x.id, x.role]), [[maverick, 'required'], [levelheaded, 'required']]);
+    await assertFieldsMatchState(page, 'after making a target required');
+  });
+
+
+  test('on a touch phone an applied action keeps the panel in place and focuses its skill', async (t) => {
+    const page = await fresh(t, sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]), { touch: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settled(page);
+    const { dialog } = actions(page);
+    const section = page.locator('section').filter({ has: page.locator('[data-wl-pool]') });
+    const top = () => section.evaluate((el) => el.getBoundingClientRect().top);
+    async function tapAndApply(locator) {
+      await locator.scrollIntoViewIfNeeded();
+      const before = await top();
+      await locator.tap();
+      if (await dialog.count()) await dialog.locator('[data-dialog-confirm]').tap();
+      await dialog.waitFor({ state: 'detached' });
+      const after = await top();
+      assert.ok(Math.abs(after - before) <= 2, `the panel stays where it was on screen (${before} then ${after})`);
+      await waitForPlan(page);
+      await settled(page);
+      assert.equal(await page.evaluate(() => { const r = document.activeElement?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), true, 'the focused skill stays on screen once the plan settles');
+    }
+    await tapAndApply(page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true }));
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('[data-wl-key]')?.querySelector('.wl-name')?.textContent), 'Maverick ○', 'focus moves to the moved skill');
+    await tapAndApply(page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${skillId('Subdued Late Surgers')}"]`));
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Subdued Late Surgers', 'an add that applies at once focuses the added skill');
+    await assertFieldsMatchState(page, 'after touch actions at 390 px');
   });
 
 
@@ -324,7 +427,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const page = await fresh(t, saved);
     const warning = page.locator('[data-wl-warning="lost"]');
     // The warning names the form the list would buy: Rosy Outlook, or a form of it such as "Trackblazer (for Rosy Outlook)".
-    assert.match(await warning.innerText(), /Rosy Outlook\)? gets only hints, because .*Moving Rosy Outlook to just above Focus in Parent goal would list /);
+    assert.match(await warning.innerText(), /Rosy Outlook\)? gets only hints, because .*Moving Rosy Outlook to just above Focus in Parent goal is offered under (Concentration \(for )?Focus/);
     assert.equal(await page.locator('[data-wl-unlisted]').evaluate((el) => el.open), true, 'a warning opens the not-listed table');
     assert.ok(await page.locator('[data-wl-held] .wl-chip', { hasText: 'Rosy Outlook' }).count(), 'the lost targeted skill is an alternative under the one holding its event');
     await warning.locator('[data-action="wl-dismiss"]').click();

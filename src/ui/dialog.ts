@@ -2,24 +2,25 @@
 
 let current: HTMLDialogElement | null = null;
 
-function createDialog(): HTMLDialogElement {
+/** A dialog with `body` above its buttons; Escape and Cancel close it unconfirmed. */
+function open(body: (dialog: HTMLDialogElement) => void, confirmLabel: string, cancel: boolean): Promise<boolean> {
+  if (current) { current.close('cancel'); current.remove(); }
   const dialog = document.createElement('dialog');
   dialog.className = 'dialog';
   dialog.dataset.dialog = '';
-  dialog.innerHTML = '<p data-dialog-message></p><div class="dialog-actions"><button type="button" data-dialog-cancel>Cancel</button><button type="button" class="primary" data-dialog-confirm>OK</button></div>';
-  dialog.querySelector('[data-dialog-cancel]')!.addEventListener('click', () => dialog.close('cancel'));
-  dialog.querySelector('[data-dialog-confirm]')!.addEventListener('click', () => dialog.close('ok'));
+  body(dialog);
+  const actions = document.createElement('div');
+  actions.className = 'dialog-actions';
+  actions.innerHTML = '<button type="button" data-dialog-cancel>Cancel</button><button type="button" class="primary" data-dialog-confirm></button>';
+  dialog.append(actions);
+  const confirm = actions.querySelector<HTMLElement>('[data-dialog-confirm]')!;
+  confirm.textContent = confirmLabel;
+  confirm.addEventListener('click', () => dialog.close('ok'));
+  const cancelButton = actions.querySelector<HTMLElement>('[data-dialog-cancel]')!;
+  cancelButton.hidden = !cancel;
+  cancelButton.addEventListener('click', () => dialog.close('cancel'));
   document.body.append(dialog);
-  return dialog;
-}
-
-function open(message: string, confirmLabel: string, cancel: boolean): Promise<boolean> {
-  if (current) { current.close('cancel'); current.remove(); }
-  const dialog = createDialog();
   current = dialog;
-  dialog.querySelector('[data-dialog-message]')!.textContent = message;
-  dialog.querySelector('[data-dialog-confirm]')!.textContent = confirmLabel;
-  dialog.querySelector<HTMLElement>('[data-dialog-cancel]')!.hidden = !cancel;
   return new Promise((resolve) => {
     // A queued close event belongs to this request even if another dialog has opened.
     dialog.addEventListener('close', () => {
@@ -28,9 +29,33 @@ function open(message: string, confirmLabel: string, cancel: boolean): Promise<b
       if (current === dialog) current = null;
     }, { once: true });
     dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-dialog-confirm]')!.focus();
+    confirm.focus();
   });
 }
 
-export const confirmDialog = (message: string, confirmLabel = 'OK') => open(message, confirmLabel, true);
-export const notice = (message: string) => open(message, 'OK', false).then(() => undefined);
+const paragraph = (text: string, attr: string) => { const p = document.createElement('p'); p.setAttribute(attr, ''); p.textContent = text; return p; };
+const message = (text: string) => (dialog: HTMLDialogElement) => dialog.append(paragraph(text, 'data-dialog-message'));
+
+export const confirmDialog = (text: string, confirmLabel = 'OK') => open(message(text), confirmLabel, true);
+export const notice = (text: string) => open(message(text), 'OK', false).then(() => undefined);
+
+/** What a change will do, asked before it is made. */
+export interface ChangeList { title: string; intro: readonly string[]; items: readonly string[]; note: string | null }
+export function confirmChanges(changes: ChangeList, confirmLabel = 'Apply'): Promise<boolean> {
+  return open((dialog) => {
+    dialog.classList.add('dialog-changes');
+    const title = document.createElement('h2');
+    title.id = 'dialog-title';
+    title.dataset.dialogTitle = '';
+    title.textContent = changes.title;
+    dialog.setAttribute('aria-labelledby', title.id);
+    dialog.append(title, ...changes.intro.map((text) => paragraph(text, 'data-dialog-intro')));
+    if (changes.items.length) {
+      const list = document.createElement('ul');
+      list.dataset.dialogItems = '';
+      for (const text of changes.items) { const li = document.createElement('li'); li.textContent = text; list.append(li); }
+      dialog.append(list);
+    }
+    if (changes.note) dialog.append(paragraph(changes.note, 'data-dialog-note'));
+  }, confirmLabel, true);
+}

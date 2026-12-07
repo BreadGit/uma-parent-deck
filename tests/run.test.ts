@@ -235,7 +235,7 @@ test('prioritized skills: added extras follow the targets while they steer a fre
   const a = optionEntry(21, [['x', 0]], true), b = optionEntry(22, [['x', 1], ['y', 0]], true), c = optionEntry(23, [['y', 1], ['z', 1]]);
   const addC = arrangePriorities([a, b, c], []).extras[0]!.status;
   assert.ok(addC.kind === 'add');
-  assert.deepEqual(addC.action.change!.listed.map((w) => w.key), [21, 22, 23], 'adding C lists B, which in turn needs A above it');
+  assert.deepEqual(addC.edit, { kind: 'extras', remove: [], add: 23 });
   const chained = arrangePriorities([a, b, c], [23]);
   assert.deepEqual(chained.listed.map((w) => w.key), [21, 22, 23]);
   assert.ok(!chained.unlisted.some((u) => u.entry.key === 21), 'A keeps its event and is listed, not left as option 1');
@@ -287,9 +287,9 @@ test('an option that ends a card\'s chain takes the later chain events from the 
   const levelheadedSwap = must(extras.extras.find((x) => x.entry.skillId === levelheaded)).status;
   assert.deepEqual(brief(levelheadedSwap), { kind: 'swap', with: maverick, chain: 'ended' });
   assert.ok(levelheadedSwap.kind === 'swap');
-  assert.deepEqual(levelheadedSwap.action.edit, { kind: 'extras', remove: [maverick, loneWolf] },
+  assert.deepEqual(levelheadedSwap.edit, { kind: 'extras', remove: [maverick, loneWolf] },
     'the swap also removes Lone Wolf, which would take chain event 2 once Maverick ○ no longer ends the chain, and adds nothing, since the run then gets Levelheaded by default');
-  const afterSwap = planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras: editedInput({ targets: [], addedExtras: added }, levelheadedSwap.action.edit).addedExtras }, gm, inventory, data, { selection, search: false }).priorities;
+  const afterSwap = planRun({ ...empty, traineeCardId: 102001, traineeStars: 4, addedExtras: editedInput({ targets: [], addedExtras: added }, levelheadedSwap.edit).addedExtras }, gm, inventory, data, { selection, search: false }).priorities;
   assert.deepEqual(afterSwap.extras.find((x) => x.entry.skillId === levelheaded)?.status, { kind: 'anyway', with: null }, 'after the swap the run gets Levelheaded on the default option');
 
   const required = planFor([maverick, levelheaded], 'required');
@@ -320,23 +320,19 @@ test('every reason, advice and action the prioritized skills panel shows for a c
   const extras = planFor([], aston, [maverick, countermeasure]);
   const swap = must(extras.extras.find((x) => x.entry.skillId === levelheaded)).status;
   assert.ok(swap.kind === 'swap' && swap.with === maverick, 'Levelheaded is offered in Maverick ○\'s place');
-  assert.deepEqual(swap.action.edit, { kind: 'extras', remove: [maverick] }, 'the swap keeps Countermeasure and adds nothing, since the run then gets Levelheaded by default');
-  assert.deepEqual(swap.action.change!.listed.map((w) => w.skillId), [countermeasure], 'and says Countermeasure is then listed');
-  const swapped = planFor([], aston, editedInput({ targets: [], addedExtras: [maverick, countermeasure] }, swap.action.edit).addedExtras);
+  assert.deepEqual(swap.edit, { kind: 'extras', remove: [maverick] }, 'the swap keeps Countermeasure and adds nothing, since the run then gets Levelheaded by default');
+  const swapped = planFor([], aston, editedInput({ targets: [], addedExtras: [maverick, countermeasure] }, swap.edit).addedExtras);
   assert.deepEqual(swapped.listed.map((w) => w.skillId), [countermeasure], 'after the swap Countermeasure is listed on Aston Machan');
   assert.deepEqual(swapped.extras.find((x) => x.entry.skillId === levelheaded)?.status, { kind: 'anyway', with: null }, 'and the run gets Levelheaded on Sweep Tosho by default');
 
-  // The reorder accounts for every higher skill in the way and says what the run then gets.
+  // The reorder accounts for every higher skill in the way.
   const three = lostOf(planFor([[levelheaded, 'preferred'], [luckySeven, 'preferred'], [maverick, 'preferred']]), maverick);
   assert.ok(three.advice?.kind === 'raise');
-  assert.deepEqual([three.advice.above, three.advice.then, three.advice.action.edit], [[luckySeven, levelheaded], 'listed', { kind: 'target', id: maverick, role: 'preferred', before: levelheaded }],
-    'Maverick ○ has to rank above Lucky Seven and Levelheaded, which keep their priority 0');
-  assert.deepEqual(Object.fromEntries(three.advice.action.change!.sources.filter((c) => c.lost.length).map((c) => [c.entry.skillId, [c.lost.map((e) => e.key), c.still.map((g) => [g.event.key, g.reach])]])),
-    { [luckySeven]: [['20023:chain:1'], [['30078:chain:3', 0.25]]], [levelheaded]: [['20023:chain:2'], []] }, 'Lucky Seven keeps Matikanefukukitaru\'s chain event 3, part of the time');
+  assert.deepEqual(three.advice.edit, { kind: 'target', id: maverick, role: 'preferred', before: levelheaded }, 'Maverick ○ has to rank above Lucky Seven and Levelheaded');
   assert.deepEqual(planFor([[maverick, 'preferred'], [levelheaded, 'preferred'], [luckySeven, 'preferred']]).listed.map((w) => w.skillId), [maverick], 'ranked above both, Maverick ○ is listed');
   const raised = lostOf(planFor([[maverick, 'preferred'], [levelheaded, 'preferred']]), levelheaded).advice;
   assert.ok(raised?.kind === 'raise');
-  assert.deepEqual([raised.above, raised.then, raised.action.change!.unlisted.map((w) => w.skillId)], [[maverick], 'default', [maverick]], 'raised above Maverick ○, Levelheaded is got on option 1 without a listing');
+  assert.deepEqual(raised.edit, { kind: 'target', id: levelheaded, role: 'preferred', before: maverick });
 
   // A lost target names the source it loses and the one it still gets.
   const lucky = lostOf(planFor([[maverick, 'preferred'], [luckySeven, 'preferred']]), luckySeven);
@@ -350,11 +346,6 @@ test('every reason, advice and action the prioritized skills panel shows for a c
   // Twin Turbo's chain event 1 ends the chain on half the outcomes of option 1, so Leader's Pride at chain event 2 comes only part of the time.
   const pride = must(planFor([[byName('Leader\'s Pride').id, 'preferred']], 30026).unlisted.find((u) => u.entry.skillId === byName('Leader\'s Pride').id));
   assert.deepEqual([pride.reason, pride.partial], ['first', true]);
-  // Adding Maverick ○ gives up Lucky Seven at chain event 1, and Levelheaded at chain event 2, which its option cuts off.
-  const add = must(planFor([]).extras.find((x) => x.entry.skillId === maverick)).status;
-  assert.ok(add.kind === 'add');
-  assert.deepEqual(Object.fromEntries(add.action.change!.sources.map((c) => [c.entry.skillId, [c.lost.map((e) => e.key), c.gained.map((e) => e.key)]])),
-    { [maverick]: [[], ['20023:chain:1']], [luckySeven]: [['20023:chain:1'], []], [levelheaded]: [['20023:chain:2'], []] });
 
   // As a target, Ramp Up also has Yaeno Muteki's chain event 3, which Playtime's Over!'s option earlier in that chain cuts off.
   const rampUp = byName('Ramp Up').id, loneWolf = byName('Lone Wolf').id, playtime2 = byName('Playtime\'s Over!').id;
@@ -367,17 +358,16 @@ test('every reason, advice and action the prioritized skills panel shows for a c
   const asExtra = must(planOn(rampDeck, [[loneWolf, 'preferred'], [playtime2, 'preferred']], [rampUp]).extras.find((x) => x.entry.skillId === rampUp)).status;
   assert.ok(asExtra.kind === 'blocked');
   assert.ok(asExtra.advice?.kind === 'raise');
-  assert.deepEqual([asExtra.advice.above, asExtra.advice.then, asExtra.advice.action.change!.sources.filter((c) => c.lost.length).map((c) => c.entry.skillId)], [[loneWolf], 'default', [loneWolf, playtime2]],
-    'the advice to add Ramp Up as a target counts Playtime\'s Over!, which its target entry\'s chain event costs');
+  assert.deepEqual(asExtra.advice.edit, { kind: 'target', id: rampUp, role: 'preferred', before: loneWolf }, 'Ramp Up is offered as a target just above Lone Wolf');
 
-  // Making Playtime's Over! required would leave four required targets competing, past what the tool compares.
+  // Made required, Playtime's Over! would be the fourth required target competing, past what the tool compares.
   const capDeck = [20023, 30070, 30078, 30064, 30137, 30107], snowy = byName('Snowy Days ○').id;
   const threeRequired: [number, 'required'][] = [[maverick, 'required'], [levelheaded, 'required'], [snowy, 'required']];
   const capped = lostOf(planOn(capDeck, [...threeRequired, [playtime2, 'preferred']]), playtime2).advice;
-  assert.deepEqual(capped, { kind: 'required', by: snowy, action: null, order: true }, 'no action is offered: the tool would keep Parent goal\'s order, where Snowy Days ○ comes first');
-  assert.equal(lostOf(planOn(capDeck, [...threeRequired, [playtime2, 'required']]), playtime2).advice?.kind, 'order', 'made required, Playtime\'s Over! keeps the goal\'s order');
-  const compared = lostOf(planOn(capDeck, [[snowy, 'required'], [playtime2, 'preferred']]), playtime2).advice;
-  assert.deepEqual(compared, { kind: 'required', by: snowy, action: null }, 'with two required targets competing, the tool compares orders, keeps Snowy Days ○, and so offers no action that would not get Playtime\'s Over! its event');
+  assert.deepEqual(capped, { kind: 'required', by: snowy, edit: { kind: 'target', id: playtime2, role: 'required' } });
+  const four = planOn(capDeck, [...threeRequired, [playtime2, 'required']]);
+  assert.equal(lostOf(four, playtime2).advice?.kind, 'order', 'made required, Playtime\'s Over! keeps the goal\'s order');
+  assert.ok(four.goalOrderKept, 'and the list says the goal\'s order is kept');
 
   // The scenario event gives one Blessing, so required Sun's Blessing and Earth's Blessing give the same chance either way.
   const tie = planFor([[byName('Sun\'s Blessing').id, 'required'], [byName('Earth\'s Blessing').id, 'required']]);
@@ -408,12 +398,12 @@ test('prioritized skills: an option that ends a chain is weighed only against wh
     make(103, false, [{ ...at('e1', 0), defaultIndex: 1 }, at('e4', 1)]), make(104, false, [at('e0', 2)])];
   const pushed = arrangePriorities(pushing, [101, 104], 10).extras.find((x) => x.entry.key === 103)?.status;
   assert.ok(pushed?.kind === 'swap' && pushed.with === 101);
-  assert.deepEqual([pushed.action.change!.listed.map((w) => w.key), pushed.action.change!.unlisted.map((w) => w.key)], [[1, 103], [101, 104]],
-    'a swap that pushes another listed extra off the full list is offered and says so');
+  assert.deepEqual(arrangePriorities(pushing, editedInput({ targets: [], addedExtras: [101, 104] }, pushed.edit).addedExtras, 10).listed.slice(-2).map((w) => w.key), [1, 103],
+    'a swap that pushes another listed extra off the full list is offered');
   const sameOption = arrangePriorities([make(1, true, [at('F', 2)]), make(101, false, [at('E', 1)]), make(102, false, [at('E', 2), at('F', 1)]), make(103, false, [at('F', 1)])], [101, 103]);
   const swapIn = sameOption.extras.find((x) => x.entry.key === 102)!.status;
   assert.ok(swapIn.kind === 'swap' && swapIn.with === 101);
-  assert.deepEqual(swapIn.action.edit, { kind: 'extras', remove: [101], add: 102, at: 101 }, 'an added extra on the same option of the incoming extra\'s event stays');
+  assert.deepEqual(swapIn.edit, { kind: 'extras', remove: [101], add: 102, at: 101 }, 'an added extra on the same option of the incoming extra\'s event stays');
 
   const exitA = exit('A1', 1, [1, 0]), exitB = exit('B1', 1, [1, 0]);
   const reaches = [make(1, true, [at('A2', 1, stage('A', 2, exitA)), at('B2', 1, stage('B', 2, exitB))]), make(2, true, [at('A1', 1, stage('A', 1))], [at('B2', 0, stage('B', 2, exitB))])];

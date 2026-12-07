@@ -284,17 +284,31 @@ export function ratingFromCoverage(targets: Target[], coverage: Map<number, Skil
     fallback: segments.length === 0, unverified: [...unverified].sort((a, b) => a - b) };
 }
 
-/** All modeled sources can inform rank spending, including unlisted hints, innate skills and automatic rewards. */
-export function estimateSkillRating(deck: { card: Card; lb: number }[], ctx: Ctx, sp: number, apt: Aptitudes): SkillRating {
+/** Every skill the rank estimate can spend on: listed skills, lineage, the deck's hints and events, the trainee's own skills and the scenario's rewards. */
+export function creditedTargets(deck: { card: Card; lb: number }[], ctx: Ctx): Target[] {
   const completion = SCENARIO_COMPLETION_SKILLS[ctx.settings.scenarioId];
   const ids = [...(ctx.priority ?? []), ...ctx.lineage.keys(), ...deck.flatMap(({ card }) => [...card.hintSkills, ...card.eventSkills]),
     ...(ctx.trainee ? [...ctx.trainee.innateSkills, ...ctx.trainee.awakeningSkills, ...ctx.trainee.eventSkills] : []),
     ...ctx.data.scenarioEvents.filter((e) => e.scenarioId === ctx.settings.scenarioId).flatMap((e) => e.choices.flatMap((c) => [c.skill, c.whiteSkill, c.goldSkill])),
     ...(completion ? [completion.white, completion.gold] : []),
     ...(ctx.settings.scenarioId === GRANDMASTERS ? [...GRANDMASTERS_GODDESS_EVENT.options.flatMap((o) => [o.gold, o.white]), ...Object.values(GRANDMASTERS_REWARD_SKILLS)] : [])];
-  const targets = [...new Map(ids.flatMap((id) => {
+  return [...new Map(ids.flatMap((id) => {
     const t = id === undefined ? null : ctx.sources ? ctx.sources.target(id) : resolveTarget(id, ctx.data);
     return t ? [[t.id, t] as const] : [];
   })).values()];
+}
+
+/**
+ * Every source the estimate credits, by target family: hints, innate skills, lineage, automatic rewards and the event
+ * options the run takes, each with its chance. `targets` adds families to those of `creditedTargets`.
+ */
+export function creditedSources(deck: { card: Card; lb: number }[], ctx: Ctx, targets: readonly Target[] = []): Map<number, SkillSource[]> {
+  const all = [...new Map([...creditedTargets(deck, ctx), ...targets].map((t) => [t.id, t])).values()];
+  return purchaseCoverage(deck, all, ctx);
+}
+
+/** All modeled sources can inform rank spending, including unlisted hints, innate skills and automatic rewards. */
+export function estimateSkillRating(deck: { card: Card; lb: number }[], ctx: Ctx, sp: number, apt: Aptitudes): SkillRating {
+  const targets = creditedTargets(deck, ctx);
   return ratingFromCoverage(targets, purchaseCoverage(deck, targets, ctx), sp, apt, ctx.data.skills);
 }

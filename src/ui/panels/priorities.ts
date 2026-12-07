@@ -3,17 +3,19 @@
 import { html, nothing } from 'lit-html';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { resolveTarget } from '../../model/sparks.ts';
-import { alternativesTo, applyEdit, type ExtraStatus, type PriorityList, type RunEdit, type RunPlan, type UnlistedReason } from '../../model/run.ts';
+import { actionId, alternativesTo, applyEdit, deckFixed, heldItems, panelActions, type ExtraStatus, type PanelAction, type PriorityList, type RunPlan, type UnlistedReason } from '../../model/run.ts';
+import { actionOutcome } from '../../model/edit-effects.ts';
 import type { WishlistEntry } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
-import { data, plan, renderNow, searches, store, update, view } from '../context.ts';
+import { data, latestPlan, plan, renderNow, savedElsewhere, searches, store, update, view } from '../context.ts';
+import { confirmChanges, notice } from '../dialog.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
 import { cardImg, cardUrl, charImg, skillIcon } from '../format.ts';
 import { panel } from '../panel.ts';
 import { registerRichTip, tip } from '../tooltip.ts';
-import { addTip, comesWithText, describe, entryName, heldChipLabel, panelNames, UNLISTED_TITLE, heldChipTip, heldItems, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, unlistedNote, type TextContext } from '../priority-text.ts';
+import { actionLabel, addTip, comesWithText, confirmText, EMPTY_LIST, entryName, panelNames, UNLISTED_TITLE, heldChipTip, keepsText, keptOffTip, lostWarning, overflowWarning, panelTip, REASONS, swapLabel, swapTip, unlistedNote, type TextContext } from '../priority-text.ts';
 
 const GOAL_TARGETS_ID = 'goal-white-targets';
 const ROLE_TAGS = {
@@ -24,10 +26,10 @@ const ROLE_TAGS = {
 const TARGET_REMOVE = `Targeted skills come from ${TITLE.goal}. Opens it there, where you can remove this skill or change its priority.`;
 const SCENARIO_LABEL_STARTS = Object.values(SCENARIO_NAME);
 
-/** The panel's wording context for `list`. */
-const textOf = (list: PriorityList): TextContext => ({
+/** The panel's wording context for `list`; `also` names entries another plan's list has. */
+const textOf = (list: PriorityList, also?: PriorityList): TextContext => ({
   list,
-  names: panelNames(list, {
+  names: panelNames(also ? { ...list, entries: new Map([...also.entries, ...list.entries]) } : list, {
     skill: (id) => data.skillById.get(id)?.name ?? String(id),
     family: (id) => resolveTarget(id, data)?.name ?? data.skillById.get(id)?.name ?? String(id),
     target: (id) => store.run.targets.find((t) => t.id === id),
@@ -58,8 +60,50 @@ function showGoal(targetId: number | null) {
   editor?.querySelector<HTMLElement>('[data-action="remove-target"]')?.focus({ preventScroll: true });
 }
 
-/** Makes an action's edit to the latest saved run. */
-const act = (edit: RunEdit) => update((s) => applyEdit(s.run, edit));
+/** After an action, keep the panel where it was on screen and focus the action's skill, or the panel's heading when it has no control. */
+function settle(section: Element | null, top: number, key: number) {
+  const now = section?.isConnected ? section : document.querySelector('[data-wl-pool]')?.closest('section') ?? null;
+  if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
+  const target = now?.querySelector<HTMLElement>(`[data-wl-key="${key}"] .wl-name, [data-action="wl-add"][data-id="${key}"]:not(:disabled), [data-wl-extra] [data-rich="wl:${key}"]`)
+    ?? now?.querySelector<HTMLElement>('.panel-head h2');
+  if (target && !target.matches('button, [tabindex]')) target.tabIndex = -1;
+  target?.focus({ preventScroll: true });
+}
+let choosing = false;
+/**
+ * Makes an action's edit to the latest save. It works out, for that save and the cards shown, everything the edit
+ * changes in the estimate, and asks first when that is more than the label `shown` names, when the edit gets its skill
+ * nothing, when the deck search would run again, or when the label no longer fits.
+ */
+async function choose(action: PanelAction, shown: string, from: HTMLElement) {
+  if (choosing) return;
+  choosing = true;
+  try {
+    const section = from.closest('section'), top = section?.getBoundingClientRect().top ?? 0;
+    const before = latestPlan();
+    const fresh = panelActions(before.priorities).find((a) => actionId(a) === actionId(action));
+    if (!fresh) {
+      await notice('This change no longer applies: the saved run changed since the panel was drawn. Nothing was changed.');
+      return;
+    }
+    const label = actionLabel(textOf(before.priorities), fresh);
+    const { after, effects, asks, gains } = actionOutcome(before, store.run, store.settings, store.inventory, data, fresh);
+    const search = fresh.edit.kind === 'target' && searches(before) && !deckFixed(before);
+    if (asks || search || label !== shown) {
+      const text = confirmText(textOf(before.priorities, after.priorities), fresh, effects, { gains, relabeled: label !== shown, search });
+      if (!await confirmChanges(text)) return;
+      if (savedElsewhere()) {
+        await notice('The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.');
+        return;
+      }
+    }
+    update((s) => applyEdit(s.run, fresh.edit));
+    settle(section, top, fresh.key);
+  } finally {
+    choosing = false;
+  }
+}
+const button = (action: PanelAction, label: string) => (e: Event) => { void choose(action, label, e.currentTarget as HTMLElement); };
 const dismiss = (key: string) => { view.dismissedWarnings = [...view.dismissedWarnings, key]; };
 
 /* The skill tooltip: each card, trainee or scenario event that offers the skill, its event and option, then the skill. */
@@ -112,7 +156,10 @@ const extrasWhere = (list: PriorityList, test: (s: ExtraStatus) => boolean) => l
 function heldLine(t: TextContext, holderKey: number, locked: boolean) {
   const items = heldItems(t.list, holderKey);
   if (!items.length) return nothing;
-  return html`<div class="wl-alts small" data-wl-held=${holderKey}><span class="muted">or instead:</span>${items.map((item) => html`<span class="wl-chip held">${icon(item.w)}${nameTip(item.w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-goal" data-id=${item.w.key} data-tip=${heldChipTip(t, holderKey, item)} aria-label=${heldChipLabel(t, item)} ?disabled=${locked} @click=${() => act(item.action.edit)}>${PLUS}</button></span>`)}</div>`;
+  return html`<div class="wl-alts small" data-wl-held=${holderKey}><span class="muted">or instead:</span>${items.map((item) => {
+    const action: PanelAction = { kind: 'goal', key: item.w.key, other: holderKey, edit: item.edit, target: item.w.isTarget }, label = actionLabel(t, action);
+    return html`<span class="wl-chip held">${icon(item.w)}${nameTip(item.w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-goal" data-id=${item.w.key} data-tip=${heldChipTip(t, holderKey, item)} aria-label=${label} ?disabled=${locked} @click=${button(action, label)}>${PLUS}</button></span>`;
+  })}</div>`;
 }
 function comesWithLine(t: TextContext, key: number) {
   const items = extrasWhere(t.list, (s) => s.kind === 'anyway' && s.with === key);
@@ -123,8 +170,11 @@ function comesWithLine(t: TextContext, key: number) {
 function swapLine(t: TextContext, key: number, locked: boolean) {
   const items = alternativesTo(t.list, key);
   if (!items.length) return nothing;
-  const actionOf = (w: WishlistEntry) => (t.list.extras.find((x) => x.entry === w)!.status as Extract<ExtraStatus, { kind: 'swap' }>).action;
-  return html`<div class="wl-alts small" data-alternatives=${key}><span class="muted">or instead:</span>${items.map((w) => html`<button class="wl-swap" data-action="wl-swap" data-id=${w.key} data-for=${key} aria-label=${swapLabel(t, key, w, actionOf(w))} ?disabled=${locked} data-tip=${describe(t, actionOf(w), w)} @click=${() => act(actionOf(w).edit)}>${icon(w)}${entryName(w)}</button>`)}</div>`;
+  const statusOf = (w: WishlistEntry) => t.list.extras.find((x) => x.entry === w)!.status as Extract<ExtraStatus, { kind: 'swap' }>;
+  return html`<div class="wl-alts small" data-alternatives=${key}><span class="muted">or instead:</span>${items.map((w) => {
+    const status = statusOf(w), label = swapLabel(t, w, status);
+    return html`<button class="wl-swap" data-action="wl-swap" data-id=${w.key} data-for=${key} aria-label=${label} ?disabled=${locked} data-tip=${swapTip(t, w, status)} @click=${button({ kind: 'swap', key: w.key, other: key, edit: status.edit }, label)}>${icon(w)}${entryName(w)}</button>`;
+  })}</div>`;
 }
 const keepsTip = (t: TextContext, w: WishlistEntry) => { const text = keepsText(t, w); return text ? tip(text) : nothing; };
 
@@ -133,7 +183,7 @@ function row(t: TextContext, w: WishlistEntry, i: number, locked: boolean) {
   return html`<li data-wl-key=${w.key} data-wl-role=${w.role} class=${extra ? 'wl-extra' : 'wl-target'}>
     <span class="wl-num">${i + 1}.</span>
     <span class="wl-body">${roleTag(w)}${icon(w)}${nameTip(w)}${keepsTip(t, w)}</span>
-    ${extra ? html`<button class="small wl-x" data-action="wl-remove" data-id=${w.key} aria-label="Remove ${entryName(w)}" data-tip="Remove from the list" ?disabled=${locked} @click=${() => act({ kind: 'extras', remove: [w.key] })}>✕</button>`
+    ${extra ? html`<button class="small wl-x" data-action="wl-remove" data-id=${w.key} aria-label="Remove ${entryName(w)}" data-tip="Remove from the list" ?disabled=${locked} @click=${button({ kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } }, actionLabel(t, { kind: 'remove', key: w.key, edit: { kind: 'extras', remove: [w.key] } }))}>✕</button>`
       : html`<button class="small wl-x wl-x-goal" data-action="wl-goal-target" data-id=${w.targetId} aria-label="Edit ${entryName(w)} in ${TITLE.goal}" data-tip=${TARGET_REMOVE} @click=${() => showGoal(w.targetId)}>✕</button>`}
     ${extra ? swapLine(t, w.key, locked) : heldLine(t, w.key, locked)}${comesWithLine(t, w.key)}</li>`;
 }
@@ -171,7 +221,7 @@ function unlistedTargets(t: TextContext, locked: boolean) {
 function poolChip(t: TextContext, w: WishlistEntry, status: ExtraStatus, locked: boolean) {
   if (status.kind === 'anyway') return html`<span class="wl-chip quiet" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}</span>`;
   if (status.kind !== 'add' && status.kind !== 'full') return html`<span class="wl-chip quiet" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}${tip(keptOffTip(t, w, status))}</span>`;
-  return html`<span class="wl-chip add" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-add" data-id=${w.key} aria-label="Add ${entryName(w)} to the list" data-tip=${addTip(t, w, status)} ?disabled=${locked || status.kind === 'full'} @click=${() => { if (status.kind === 'add') act(status.action.edit); }}>${PLUS}</button></span>`;
+  return html`<span class="wl-chip add" data-wl-extra=${status.kind}>${icon(w)}${nameTip(w, 'wl-chip-name')}<button class="wl-chip-btn" data-action="wl-add" data-id=${w.key} aria-label="Add ${entryName(w)} to the list" data-tip=${addTip(t, w, status)} ?disabled=${locked || status.kind === 'full'} @click=${status.kind === 'add' ? button({ kind: 'add', key: w.key, edit: status.edit }, `Add ${entryName(w)} to the list`) : nothing}>${PLUS}</button></span>`;
 }
 const POOL_TIP = `Skills this deck's events offer outside the targeted skills. Hover or tap a skill for its card, event and option. The deck search does not consider them; it follows ${TITLE.goal}.`;
 const MINUS = html`<svg class="wl-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" /></svg>`;
@@ -203,7 +253,7 @@ export function renderPriorities(c: RunPlan) {
   return panel({ title: 'Prioritized skills', kind: 'result', subtitle, tip: panelTip(t.grandmasters) }, html`
     ${warnings(t)}
     <ol class="wishlist ${locked ? 'wl-locked' : ''}" data-wl-locked=${locked ? 'true' : nothing}>${repeat(list.listed, (w) => w.key, (w, i) => row(t, w, i, locked))}</ol>
-    ${list.listed.length ? nothing : html`<p class="muted small" data-wl-empty>${lost ? 'Nothing to list.' : 'Nothing needs listing: the run gets every targeted skill without steering an event.'}</p>`}
+    ${list.listed.length ? nothing : html`<p class="muted small" data-wl-empty>${lost ? 'Nothing to list.' : EMPTY_LIST}</p>`}
     ${unlistedTargets(t, locked)}
     ${pool(t, locked)}`);
 }
