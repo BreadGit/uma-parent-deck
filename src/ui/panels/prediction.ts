@@ -64,7 +64,7 @@ export function renderPrediction(c: RunPlan) {
     <div class="stats">
       <div class="stat outcome">
         <div class="outcome-item"><div class="stat-k">SS or better${tip("Chance the final rank is SS or above, which improves white spark star odds. An estimate: the rank score is the game's stat table plus estimated skill terms, and its spread comes from the fitted stat model.")}</div><div class="stat-v">${pill(estimatedProbability(c.rank.pSS))}</div></div>
-        <div class="outcome-item"><div class="stat-k">Rank score</div><div class="stat-v">${num(c.rank.score)} <span class="sd">±${num(c.rank.sd)}</span></div></div>
+        <div class="outcome-item"><div class="stat-k">Rank score${tip('Overall rating may shift depending on the skills you buy. The estimate assumes all estimated SP is spent, favouring the skills that add the most rating per SP.')}</div><div class="stat-v">${num(c.rank.score)} <span class="sd">±${num(c.rank.sd)}</span></div></div>
         <div class="outcome-item"><div class="stat-k">Estimated SP</div><div class="stat-v">${num(p.sp)}</div></div>
       </div>
       ${perStat((s, i) => html`
