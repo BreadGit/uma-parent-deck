@@ -6,6 +6,11 @@ buckets). Saved 2026-09-06. UmaTools credits the umakonga formula and GameWith d
 game's evaluation screen exactly in the community's checks; the aptitude multipliers are UmaTools' fallback for
 skills whose per-bucket scores are not listed, so treat them as an approximation.
 
+Our own logged runs confirm three of these values: the stat table, 170 rating a unique-skill level for a 3★ and a
+4★ trainee, and the 1.1 multiplier for an A aptitude. Every logged rating equals the total they give; see
+[Unique skill level and the rating](independent-training-scenarios.md#unique-skill-level-and-the-rating). The 120 a
+level for a 1★ or 2★ trainee and the other aptitude multipliers rest on UmaTools alone.
+
 ## Stat rating
 
 Rating points for one stat value are the sum of a per-point rate over every point from 1 to the value, divided by

@@ -110,7 +110,7 @@ export const GRAND_CONCERT_FANS = { slot: 71, success: 200, great: 2000, special
 /** Chance a final chain event hands over the gold skill instead of its white form, by the stat of the card's type at the time (mechanics document). */
 export const GOLD_ROLL_BY_STAT: [number, number][] = [[1000, 0.9], [800, 0.8], [700, 0.75], [600, 0.65], [400, 0.6], [0, 0.3]];
 
-/** Rating points per unique-skill level: 120 for a 1★ or 2★ trainee, 170 from 3★ (UmaTools, GameWith). */
+/** Rating points per unique-skill level: 120 for a 1★ or 2★ trainee, 170 from 3★ (docs/umamusume/refs/umatools-rating-tables.md). */
 export const UNIQUE_SKILL_SCORE_PER_LEVEL = { lowStar: 120, highStar: 170 };
 /** Initial unique level by trainee stars. At 3★ the upgraded unique starts at Lv1 (https://altema.jp/umamusume/koyuskill). */
 export const UNIQUE_SKILL_START_LEVEL_BY_STARS = [0, 1, 2, 1, 2, 3];
@@ -147,7 +147,7 @@ export const WHITE_GENERATION_BANDS = [
 export const UE_RANK_MIN_SCORE = 28800;
 /** GameTora numbers compound unique effects from 100; the static feed has no definition for them, only the card page's text. */
 export const isCompoundUniqueEffect = (type: number) => type >= 100;
-/** Rating multiplier by the trainee's aptitude for a skill's condition (UmaTools buckets: S/A, B/C, D/E/F, G). */
+/** Rating multiplier by the trainee's aptitude for a skill's condition, in the buckets S/A, B/C, D/E/F and G (docs/umamusume/refs/umatools-rating-tables.md). */
 export const APTITUDE_BUCKET_MULTIPLIER = { good: 1.1, average: 0.9, bad: 0.8, terrible: 0.7 };
 
 /** Highest displayed stat represented by the evaluation table. */

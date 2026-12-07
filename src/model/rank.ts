@@ -6,8 +6,8 @@ import type { StatMass } from './stat-outcomes.ts';
 import { isCircle } from './sparks.ts';
 
 /**
- * Rating points per stat value, the game's table as reproduced by UmaTools (umakonga formula): per-point rates in
- * 50-point blocks up to 1200, 10-point blocks to 2000 and 25-point blocks to 2500, accumulated then divided by ten.
+ * Rating points per stat value, the game's table: per-point rates in 50-point blocks up to 1200, 10-point blocks to
+ * 2000 and 25-point blocks to 2500, accumulated then divided by ten (docs/umamusume/refs/umatools-rating-tables.md).
  */
 const STAT_SCORES: number[] = (() => {
   const R1 = [5, 8, 10, 13, 16, 18, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 39, 41, 42, 43, 52, 55, 66, 68, 68];
