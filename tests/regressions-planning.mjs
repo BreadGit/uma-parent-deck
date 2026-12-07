@@ -547,6 +547,22 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
   });
 
 
+  test('Target coverage shows no 0% source, as the dialog counts none, so a move that drops one changes no row it does not list', async (t) => {
+    const saved = sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]);
+    saved.settings.chainRatesSR = saved.settings.chainRatesSR.map(() => 0);
+    saved.run.goal.blueStats = [];
+    const page = await fresh(t, saved);
+    await openDetails(page);
+    const rows = async () => (await coverage(page, 'Lucky Seven').locator('[data-source]').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim());
+    const before = await rows();
+    assert.ok(!before.some((x) => / 0% /.test(x)), `Sweep Tosho's chain events, at no reach, are not shown as 0% sources:\n${before.join('\n')}`);
+    const label = 'Move Maverick ○ above Levelheaded in Parent goal';
+    const lines = await actions(page).act(page.getByRole('button', { name: label, exact: true }), label);
+    assert.ok(!lines?.items.some((x) => x.startsWith('Lucky Seven: ')), 'the dialog lists no change to Lucky Seven');
+    assert.deepEqual(await rows(), before, 'and Target coverage shows Lucky Seven\'s sources as before');
+  });
+
+
   test('Apply writes its edit to the save it checked, so a save another tab writes during Apply is kept and nothing is applied', async (t) => {
     const [maverick, levelheaded, luckySeven] = ['Maverick ○', 'Levelheaded', 'Lucky Seven'].map(skillId);
     const saved = sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]);
