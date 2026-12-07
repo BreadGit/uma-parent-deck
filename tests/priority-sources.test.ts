@@ -29,7 +29,7 @@ test('automatic outing rewards identify the card and event for the displayed for
   assert.equal(entry.gated, false);
   assert.ok(entry.reason.includes(card.name));
   assert.match(entry.reason, /Date 5 "At Rainbow Cove"/);
-  assert.match(entry.reason, /one of 2 outcomes/);
+  assert.doesNotMatch(entry.reason, /outcomes/, 'both outcomes of the date give it');
   assert.doesNotMatch(entry.reason, /Given without an event choice/);
 });
 

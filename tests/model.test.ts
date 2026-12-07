@@ -185,6 +185,17 @@ test('event outcomes: outcomes of one option are equally likely, a gold/white ra
   assert.ok(must(eventSources(sirius, settings, data).find((s) => s.kind === 'random')).pObtain <= settings.randomEventRate * 2 / sirius.randomEvents.length + 1e-9);
 });
 
+test('an event source counts the outcomes of its option that give the skill, and names none when every outcome does', () => {
+  const note = (cardId: number, key: string, skill: string, option = 0) => must(eventSources(must(data.cardById.get(cardId)), settings, data)
+    .find((s) => s.event.key.endsWith(key) && s.event.optionIndex === option && data.skillById.get(s.skillId)?.name === skill), `${skill} at ${key}`).note;
+  // Matikanefukukitaru chain 3: Super Lucky Seven on two of three outcomes, Lucky Seven on the third.
+  assert.equal(note(30078, ':chain:3', 'Super Lucky Seven'), '2 of 3 outcomes, an earlier stage can end the chain');
+  assert.equal(note(30078, ':chain:3', 'Lucky Seven'), 'one of 3 outcomes, an earlier stage can end the chain');
+  // R Sasami Anshinzawa date 3: Risky Business on one of two outcomes of option 1 and on both of option 2.
+  assert.equal(note(10074, ':recreation:3', 'Risky Business'), 'one of 2 outcomes');
+  assert.equal(note(10074, ':recreation:3', 'Risky Business', 1), undefined);
+});
+
 test('ownership odds combine sources the way the game runs them: duplicates in one outcome count once, outcomes of one option are exclusive, chain stages are nested, options of one event are alternatives', () => {
   const r3 = settings.chainRatesSSR[2]!, g = goldRollChance(settings.goldRollStat);
   // El Condor Pasa chain 3 writes Speed Star into two conditional branches of one outcome; Matikanetannhauser chain 3 writes It's On! into three
