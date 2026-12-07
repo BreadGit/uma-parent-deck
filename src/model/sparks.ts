@@ -357,7 +357,7 @@ function computeTraineeEventSources(trainee: Character, wins: RaceWins, settings
   }
   // Skills GameTora lists for her events that no decoded event gives: usually an alternate outfit's events, whose
   // page is not fetched, so a placeholder rate applies.
-  for (const id of trainee.eventSkills) if (!offered.has(id)) out.push({ kind: 'story', skillId: id, gold: false, circle: false, pObtain: settings.charUndecodedEventRate, isChoice: false, event: { key: `trainee:flat:${id}`, label: `${trainee.name}'s event`, option: '', optionIndex: 0 }, detail: 'Event (not decoded: listed for her events, trigger unknown)', note: 'not decoded: listed for her events, trigger unknown' });
+  for (const id of trainee.eventSkills) if (!offered.has(id)) out.push({ kind: 'story', skillId: id, gold: false, circle: false, pObtain: settings.charUndecodedEventRate, isChoice: false, event: { key: `trainee:flat:${id}`, label: `${trainee.name}'s event`, option: '', optionIndex: 0 }, detail: 'Character event not decoded (listed for her events, trigger unknown)', note: 'not decoded: listed for her events, trigger unknown' });
   return out;
 }
 
@@ -506,8 +506,8 @@ export function scenarioSources(target: Target, options: ScenarioOption[], data:
 export function scenarioCompletionSources(target: Target, data: Data, settings: Settings): SkillSource[] {
   if (settings.scenarioId === GRANDMASTERS) {
     const rewards = [
-      { skillId: GRANDMASTERS_REWARD_SKILLS.allRacesWon, key: 'all-races', label: "Grandmasters' reward for winning all three of its races", detail: 'Reward for winning all three of its races' },
-      { skillId: GRANDMASTERS_REWARD_SKILLS.allWisdom, key: 'all-wisdom', label: "Grandmasters' reward for every goddess at wisdom level 3", detail: 'Reward for every goddess at wisdom level 3' },
+      { skillId: GRANDMASTERS_REWARD_SKILLS.allRacesWon, key: 'all-races', label: "Grandmasters' reward for winning all three of its races", detail: 'Scenario reward (all three Grandmasters races won)' },
+      { skillId: GRANDMASTERS_REWARD_SKILLS.allWisdom, key: 'all-wisdom', label: "Grandmasters' reward for every goddess at wisdom level 3", detail: 'Scenario reward (every goddess at wisdom level 3)' },
     ];
     return rewards.filter((r) => target.familyIds.has(r.skillId) && data.skillById.has(r.skillId)).map((r) => ({
       kind: 'scenario', skillId: r.skillId, ...formOf(r.skillId, data), pObtain: settings.grandmastersRewardRate, isChoice: false,
@@ -519,8 +519,8 @@ export function scenarioCompletionSources(target: Target, data: Data, settings: 
   const event: EventRef = { key: `scenario:${settings.scenarioId}:completion`, label: "Our Grand Concert's completion reward", option: '', optionIndex: 0 };
   const out: SkillSource[] = [];
   const p = settings.scenarioSongsRate;
-  if (target.familyIds.has(spec.gold) && data.skillById.has(spec.gold)) out.push({ kind: 'scenario', skillId: spec.gold, ...formOf(spec.gold, data), pObtain: p, hintLevels: atHintLevel(spec.hintLevels.gold), isChoice: false, event, detail: `Completion reward (${spec.songsForGold} or more songs learned)`, note: `${spec.songsForGold} or more songs learned` });
-  if (target.familyIds.has(spec.white) && data.skillById.has(spec.white)) out.push({ kind: 'scenario', skillId: spec.white, ...formOf(spec.white, data), pObtain: 1 - p, hintLevels: atHintLevel(spec.hintLevels.white), isChoice: false, event, detail: `Completion reward (fewer than ${spec.songsForGold} songs learned)`, note: `fewer than ${spec.songsForGold} songs learned` });
+  if (target.familyIds.has(spec.gold) && data.skillById.has(spec.gold)) out.push({ kind: 'scenario', skillId: spec.gold, ...formOf(spec.gold, data), pObtain: p, hintLevels: atHintLevel(spec.hintLevels.gold), isChoice: false, event, detail: `Scenario completion (${spec.songsForGold} or more songs learned)`, note: `${spec.songsForGold} or more songs learned` });
+  if (target.familyIds.has(spec.white) && data.skillById.has(spec.white)) out.push({ kind: 'scenario', skillId: spec.white, ...formOf(spec.white, data), pObtain: 1 - p, hintLevels: atHintLevel(spec.hintLevels.white), isChoice: false, event, detail: `Scenario completion (fewer than ${spec.songsForGold} songs learned)`, note: `fewer than ${spec.songsForGold} songs learned` });
   return out;
 }
 
