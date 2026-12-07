@@ -329,7 +329,7 @@ test('every reason, advice and action the prioritized skills panel shows for a c
   // The reorder accounts for every higher skill in the way and says what the run then gets.
   const three = lostOf(planFor([[levelheaded, 'preferred'], [luckySeven, 'preferred'], [maverick, 'preferred']]), maverick);
   assert.ok(three.advice?.kind === 'raise');
-  assert.deepEqual([three.advice.above, three.advice.then, three.advice.action.edit], [[luckySeven, levelheaded], 'listed', { kind: 'target', id: maverick, role: 'preferred', priority: 0, before: levelheaded }],
+  assert.deepEqual([three.advice.above, three.advice.then, three.advice.action.edit], [[luckySeven, levelheaded], 'listed', { kind: 'target', id: maverick, role: 'preferred', before: levelheaded }],
     'Maverick ○ has to rank above Lucky Seven and Levelheaded, which keep their priority 0');
   assert.deepEqual(Object.fromEntries(three.advice.action.change!.sources.filter((c) => c.lost.length).map((c) => [c.entry.skillId, [c.lost.map((e) => e.key), c.still.map((g) => [g.event.key, g.reach])]])),
     { [luckySeven]: [['20023:chain:1'], [['30078:chain:3', 0.25]]], [levelheaded]: [['20023:chain:2'], []] }, 'Lucky Seven keeps Matikanefukukitaru\'s chain event 3, part of the time');

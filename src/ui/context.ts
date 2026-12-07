@@ -120,6 +120,8 @@ function adopt(saved: AppState) {
   revision++;
   inputKey = planningKey(store.run, store.settings, store.inventory);
 }
+/** Whether a change to the planning input of `value` starts a deck search. */
+export const searches = (value: RunPlan) => !!value.trainee && !value.issues.length && store.run.goal.blueStats.length > 0;
 /** Take over the latest save before writing the whole state, so another tab's change is not lost. */
 function adoptLatest() {
   const latest = storedIfChanged(data);
@@ -135,8 +137,6 @@ watchSavedState(data, (saved) => {
  * wrote since this page rendered is taken over first, so `fn` reads what it changes from `s`, not from values the page
  * rendered.
  */
-/** Whether a change to the planning input of `value` starts a deck search. */
-export const searches = (value: RunPlan) => !!value.trainee && !value.issues.length && store.run.goal.blueStats.length > 0;
 export function update(fn: (s: AppState) => void): boolean {
   adoptLatest();
   fn(store);

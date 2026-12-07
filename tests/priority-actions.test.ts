@@ -6,8 +6,9 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
 import { applyEdit, editedInput, listChange, planRun, type Action, type ExtraStatus, type ListChange, type PriorityList, type RunEdit, type RunInput } from '../src/model/run.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
+import type { WishlistEntry } from '../src/model/deck.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
-import { addTip, comesWithText, describe, entryName, heldChipLabel, heldChipTip, heldItems, keptOffTip, lostWarning, panelNames, REASONS, swapLabel, type TextContext } from '../src/ui/priority-text.ts';
+import { addTip, adviceText, comesWithText, describe, entryName, heldChipLabel, heldChipTip, heldItems, keptOffTip, lostWarning, panelNames, REASONS, swapLabel, type TextContext } from '../src/ui/priority-text.ts';
 
 const data = loadData();
 const gm = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, inventoryOverrides: { R: null, SR: null, SSR: null } };
@@ -42,7 +43,7 @@ function replay(s: Setup, list: PriorityList, action: Action) {
   return { next, now };
 }
 
-test('finding 1: a swap applies its edit to the latest saved run, so an extra added since in another tab stays', () => {
+test('a swap applies its edit to the latest saved run, so an extra added since in another tab stays', () => {
   const s = setup(sweepWith(20055), [], ['Maverick ○']), list = listOf(s);
   const swap = statusOf(list, 'Levelheaded');
   assert.ok(swap.kind === 'swap');
@@ -55,11 +56,11 @@ test('finding 1: a swap applies its edit to the latest saved run, so an extra ad
   replay(s, list, swap.action);
 });
 
-test('finding 2a: the reorder for Maverick ○ moves it above Levelheaded at the same priority instead of opening an editor already at the floor', () => {
+test('the reorder for Maverick ○ moves it just above Levelheaded at the same priority', () => {
   const s = setup(SWEEP, [['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred']]), list = listOf(s), t = textOf(s, list);
   const advice = lostOf(list, 'Maverick ○').advice;
   assert.ok(advice?.kind === 'raise');
-  assert.deepEqual(advice.action.edit, { kind: 'target', id: id('Maverick ○'), role: 'preferred', priority: 0, before: id('Levelheaded') });
+  assert.deepEqual(advice.action.edit, { kind: 'target', id: id('Maverick ○'), role: 'preferred', before: id('Levelheaded') });
   const [item] = heldItems(list, entry(list, 'Lucky Seven').key);
   assert.ok(item);
   assert.equal(heldChipLabel(t, item), 'Move Maverick ○ above Levelheaded in Parent goal');
@@ -77,7 +78,7 @@ test('finding 2a: the reorder for Maverick ○ moves it above Levelheaded at the
   assert.deepEqual(now.listed.map((w) => w.skillId), [id('Maverick ○')], 'and is then listed');
 });
 
-test('finding 2b: the reorder moves a family as one target, so its white form stays with its gold form', () => {
+test('a reorder moves a family as one target, so its white form stays with its gold form', () => {
   const s = setup(SWEEP, [['Earth\'s Blessing', 'preferred'], ['Sea\'s Blessing', 'preferred']]), list = listOf(s), t = textOf(s, list);
   const holder = list.listed[0]!;
   const items = heldItems(list, holder.key);
@@ -89,7 +90,7 @@ test('finding 2b: the reorder moves a family as one target, so its white form st
   assert.ok(!now.unlisted.some((u) => u.reason === 'lost' && u.entry.form === 'Sea\'s Blessing'), 'neither form of Sea\'s Blessing is left without its event');
 });
 
-test('finding 3a: a reorder names the added extra it costs', () => {
+test('a reorder names the added extra it costs', () => {
   const s = setup(SWEEP, [['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred']], ['Lone Wolf']), list = listOf(s), t = textOf(s, list);
   const u = lostOf(list, 'Maverick ○');
   assert.equal(REASONS.lost.tip(t, u), 'Lucky Seven, higher in Parent goal, takes another option of every event that gives this skill, so it gets no source in this deck. Moving Maverick ○ to just above Lucky Seven in Parent goal would list it, at a cost to Lone Wolf and Lucky Seven.');
@@ -100,7 +101,7 @@ test('finding 3a: a reorder names the added extra it costs', () => {
   replay(s, list, must(item).action);
 });
 
-test('finding 3b: a swap names every source it costs another extra', () => {
+test('a swap names every source it costs another extra', () => {
   const s = setup(sweepWith(20029), [], ['Lone Wolf']), list = listOf(s), t = textOf(s, list);
   const swap = statusOf(list, 'Maverick ○');
   assert.ok(swap.kind === 'swap');
@@ -114,7 +115,7 @@ test('finding 3b: a swap names every source it costs another extra', () => {
   replay(s, list, swap.action);
 });
 
-test('finding 4: the reason two required targets were decided quotes the chances it compared and what they are chances of', () => {
+test('the reason two required targets were decided quotes the chances it compared and what they are chances of', () => {
   const s = setup(SWEEP, [['Maverick ○', 'required'], ['Levelheaded', 'required']]), list = listOf(s), t = textOf(s, list);
   const u = lostOf(list, 'Levelheaded');
   assert.ok(u.advice?.kind === 'decided' && u.advice.kept && u.advice.other);
@@ -123,7 +124,7 @@ test('finding 4: the reason two required targets were decided quotes the chances
   assert.ok(!heldItems(list, entry(list, 'Maverick ○').key).some((i) => i.w.key === u.entry.key), 'no reorder is offered between required targets');
 });
 
-test('finding 5a: a swap that costs another extra an event is offered and counted, not withheld', () => {
+test('a swap that costs another extra an event is offered and says so', () => {
   const s = setup([30071, 30112, 30047, 20022, 20018, 30063], [], ['Late Surger Corners ○', 'Early Lead']), list = listOf(s), t = textOf(s, list);
   const swap = statusOf(list, 'Pace Chaser Corners ○');
   assert.ok(swap.kind === 'swap');
@@ -133,7 +134,7 @@ test('finding 5a: a swap that costs another extra an event is offered and counte
   replay(s, list, swap.action);
 });
 
-test('finding 5b: a full list names only the skills an add also lists', () => {
+test('a full list names only the skills an add also lists', () => {
   const s = setup([30068, 30048, 30070, 30008, 30091, 30017], [['Intimidate', 'preferred'], ['Second Wind', 'preferred'], ['Snowy Days ○', 'preferred']],
     ['Pace Chaser Savvy ○', 'Deep Breaths', 'Subdued Late Surgers', 'Focus', 'Keeping the Lead', 'Earth\'s Blessing', 'Corner Acceleration ○']);
   const list = listOf(s), status = statusOf(list, 'Playtime\'s Over!');
@@ -142,7 +143,7 @@ test('finding 5b: a full list names only the skills an add also lists', () => {
     'The game takes 10 skills, and the list has room for 1 more. Adding Playtime\'s Over! also lists Snowy Days ○, so it needs 2.');
 });
 
-test('finding 6: short reasons name the form an event gives, the absence of a source, and partial reach', () => {
+test('short reasons name the form an event gives, the absence of a source, and partial reach', () => {
   const yukino = setup(sweepWith(30070), [['Corner Acceleration ○', 'preferred'], ['Playtime\'s Over!', 'preferred']]), yl = listOf(yukino), yt = textOf(yukino, yl);
   const playtime = lostOf(yl, 'Playtime\'s Over!');
   assert.equal(REASONS.lost.label(yt, playtime), 'would end the chain before Corner Connoisseur (for Corner Acceleration ○)');
@@ -207,8 +208,23 @@ test('a targeted skill with no event choice names the sources it has, not hints 
 
 test('a Parent goal move whose anchor another tab removed keeps the target in its place', () => {
   const run = { addedExtras: [], targets: [10, 20, 30].map((i) => ({ id: i, role: 'preferred' as const, stars: 2, priority: 0 })) };
-  applyEdit(run, { kind: 'target', id: 30, role: 'preferred', priority: 0, before: 99 });
+  applyEdit(run, { kind: 'target', id: 30, role: 'preferred', before: 99 });
   assert.deepEqual(run.targets.map((x) => x.id), [10, 20, 30]);
-  applyEdit(run, { kind: 'target', id: 30, role: 'preferred', priority: 0, before: 10 });
+  applyEdit(run, { kind: 'target', id: 30, role: 'preferred', before: 10 });
   assert.deepEqual(run.targets.map((x) => x.id), [30, 10, 20]);
+});
+
+test('a targeted skill the trainee owns names that source instead of none', () => {
+  const s = setup([30068, 30048, 30070, 30008, 30091, 30017], [['Keeping the Lead', 'preferred']]), list = listOf(s);
+  assert.ok(entry(list, 'Keeping the Lead').others?.includes('Seiun Sky: Innate skill'));
+});
+
+test('a move that would still leave a skill off a full list is described but offers no chip', () => {
+  const make = (key: number, isTarget: boolean): WishlistEntry => ({ key, skillId: key, name: `s${key}`, form: null, gated: true, isTarget, role: isTarget ? 'preferred' : 'extra', targetId: isTarget ? key : null, reason: '', weight: 1, events: [], owner: '' });
+  const holder = make(1, true), lost = make(2, true);
+  const list: PriorityList = { entries: new Map([[1, holder], [2, lost]]), listed: [holder], overflow: [], extras: [], holders: new Map(), got: new Map(), taken: new Map(),
+    unlisted: [{ entry: lost, reason: 'lost', by: 1, advice: { kind: 'raise', above: [1], then: 'full', action: { edit: { kind: 'target', id: 2, role: 'preferred', before: 1 }, change: null } } }] };
+  const t: TextContext = { list, searches: false, grandmasters: true, names: panelNames(list, { skill: (k) => `s${k}`, family: (k) => `s${k}`, target: (k) => ({ id: k, role: 'preferred', stars: 2, priority: 0 }) }) };
+  assert.deepEqual(heldItems(list, 1), []);
+  assert.equal(adviceText(t, lost, 1, list.unlisted[0]!.advice), 'Moving s2 to just above s1 in Parent goal would still leave it off the list: the game takes 10 skills and the list is full.');
 });

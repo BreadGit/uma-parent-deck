@@ -45,26 +45,21 @@ function flash(el: HTMLElement) {
   void el.offsetWidth;
   el.classList.add('goal-flash');
 }
-/**
- * Shows Parent goal's targeted skills: `targetId`'s editor when given, or the search of `role` filled in with `addName`,
- * so the skill can be added as a target white spark. Scrolls only as far as needed, so repeated clicks stay put.
- */
-function showGoal(targetId?: number | null, addName?: string, role: 'required' | 'preferred' = 'preferred') {
+/** Shows `targetId`'s editor in Parent goal, scrolling only as far as needed, so repeated clicks stay put. */
+function showGoal(targetId: number | null) {
   if (store.ui.inputsHidden) update((s) => { s.ui.inputsHidden = false; });
   if (targetId != null) view.targetEditorId = targetId;
-  if (addName) { view.targetGroupsOpen = { ...view.targetGroupsOpen, [role]: true }; view[role === 'required' ? 'requiredQuery' : 'preferredQuery'] = addName; }
   renderNow();
   const editor = targetId == null ? null : document.querySelector<HTMLElement>(`[data-target-editor="${targetId}"]`);
-  const search = addName ? document.getElementById(`target-search-${role}`) : null;
-  const shown = editor ?? search?.closest<HTMLElement>('.target-search') ?? document.getElementById(GOAL_TARGETS_ID);
+  const shown = editor ?? document.getElementById(GOAL_TARGETS_ID);
   if (!shown) return;
   shown.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   flash(shown);
-  (editor?.querySelector<HTMLElement>('[data-action="remove-target"]') ?? search)?.focus({ preventScroll: true });
+  editor?.querySelector<HTMLElement>('[data-action="remove-target"]')?.focus({ preventScroll: true });
 }
 
 /** Makes an action's edit to the latest saved run, so that a change another tab saved since is kept. */
-export const act = (edit: RunEdit) => update((s) => applyEdit(s.run, edit));
+const act = (edit: RunEdit) => update((s) => applyEdit(s.run, edit));
 const dismiss = (key: string) => { view.dismissedWarnings = [...view.dismissedWarnings, key]; };
 
 /* The skill tooltip: each card, trainee or scenario event that offers the skill, its event and option, then the skill. */

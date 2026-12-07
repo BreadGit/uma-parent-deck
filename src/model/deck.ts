@@ -443,7 +443,8 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
     const spark = ev.sparks.get(t.id) ?? 0;
     const isReached = (s: SkillSource): s is EventSource => isEventSource(s) && !s.isChoice && !!s.chain?.exits?.length;
     const reached = uniqueEvents(all.filter(isReached).map((s) => ({ ...wishlistEvent(s), skillId: s.skillId })));
-    const others = [...new Set(all.filter((s) => !s.isChoice && !isReached(s) && s.kind !== 'hint').map((s) => sourceReasons([s], ctx)))];
+    const owned = (ev.full.get(t.id) ?? []).filter((s) => s.kind === 'innate' || s.kind === 'awakening');
+    const others = [...new Set([...owned, ...all.filter((s) => !s.isChoice && !isReached(s) && s.kind !== 'hint')].map((s) => sourceReasons([s], ctx)))];
     const hinted = (ev.full.get(t.id) ?? []).some((s) => s.kind === 'hint' || s.kind === 'lineage');
     const withReached = { ...(reached.length ? { reached } : {}), ...(others.length ? { others } : {}), ...(hinted ? { hints: true as const } : {}) };
     if (choice.length) {

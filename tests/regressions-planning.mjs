@@ -324,7 +324,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     const page = await fresh(t, saved);
     const warning = page.locator('[data-wl-warning="lost"]');
     // The warning names the form the list would buy: Rosy Outlook, or a form of it such as "Trackblazer (for Rosy Outlook)".
-    assert.match(await warning.innerText(), /Rosy Outlook\)? gets only hints, because .*Moving .*Rosy Outlook\)? to just above Focus in Parent goal would list it/);
+    assert.match(await warning.innerText(), /Rosy Outlook\)? gets only hints, because .*Moving Rosy Outlook to just above Focus in Parent goal would list /);
     assert.equal(await page.locator('[data-wl-unlisted]').evaluate((el) => el.open), true, 'a warning opens the not-listed table');
     assert.ok(await page.locator('[data-wl-held] .wl-chip', { hasText: 'Rosy Outlook' }).count(), 'the lost targeted skill is an alternative under the one holding its event');
     await warning.locator('[data-action="wl-dismiss"]').click();

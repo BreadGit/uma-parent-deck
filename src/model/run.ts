@@ -90,8 +90,8 @@ export interface RunOptions {
   previous?: DeckSelection;              // retain a legal displayed deck only when search is disabled
   summary?: GoalSearchSummary;
   budget?: number;
-  /** False leaves out the prioritized-skills panel's statuses and advice, for a plan that only the panel's advice reads. */
-  actions?: false;
+  /** Returns only the prioritized list, without the panel's statuses and advice, for the list an edit leads to. */
+  listOnly?: true;
 }
 
 const popularityCache = new WeakMap<Data, Map<number, number>>();
@@ -206,12 +206,13 @@ export type ChainLoss = 'ended' | 'ends';
 export type ListInput = Pick<RunInput, 'targets' | 'addedExtras'>;
 /**
  * One change to the saved run that a panel action makes. `extras` takes `remove` off the added extras and adds `add`,
- * in the place of `at` when that is still saved, else last. `target` gives the target family `id` the role `role`, and
- * the priority `priority` when given, adding it at 2★+ and priority 0 if it is not a target; with `before` it moves to
- * just before that target, else, or when that target is no longer saved, it keeps its place or goes last.
+ * in the place of `at` when that is still saved, else last. `target` gives the target family `id` the role `role`,
+ * adding it at 2★+ and priority 0 if it is not a target. With `before` it moves to just before that target and, as a
+ * preferred target, takes that target's priority; without it, or when that target is no longer saved, it keeps its place
+ * or goes last.
  */
 export type RunEdit = { kind: 'extras'; remove: readonly number[]; add?: number; at?: number }
-  | { kind: 'target'; id: number; role: 'required' | 'preferred'; priority?: number; before?: number };
+  | { kind: 'target'; id: number; role: 'required' | 'preferred'; before?: number };
 /** `edit` applied to the latest saved run, so a change another tab saved since is kept. */
 export function applyEdit(run: ListInput, edit: RunEdit): void {
   if (edit.kind === 'extras') {
@@ -222,8 +223,8 @@ export function applyEdit(run: ListInput, edit: RunEdit): void {
   }
   const i = run.targets.findIndex((t) => t.id === edit.id);
   const target = i < 0 ? { id: edit.id, role: edit.role, stars: 2, priority: 0 } : { ...run.targets[i]!, role: edit.role };
-  if (edit.priority !== undefined) target.priority = edit.priority;
   const rest = run.targets.filter((t) => t.id !== edit.id), before = edit.before === undefined ? -1 : rest.findIndex((t) => t.id === edit.before);
+  if (before >= 0 && edit.role === 'preferred') target.priority = rest[before]!.priority;
   const at = before >= 0 ? before : i >= 0 ? i : rest.length;
   run.targets = [...rest.slice(0, at), target, ...rest.slice(at)];
 }
@@ -585,7 +586,7 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
       above.push(blocker);
       const first = targets.find((t) => above.includes(t))!, at = input.targets.find((t) => t.id === first.targetId);
       if (!at) return undefined;
-      const edit: RunEdit = { kind: 'target', id: family, role: 'preferred', priority: at.priority, before: at.id };
+      const edit: RunEdit = { kind: 'target', id: family, role: 'preferred', before: at.id };
       const after = replan(editedInput(input, edit), true)?.list;
       if (!after) return undefined;
       const raise = (then: 'listed' | 'default' | 'full'): Advice => ({ kind: 'raise', above: above.map((a) => a.key), then, action: { edit, change: listChange(now, after) } });
@@ -821,7 +822,9 @@ function goalChoice(options: DeckOption[], builderPick: { index: number; note: s
 }
 
 /** Plan the whole run: schedule, deck, prediction, rank estimate and prioritized skills. Pure; the app memoizes it. */
-export function planRun(input: RunInput, settings: Settings, inventory: Inventory, data: Data, options: RunOptions = {}): RunPlan {
+export function planRun(input: RunInput, settings: Settings, inventory: Inventory, data: Data, options: RunOptions & { listOnly: true }): Pick<RunPlan, 'priorities'>;
+export function planRun(input: RunInput, settings: Settings, inventory: Inventory, data: Data, options?: RunOptions): RunPlan;
+export function planRun(input: RunInput, settings: Settings, inventory: Inventory, data: Data, options: RunOptions = {}): RunPlan | Pick<RunPlan, 'priorities'> {
   const traineeCard = input.traineeCardId != null ? data.charByCardId.get(input.traineeCardId) ?? null : null;
   const stars = clampStars(traineeCard, input.traineeStars);
   const trainee = traineeCard ? traineeAt(traineeCard, stars) : null;
@@ -853,16 +856,23 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     return family !== null && family === resolveTarget(skillId, data)?.id ? family : null;
   };
   /**
-   * The list the saved run `run` leads to on this deck. Ordering competing required targets compares parent goal chances,
-   * which takes a whole estimate, so that is done only when `exact` asks for it.
+   * The list the saved run `run` leads to on this deck. Where required targets compete, it is the list of a whole plan,
+   * made only when `exact` asks for it; otherwise null.
    */
-  const replanOn = (entries: GoalDeckEntry[], ctx: Ctx) => (run: ListInput, exact: boolean) => {
-    const active = run.targets.filter((t) => goalFamily(t.id, data) === t.id);
-    const { orders, contested } = listOrders(candidatesFor(entries, ctx, active), active);
-    if (orders.length === 1) return { list: arrangePriorities(orders[0]!, run.addedExtras, PRIORITIZED_SKILLS_MAX, false), contested: contested.length };
-    if (!exact) return null;
-    const selection = entries.map((e) => ({ id: e.card.id, lb: e.lb, ...(e.borrowed ? { borrowed: true } : {}) }));
-    return { list: planRun({ ...input, ...run }, settings, inventory, data, { selection, search: false, actions: false }).priorities, contested: contested.length };
+  const replanOn = (entries: GoalDeckEntry[], ctx: Ctx) => {
+    const plans = new Map<string, { list: PriorityList; contested: number }>();
+    return (run: ListInput, exact: boolean) => {
+      const active = run.targets.filter((t) => goalFamily(t.id, data) === t.id);
+      const { orders, contested } = listOrders(candidatesFor(entries, ctx, active), active);
+      if (orders.length === 1) return { list: arrangePriorities(orders[0]!, run.addedExtras, PRIORITIZED_SKILLS_MAX, false), contested: contested.length };
+      if (!exact) return null;
+      const key = JSON.stringify(run), known = plans.get(key);
+      if (known) return known;
+      const selection = entries.map((e) => ({ id: e.card.id, lb: e.lb, ...(e.borrowed ? { borrowed: true } : {}) }));
+      const planned = { list: planRun({ ...input, ...run }, settings, inventory, data, { selection, search: false, listOnly: true }).priorities, contested: contested.length };
+      plans.set(key, planned);
+      return planned;
+    };
   };
   const pink = pinkGoalsEstimate(apt, goal.pink, input.pinkLineage, settings.affinity, settings.pinkInspirationRates);
   const previous = options.previous?.flatMap((e) => {
@@ -947,8 +957,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
   }
   /**
    * Every order the tool weighs for the deck's list of targeted skills, and the one kept: shared outcomes, required star
-   * thresholds and fallback subsets use the same scorer as the deck search. The user's extras do not take part, so editing
-   * them never changes the order kept.
+   * thresholds and fallback subsets use the same scorer as the deck search. The user's extras do not take part.
    */
   function evaluateOrders(entries: GoalDeckEntry[], sampleCount: number, prepared?: ReturnType<typeof prepareDeck>): Weighed {
     const key = sampleCount === FINAL_GOAL_SAMPLES ? goalDeckKey(entries) : null, cached = key === null ? undefined : fullEvaluations.get(key);
@@ -965,7 +974,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
    * panel's statuses and advice. Required targets that share events, or of which one ends a chain before another's event,
    * keep the order whose list of targeted skills gives the better parent goal chance.
    */
-  function evaluateDisplay(entries: GoalDeckEntry[], panel = options.actions !== false) {
+  function evaluateDisplay(entries: GoalDeckEntry[], panel = !options.listOnly) {
     const single = prepareDeck(entries);
     const weighed = single.orders.length > 1 ? evaluateOrders(entries, FINAL_GOAL_SAMPLES, single) : null;
     const deck = weighed?.deck ?? single, base = deck.orders[weighed?.order ?? 0]!;
@@ -977,13 +986,28 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     const shown = samePriority ? { ...chosen, value: { ...chosen.value, list } } : evaluateList(entries, deck, list, FINAL_GOAL_SAMPLES, String(order), chosen.value.pred);
     const same = (a: GoalScore, b: GoalScore) => a.count === b.count && a.comparison === b.comparison && a.preferred === b.preferred;
     const keptIn = (e: typeof evaluated[number], key: number) => !e.value.list.unlisted.some((u) => u.entry.key === key && u.reason === 'lost');
-    /** For a required target the tool kept off by ordering, the best order that keeps it, against the order kept. */
+    const shownWith = new Map<string, GoalScore>();
+    /** The score of order `key` with the user's extras listed too, as the page would show it. */
+    const shownScore = (key: string) => {
+      if (key === String(order)) return shown.score;
+      const known = shownWith.get(key);
+      if (known) return known;
+      const score = !input.addedExtras.length ? evaluated.find((e) => e.key === key)!.score : evaluateList(entries, deck, arrangePriorities(deck.orders[Number(key)]!, input.addedExtras, PRIORITIZED_SKILLS_MAX, false), FINAL_GOAL_SAMPLES, key, chosen.value.pred).score;
+      shownWith.set(key, score);
+      return score;
+    };
+    /**
+     * For a required target the tool kept off by ordering, the chances of the order kept and of the best order that keeps
+     * it, as the page would show them; without them when, with the extras listed, the order kept no longer gives the better one.
+     */
     const decide = (u: PriorityList['unlisted'][number]): PriorityList['unlisted'][number] => {
       if (u.advice?.kind !== 'decided') return u;
       const keeping = evaluated.filter((e) => e.key !== String(order) && keptIn(e, u.entry.key));
       if (!keeping.length) return u;
       const best = chooseGoal(keeping, 0);
-      return { ...u, advice: same(best.score, chosen.score) ? { kind: 'tied' } : { kind: 'decided', kept: chosen.score, other: best.score } };
+      if (same(best.score, chosen.score)) return { ...u, advice: { kind: 'tied' } };
+      const kept = shownScore(String(order)), other = shownScore(best.key);
+      return { ...u, advice: chooseGoal([{ key: 'kept', score: kept, statPower: 0 }, { key: 'other', score: other, statPower: 0 }], 0).key === 'kept' ? { kind: 'decided', kept, other } : { kind: 'decided' } };
     };
     return { ...shown, value: { ...shown.value, list: { ...shown.value.list, unlisted: shown.value.list.unlisted.map(decide) } } };
   }
@@ -995,6 +1019,7 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
     initial = fallback ? { ...picked, steps: [`The greedy build left a slot empty, so this deck is ${index === 0 ? 'the first legal combination of your cards' : `a legal combination of your cards${keptPins}`}.`, ...picked.steps] } : picked;
   }
   let chosen = evaluateDisplay(initial.deck);
+  if (options.listOnly) return { priorities: chosen.value.list };
   let search: GoalSearchSummary | null = options.summary ?? null;
   if (options.search !== false && !options.selection && trainee && goal.blueStats.length && !issues.length) {
     const baseRanking = rankCards(deckPool, targets, traineeCoverage(targets, baseCtx), baseCtx);

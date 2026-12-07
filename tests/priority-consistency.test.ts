@@ -181,7 +181,7 @@ test('across random saved runs, what the panel says each skill gets matches what
       const edited = action.edit;
       if (edited.kind === 'target' && c.forms.some((f) => f.family === edited.id && f.skillId % 10 === 2)) seen.family++;
       if (listOrders(candidates(c, next.targets), next.targets).orders.length > 1) seen.contested++;
-      if (action.edit.kind === 'target' && action.edit.role === 'preferred' && action.edit.priority === 0) seen.floor++;
+      if (action.edit.kind === 'target' && action.edit.role === 'preferred' && c.run.targets.find((t) => t.id === (action.edit as { before?: number }).before)?.priority === 0) seen.floor++;
       const listedAfter = after.listed.some((w) => w.key === subject.key), getsAfter = (gotAfter.get(subject.key)?.events.size ?? 0) > 0;
       // The stated outcome.
       if (kind === 'add') assert.ok(listedAfter, `${what} lists it; ${where()}`);

@@ -92,7 +92,7 @@ export function editText(edit: RunEdit, names: Names): string {
   }
   const name = names.family(edit.id), saved = names.target(edit.id), above = edit.before === undefined ? '' : names.family(edit.before);
   if (edit.role === 'required') return saved ? `Makes ${name} a required target at ${saved.stars}★+ in ${TITLE.goal}.` : `Adds ${name} to ${TITLE.goal} as a required target at 2★+.`;
-  const priority = edit.priority ?? saved?.priority ?? 0;
+  const priority = (edit.before === undefined ? undefined : names.target(edit.before)?.priority) ?? saved?.priority ?? 0;
   if (!saved) return `Adds ${name} to ${TITLE.goal} as a preferred target at priority ${priority}${above ? `, just above ${above}` : ''}.`;
   const change = priority !== saved.priority ? `, and sets its priority to ${priority} instead of ${saved.priority} (weight ${weight(priority)} instead of ${weight(saved.priority)})` : '';
   return `Moves ${name} to just above ${above} in ${TITLE.goal}'s preferred targets${change}.`;
@@ -124,7 +124,8 @@ export function decidedText(name: string, by: string, advice: Extract<Advice, { 
   if (!kept || !other) return `${head}, which gives the better parent goal chance.`;
   if (kept.count !== other.count) return `${head}, which can meet ${kept.count} of ${kept.total} parent goal parts against ${other.count} with ${name} kept instead.`;
   const [k, o] = goalChances(kept, other);
-  if (k === o) return `${head}: both give a parent goal chance of ${k}, and keeping ${by} gives more preferred sparks.`;
+  if (k === o) return kept.preferred > other.preferred ? `${head}: both give a parent goal chance of ${k}, and keeping ${by} gives more preferred sparks.`
+    : `${head}: both round to a parent goal chance of ${k}, and keeping ${by} gives the slightly higher one.`;
   if (kept.count === kept.total) return `${head}, which gives a parent goal chance of ${k} against ${o} with ${name} kept instead.`;
   return `${head}: neither can meet the whole parent goal, and keeping ${by} gives a ${k} chance of meeting ${kept.count} of ${kept.total} parent goal parts against ${o} with ${name} kept instead.`;
 }
@@ -160,11 +161,11 @@ function costNames(action: Action, w: WishlistEntry) {
   return [...new Set([...change.unlisted, ...change.sources.filter((c) => c.entry.key !== w.key && (c.lost.length || c.less.length)).map((c) => c.entry)].map(entryName))];
 }
 const atCost = (action: Action, w: WishlistEntry) => { const lost = costNames(action, w); return lost.length ? `, at a cost to ${AND.format(lost)}` : ''; };
-/** Where an action moves a skill in Parent goal, for the sentence that sums it up. */
-function moveClause(t: TextContext, w: WishlistEntry, edit: RunEdit) {
+/** Where an action moves a target family in Parent goal, for the sentence that sums it up. */
+function moveClause(t: TextContext, edit: RunEdit) {
   if (edit.kind !== 'target') return '';
-  const above = edit.before === undefined ? '' : ` just above ${t.names.family(edit.before)}`;
-  return t.names.target(edit.id) ? `Moving ${entryName(w)} to${above} in ${TITLE.goal}` : `Adding ${entryName(w)} to ${TITLE.goal}${above}`;
+  const name = t.names.family(edit.id), above = edit.before === undefined ? '' : ` just above ${t.names.family(edit.before)}`;
+  return t.names.target(edit.id) ? `Moving ${name} to${above} in ${TITLE.goal}` : `Adding ${name} to ${TITLE.goal}${above}`;
 }
 /**
  * What would get `w` the event `holder` keeps from it, summed up, or why no change in Parent goal can. Empty when the
@@ -178,15 +179,17 @@ export function adviceText(t: TextContext, w: WishlistEntry, holder: number, adv
     case 'order': return `${name} and ${by} are both required, and with more than ${CONTESTED_REQUIRED_MAX} required targets competing for events the tool keeps them in ${TITLE.goal}'s order.`;
     case 'required': {
       const rival = nameOf(t, advice.by), rule = `${rival} is required, and required targets keep their events over ${w.isTarget ? 'preferred ones' : 'extras'}.`;
-      const making = w.isTarget ? `Making ${name} required` : `Adding ${name} as a required target`;
+      const family = advice.action?.edit.kind === 'target' ? t.names.family(advice.action.edit.id) : name;
+      const making = w.isTarget ? `Making ${family} required` : `Adding ${family} as a required target`;
       const order = `${making} would leave more than ${CONTESTED_REQUIRED_MAX} required targets competing for events, and the tool then keeps ${TITLE.goal}'s order`;
       if (!advice.action) return advice.order ? `${rule} ${order}, where ${rival} comes first.` : rule;
       if (!advice.action.change) return `${rule} ${making} lets the tool keep the order of the competing required targets that gives the better parent goal chance.`;
       return `${rule} ${advice.order ? `${order}, which` : making} would get it the event${atCost(advice.action, w)}.`;
     }
     case 'raise': {
-      const what = advice.then === 'listed' ? 'list it' : advice.then === 'default' ? 'get it without a listing' : `list it, but the game takes ${PRIORITIZED_SKILLS_MAX} skills and the list is full`;
-      return `${moveClause(t, w, advice.action.edit)} would ${what}${atCost(advice.action, w)}.`;
+      const edit = advice.action.edit, it = edit.kind === 'target' && t.names.family(edit.id) !== name ? name : 'it';
+      if (advice.then === 'full') return `${moveClause(t, edit)} would still leave ${it} off the list: the game takes ${PRIORITIZED_SKILLS_MAX} skills and the list is full.`;
+      return `${moveClause(t, edit)} would ${advice.then === 'listed' ? 'list' : 'get'} ${it}${advice.then === 'default' ? ' without a listing' : ''}${atCost(advice.action, w)}.`;
     }
     default: return '';
   }
@@ -204,7 +207,7 @@ function heldWhy(t: TextContext, w: WishlistEntry, holderKey: number, chain: Cha
 export const heldTip = (t: TextContext, w: WishlistEntry, holderKey: number, chain: ChainLoss | undefined, at: WishlistEvent | undefined) =>
   w.isTarget ? `${entryName(w)} is a targeted skill below ${nameOf(t, holderKey)} in ${TITLE.goal}, and ${heldWhy(t, w, holderKey, chain, at)}.` : `${sentence(heldWhy(t, w, holderKey, chain, at))}.`;
 /** The action an advice offers, if it gets the skill its event or leaves the outcome to the tool's comparison. */
-export const adviceAction = (advice: Advice | undefined) => advice?.kind === 'raise' || advice?.kind === 'required' ? advice.action : null;
+export const adviceAction = (advice: Advice | undefined) => advice?.kind === 'raise' && advice.then !== 'full' || advice?.kind === 'required' ? advice.action : null;
 
 /** A skill a targeted skill keeps from its event, where a change in Parent goal would get it that event; one per edit, so a family's two forms share a chip. */
 export interface HeldItem { w: WishlistEntry; chain?: ChainLoss; at?: WishlistEvent; advice?: Advice; action: Action }
@@ -224,9 +227,10 @@ export const heldChipTip = (t: TextContext, holderKey: number, { w, chain, at, a
 export function heldChipLabel(t: TextContext, { w, action }: HeldItem) {
   const edit = action.edit;
   if (edit.kind !== 'target') return entryName(w);
-  if (edit.role === 'required') return w.isTarget ? `Make ${entryName(w)} required` : `Add ${entryName(w)} as a required target`;
+  const name = t.names.family(edit.id);
+  if (edit.role === 'required') return w.isTarget ? `Make ${name} required` : `Add ${name} as a required target`;
   const above = edit.before === undefined ? '' : ` above ${t.names.family(edit.before)}`;
-  return t.names.target(edit.id) ? `Move ${entryName(w)}${above} in ${TITLE.goal}` : `Add ${entryName(w)} to ${TITLE.goal}${above}`;
+  return t.names.target(edit.id) ? `Move ${name}${above} in ${TITLE.goal}` : `Add ${name} to ${TITLE.goal}${above}`;
 }
 /** Why an extra the run gets beside entry `key` needs no listing. */
 export function comesWithText(t: TextContext, key: number) {
