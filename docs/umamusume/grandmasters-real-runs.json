@@ -11,7 +11,7 @@
   "skills": "The Skills tab of Umamusume Details after the run: innate and bought skills together.",
   "notBought": "Skills the Learn screen still offered after buying, as name, total hint level and the discounted price shown.",
   "hints": "Hint levels as the Skill Hints pages list them by source. The Learn screen shows their sum per skill, capped at max.",
-  "scenarioRaces": "The Career page of the Training Log (runs 3, 6 and 8): turn, race and course of the three scenario races.",
+  "scenarioRaces": "The Career page of the Training Log (runs 3, 6, 8 and 10): turn, race and course of the three scenario races.",
   "rowsOver": "Where the rows add up to more than the logged stat: the difference by stat, in displayed points.",
   "learnScreen": "The Learn screen before buying (run 8), in list order: name, total hint level (null when none) and the price shown.",
   "skillsBought": "False where the run bought no skills (run 9); its rating then holds no bought skill."
@@ -914,6 +914,91 @@
     ]
    ],
    "agendaNote": "The game's default agenda, left unedited. The Final Confirmation screenshot shows G1 8, G2 0, G3 0, Scheduled 8, with Satsuki Sho first and Arima Kinen last. The Career page was not captured; the races listed are the trainee's career goals in data/characters.json, which are the debut and eight G1 races with that first and last race."
+  },
+  "kitasan-black-front": {
+   "sameAs": "seiun-sky-front",
+   "traineeCardId": 106801,
+   "trainee": "Kitasan Black [Gilded Shrine to Glory]",
+   "traineeStars": 3,
+   "agenda": [
+    [
+     11,
+     "Junior Make Debut"
+    ],
+    [
+     22,
+     "Asahi Hai Futurity Stakes"
+    ],
+    [
+     23,
+     "Hopeful Stakes"
+    ],
+    [
+     30,
+     "Satsuki Sho"
+    ],
+    [
+     32,
+     "NHK Mile Cup"
+    ],
+    [
+     33,
+     "Tokyo Yushun (Japanese Derby)"
+    ],
+    [
+     41,
+     "St. Lite Kinen"
+    ],
+    [
+     43,
+     "Kikuka Sho"
+    ],
+    [
+     44,
+     "Queen Elizabeth II Cup"
+    ],
+    [
+     45,
+     "Mile Championship"
+    ],
+    [
+     47,
+     "Arima Kinen"
+    ],
+    [
+     53,
+     "Osaka Hai"
+    ],
+    [
+     55,
+     "Tenno Sho (Spring)"
+    ],
+    [
+     56,
+     "Victoria Mile"
+    ],
+    [
+     58,
+     "Yasuda Kinen"
+    ],
+    [
+     59,
+     "Takarazuka Kinen"
+    ],
+    [
+     67,
+     "Tenno Sho (Autumn)"
+    ],
+    [
+     69,
+     "Japan Cup"
+    ],
+    [
+     71,
+     "Arima Kinen"
+    ]
+   ],
+   "agendaNote": "Turn slot and race, from the Career page of the Training Log. The Final Confirmation screenshot shows G1 17, G2 1, G3 0, Scheduled 18, with Asahi Hai Futurity Stakes first and Arima Kinen last. The debut is not counted there. St. Lite Kinen, a G2, and the Senior Japan Cup are career goals of this trainee; against the seiun-sky-front agenda the Japan Cup and Mile Championship trade years."
   }
  },
  "runs": [
@@ -5931,9 +6016,583 @@
     ]
    },
    "checks": "Card and Events skill points sum to the logged 2,691. Base stats 109/109/98/92/92 plus the card rows, the Events row and the Inspiration line give 1654/624/1323/708/692; speed and power above 1,200 count half, which gives the logged 1,427 and 1,261. The Final Confirmation screenshot shows Sprint selected, G1 8, Scheduled 8, Wet Conditions ○ prioritized and Event Boost off. All 12 races were won. No skills were bought: the Skills tab lists the unique skill alone, and the 2,691 skill points were left unspent. The Career page and the Learn screen were not captured. Wet Conditions ○ got no hint. The own sparks list is complete: Legacy Origin follows Grandmasters on the screenshot."
+  },
+  {
+   "id": "real-run-10",
+   "date": "2026-12-07",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "kitasan-black-front",
+   "focus": "Sprint",
+   "races": 22,
+   "wins": 21,
+   "losses": [
+    {
+     "race": "Mile Championship",
+     "slot": 45,
+     "place": 2
+    }
+   ],
+   "fans": 549764,
+   "stats": [
+    1331,
+    587,
+    1150,
+    642,
+    656
+   ],
+   "skillPoints": 2890,
+   "skillPointsLeft": 23,
+   "rank": "SS",
+   "rating": 17949,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "E",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "C",
+    "end": "G"
+   },
+   "aptitudeChange": "Medium A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "scenarioRaces": [
+    [
+     "Classic Year Late Dec",
+     "WBC",
+     "Nakayama Turf 2200m"
+    ],
+    [
+     "Senior Year Late Dec",
+     "SWBC",
+     "Hanshin Turf 2200m"
+    ],
+    [
+     "Late Jan GM",
+     "Grandmasters",
+     "Kyoto Turf 2000m"
+    ]
+   ],
+   "itemsObtained": "Shoes x8, x24 and x8, 23,600 monies, 240 of the last item, and two trophies for each agenda G1 won (four for Arima Kinen, won twice); none for St. Lite Kinen, a G2, or for Mile Championship.",
+   "inspirationStats": [
+    180,
+    50,
+    120,
+    0,
+    20
+   ],
+   "inspirationCapIncrease": [
+    69,
+    16,
+    40,
+    0,
+    3
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      75,
+      24,
+      70,
+      124,
+      24
+     ],
+     "sp": 192
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      62,
+      129,
+      24,
+      24
+     ],
+     "sp": 192
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      62,
+      137,
+      26,
+      26
+     ],
+     "sp": 278
+    },
+    {
+     "id": 30107,
+     "stats": [
+      112,
+      28,
+      73,
+      28,
+      28
+     ],
+     "sp": 216
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      36,
+      70,
+      36,
+      36
+     ],
+     "sp": 248
+    },
+    {
+     "id": 30078,
+     "stats": [
+      121,
+      60,
+      86,
+      60,
+      60
+     ],
+     "sp": 203
+    }
+   ],
+   "events": {
+    "stats": [
+     786,
+     165,
+     386,
+     258,
+     350
+    ],
+    "sp": 1561
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Oi Racecourse ○",
+      1
+     ],
+     [
+      "Sprint Straightaways ○",
+      2
+     ],
+     [
+      "Medium Corners ○",
+      1
+     ],
+     [
+      "Long Straightaways ○",
+      2
+     ],
+     [
+      "Unity Cup",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     [
+      "Firm Conditions ○",
+      3
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Ramp Up",
+      3
+     ],
+     [
+      "Sprint Straightaways ○",
+      2
+     ],
+     [
+      "Long Straightaways ○",
+      2
+     ],
+     [
+      "Uma Stan",
+      2
+     ],
+     [
+      "Groundwork",
+      1
+     ],
+     [
+      "Groundwork",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Wit",
+     "stars": 2
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Victory Cheer!",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Osaka Hai",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Spring)",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Japanese Derby",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Takarazuka Kinen",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Autumn)",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Queen Elizabeth II Cup",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Arima Kinen",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Straightaway Adept",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Medium Straightaways ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Straightaways ○",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Firm Resolve",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Grandmasters",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Victory Cheer! (Lvl 4)",
+    "Right-Handed ◎",
+    "Firm Conditions ◎",
+    "Wet Conditions ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Prudent Positioning",
+    "Ramp Up",
+    "Get the Festival Going!",
+    "Medium Straightaways ○",
+    "Medium Corners ◎",
+    "Front Runner Straightaways ◎",
+    "Front Runner Corners ○",
+    "Leader's Pride",
+    "Uma Stan",
+    "Groundwork",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Wisdom of the Sun"
+   ],
+   "notBought": [
+    [
+     "Barcarole of Blessings",
+     "max",
+     120
+    ],
+    [
+     "Lights of Vaudeville",
+     2,
+     160
+    ]
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Sprint Straightaways ○",
+      "max"
+     ],
+     [
+      "Long Straightaways ○",
+      4
+     ],
+     [
+      "Medium Corners ○",
+      "max"
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Oi Racecourse ○",
+      2
+     ],
+     [
+      "Ramp Up",
+      2
+     ],
+     [
+      "Focus",
+      4
+     ],
+     [
+      "Groundwork",
+      4
+     ],
+     [
+      "Firm Conditions ○",
+      4
+     ],
+     [
+      "Uma Stan",
+      3
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Lay Low",
+       3
+      ],
+      [
+       "Opening Gambit",
+       3
+      ],
+      [
+       "Medium Straightaways ○",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Snowy Days ○",
+       3
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "A Small Breather",
+       1
+      ],
+      [
+       "Trick (Rear)",
+       1
+      ],
+      [
+       "Triple 7s",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Front Runner Straightaways ○",
+       3
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ],
+      [
+       "Playtime's Over!",
+       "max"
+      ]
+     ],
+     "30117": [
+      [
+       "Got the Spirit!",
+       4
+      ],
+      [
+       "Oppression",
+       4
+      ],
+      [
+       "Wet Conditions ○",
+       "max"
+      ],
+      [
+       "Hesitant Front Runners",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Sunny Days ○",
+      1
+     ],
+     [
+      "Right-Handed ○",
+      1
+     ],
+     [
+      "Keeping the Lead",
+      2
+     ],
+     [
+      "Firm Resolve",
+      1
+     ],
+     [
+      "Moxie",
+      1
+     ],
+     [
+      "Soft Step",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Nakayama Racecourse ○",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Maestro of the Mud",
+      1
+     ]
+    ]
+   },
+   "checks": "Card and Events skill points sum to the logged 2,890. Base stats 97/100/79/86/88 at 3★ plus the card rows, the Events row and the Inspiration line give 1463/587/1150/642/656; speed above 1,200 counts half, which gives the logged 1,331. The Final Confirmation screenshot shows Sprint selected, G1 17, G2 1, Scheduled 18, Wet Conditions ○ prioritized and Event Boost off. The Career page lists the 18 agenda races, the debut and the three scenario races, with Mile Championship in the Classic Year the one loss. The unique skill reached Lvl 4. The Learn screen showed 2,890 skill points before buying and 23 after; only its top was captured, so notBought lists the two skills whose price was visible after buying, and the list continues below them. Before buying it priced Right-Handed ○ at 81 with a level 1 hint. Wet Conditions ○ had a max hint from Shinko Windy and was bought to ◎. The Events hints hold Wisdom of the Sun at level 3 and Sun's Blessing at level 1. The own sparks list is complete: Legacy Origin follows Grandmasters on the screenshot."
   }
  ],
  "unknowns": [
-  "Which goddess option was taken in runs 1 to 6, 8 and 9; their hints match the top option, as in the calibration runs. Run 7 prioritized Wisdom of the Sea and its hints are the Sea's."
+  "Which goddess option was taken in runs 1 to 6 and 8 to 10; their hints match the top option, as in the calibration runs. Run 7 prioritized Wisdom of the Sea and its hints are the Sea's."
  ]
 }

@@ -93,7 +93,7 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const rewardHints = Object.values(GRANDMASTERS_REWARD_SKILLS).map(name);
   const prioritized = new Map(realRuns.runs.map((run) => [run.id, realSetup(run.setupId).prioritizedSkills]));
   const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Map(run.hints.event.map(([skill, level]) => [skill, level])) }));
-  assert.equal(logs.length, 15);
+  assert.equal(logs.length, 16);
   const chosen = logs.map((run) => {
     const goddess = goddesses.find((g) => prioritized.get(run.id)?.includes(g.gold)) ?? goddesses[0]!;
     assert.deepEqual([run.hints.get(goddess.gold), run.hints.get(goddess.white)], [3, 1], `${run.id}: ${goddess.gold} and ${goddess.white}`);
@@ -104,7 +104,7 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   assert.deepEqual([...new Set(chosen)], ['Wisdom of the Sun', 'Wisdom of the Sea']);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 12);
+  assert.equal(withGroupCard.length, 13);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
