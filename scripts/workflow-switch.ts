@@ -1,13 +1,6 @@
 // The scheduled workflow's source switch (source-switch.ts): switch.json on origin's source-requests branch, which
-// holds nothing else. A branch that does not exist means the switch has never been switched off.
-//
-//   start [--resume]  switches it off before the run's first request, or fails while it is off; --resume lets the run
-//                     go ahead once the resume time has passed.
-//   finish            switches it back on, once every request process of the run left the local switch on.
-//   failed            records on the branch why the run did not finish cleanly; the switch stays off.
-//
-// Uses the checkout's origin and Git identity, and the run's address from GITHUB_SERVER_URL, GITHUB_REPOSITORY and
-// GITHUB_RUN_ID.
+// holds nothing else. A branch that does not exist means the switch has never been switched off. Uses the checkout's
+// origin and Git identity. Run with --help for the commands.
 
 import { execFileSync } from 'node:child_process';
 import { appendFile } from 'node:fs/promises';
@@ -48,7 +41,7 @@ export function readBranch(cwd: string): { state: BranchSwitch; tip: string | nu
   try {
     return { state: validateBranchSwitch(JSON.parse(git(cwd, ['show', `${tip}:${SWITCH_FILE}`]))), tip };
   } catch (error) {
-    throw new Error(`${SWITCH_FILE} on the ${SWITCH_BRANCH} branch cannot be read (${errorMessage(error)})`);
+    throw new Error(`${SWITCH_FILE} on the ${SWITCH_BRANCH} branch cannot be read (${errorMessage(error)}); a resume cannot fix it, so fix the file or delete the branch, which switches requests on`);
   }
 }
 
@@ -120,6 +113,12 @@ export async function failed({ cwd = process.cwd(), run, now = Date.now, localFi
   return off;
 }
 
+const USAGE = `Usage: node scripts/workflow-switch.ts start [--resume] | finish | failed
+start [--resume]  switches requests off before the run's first request, or fails while they are off; --resume lets the run go ahead once the resume time has passed.
+finish            switches them back on, once every request process of the run left the local switch on.
+failed            records on the ${SWITCH_BRANCH} branch why the run did not finish cleanly; requests stay off.
+Runs in the Update game data workflow, which sets GITHUB_SERVER_URL, GITHUB_REPOSITORY and GITHUB_RUN_ID.`;
+
 async function summary(message: string) {
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `**Source requests:** ${oneLine(message)}\n\n`);
 }
@@ -127,6 +126,7 @@ async function summary(message: string) {
 if (import.meta.main) {
   await runMain(async () => {
     const [command, ...rest] = process.argv.slice(2);
+    if (command === '--help' && !rest.length) { console.log(USAGE); return; }
     const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repository, GITHUB_RUN_ID: id } = process.env;
     if (!server || !repository || !id) throw new Error('GITHUB_SERVER_URL, GITHUB_REPOSITORY and GITHUB_RUN_ID name the run; this command runs in the workflow.');
     const run = `${server}/${repository}/actions/runs/${id}`;
@@ -146,6 +146,6 @@ if (import.meta.main) {
       const message = offMessage(await failed({ run }), WORKFLOW_RESUME);
       console.log(message);
       await summary(message);
-    } else throw new Error('Usage: node scripts/workflow-switch.ts start [--resume] | finish | failed');
+    } else throw new Error(`Unknown command. ${USAGE.split('\n')[0]}`);
   });
 }

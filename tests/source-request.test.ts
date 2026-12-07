@@ -9,7 +9,7 @@ import { GAMETORA, GAMETORA_MANIFEST, UMAMUSU_WIKI, createThrottle, isBotCheck, 
 import { SourceRun, SourceStopped } from '../scripts/source-switch.ts';
 import { judge } from '../scripts/source-host.ts';
 import { buildIdSegment, hashSegment, idSegment, jsonFile, openGameTora, pngFile, requestGameTora, slugSegment } from '../scripts/gametora-request.ts';
-import { imageJobs } from '../scripts/fetch-gametora.ts';
+import { fetchImages, imageJobs } from '../scripts/fetch-gametora.ts';
 
 const AT = '2026-12-06T00:00:00.000Z';
 const NOW = Date.parse(AT);
@@ -232,6 +232,22 @@ test('a run\'s first request waits the full delay, so separate runs are spaced o
   for (let i = 0; i < 2; i++) assert.deepEqual(await g.once(FILE), { found: true, value: '[]' });
   const [first, second] = server.arrivals;
   assert.ok(second! - first! >= GAMETORA.delayMs - 5, `the two runs reached the server ${Math.round(second! - first!)} ms apart`);
+});
+
+test('a stop while downloading images keeps the images already saved, sends nothing more and leaves the switch off', async (t) => {
+  const server = await serve(t, (req, res) => {
+    if (req.url === '/b.png') { res.writeHead(503, { 'Content-Type': 'text/html' }); res.end('busy'); return; }
+    res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(PNG);
+  });
+  const g = await gametora(t, server, { maxBytes: 1024 * 1024 });
+  const assets = await mkdtemp(join(tmpdir(), 'uma-assets-'));
+  t.after(() => rm(assets, { recursive: true, force: true }));
+  const { run, host } = await g.start();
+  await fetchImages(host, [['/a.png', 'a.png'], ['/b.png', 'b.png'], ['/c.png', 'c.png']], { assets });
+  assert.deepEqual(await readFile(join(assets, 'a.png')), PNG);
+  assert.equal(server.count(), 2, 'no request after the stop');
+  assert.equal(await run.finish(), false);
+  assert.match((await g.switchState()).reason, /^GameTora did not serve the file \(HTTP 503\) at https:\/\/gametora\.com\/b\.png$/);
 });
 
 test('only a redirect status is followed, not another 3xx with a Location', () => {

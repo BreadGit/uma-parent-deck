@@ -73,8 +73,8 @@ switches it off before the `--due` check and back on after the push, only when e
 no request process of the run left its local switch off. Any other ending leaves it off: a failed step,
 a timeout, a cancelled run, a rejected push to `main`. A later step records why, when it can. A separate
 **Check the data sources** job then fails the run, so a run that leaves the switch off always fails; it
-does not hold back the deploy, so data a run fetched and validated before a wiki stop still ships.
-While the switch is off, scheduled runs fail at their first step, and their summary says why and when
+does not hold back the deploy, so data a run fetched and validated before a stop still ships.
+While the switch is off, scheduled runs fail at **Switch source requests off**, and their summary says why and when
 requests may resume. To resume, run the workflow by hand with **Resume source requests** ticked once
 that time has passed; the run then refreshes as a manual run does. A branch that does not exist counts
 as on, so deleting it switches requests on without the wait. The workflow's token must be allowed to

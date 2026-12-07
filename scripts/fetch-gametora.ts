@@ -5,7 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { GAMETORA, GAMETORA_MANIFEST } from './source-request.ts';
-import { runMain, withSourceRun } from './source-switch.ts';
+import { SourceStopped, runMain, withSourceRun } from './source-switch.ts';
 import { hashSegment, idSegment, jsonFile, openGameTora, pngFile, requestGameTora } from './gametora-request.ts';
 import type { SourceHost } from './source-host.ts';
 import type { Expect } from './source-request.ts';
@@ -447,15 +447,26 @@ export function imageJobs({ cards, skills, characters }: Pick<Awaited<ReturnType
   return jobs;
 }
 
-async function fetchImages(gametora: SourceHost, norm: Awaited<ReturnType<typeof normalize>>, force: boolean) {
-  let done = 0, skipped = 0, missing = 0;
-  for (const [src, dst] of imageJobs(norm)) {
-    const file = path.resolve(ASSETS, dst);
+/**
+ * Downloads each image `jobs` lists that is not in `assets` yet. A stop ends the downloads with a warning and keeps the
+ * data already normalized; the run's requests stay switched off.
+ */
+export async function fetchImages(gametora: SourceHost, jobs: [string, string][], { force = false, assets = ASSETS } = {}) {
+  let done = 0, skipped = 0, missing = 0, left = 0;
+  for (const [index, [src, dst]] of jobs.entries()) {
+    const file = path.resolve(assets, dst);
     if (!force && (await exists(file))) { skipped++; continue; }
-    if (await fetchTo(gametora, src.startsWith('https://') ? src : BASE + src, file, 'png', pngFile, true)) done++;
-    else { missing++; console.warn('missing', src); }
+    try {
+      if (await fetchTo(gametora, src.startsWith('https://') ? src : BASE + src, file, 'png', pngFile, true)) done++;
+      else { missing++; console.warn('missing', src); }
+    } catch (error) {
+      if (!(error instanceof SourceStopped)) throw error;
+      console.warn(`Warning: ${error.message}`);
+      left = jobs.length - index;
+      break;
+    }
   }
-  console.log(`images: downloaded ${done}, already present ${skipped}, missing ${missing}`);
+  console.log(`images: downloaded ${done}, already present ${skipped}, missing ${missing}${left ? `, not checked after the stop ${left}` : ''}`);
 }
 
 if (import.meta.main) {
@@ -479,7 +490,7 @@ if (import.meta.main) {
         await normalizeMissions();
         if (!missionsOnly) {
           const norm = await normalize();
-          if (!args.includes('--no-images')) { await fetchImages(gametora, norm, force); images = true; }
+          if (!args.includes('--no-images')) { await fetchImages(gametora, imageJobs(norm), { force }); images = true; }
         }
       } finally {
         console.log(`GameTora requests made: ${gametora.requests}`);

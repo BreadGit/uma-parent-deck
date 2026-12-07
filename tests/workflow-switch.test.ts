@@ -131,5 +131,8 @@ test('the start command fails the step with the message and summary while the sw
   assert.match(await readFile(summary, 'utf8'), /^\*\*Source requests:\*\* Requests to GameTora and umamusu\.wiki are switched off since/);
   const unknown = spawnSync(process.execPath, [join(ROOT, 'scripts', 'workflow-switch.ts'), 'start', '--resum'], { cwd: clone, env, encoding: 'utf8' });
   assert.equal(unknown.status, 1);
-  assert.match(unknown.stderr, /^Error: Usage:/);
+  assert.match(unknown.stderr, /^Error: Unknown command\. Usage: node scripts\/workflow-switch\.ts start \[--resume\] \| finish \| failed\n/);
+  const help = spawnSync(process.execPath, [join(ROOT, 'scripts', 'workflow-switch.ts'), '--help'], { cwd: clone, encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /^Usage: /);
 });

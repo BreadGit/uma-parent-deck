@@ -4,19 +4,23 @@ import { spawn } from 'node:child_process';
 import { RECORDED_HASHES, REFRESH_PATHS, changedSources, snapshotDigest } from './data-refresh.ts';
 import { GAMETORA, GAMETORA_MANIFEST } from './source-request.ts';
 import { jsonFile, openGameTora, requestGameTora } from './gametora-request.ts';
-import { runMain, withSourceRun } from './source-switch.ts';
+import { readLocalSwitch, runMain, withSourceRun } from './source-switch.ts';
 
 const root = resolve(import.meta.dirname, '..');
+const RATINGS: [string, string[]] = ['node', ['scripts/fetch-skill-ratings.ts']];
 /** The commands of a refresh, in order; each runs only when the one before it succeeded. */
 export const REFRESH_STEPS: [string, string[]][] = [
   ['node', ['scripts/fetch-gametora.ts']],
-  ['node', ['scripts/fetch-skill-ratings.ts']],
+  RATINGS,
   ['npm', ['run', 'fit']],
   ['npm', ['run', 'check:data']],
 ];
+/** A step as it runs: the skill ratings are rebuilt from the cache, asking umamusu.wiki nothing, once requests are off. */
+export const stepToRun = ([command, args]: [string, string[]], requestsOff: boolean): [string, string[]] =>
+  [command, requestsOff && args === RATINGS[1] ? [...args, '--offline'] : args];
 
 const USAGE = `Usage: node scripts/refresh-data.ts [--due | --paths]
-Without an option, refreshes the game data (${REFRESH_STEPS.map(([command, args]) => [command, ...args].join(' ')).join(', then ')}) and reports changed=true when the snapshot changed in substance.
+Without an option, refreshes the game data (${REFRESH_STEPS.map(([command, args]) => [command, ...args].join(' ')).join(', then ')}) and reports changed=true when the snapshot changed in substance. When the GameTora step left requests switched off, as a stop while downloading images does, the skill ratings run with --offline.
 --due    asks for GameTora's manifest (${GAMETORA_MANIFEST}), in at most ${GAMETORA.dueRequests} requests, and reports due=true when a source file recorded in ${RECORDED_HASHES} has a different hash there; GITHUB_EVENT_NAME=workflow_dispatch makes every refresh due.
 --paths  lists the snapshot paths a refresh writes, one per line.
 Each request goes through the source switch (node scripts/source-switch.ts --help). Outputs also go to GITHUB_OUTPUT when set.`;
@@ -43,7 +47,8 @@ if (import.meta.main) {
       await output('due', process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' || changed.length > 0);
     } else {
       const before = await snapshotDigest(root);
-      for (const [command, commandArgs] of REFRESH_STEPS) {
+      for (const step of REFRESH_STEPS) {
+        const [command, commandArgs] = stepToRun(step, await readLocalSwitch().then(Boolean, () => true));
         const child = spawn(command, commandArgs, { cwd: root, stdio: 'inherit' });
         await new Promise<void>((done, fail) => {
           child.once('error', fail);
