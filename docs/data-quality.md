@@ -62,15 +62,23 @@ with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script); `--acc
 it after a check.
 
 `data/raw/umamusu-wiki-requests.json` records what stops requests. A refusal, a bot check, a
-redirect or a page that cannot be read stops every request to the wiki until someone has checked
-it and deleted the `refusal` entry; nothing else lifts it. A server error or failed request waits
-the policy's `backoffMs`, or as long as its Retry-After asks, and a missing evolved skill page is
-asked again after `missingRecheckMs`.
-The scheduled workflow pushes this record to `main` with `scripts/keep-wiki-state.ts` even when
-the rest of the run fails; the cache lands only with the validated data, so a failed run that read
-new evolved pages reads them again next time ([deployment](deployment.md#game-data-updates)). A local
-`npm run fetch` reads only the local copies: pull `main` first, and commit and push a refusal it
-records.
+redirect, a page that cannot be read or a value outside `RATING_RANGE` stops every request to the wiki
+until someone has checked it and deleted the `refusal` entry; nothing else lifts it. A server error, a
+failed request or a page cut short waits the policy's `backoffMs`, or as long as its Retry-After asks,
+and a missing evolved skill page is asked again after `missingRecheckMs`. Its `pending` entries hold
+evolved skill pages read whose values the cache does not hold yet, so a run that fails after reading
+them does not ask for them again; the next run moves them into the cache.
+
+Requests are spaced on a monotonic clock, and a run keeps its lock until the delay after its last
+request has passed, so consecutive runs in one checkout stay spaced. Each checkout has its own lock and
+record, so runs in two worktrees at the same time are not spaced from each other.
+
+The scheduled workflow pushes the record to `main` with `scripts/keep-wiki-state.ts` even when the rest
+of the run fails, merged with any change made to it on `main` meanwhile
+([deployment](deployment.md#game-data-updates)). Two limits remain: a refusal the workflow records
+reaches a local run only after the checkout pulls `main`, and a runner that dies before that push loses
+the stop it recorded. A local `npm run fetch` reads only the local copies: pull `main` first, and
+commit and push a refusal it records.
 
 A value is used only when the wiki's Japanese name, and for an evolved skill the skill it evolves
 from, match GameTora's. `data/skill-ratings.json` lists every released normal, gold and evolved

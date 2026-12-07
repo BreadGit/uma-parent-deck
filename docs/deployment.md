@@ -53,8 +53,8 @@ the refreshed snapshot differs, it commits the data to `main` and deploys it ont
 release's code, so production carries the newest data without waiting for a release. The tests and
 the build gate both steps: `main` receives only data that passes them against `main`, and the deploy
 happens only when they and the browser suites pass against the released code. Data the released code
-rejects stays on `main` and ships with the next release; the run summary says which happened, and a
-failed refresh leaves both `main` and the site unchanged. The data checks are the tests behind
+rejects stays on `main` and ships with the next release; the run summary says which happened. A
+failed refresh leaves the site unchanged and changes `main` at most by the wiki request record below. The data checks are the tests behind
 `npm run check:data` in [package.json](../package.json). A push made with the workflow's token starts
 no CI run, so the workflow's own validation stands in for it. The workflow's manual **Run workflow**
 button forces a refresh.
@@ -68,8 +68,8 @@ ratings refresh only within such a run: at most one request for umamusu.wiki's l
 evolved skill pages as the `UMAMUSU_WIKI` policy in `scripts/source-request.ts` caps a run at, none while a
 refusal or wait is recorded. A failed wiki request does not fail the run: the run keeps the cached values and
 shows a warning in its summary. Right after the refresh, `scripts/keep-wiki-state.ts` pushes the wiki's request
-record to `main` when the run changed it, even if a later step fails, and never over a newer copy; the run checks
-out `main`'s tip so a queued run sees it
+record to `main` when the run changed it, even if a later step fails, merged with any change made to it on `main`
+meanwhile; the run checks out `main`'s tip so a queued run sees it
 ([umamusu.wiki skill ratings](data-quality.md#umamusuwiki-skill-ratings)). GitHub
 can start scheduled runs hours late, which only delays a refresh. A run that cannot reach the manifest
 fails, so an outage or a refresh the importer rejects shows as a failed run until it is resolved.

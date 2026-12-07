@@ -23,7 +23,6 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
       paths: ${{ steps.commit.outputs.paths }}
     steps:
-      # main's tip, not the triggering commit: a run queued behind another must see the request record that run pushed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -68,7 +67,7 @@ jobs:
         run: git push --quiet origin HEAD:main
       - name: Explain refresh failure
         if: failure()
-        run: echo 'Data update failed before reaching main. The published site is unchanged. Inspect the failed step; source/schema changes may need importer changes. Data that needs an importer change deploys only with a new release, because data deploys run on the code of the latest release.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Data update failed. The published site is unchanged, and main received at most the umamusu.wiki request record. Inspect the failed step; source/schema changes may need importer changes. Data that needs an importer change deploys only with a new release, because data deploys run on the code of the latest release.' >> "$GITHUB_STEP_SUMMARY"
   deploy:
     # Production runs the latest release's code with the newest data, so a refresh does not wait for a release.
     name: Deploy to the current release
