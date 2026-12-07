@@ -149,8 +149,8 @@ test('skill ratings are the wiki\'s values for released skills under their curre
   const evolved = data.skills.filter((s) => !s.unreleasedEn && isEvolved(s));
   assert.deepEqual(evolved.filter((s) => s.rating === undefined && !file.missing[s.id]).map((s) => s.name), [], 'every evolved skill has a rating or a reason');
   const read = (file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
-  const built = buildRatings(validateCache(read('data/raw/umamusu-wiki-skills.json')), read('data/skills.json'), read('data/raw/skills.json'), {});
-  assert.deepEqual(file.ratings, built.ratings, 'the ratings are the vendored wiki cache\'s values (npm run recover:data rebuilds them)');
+  const built = buildRatings(validateCache(read('data/raw/umamusu-wiki-skills.json')), read('data/skills.json'), read('data/raw/skills.json'));
+  assert.deepEqual(file, built, 'the file is what the vendored wiki cache builds (npm run recover:data rebuilds it)');
 });
 
 test('characters have aptitudes, growth, base stats and resolvable skills', () => {
