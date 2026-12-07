@@ -49,7 +49,7 @@ each skill `evalPoint = skill_data.grade_value`. The wiki's content is under
   Breakaway Scheme (102001211) shows 633 and evolves from Escape Artist (200541). The wiki's Cargo table of skills
   has no rating field, so each evolved skill's value is read from its own page.
 - **Version.** The wiki marks the skills that are only on the Japanese version, which suggests its database copy
-  is Japan's. A value that differed between versions would be Japan's here. The six logged Global runs reproduce
+  is Japan's. A value that differed between versions would be Japan's here. The seven logged Global runs reproduce
   exactly with the wiki's values for the skills they bought
   ([unique skill level and the rating](independent-training-scenarios.md#unique-skill-level-and-the-rating)).
 

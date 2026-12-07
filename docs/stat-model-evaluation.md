@@ -252,11 +252,12 @@ accuracy estimate for a new deck or trainee. The Our Grand Concert run is not us
 
 ### Real runs
 
-Six runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
+Seven runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
 logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 4 share a deck with
 two of the calibration deck's cards (Agnes Digital and Progenitors and Guides) and 25% Race Bonus.
 Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
-Runs 1 to 3, 5 and 6 used the Sprint focus and run 4 the Balanced focus. The Predicted columns are the current model's, which
+Run 7 repeated the first deck and agenda with Wisdom of the Sea as a second prioritized skill.
+Runs 1 to 3 and 5 to 7 used the Sprint focus and run 4 the Balanced focus. The Predicted columns are the current model's, which
 `tests/calibration.test.ts` reproduces from the record. The prediction made before run 1 had no
 Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The parents' blue sparks
 given to the planner match their screenshots, and the replay enters the skill sparks of both
@@ -323,9 +324,33 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Fans | 604,300 | 599,698 (+0.8%) |
 | Rating | 18,238 ± 505 | 17,857 (+2.1%) |
 
+| | Predicted | Run 7 |
+|---|---|---|
+| Logged races, wins | 21, 20.5 | 21, 21 |
+| Final stats | 1319/606/1199/643/666 | 1337/570/1158/653/643 (+1.7%) |
+| Card rows, summed | 402/274/572/296/202 | 407/276/576/303/201 (-0.9%) |
+| Events row | 741/209/404/229/364 | 784/165/384/242/350 (+1.1%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 175/20/100/16/0 (+11%) |
+| Stat cap increases | 64/12/42/0/0 | 69/14/40/0/3 |
+| Card skill points | 1,284 | 1,367 (-6.1%) |
+| Events skill points | 1,558 | 1,604 (-2.9%) |
+| Skill points | 2,842 | 2,971 (-4.3%) |
+| Fans | 543,309 | 552,199 (-1.6%) |
+| Rating | 18,732 ± 501 | 18,148 (+3.2%) |
+
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in all six. Skill points are inside the 3% mark in runs 1, 2, 4, 5 and 6 and 3.5% low in run 3, and 1.1%
-below the mean of the three Sprint runs with the first deck.
+in all seven. Skill points are inside the 3% mark in runs 1, 2, 4, 5 and 6, 3.5% low in run 3 and
+4.3% low in run 7, and 1.1% below the mean of the three Sprint runs with the first deck.
+
+- Run 7 repeated the setup of runs 1 to 3 with one change, Wisdom of the Sea as a second
+  prioritized skill, so its prediction is theirs. Its 2,971 skill points are the most of the five
+  runs with this deck and agenda, which span 2,803 to 2,971 with a standard deviation of 70, or
+  2.4%. The prediction, 2,842, is 1.6% below their mean of 2,887; the test holds one run's skill
+  points to 5%.
+- Run 7's Events row totals 1,925, the first outside 1,976 to 2,009, with guts 242 against 282 to
+  291 in the three Sprint runs it repeats. The prediction's total, 1,947, is 1.1% above it, the
+  first run where the row came in below the prediction. Whether the goddess choice moved it is not
+  known from one run.
 
 - Run 6 tested the race count: the first deck and focus with three more G1 races, 24 logged. The
   prediction was saved before the run. Against the mean of runs 1 to 4 the log moved the way the
@@ -411,8 +436,13 @@ below the mean of the three Sprint runs with the first deck.
   Conditions, Spring Runner and Outer Post Proficiency each taken to ◎. The hint prices of what it
   bought add up to the 2,924 exactly, as in runs 1 and 5. The test holds a deck or agenda run once
   to 15% of its logged skill part.
-- Over the six runs the skill part is predicted 331 high on average, above the log in five, and
-  the stat score 267 low on average, below it in all six, so the rating is between 302 low and 470
+- Run 7, the first deck with Wisdom of the Sea prioritized, is rated 584 high, the widest of the
+  seven. Its stats are worth 12,227 against 12,501 predicted, 274 high, the one run whose stat
+  score came in below the prediction, and its skill part is 5,921 against 6,228, 307 high. It
+  bought 5,071 of rating with 2,957 skill points, 1.71 a point, and the hint prices of what it
+  bought add up to the 2,957 exactly.
+- Over the seven runs the skill part is predicted 328 high on average, above the log in six, and
+  the stat score 190 low on average, below it in six, so the rating is between 302 low and 584
   high.
 - What the skill part gets wrong is the choice of skills, not their ratings: every skill the runs
   bought has a rating, and each logged rating is exactly its stat score, unique skill and bought
