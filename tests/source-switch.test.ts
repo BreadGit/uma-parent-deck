@@ -141,6 +141,17 @@ test('a process killed between switching off and on leaves the switch off, with 
   assert.deepEqual(server.urls, ['/file'], 'nothing else was sent');
 });
 
+test('a clean run leaves a switch-off record it did not write in place', async (t) => {
+  const { file } = await temp(t);
+  const first = await SourceRun.start({ file, now: () => NOW });
+  await rm(file);
+  const second = await SourceRun.start({ file, now: () => NOW + 1 });
+  assert.equal(await first.finish(), false, 'the record is the second run\'s');
+  assert.equal((await readLocalSwitch(file))!.since, '2026-12-06T00:00:00.001Z');
+  assert.equal(await second.finish(), true);
+  assert.equal(await readLocalSwitch(file), undefined);
+});
+
 test('resume waits a day from the failure, or for a later Retry-After, and an unknown failure time counts from now', async (t) => {
   const { file } = await temp(t);
   await mkdir(join(file, '..'), { recursive: true });

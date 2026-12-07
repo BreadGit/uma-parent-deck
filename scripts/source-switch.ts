@@ -105,13 +105,15 @@ export class SourceRun {
   readonly file: string;
   private readonly now: () => number;
   private readonly since: string;
+  private readonly reason: string;
   private failure: string | undefined;
   private retryAfter: number | undefined;
 
-  private constructor(file: string, now: () => number, since: string) {
+  private constructor(file: string, now: () => number, off: Off) {
     this.file = file;
     this.now = now;
-    this.since = since;
+    this.since = off.since;
+    this.reason = off.reason;
   }
 
   static async start({ file = localSwitchFile(), now = Date.now }: { file?: string; now?: () => number } = {}): Promise<SourceRun> {
@@ -126,7 +128,7 @@ export class SourceRun {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw unwritable(error);
       throw new SwitchOff(offMessage(await offWithFailure(file, now()), LOCAL_RESUME));
     }
-    return new SourceRun(file, now, since);
+    return new SourceRun(file, now, off);
   }
 
   /** Why this run's requests ended, or undefined while they may go on. */
@@ -140,9 +142,11 @@ export class SourceRun {
       ...(this.retryAfter === undefined ? {} : { retryAfter: iso(this.retryAfter) }) });
   }
 
-  /** Switches the local switch on again when no request of this run failed; returns whether it did. */
+  /** Switches the local switch on again when no request of this run failed and it still holds this run's record; returns whether it did. */
   async finish(): Promise<boolean> {
     if (this.failure) return false;
+    const off = await readLocalSwitch(this.file).catch(() => undefined);
+    if (off?.since !== this.since || off.reason !== this.reason) return false;
     await rm(this.file);
     return true;
   }

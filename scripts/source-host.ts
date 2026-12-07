@@ -19,9 +19,10 @@ export interface Expected {
 }
 
 const loose = new TextDecoder('utf-8');
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 /**
  * What one answer is. A whole HTTP 200 of the expected media type is the file, unless an HTML page is a bot check; a
- * whole HTTP 404 is `missing` where allowed; a redirect `follow` accepts is followed. Every other answer is unexpected:
+ * whole HTTP 404 is `missing` where allowed; a redirect (301, 302, 303, 307 or 308) `follow` accepts is followed. Every other answer is unexpected:
  * any Retry-After, a bot check, a coding the transport cannot read, an answer not read whole, and every other status.
  */
 export function judge(site: string, reply: Reply, { expect, allowMissing = false, follow }: Expected, now: number): Verdict {
@@ -41,7 +42,7 @@ export function judge(site: string, reply: Reply, { expect, allowMissing = false
     return type ? unexpected(`${site} did not send the file asked for: ${type}`) : { kind: 'file' };
   }
   if (reply.status === 404 && allowMissing) return { kind: 'missing' };
-  const to = reply.status >= 300 && reply.status <= 399 && location.length === 1 ? follow?.(location[0]!) : undefined;
+  const to = REDIRECTS.has(reply.status) && location.length === 1 ? follow?.(location[0]!) : undefined;
   if (to) return { kind: 'follow', to };
   return unexpected(`${site} did not serve the file`);
 }

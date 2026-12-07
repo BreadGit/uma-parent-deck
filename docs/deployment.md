@@ -78,7 +78,9 @@ While the switch is off, scheduled runs fail at their first step, and their summ
 requests may resume. To resume, run the workflow by hand with **Resume source requests** ticked once
 that time has passed; the run then refreshes as a manual run does. A branch that does not exist counts
 as on, so deleting it switches requests on without the wait. The workflow's token must be allowed to
-push that branch.
+push that branch. When the runner dies, or the step that records why cannot push, the branch keeps
+only the run's switch-off record: requests stay off, but a Retry-After from that run is lost and the
+failure counts from when the next run found the switch off.
 
 GitHub can start scheduled runs hours late, which only delays a refresh. An outage or a refresh the
 importer rejects shows as a failed run until someone resumes requests.

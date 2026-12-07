@@ -9,7 +9,8 @@ export const BROWSER_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/5
 /**
  * GameTora load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, nothing
  * retried, and a redirect within gametora.com followed at most `redirects` times per file. The --due check may make
- * `dueRequests` requests and the fetch the rest of `requestsPerRun`, so a workflow run makes at most that many.
+ * `dueRequests` requests and the fetch the rest of `requestsPerRun`, so a workflow run makes at most that many; the
+ * request that reaches a cap ends the run's requests, so `dueRequests` exceeds the manifest and its redirects.
  * `maxBytes` bounds each answer by the kind of file asked for.
  */
 export const GAMETORA = {
@@ -19,7 +20,7 @@ export const GAMETORA = {
   timeoutMs: 30_000,
   maxBytes: { json: 16 * 1024 * 1024, html: 16 * 1024 * 1024, png: 2 * 1024 * 1024 },
   redirects: 2,
-  dueRequests: 3,
+  dueRequests: 4,
   requestsPerRun: 1_500,
 } as const;
 /** GameTora's list of its static feed files, each with the hash of its current version. */
@@ -28,7 +29,7 @@ export const GAMETORA_MANIFEST = `${GAMETORA.base}/data/manifests/umamusume.json
 /**
  * umamusu.wiki load policy: one request at a time, `delayMs` after the previous answer, no identifying headers, no retry
  * and no redirect. A refresh reads the list of skills once and at most `skillPagesPerRun` evolved skill pages, only
- * those it has no value for.
+ * those it has no value for. `requestsPerRun` caps the run's requests above that, so only a runaway reaches it.
  */
 export const UMAMUSU_WIKI = {
   listPage: 'https://umamusu.wiki/Game:List_of_Skills',
@@ -47,6 +48,7 @@ export const UMAMUSU_WIKI = {
   timeoutMs: 30_000,
   maxBytes: 3 * 1024 * 1024,
   skillPagesPerRun: 20,
+  requestsPerRun: 25,
 } as const;
 
 /** Milliseconds on a clock that only moves forward, and a sleep on the same clock. */

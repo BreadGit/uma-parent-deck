@@ -495,7 +495,7 @@ test('only a whole HTTP 200 HTML page without Retry-After, coding or bot check l
   }
 });
 
-test('reaching the request cap ends the requests and leaves the switch off', async (t) => {
+test('a run that reads the list and its full share of evolved skill pages finishes cleanly, below the cap', async (t) => {
   const { files, run, switchState, setAnswer } = await setup(t);
   const extra = Array.from({ length: UMAMUSU_WIKI.skillPagesPerRun }, (_, i) => 102001300 + i);
   await writeFile(files.skillsFile, JSON.stringify([...skills, ...extra.map((id) => skill(id, `技${id}`, 6))]));
@@ -506,9 +506,9 @@ test('reaching the request cap ends the requests and leaves the switch off', asy
   });
   const result = await run();
   assert.equal(result.asked.length, 1 + UMAMUSU_WIKI.skillPagesPerRun);
-  assert.equal((await switchState()).reason, `this run reached its cap of ${1 + UMAMUSU_WIKI.skillPagesPerRun} requests to umamusu.wiki`);
-  assert.equal(result.wrote, true, 'what was read is used');
-  await assert.rejects(run(), SwitchOff, 'the next run sends nothing');
+  assert.ok(result.asked.length < UMAMUSU_WIKI.requestsPerRun);
+  assert.equal(await switchState(), undefined);
+  assert.equal(result.wrote, true);
 });
 
 test('a list that changes many values or a build that rates far fewer skills is held back unless accepted', async (t) => {

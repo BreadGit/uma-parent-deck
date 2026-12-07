@@ -218,6 +218,7 @@ test('the --due check reaches its cap at its share of a workflow run\'s requests
   const g = await gametora(t, server);
   const { run, host } = await g.start('due');
   assert.equal(host.cap + openGameTora(run, { purpose: 'fetch' }).cap, GAMETORA.requestsPerRun);
+  assert.ok(1 + GAMETORA.redirects < GAMETORA.dueRequests, 'a manifest redirected the most times stays below the cap');
   for (let i = 0; i < GAMETORA.dueRequests; i++) await requestGameTora(host, GAMETORA_MANIFEST, 'json', jsonFile('object'));
   await assert.rejects(requestGameTora(host, GAMETORA_MANIFEST, 'json', jsonFile('object')), SourceStopped);
   assert.equal(server.count(), GAMETORA.dueRequests);
@@ -231,6 +232,13 @@ test('a run\'s first request waits the full delay, so separate runs are spaced o
   for (let i = 0; i < 2; i++) assert.deepEqual(await g.once(FILE), { found: true, value: '[]' });
   const [first, second] = server.arrivals;
   assert.ok(second! - first! >= GAMETORA.delayMs - 5, `the two runs reached the server ${Math.round(second! - first!)} ms apart`);
+});
+
+test('only a redirect status is followed, not another 3xx with a Location', () => {
+  const reply = (status: number) => ({ status, headers: [['location', `${GAMETORA.base}/file`]] as [string, string][], bytes: Buffer.alloc(0), complete: true });
+  const follow = (to: string) => to;
+  for (const status of [301, 302, 303, 307, 308]) assert.equal(judge('GameTora', reply(status), { expect: 'json', follow }, NOW).kind, 'follow', String(status));
+  for (const status of [300, 304, 305, 306]) assert.equal(judge('GameTora', reply(status), { expect: 'json', follow }, NOW).kind, 'unexpected', String(status));
 });
 
 test('the judge keeps the latest readable Retry-After and still stops on one it cannot read', () => {

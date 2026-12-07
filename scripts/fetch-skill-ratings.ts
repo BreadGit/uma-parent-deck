@@ -346,7 +346,7 @@ async function rebuild(options: RefreshOptions, { skills, rawSkills, cache, cach
     return false;
   }
   if (!run) log('Skill ratings: offline, using the cached values.');
-  const wiki = run && new SourceHost(run, { name: 'umamusu.wiki', delayMs: UMAMUSU_WIKI.delayMs, cap: 1 + UMAMUSU_WIKI.skillPagesPerRun,
+  const wiki = run && new SourceHost(run, { name: 'umamusu.wiki', delayMs: UMAMUSU_WIKI.delayMs, cap: UMAMUSU_WIKI.requestsPerRun,
     transport: options.request ?? ((url) => requestOnce(url, UMAMUSU_WIKI)), now, clock });
   /** Requests one page; returns what `read` made of it, or undefined once the wiki's requests have ended. */
   const ask = async <T>(url: string, read: (html: string, kind: 'file' | 'missing') => T, allowMissing = false) => {

@@ -45,8 +45,9 @@ off.
 
 An answer is unexpected unless it is the whole file asked for (`judge` in `scripts/source-host.ts` lists
 the cases). The first unexpected answer ends that site's requests for the run and leaves the switch off.
-Data already fetched and checked is still used. Reaching a cap ends requests the same way, so
-requests stay off until a resume a day later.
+A GameTora stop fails the refresh, since a partial download is not a complete snapshot; a wiki stop
+keeps the ratings read so far and the refresh goes on. Reaching a cap ends requests the same way as
+an unexpected answer; each cap is set above what a run plans, so only a runaway reaches it.
 
 Known limits, accepted as they are:
 
