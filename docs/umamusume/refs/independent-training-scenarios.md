@@ -277,7 +277,7 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Eight runs made to train a parent, recorded in
+Nine runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
 4★ as a front runner, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
@@ -286,9 +286,11 @@ Run 6 used the first deck and added three G1 races ([run 6](#run-6-three-more-ra
 Run 7 used the first deck and agenda and listed Wisdom of the Sea as a second prioritized skill
 ([run 7](#run-7-wisdom-of-the-sea-prioritized)).
 Run 8 repeated run 4 ([run 8](#run-8-the-balanced-focus-repeated)).
-Runs 1 to 3 and 5 to 7 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
+Run 9 used the first deck with the game's default agenda of eight G1 races and bought no skills
+([run 9](#run-9-the-default-agenda-of-eight-g1-races)).
+Runs 1 to 3, 5 to 7 and 9 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
 and 8 entered 17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was
-second in the Yasuda Kinen and run 8 in the Mile Championship.
+second in the Yasuda Kinen and run 8 in the Mile Championship. Run 9 logged 12 races and won all.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -330,7 +332,7 @@ second in the Yasuda Kinen and run 8 in the Mile Championship.
   2000m, Hanshin 2000m and Kyoto 2200m, and run 8 at Kyoto 2400m, Hanshin 2200m and Kyoto 2000m,
   all on turf.
 - Progenitors and Guides logged between its rows at 18 and 28 races in the calibration runs.
-- The Event hints of runs 1 to 6 and 8 hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
+- The Event hints of runs 1 to 6, 8 and 9 hold Wisdom of the Sun at level 3, Sun's Blessing, In Body and Mind
   and Firm Course Menace at level 1, and every hint of the Progenitors and Guides outings with Divine
   Speed at level 3. Its own card row lists no hints. Run 7 holds Wisdom of the Sea at level 3 and
   Sea's Blessing at level 1 in place of the Sun's two, and the rest the same.
@@ -502,6 +504,42 @@ stayed at A, as in run 2, where the other six runs ended at S; no Aptitude Spark
 - The Skills tab lists 21 skills with Escape Artist as a gold skill; the Learn screen marks Escape
   Artist and Vanguard Spirit Evo.
 
+### Run 9: the default agenda of eight G1 races
+
+The first deck and the Sprint focus with the agenda the game schedules when none is entered: the
+trainee's career goals, eight G1 races from Satsuki Sho to the Senior Arima Kinen, 12 races logged
+with the debut and the three scenario races. The run won all 12 and bought no skills.
+
+| | Run 9 |
+|---|---|
+| Final stats | 1427/624/1261/708/692 |
+| Skill points | 2,691 |
+| Fans | 359,071 |
+| Rank, rating | S, 15,287 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 89/28/84/147/28, 232 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 28/73/153/28/28, 232 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 31/73/163/31/31, 335 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 133/34/86/34/34, 261 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 50/42/84/42/42, 299 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 144/71/102/71/71, 245 |
+| Card rows, summed | 475/321/672/353/234, 1,604 |
+| Events row | 887/153/426/263/366, 1,087 |
+| Inspiration line | 183/41/127/0/0 |
+| Stat cap increases | 68/15/44/0/2 |
+| Conditions | Pure Passion: Progenitors and Guides (removed) |
+
+- With nine fewer races the card rows are 16.6% above those of runs 2 to 4 (2,055 against 1,763),
+  each card by 16% to 17%, and card skill points are 1,604 against 1,204 to 1,395.
+- The Events row totals 2,095, above the 1,925 to 2,009 of the eight runs at 21 and 24 races.
+  Speed is 887 against 776 to 835 in those runs. The calibration runs, with another trainee under
+  Balanced, logged 2,022 at 9 races and 2,001 at 18.
+- The Events row's skill points, 1,087, are 479 below the mean of the six runs with this deck at
+  21 races ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)).
+- The rating is the stat score of the final stats, 14,437, plus 850 for the unique skill at
+  Lvl 5, with nothing bought.
+- The Event hints hold Top Runner, a gold skill, and Right-Handed ○, both at level 1; no other
+  real run's Event hints hold either. Wet Conditions ○ got no hint.
+
 ## Unique skill level and the rating
 
 The rating is the stat score, the bought skills' ratings and the unique skill's level-based
@@ -518,7 +556,8 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
   The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
 - With the unique skill at level 5 and each bought skill's top form rated for the logged
   aptitudes ([the game's values](skill-evaluation.md#umamusuwikis-skill-values)), every real run's
-  logged rating is exactly the stat score, the unique skill and the bought skills' ratings. All eight
+  logged rating is exactly the stat score, the unique skill and the bought skills' ratings. Run 9
+  bought none and its rating is the first two alone. The other eight all
   bought Divine Speed and a goddess's gold skill (Wisdom of the Sun, or Wisdom of the Sea in run 7),
   633 each, and runs 3 and 4 hold the evolved skill
   Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Counted
@@ -545,6 +584,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Real run 6 | Grandmasters | 24 | 25% | 1,701 |
 | Real run 7 | Grandmasters | 21 | 25% | 1,604 |
 | Real run 8 | Grandmasters | 21 | 25% | 1,563 |
+| Real run 9 | Grandmasters | 12 | 25% | 1,087 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -566,6 +606,10 @@ alone gives the amount a race gives before the bonus:
   the bonus. The trainee, deck, parents and player are the same, and one of the three added races
   was a second place. The four runs at 21 races have a standard deviation of 29, which puts about
   9 either side of the 38.4.
+- Grandmasters, real run 9 and real runs 1 to 4, 7 and 8, 12 to 21 races at 25%: 53.2 a race, 42.6
+  before the bonus. The trainee, deck, parents and player are the same. One run at 12 races and a
+  standard deviation of 29 among the six at 21 put about 3 either side of the 42.6. From 12 to 24
+  races the real runs give 51.2 a race, 40.9 before the bonus.
 
 Pairs at one race count with different Race Bonus, against what 44 to 46 a race predicts:
 
