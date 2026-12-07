@@ -13,6 +13,7 @@ import type { WishlistEntry } from '../src/model/deck.ts';
 import type { Inventory } from '../src/types.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
 import { chanceRange } from '../src/ui/chance-text.ts';
+import { placeText } from '../src/model/source-names.ts';
 import { sourceChance } from '../src/ui/source-text.ts';
 import { actionLabel, addTip, adviceText, comesWithText, confirmText, effectLines, EMPTY_LIST, entryName, heldChipTip, keptOffTip, lostWarning, panelNames, REASONS, swapTip, type TextContext } from '../src/ui/priority-text.ts';
 
@@ -160,6 +161,16 @@ test('a skill every option of an event gives names no option and keeps its sourc
   const sasami = click(setup([30080, ...SWEEP.filter((c) => c !== 30078 && c !== 20005), 30078], []), 'add', 'Risky Business');
   assert.ok(!sasami.lines.some((line) => line.startsWith('Nothing Ventured: ')), `Sasami Anshinzawa's date 3 gives Nothing Ventured on either option, so taking option 2 for Risky Business changes nothing for it:\n${sasami.lines.join('\n')}`);
   assert.equal(sasami.dialog, false, 'and adding Risky Business applies at once');
+});
+
+test('a skill tooltip names an event that gives the skill on every option when listing it raises the chance', () => {
+  const s = setup([10074, ...SWEEP.filter((c) => c !== 30078 && c !== 20005), 30078], []), plan = planOf(s), risky = entry(plan.priorities, 'Risky Business');
+  const sasami = click(s, 'add', 'Risky Business');
+  assert.ok(sasami.lines.some((line) => line.startsWith('Risky Business: ') && line.includes('Sasami Anshinzawa\'s date 3 "The Final Race ☆ For a Worry-Free Future!" rises from 48.5% to 97.0% chance')), sasami.lines.join('\n'));
+  assert.deepEqual(risky.events.map((e) => placeText(e)), ['Sasami Anshinzawa\'s random event 2 "A Pleasant Practice Partner?", option 3',
+    'Sasami Anshinzawa\'s date 3 "The Final Race ☆ For a Worry-Free Future!"'], 'the tooltip names the date the listing steers, without an option, as Target coverage does');
+  assert.equal(addTip(textOf(s, plan.priorities), risky, statusOf(plan.priorities, 'Risky Business') as Extract<ExtraStatus, { kind: 'add' }>),
+    'Adds Risky Business to the list. It is option 3 of Sasami Anshinzawa\'s random event 2 "A Pleasant Practice Partner?" and Sasami Anshinzawa\'s date 3 "The Final Race ☆ For a Worry-Free Future!".');
 });
 
 test('removing an extra says what joins the list, and a swap says which added extras it drops', () => {

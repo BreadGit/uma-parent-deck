@@ -491,7 +491,12 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
   const choiceEvents = new Map<number, WishlistEvent[]>();
   const offer = (skillId: number, event: WishlistEvent) => choiceEvents.set(skillId, [...(choiceEvents.get(skillId) ?? []), event]);
   for (const o of options) offer(o.skillId, o.event);
-  for (const { sources } of offered) for (const src of sources) if (src.isChoice) offer(src.skillId, wishlistEvent(src));
+  // An event that gives the skill on every option is steered too when one option gives it more often than another.
+  const steered = (src: EventSource, sources: EventSource[]) => {
+    const chances = sources.filter((o) => o.event.key === src.event.key && o.skillId === src.skillId).map((o) => o.pObtain);
+    return src.isChoice || src.pObtain === Math.max(...chances) && Math.min(...chances) < src.pObtain;
+  };
+  for (const { sources } of offered) for (const src of sources) if (steered(src, sources)) offer(src.skillId, wishlistEvent(src));
   for (const e of entries) if (!e.isTarget) e.events = uniqueEvents([...e.events, ...(choiceEvents.get(e.skillId) ?? [])]);
   return entries.sort((a, b) => b.weight - a.weight);
 }

@@ -293,7 +293,7 @@ export function keptOffTip(t: TextContext, w: WishlistEntry, status: ExtraStatus
 function optionsText(t: TextContext, w: WishlistEntry) {
   return AND.format(w.events.map((e) => {
     const reach = t.list.reach.get(e.key) ?? 1;
-    return `option ${e.optionIndex + 1} of ${eventName(e.label)}${reach < 1 - REACH_EPSILON ? `, which the run reaches on ${percent(reach)} of runs` : ''}`;
+    return `${e.option ? `option ${e.optionIndex + 1} of ` : ''}${eventName(e.label)}${reach < 1 - REACH_EPSILON ? `, which the run reaches on ${percent(reach)} of runs` : ''}`;
   }));
 }
 /** An addable extra's button tooltip: what it does, and where the skill is. */
