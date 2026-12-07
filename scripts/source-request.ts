@@ -35,16 +35,26 @@ export const UMAMUSU_WIKI = {
   missingRecheckMs: 30 * 86_400_000,
 } as const;
 
-/** Spaces requests at least `delayMs` apart and counts them. Pass `wait` to requestSource. */
-export function createThrottle(delayMs: number = GAMETORA.delayMs) {
-  let last = 0, count = 0;
+/** Milliseconds on a clock that only moves forward, and a sleep on the same clock. */
+export interface Clock { now(): number; sleep(ms: number): Promise<unknown> }
+export const MONOTONIC: Clock = { now: () => performance.now(), sleep: (ms) => sleep(ms) };
+
+/**
+ * Spaces requests at least `delayMs` apart on a monotonic clock and counts them. Pass `wait` to requestSource.
+ * `settle` waits until a request could follow the last one; `hold` spaces the next request as if one were made now.
+ */
+export function createThrottle(delayMs: number = GAMETORA.delayMs, clock: Clock = MONOTONIC) {
+  let last: number | undefined, count = 0;
+  const settle = async () => {
+    if (last === undefined) return;
+    const next = last + delayMs;
+    // A timer can fire a millisecond early by the clock, so wait until the full delay has passed.
+    for (let ms = next - clock.now(); ms > 0; ms = next - clock.now()) await clock.sleep(ms);
+  };
   return {
-    async wait() {
-      // A timer can fire a millisecond early by the clock, so wait until the full delay has passed.
-      for (let ms = last + delayMs - Date.now(); ms > 0; ms = last + delayMs - Date.now()) await sleep(ms);
-      last = Date.now();
-      count++;
-    },
+    async wait() { await settle(); last = clock.now(); count++; },
+    settle,
+    hold() { last = clock.now(); },
     get count() { return count; },
   };
 }

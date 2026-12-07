@@ -36,3 +36,15 @@ test('the source throttle spaces and counts requests', async () => {
   assert.ok(Date.now() - start >= 80, 'three requests span at least two delays');
   assert.equal(throttle.count, 3);
 });
+
+test('the source throttle spaces requests by a clock a wall-clock step does not move', async (t) => {
+  const throttle = createThrottle(200);
+  await throttle.wait();
+  const start = performance.now();
+  const realNow = Date.now;
+  Date.now = () => realNow() + 3_600_000;
+  t.after(() => { Date.now = realNow; });
+  await throttle.wait();
+  Date.now = realNow;
+  assert.ok(performance.now() - start >= 190, `waited ${performance.now() - start} ms`);
+});
