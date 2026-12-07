@@ -294,8 +294,8 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     /**
      * Clicks `locator`, applies its dialog if one opens, and checks with the dialog reader that the page right after
      * Apply, with any deck search held, shows what the label and dialog said: the saved targets change for at most one
-     * family, whose skills are a Parent goal action's own unless `own` names them, and a search starts exactly when the
-     * dialog says one runs. Returns the dialog, or null.
+     * family, whose skills are a Parent goal action's own unless `own` names them, a search starts when the dialog says
+     * one runs, and one it does not mention keeps the deck. Returns the dialog, or null.
      */
     async function act(locator, label, own = null) {
       const before = await view(), targetsBefore = (await state(page)).run.targets, held = await page.evaluate(() => window.__searchHeld === true);
@@ -307,11 +307,15 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
       const searching = await page.locator('[data-plan-pending]').count() > 0, after = await view();
       if (!held) await releaseSearch(page);
+      if (searching && !lines?.note) {
+        await waitForPlan(page);
+        assert.deepEqual((await view()).deck, after.deck, `${label}: a deck search the dialog does not mention keeps the deck`);
+      }
       const targetsAfter = (await state(page)).run.targets, entry = (ts, id) => JSON.stringify(ts.find((x) => x.id === id) ?? null);
       const edited = [...new Set([...targetsBefore, ...targetsAfter].map((x) => x.id))].filter((id) => entry(targetsBefore, id) !== entry(targetsAfter, id));
       assert.ok(edited.length <= 1, `${label}: at most one target changes (${edited.join(', ')})`);
       assert.deepEqual(targetsAfter.filter((x) => !edited.includes(x.id)).map((x) => x.id), targetsBefore.filter((x) => !edited.includes(x.id)).map((x) => x.id), `${label}: the other targets keep their order`);
-      assert.equal(searching, !!lines?.note, `${label}: a deck search starts after Apply exactly when the dialog says so (${lines?.note ?? 'no note'})`);
+      assert.ok(searching || !lines?.note, `${label}: a deck search starts after Apply when the dialog says so (${lines?.note ?? 'no note'})`);
       const listedIds = [...before.list, ...after.list].flatMap((entry) => data.skills.filter((x) => x.name === entry.replace(/ \(for .+\)$/, '')).map((x) => x.id));
       const featured = [...new Set([...targetsBefore, ...targetsAfter].map((x) => x.id).concat(listedIds).flatMap((id) => [...resolveTarget(id, data).familyIds]))].map(skillName);
       checkSeen({ label, dialog: lines, own: own ?? (edited.length ? familySkills(edited[0]) : []), featured }, before, after, `in the browser at ${page.url()}`);
@@ -528,6 +532,18 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await waitForPlan(page);
     assert.deepEqual((await run()).targets.map((x) => [x.id, x.role]), [[skillId('Maverick ○'), 'required'], [skillId('Lucky Seven'), 'required']]);
     await assertFieldsMatchState(page, 'after a Parent goal edit on six pinned cards');
+  });
+
+
+  test('with six pins and only one of them to borrow, a Parent goal edit does not say the search may borrow another', async (t) => {
+    const saved = sweepState([['Maverick ○', 'required']]);
+    saved.inventory[30137] = null;
+    saved.run.goal.blueStats = ['speed'];
+    const page = await fresh(t, saved);
+    const label = 'Add Lucky Seven as a required target';
+    const lines = await actions(page).act(page.getByRole('button', { name: label, exact: true }), label);
+    assert.ok(lines, 'it asks first, since Lucky Seven gains nothing');
+    assert.equal(lines.note, null, 'Progenitors and Guides is the only unowned pin, so it is the one borrow and the search cannot choose another');
   });
 
 

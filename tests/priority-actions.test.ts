@@ -4,12 +4,13 @@ import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings.ts';
 import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
-import { actionId, applyEdit, deckFixed, editedInput, heldItems, panelActions, planRun, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
+import { actionId, applyEdit, deckFixed, editedInput, heldItems, panelActions, planRun, searchCanChangeDeck, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
 import { actionOutcome, editEffects, type ChanceRange, type DeckCard, type Effect, type Shown } from '../src/model/edit-effects.ts';
 import { creditedSources, creditedTargets } from '../src/model/skill-purchases.ts';
 import { isEventSource, resolveTarget, type SkillSource } from '../src/model/sparks.ts';
 import { checkSeen, type PageView } from './dialog-reader.ts';
 import type { WishlistEntry } from '../src/model/deck.ts';
+import type { Inventory } from '../src/types.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
 import { chanceRange } from '../src/ui/chance-text.ts';
 import { sourceChance } from '../src/ui/source-text.ts';
@@ -458,4 +459,14 @@ test('a source chance reads in the dialog as Target coverage writes it, so outco
   const text = (p: number) => effectLines(t, editEffects({ ...base, sources: new Map() }, { ...base, sources: new Map([[maverick.id, [source(p)]]]) }, move.action, SHOWN));
   assert.notDeepEqual(text(0.742), text(0.744), 'chances Target coverage writes as 74.2% and 74.4% read apart, so Apply cannot take one for the other');
   assert.deepEqual(text(0.7421), text(0.7424), 'chances it writes alike read alike');
+});
+
+test('with six pins, the deck search can borrow another pinned card only when the pins leave more than one to borrow', () => {
+  const base = setup(SWEEP, [['Maverick ○', 'required']]), blue = { ...base.input.goal, blueStats: ['speed' as const], blueStars: 3 };
+  const input = { ...base.input, pinnedIds: SWEEP, goal: blue };
+  const planned = (inv: Inventory, borrowed: number) => planRun(input, gm, inv, data, { selection: SWEEP.map((c) => ({ id: c, lb: 4, borrowed: c === borrowed })), search: false });
+  assert.equal(searchCanChangeDeck(planned(inventory, 30078), input, gm, inventory, data), true, 'with every pinned card owned, any of them can be the borrowed one');
+  const progenitorsUnowned: Inventory = { ...inventory, 30137: null };
+  assert.equal(searchCanChangeDeck(planned(progenitorsUnowned, 30137), input, gm, progenitorsUnowned, data), false, 'with Progenitors and Guides the only unowned pin, it is the one borrow');
+  assert.equal(searchCanChangeDeck(planned(inventory, 30078), { ...input, pinnedIds: [] }, gm, inventory, data), true, 'without pins the search picks the cards');
 });

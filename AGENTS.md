@@ -76,8 +76,8 @@ the edit changes in the action's scope. Estimates that follow from that scope ch
 are not listed. For example, the prioritized skills dialog covers Parent goal, the list, the deck, skills'
 sources and the parent goal chance, while rank score, the SS or better chance, SP cost and spark estimates
 follow, so a plain add or remove still applies at once. Apply it at once when the only change in scope is
-the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search would
-run, and the label still fits the latest save. Otherwise show the changes in a
+the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search that
+could change the deck would run, and the label still fits the latest save. Otherwise show the changes in a
 dialog with Apply and Cancel, and change nothing until the user confirms; Apply saves only if the changes,
 worked out again on what the page then shows, are still the ones listed. For example, a prioritized
 skills swap that costs another skill its event lists that loss before applying, and keeps an extra another

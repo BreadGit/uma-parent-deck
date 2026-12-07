@@ -7,7 +7,7 @@ import { planningKey } from '../recommendation.ts';
 import { loadData } from '../data.ts';
 import { loadState, saveState, saveRecommendation, storedIfChanged, watchSavedState, type AppState } from '../state.ts';
 import { errorMessage } from '../types.ts';
-import { planRun, isLegalRunSelection, type RunInput, type RunOptions, type RunPlan, type DeckSelection } from '../model/run.ts';
+import { planRun, isLegalRunSelection, searchCanChangeDeck, type RunInput, type RunOptions, type RunPlan, type DeckSelection } from '../model/run.ts';
 import type { PlanWorkerRequest, PlanWorkerResponse } from './plan-worker.ts';
 import defaultInventory from '../../inventory.json' with { type: 'json' };
 
@@ -188,10 +188,10 @@ export function planFor(run: RunInput): RunPlan {
   planned = [{ key, value }, ...planned.slice(0, 3)];
   return value;
 }
-/** Whether saving `run`, for which the page would first show `shown`, starts a deck search. */
+/** Whether saving `run`, for which the page would first show `shown`, starts a deck search that can change the deck shown. */
 export function searchesAfter(run: RunInput, shown: RunPlan): boolean {
   const key = planningKey(run, store.settings, store.inventory);
-  return key !== inputKey && !restoredFor(run, key) && searches(shown, run);
+  return key !== inputKey && !restoredFor(run, key) && searches(shown, run) && searchCanChangeDeck(shown, run, store.settings, store.inventory, data);
 }
 /**
  * Keep the displayed cards while updating their estimates and searching after a pause in editing. An edit to the
