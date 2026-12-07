@@ -6,6 +6,7 @@ import type { WishlistEntry, WishlistEvent } from '../model/deck.ts';
 import { defaultOption } from '../model/sparks.ts';
 import { PRIORITIZED_SKILLS_MAX } from '../model/rules.ts';
 import { TITLE } from './copy.ts';
+import type { ChangeList } from './dialog.ts';
 
 export const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 export const entryName = (w: Pick<WishlistEntry, 'name' | 'form'>) => w.form ? `${w.name} (for ${w.form})` : w.name;
@@ -26,11 +27,12 @@ function percents(a: number, b: number): [string, string] {
   return [percent(a, digits), percent(b, digits)];
 }
 
-/** Names the panel needs to describe an edit: entries by key, skills and target families by id, and the saved targets. */
+/** Names the panel needs to describe an edit: entries by key, skills, target families and cards by id, and the saved targets. */
 export interface Names {
   entry: (key: number) => string;
   skill: (id: number) => string;
   family: (id: number) => string;
+  card: (id: number) => string;
   target: (id: number) => WhiteTarget | undefined;
 }
 /**
@@ -67,11 +69,10 @@ export function decidedText(name: string, by: string, advice: Extract<Advice, { 
   return `${head}: neither can meet the whole parent goal, and ${alone}, keeping ${by} gives a ${k} chance of meeting ${kept.count} of ${kept.total} parent goal parts against ${o} with ${name} kept instead.`;
 }
 
-/** What the panel's wording needs besides the list: names, whether a Parent goal edit starts a deck search, and the scenario. */
+/** What the panel's wording needs besides the list: names and the scenario. */
 export interface TextContext {
   list: PriorityList;
   names: Names;
-  searches: boolean;
   grandmasters: boolean;
 }
 const nameOf = (t: TextContext, key: number) => t.names.entry(key);
@@ -301,6 +302,12 @@ function optionsText(t: TextContext, w: WishlistEntry) {
 export const addTip = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'add' | 'full' }>) =>
   status.kind === 'full' ? fullText(entryName(w), status.lists.map((k) => nameOf(t, k)), status.free) : `Adds ${entryName(w)} to the list. It is ${optionsText(t, w)}.`;
 
+function deckSentence(t: TextContext, e: Extract<Effect, { kind: 'deck' }>) {
+  const cards = (ids: readonly number[]) => AND.format(ids.map((id) => t.names.card(id)));
+  if (!e.removed.length) return `The deck gains ${cards(e.added)}.`;
+  if (!e.added.length) return `The deck loses ${cards(e.removed)}.`;
+  return `The deck then uses ${cards(e.added)} in place of ${cards(e.removed)}.`;
+}
 /** One effect of an edit as a sentence; sources are worded per skill by `effectLines`. */
 function effectSentence(t: TextContext, e: Exclude<Effect, SourceEffect>): string {
   const family = (id: number) => t.names.family(id), place = (above: number | null) => above === null ? `at the end of ${TITLE.goal}'s targets` : `just above ${family(above)}`;
@@ -310,6 +317,8 @@ function effectSentence(t: TextContext, e: Exclude<Effect, SourceEffect>): strin
     case 'target-role': return e.to === 'required' ? `Makes ${family(e.id)} a required target at ${e.stars}★+ in ${TITLE.goal}.` : `Makes ${family(e.id)} a preferred target in ${TITLE.goal}.`;
     case 'target-moved': return `Moves ${family(e.id)} to ${place(e.above)} in ${TITLE.goal}.`;
     case 'target-priority': return `Sets ${family(e.id)}'s priority to ${e.to} instead of ${e.from}.`;
+    case 'deck': return deckSentence(t, e);
+    case 'goal-chance': { const [from, to] = percents(e.before, e.after); return `The parent goal chance ${e.after < e.before ? 'drops' : 'rises'} from ${from} to ${to}.`; }
     case 'extra-dropped': return `Removes ${nameOf(t, e.key)} from the extras you added; the list leaves it out now.`;
     case 'extra-waiting': return `Saves ${nameOf(t, e.key)} among the extras you added, though the list leaves it out.`;
     case 'listed': return `Lists ${nameOf(t, e.key)}.`;
@@ -319,11 +328,16 @@ function effectSentence(t: TextContext, e: Exclude<Effect, SourceEffect>): strin
   }
 }
 const sourcePlace = (e: SourceEffect) => e.source.event ? `${eventName(e.source.event.label)}, option ${e.source.event.optionIndex + 1}` : e.source.detail;
-/** One line per skill whose sources change, in the effects' order, after a sentence for each other effect. */
-export function effectLines(t: TextContext, effects: readonly Effect[]): string[] {
+/**
+ * One line per skill whose sources change, in the effects' order, after a sentence for each other effect. With `shown`,
+ * the skills it leaves out share one line counting them.
+ */
+export function effectLines(t: TextContext, effects: readonly Effect[], shown?: (skillId: number) => boolean): string[] {
   const lines = effects.filter((e): e is Exclude<Effect, SourceEffect> => e.kind !== 'source').map((e) => effectSentence(t, e));
   const bySkill = new Map<number, SourceEffect[]>();
   for (const e of effects) if (e.kind === 'source') bySkill.set(e.source.skillId, [...(bySkill.get(e.source.skillId) ?? []), e]);
+  const others = shown ? [...bySkill.keys()].filter((id) => !shown(id)) : [];
+  for (const id of others) bySkill.delete(id);
   for (const [skillId, changes] of bySkill) {
     const gets = changes.filter((c) => c.before === 0), loses = changes.filter((c) => c.after === 0), shifts = changes.filter((c) => c.before > 0 && c.after > 0);
     const parts = [...(gets.length ? [`gets ${AND.format(gets.map((c) => `${sourcePlace(c)} (${percent(c.after)} chance)`))}`] : []),
@@ -331,15 +345,18 @@ export function effectLines(t: TextContext, effects: readonly Effect[]): string[
       ...shifts.map((c) => { const [from, to] = percents(c.before, c.after); return `${sourcePlace(c)} ${c.after < c.before ? 'drops' : 'rises'} from ${from} to ${to} chance`; })];
     lines.push(`${t.names.skill(skillId)}: ${parts.join('; ')}.`);
   }
+  if (others.length) lines.push(others.length === 1 ? '1 other skill gains or loses hints or events with the new cards.' : `${others.length} other skills gain or lose hints or events with the new cards.`);
   return lines;
 }
 /** The confirmation dialog for an action whose edit changes more than its label names. */
-export interface ConfirmText { title: string; intro: string[]; items: string[]; note: string | null }
-export function confirmText(t: TextContext, action: PanelAction, effects: readonly Effect[], opts: { gains: boolean; relabeled: boolean; search: boolean }): ConfirmText {
+export function confirmText(t: TextContext, action: PanelAction, effects: readonly Effect[], opts: { gains: boolean; relabeled: boolean; search: boolean }): ChangeList {
+  const sameCards = !effects.some((e) => e.kind === 'deck');
   const intro = [...(opts.relabeled ? ['The saved run changed since the panel was drawn, so this is worked out for the run as saved now.'] : []),
-    ...(action.kind !== 'remove' && !opts.gains ? [`This gets ${nameOf(t, action.key)} no new source with these cards.`] : [])];
-  const items = effectLines(t, effects);
-  return { title: `${actionLabel(t, action)}?`, intro: [...intro, items.length ? (action.kind === 'goal' ? 'With these cards, it changes:' : 'It changes:') : 'It changes nothing else in the estimate.'],
+    ...(action.kind !== 'remove' && !opts.gains ? [`This gets ${nameOf(t, action.key)} no new source${sameCards ? ' with these cards' : ''}.`] : [])];
+  const own = t.list.entries.get(action.key)?.skillId ?? action.key;
+  const named = new Set([own, ...[...t.list.entries.values()].filter((w) => w.isTarget || t.list.listed.includes(w)).map((w) => w.skillId)]);
+  const items = effectLines(t, effects, sameCards ? undefined : (id) => named.has(id));
+  return { title: `${actionLabel(t, action)}?`, intro: [...intro, items.length ? (action.kind === 'goal' && sameCards ? 'With these cards, it changes:' : 'It changes:') : 'It changes nothing else in the estimate.'],
     items, note: opts.search ? 'The deck search then runs again for the changed goal and may pick other cards.' : null };
 }
 

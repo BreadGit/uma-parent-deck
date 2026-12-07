@@ -1,24 +1,27 @@
 import type { WhiteTarget } from './goal-input.ts';
-import { editedInput, planRun, type ListInput, type PanelAction, type PriorityList, type RunInput, type RunPlan } from './run.ts';
-import type { Settings } from '../settings.ts';
-import type { Data, Inventory } from '../types.ts';
+import { editedInput, type ListInput, type PanelAction, type PriorityList, type RunInput, type RunPlan } from './run.ts';
 import { creditedSources, creditedTargets } from './skill-purchases.ts';
 import { isEventSource, type SkillSource } from './sparks.ts';
 
-/** A saved run as an edit's effects compare it: what is saved, the list it leads to, and every source the estimate credits. */
-export interface EffectState { saved: ListInput; list: PriorityList; sources: Map<number, SkillSource[]> }
+/**
+ * A saved run as an edit's effects compare it: what is saved, the list it leads to, every source the estimate credits,
+ * the deck's cards and the parent goal chance, null while the goal inputs are incomplete.
+ */
+export interface EffectState { saved: ListInput; list: PriorityList; sources: Map<number, SkillSource[]>; deck: readonly number[]; chance: number | null }
 /** A source the estimate credits: its skill, and the event and option it comes from, or for any other source its description. */
 export interface SourceRef { skillId: number; event?: { key: string; label: string; optionIndex: number }; kind: SkillSource['kind']; detail: string }
 /**
- * One thing an edit changes: a change to Parent goal's targets, to the list, to the extras the user added that the list
- * leaves out, or to a source's chance, which is 0 before a source is gained or after it is lost.
- * `above` is the target a moved or added target now comes just before, or null at the end.
+ * One thing an edit changes: a change to Parent goal's targets, to the deck's cards, to the parent goal chance, to the
+ * list, to the extras the user added that the list leaves out, or to a source's chance, which is 0 before a source is
+ * gained or after it is lost. `above` is the target a moved or added target now comes just before, or null at the end.
  */
 export type Effect =
   | { kind: 'target-added'; id: number; role: WhiteTarget['role']; stars: number; priority: number; above: number | null }
   | { kind: 'target-role'; id: number; to: WhiteTarget['role']; stars: number }
   | { kind: 'target-moved'; id: number; above: number | null }
   | { kind: 'target-priority'; id: number; from: number; to: number }
+  | { kind: 'deck'; added: number[]; removed: number[] }
+  | { kind: 'goal-chance'; before: number; after: number }
   | { kind: 'extra-dropped'; key: number }
   | { kind: 'extra-waiting'; key: number }
   | { kind: 'listed'; key: number }
@@ -60,7 +63,7 @@ export function actionSkills(action: PanelAction, list: PriorityList): number[] 
 
 /**
  * Everything `action`'s edit changes, from the saved run and its estimate before and after: Parent goal's targets, then
- * the list, the action's own skills first, then entries it lists in their new order and entries leaving it in their old,
+ * the cards that join and leave the deck, then the parent goal chance, then the list, the action's own skills first, then entries it lists in their new order and entries leaving it in their old,
  * then whether the order changes, then the added extras it drops or saves unlisted, then the sources. Sources are listed
  * by skill: the action's own skills first, then skills that lose any source, then the rest, each by skill id, and within
  * a skill by event label and option, then kind and description.
@@ -77,6 +80,9 @@ export function editEffects(before: EffectState, after: EffectState, action: Pan
     if (next(wasOrder, t.id) !== above && t.id === (action.kind === 'goal' ? action.edit.id : null)) out.push({ kind: 'target-moved', id: t.id, above });
     if (old.priority !== t.priority && t.role === 'preferred') out.push({ kind: 'target-priority', id: t.id, from: old.priority, to: t.priority });
   }
+  const added = after.deck.filter((id) => !before.deck.includes(id)), removed = before.deck.filter((id) => !after.deck.includes(id));
+  if (added.length || removed.length) out.push({ kind: 'deck', added, removed });
+  if (before.chance !== null && after.chance !== null && Math.abs(before.chance - after.chance) > CHANCE_EPSILON) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
   const listedBefore = before.list.listed.map((w) => w.key), listedAfter = after.list.listed.map((w) => w.key);
   const own = actionSkills(action, before.list), skillOf = (key: number) => before.list.entries.get(key)?.skillId ?? after.list.entries.get(key)?.skillId ?? key;
   const ownFirst = (es: Extract<Effect, { key: number }>[]) => es.map((e, i) => ({ e, i, o: own.indexOf(skillOf(e.key)) }))
@@ -132,17 +138,21 @@ export const gainsOwnSkill = (effects: readonly Effect[], action: PanelAction, l
   return effects.some((e) => e.kind === 'source' && own.includes(e.source.skillId) && e.after > e.before || e.kind === 'listed' && own.includes(list.entries.get(e.key)?.skillId ?? e.key));
 };
 
+/** The card ids of a plan's deck, in its order. */
+export const deckIds = (plan: RunPlan) => plan.deckResult.deck.map((e) => e.card.id);
 /**
- * What `action` would do to saved run `run`, whose plan is `before`: the plan after its edit on the same cards, everything
- * that changes, the part its label does not name, whether its own skill gains, and whether to ask before applying: when
- * something besides the label changes, or when an add, swap or Parent goal edit gets its own skill nothing.
+ * What `action` would do to saved run `run`, whose plan is `before`, when `replan` gives the plan the page shows for a
+ * run: the plan after its edit, everything that changes, the part its label does not name, whether its own skill gains,
+ * and whether to ask before applying: when something besides the label changes, or when an add, swap or Parent goal edit
+ * gets its own skill nothing.
  */
-export function actionOutcome(before: RunPlan, run: RunInput, settings: Settings, inventory: Inventory, data: Data, action: PanelAction) {
+export function actionOutcome(before: RunPlan, run: RunInput, action: PanelAction, replan: (run: RunInput) => RunPlan) {
   const saved: ListInput = { targets: run.targets, addedExtras: run.addedExtras }, edited = editedInput(saved, action.edit);
-  const selection = before.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, ...(e.borrowed ? { borrowed: true } : {}) }));
-  const after = planRun({ ...run, ...edited }, settings, inventory, data, { selection, search: false });
+  const after = replan({ ...run, ...edited });
   const [was, is] = estimateSources(before, after);
-  const effects = editEffects({ saved, list: before.priorities, sources: was }, { saved: edited, list: after.priorities, sources: is }, action);
+  const state = (plan: RunPlan, list: ListInput, sources: Map<number, SkillSource[]>): EffectState =>
+    ({ saved: list, list: plan.priorities, sources, deck: deckIds(plan), chance: plan.goalEstimate.probability });
+  const effects = editEffects(state(before, saved, was), state(after, edited, is), action);
   const side = sideEffects(effects, action, before.priorities), gains = gainsOwnSkill(effects, action, before.priorities);
   return { after, edited, effects, side, gains, asks: side.length > 0 || !gains && action.kind !== 'remove' };
 }

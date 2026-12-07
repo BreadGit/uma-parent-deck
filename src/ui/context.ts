@@ -7,7 +7,7 @@ import { planningKey } from '../recommendation.ts';
 import { loadData } from '../data.ts';
 import { loadState, saveState, saveRecommendation, storedIfChanged, watchSavedState, type AppState } from '../state.ts';
 import { errorMessage } from '../types.ts';
-import { planRun, isLegalRunSelection, type RunPlan, type DeckSelection } from '../model/run.ts';
+import { planRun, isLegalRunSelection, type RunInput, type RunOptions, type RunPlan, type DeckSelection } from '../model/run.ts';
 import type { PlanWorkerRequest, PlanWorkerResponse } from './plan-worker.ts';
 import defaultInventory from '../../inventory.json' with { type: 'json' };
 
@@ -179,6 +179,17 @@ export function retrySearch() {
   cache = null;
   renderNow();
 }
+/** The saved deck search result for `run`, whose planning key is `key`, while it is still legal. */
+function restoredFor(run: RunInput, key: string) {
+  const saved = store.recommendation;
+  return saved?.build === BUILD_VERSION && saved.key === key && isLegalRunSelection(saved.selection, run, store.settings, store.inventory, data) ? saved : undefined;
+}
+const shownOptions = (restored: ReturnType<typeof restoredFor>): RunOptions =>
+  restored ? { selection: restored.selection, summary: restored.summary, search: false } : { previous, search: false };
+/** The plan the page would show for `run` before any deck search, without the panel's statuses and advice; it changes nothing. */
+export function planFor(run: RunInput): RunPlan {
+  return planRun(run, store.settings, store.inventory, data, { ...shownOptions(restoredFor(run, planningKey(run, store.settings, store.inventory))), panel: false });
+}
 /**
  * Keep the displayed cards while updating their estimates and searching after a pause in editing. An edit to the
  * extra prioritized skills re-evaluates the deck shown and leaves any running search alone.
@@ -189,12 +200,9 @@ export function plan(): RunPlan {
   const sameSearch = cache?.searchKey === key;
   if (!sameSearch) { clearTimeout(timer); worker?.terminate(); worker = null; }
   const id = sameSearch ? requestId : ++requestId;
-  const saved = store.recommendation;
-  const restored = saved?.build === BUILD_VERSION && saved.key === key
-    && isLegalRunSelection(saved.selection, store.run, store.settings, store.inventory, data) ? saved : undefined;
+  const restored = restoredFor(store.run, key);
   if (!restored) delete store.recommendation;
-  const value = planRun(store.run, store.settings, store.inventory, data,
-    restored ? { selection: restored.selection, summary: restored.summary, search: false } : { previous, search: false });
+  const value = planRun(store.run, store.settings, store.inventory, data, shownOptions(restored));
   previous = value.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, borrowed: e.borrowed }));
   cache = { searchKey: key, displayKey: shown, value };
   if (sameSearch) return value;

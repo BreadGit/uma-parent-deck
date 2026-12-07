@@ -4,7 +4,7 @@ import type { Effect, SourceRef } from '../src/model/edit-effects.ts';
 import type { ListInput, PanelAction, PriorityList } from '../src/model/run.ts';
 import { isEventSource, type SkillSource } from '../src/model/sparks.ts';
 
-export interface OracleState { saved: ListInput; list: PriorityList; sources: Iterable<SkillSource[]> }
+export interface OracleState { saved: ListInput; list: PriorityList; sources: Iterable<SkillSource[]>; deck: readonly number[]; chance: number | null }
 
 function chances(sources: Iterable<SkillSource[]>) {
   const out = new Map<string, { source: SourceRef; p: number }>();
@@ -42,6 +42,9 @@ export function expectedEffects(before: OracleState, after: OracleState, action:
     if (action.kind === 'goal' && t.id === action.edit.id && (oldOrder[oldOrder.indexOf(t.id) + 1] ?? null) !== above) out.push({ kind: 'target-moved', id: t.id, above });
     if (old.priority !== t.priority && t.role === 'preferred') out.push({ kind: 'target-priority', id: t.id, from: old.priority, to: t.priority });
   }
+  const joined = after.deck.filter((card) => !before.deck.includes(card)), left = before.deck.filter((card) => !after.deck.includes(card));
+  if (joined.length + left.length > 0) out.push({ kind: 'deck', added: joined, removed: left });
+  if (before.chance != null && after.chance != null && Math.abs(after.chance - before.chance) > 1e-9) out.push({ kind: 'goal-chance', before: before.chance, after: after.chance });
   const was = before.list.listed.map((w) => w.key), now = after.list.listed.map((w) => w.key);
   const listEffects: Effect[] = [...now.filter((k) => !was.includes(k)).map((key) => ({ kind: 'listed' as const, key })), ...was.filter((k) => !now.includes(k)).map((key) => ({ kind: 'unlisted' as const, key }))];
   const ownRank = (e: Effect) => { const i = 'key' in e ? own.indexOf(skillOf(e.key)) : -1; return i < 0 ? own.length : i; };

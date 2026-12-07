@@ -154,7 +154,7 @@ test('across random saved runs, what the panel says each skill gets matches what
       // Only a required target loses to another required target, and no order is offered for them.
       if (a?.kind === 'decided' || a?.kind === 'order' || a?.kind === 'tied') assert.ok(u.entry.role === 'required' && list.entries.get(u.by!)?.role === 'required', `${u.entry.key} (${a.kind}) and its holder are both required; ${where()}`);
     }
-    const names: TextContext['names'] = panelNames(list, { skill: skillName, family: familyName, target: (id) => c.run.targets.find((t) => t.id === id) });
+    const names: TextContext['names'] = panelNames(list, { skill: skillName, family: familyName, card: String, target: (id) => c.run.targets.find((t) => t.id === id) });
     for (const action of panelActions(list)) {
       const what = `${actionId(action)} (${JSON.stringify(action.edit)})`;
       const next = editedInput(c.run, action.edit);
@@ -169,14 +169,14 @@ test('across random saved runs, what the panel says each skill gets matches what
       if (action.kind === 'swap' || action.kind === 'add') assert.ok(after.listed.some((w) => w.key === action.key) || action.kind === 'swap' && action.edit.add === undefined
         && credited(c, after).get(action.key)!.events.size > 0, `${what} lists the extra, or gets it without a listing when it adds nothing; ${where()}`);
       const was = prunedFor(c, list), is = prunedFor(c, after);
-      const effects = editEffects({ saved: c.run, list, sources: was }, { saved: next, list: after, sources: is }, action);
-      assert.deepEqual(effects, expectedEffects({ saved: c.run, list, sources: was.values() }, { saved: next, list: after, sources: is.values() }, action),
+      const effects = editEffects({ saved: c.run, list, sources: was, deck: [], chance: null }, { saved: next, list: after, sources: is, deck: [], chance: null }, action);
+      assert.deepEqual(effects, expectedEffects({ saved: c.run, list, sources: was.values(), deck: [], chance: null }, { saved: next, list: after, sources: is.values(), deck: [], chance: null }, action),
         `${what}'s dialog lists exactly what applying it changes, in order; ${where()}`);
       const side = sideEffects(effects, action, list);
       assert.equal(side.length === 0, onlyNamed(effects, action, list), `${what} applies without a dialog exactly when only what its label names changes; ${where()}`);
       seen[side.length ? 'dialog' : 'direct']++;
       // Each skill whose sources change gets one line naming every event it changes at, after one line per other effect.
-      const lines = effectLines({ list, names: panelNames({ ...list, entries: new Map([...after.entries, ...list.entries]) }, names), searches: false, grandmasters: true }, effects);
+      const lines = effectLines({ list, names: panelNames({ ...list, entries: new Map([...after.entries, ...list.entries]) }, names), grandmasters: true }, effects);
       const skills = [...new Set(effects.flatMap((e) => e.kind === 'source' ? [e.source.skillId] : []))];
       assert.equal(lines.length, effects.filter((e) => e.kind !== 'source').length + skills.length, `${what}: one line per effect and per skill; ${where()}\n${lines.join('\n')}`);
       skills.forEach((skill, i) => {

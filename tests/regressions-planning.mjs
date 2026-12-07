@@ -338,12 +338,16 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await close('[data-dialog-confirm]');
     assert.deepEqual(await run(), added, 'an add another tab already made changes nothing');
 
+    const second = await page.context().newPage();
+    await second.goto(page.url().split(/[?#]/)[0]);
     await open(page.locator(`[data-wl-pool] [data-action="wl-add"][data-id="${maverick}"]`));
-    const meanwhile = await otherTab({ addedExtras: [countermeasure, cornerRecovery, loneWolf] });
+    const meanwhile = await actions(second).otherTab({ addedExtras: [countermeasure, cornerRecovery, loneWolf] });
+    await page.waitForFunction((key) => document.querySelector('[data-wl-key="' + key + '"]') !== null, loneWolf);
     await dialog.locator('[data-dialog-confirm]').click();
     await dialog.locator('[data-dialog-message]', { hasText: 'The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.' }).waitFor();
     await close('[data-dialog-confirm]');
-    assert.deepEqual(await run(), meanwhile, 'a save made while the dialog was open is kept and nothing is applied over it');
+    assert.deepEqual(await run(), meanwhile, 'a save another tab made while the dialog was open is kept and nothing is applied over it');
+    await second.close();
 
     const remove = page.getByRole('button', { name: 'Remove Corner Recovery ○', exact: true });
     lines = await apply(remove);
@@ -354,9 +358,20 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
   });
 
 
-  test('a Parent goal action lists what it changes for the run as saved now', async (t) => {
+  test('a Parent goal action lists what it changes for the run as saved now, and waits for a deck search another tab\'s change starts', async (t) => {
     const [maverick, levelheaded, luckySeven] = ['Maverick ○', 'Levelheaded', 'Lucky Seven'].map(skillId);
-    const page = await fresh(t, sweepState([['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]));
+    const targets = [['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]];
+    const searching = await fresh(t, sweepState(targets));
+    const tab = actions(searching);
+    await tab.otherTab({ targets: (await tab.run()).targets.map((x) => x.id === levelheaded ? { ...x, priority: 2 } : x) });
+    await searching.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true }).click();
+    await tab.dialog.locator('[data-dialog-message]', { hasText: 'The saved run changed since the panel was drawn, and the deck search is running for it. Nothing was changed; try again when the search finishes.' }).waitFor();
+    await tab.close('[data-dialog-confirm]');
+    assert.equal((await tab.run()).targets.find((x) => x.id === maverick).priority, 3, 'a target change from another tab starts a deck search, and the action waits for it');
+
+    const noSearch = sweepState(targets);
+    noSearch.run.goal.blueStats = [];
+    const page = await fresh(t, noSearch);
     const { listed, run, open, close, apply, otherTab } = actions(page);
     const move = page.getByRole('button', { name: 'Move Maverick ○ above Levelheaded in Parent goal', exact: true });
     let lines = await open(move);
@@ -386,9 +401,26 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await waitForPlan(page);
     lines = await apply(page.getByRole('button', { name: 'Make Levelheaded required', exact: true }));
     assert.deepEqual(lines, { title: 'Make Levelheaded required?', intro: ['This gets Levelheaded no new source with these cards.', 'With these cards, it changes:'],
-      items: ['Makes Levelheaded a required target at 2★+ in Parent goal.'] }, 'an edit that gets its skill nothing asks first and says so');
+      items: ['Makes Levelheaded a required target at 2★+ in Parent goal.', 'The parent goal chance drops from 4.9% to 0%.'] }, 'an edit that gets its skill nothing asks first and says so, with what it does to the goal');
     assert.deepEqual((await run()).targets.map((x) => [x.id, x.role]), [[maverick, 'required'], [levelheaded, 'required']]);
     await assertFieldsMatchState(page, 'after making a target required');
+
+    const unpinned = sweepState([['Maverick ○', 'required']]);
+    unpinned.run.pinnedIds = [];
+    unpinned.run.goal.blueStats = [];
+    await page.evaluate(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), { key: STATE_KEY, saved: unpinned });
+    await page.goto(page.url().split(/[?#]/)[0]);
+    await waitForPlan(page);
+    const slots = () => page.locator('.deck .slot .name').evaluateAll((els) => els.map((el) => { const title = el.querySelector('.title')?.textContent ?? ''; return `${el.textContent.replace(title, '').trim()} ${title}`; }));
+    const cardsBefore = await slots();
+    lines = await apply(page.locator('[data-action="wl-goal"]').first());
+    const deckLine = lines.items.find((x) => x.startsWith('The deck '));
+    assert.ok(deckLine, `without blue sparks the page rebuilds the deck from the goal, and the dialog says which cards change:\n${lines.items.join('\n')}`);
+    assert.equal(lines.intro.at(-1), 'It changes:');
+    const cardsAfter = await slots();
+    for (const card of [...cardsAfter.filter((c) => !cardsBefore.includes(c)), ...cardsBefore.filter((c) => !cardsAfter.includes(c))]) assert.ok(deckLine.includes(card), `${deckLine} names ${card}`);
+    assert.notDeepEqual(cardsAfter, cardsBefore, 'the cards change as the dialog said');
+    await assertFieldsMatchState(page, 'after a Parent goal edit that rebuilds the deck');
   });
 
 

@@ -29,8 +29,12 @@ type TargetSpec = [string, 'required' | 'preferred', number?, number?];
 const setup = (deck: number[], targets: TargetSpec[], extras: string[] = [], settings: Settings = gm): Setup => ({ deck, settings,
   input: { ...empty, addedExtras: extras.map(id), targets: targets.map(([name, role, priority, stars]) => ({ id: id(name), role, stars: stars ?? 2, priority: priority ?? 0 })) } });
 const planOf = ({ input, deck, settings }: Setup) => planRun(input, settings, inventory, data, { selection: deck.map((c, i) => ({ id: c, lb: c === 30137 ? 0 : 4, borrowed: i === 5 })), search: false });
-const textOf = (s: Setup, list: PriorityList, also?: PriorityList): TextContext => ({ list, searches: false, grandmasters: true,
-  names: panelNames(also ? { ...list, entries: new Map([...also.entries, ...list.entries]) } : list, { skill: (i) => data.skillById.get(i)?.name ?? String(i), family: (i) => resolveTarget(i, data)?.name ?? String(i), target: (i) => s.input.targets.find((t) => t.id === i) }) });
+const textOf = (s: Setup, list: PriorityList, also?: PriorityList): TextContext => ({ list, grandmasters: true,
+  names: panelNames(also ? { ...list, entries: new Map([...also.entries, ...list.entries]) } : list, { skill: (i) => data.skillById.get(i)?.name ?? String(i), family: (i) => resolveTarget(i, data)?.name ?? String(i),
+    card: (i) => { const c = data.cardById.get(i); return c ? `${c.charName} ${c.title}` : String(i); }, target: (i) => s.input.targets.find((t) => t.id === i) }) });
+/** Plans the run as the page does after an edit while it keeps the cards shown: on the same deck. */
+const onDeck = (plan: RunPlan, settings: Settings) => (run: RunInput) => planRun(run, settings, inventory, data, { selection: selectionOf(plan), search: false, panel: false });
+const selectionOf = (plan: RunPlan) => plan.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, ...(e.borrowed ? { borrowed: true } : {}) }));
 const entry = (list: PriorityList, name: string) => must([...list.entries.values()].find((w) => w.skillId === id(name) && !w.form) ?? [...list.entries.values()].find((w) => w.skillId === id(name)), name);
 const statusOf = (list: PriorityList, name: string) => must(list.extras.find((x) => x.entry.skillId === id(name)), `${name} among the extras`).status;
 const lostOf = (list: PriorityList, name: string) => must(list.unlisted.find((u) => u.entry.skillId === id(name) && u.reason === 'lost'), `${name} lost`);
@@ -40,7 +44,7 @@ const name = (skillId: number) => data.skillById.get(skillId)!.name;
 /** What clicking `action` on `s` shows: the effects, whether a dialog asks first, and the dialog's lines. */
 function click(s: Setup, kind: PanelAction['kind'], skill: string) {
   const plan = planOf(s), action = actionFor(plan.priorities, kind, skill);
-  const outcome = actionOutcome(plan, s.input, s.settings, inventory, data, action);
+  const outcome = actionOutcome(plan, s.input, action, onDeck(plan, s.settings));
   const t = textOf(s, plan.priorities, outcome.after.priorities);
   return { plan, action, ...outcome, lines: effectLines(t, outcome.effects), dialog: outcome.asks,
     text: confirmText(t, action, outcome.effects, { gains: outcome.gains, relabeled: false, search: false }) };
@@ -50,14 +54,15 @@ const sourceChanges = (effects: readonly Effect[]) => effects.flatMap((e) => e.k
 
 /** Checks an action's dialog against applying it: the effects, their order, the lines naming them, and whether it asks first. */
 function checkAction(s: Setup, plan: RunPlan, action: PanelAction) {
-  const outcome = actionOutcome(plan, s.input, s.settings, inventory, data, action);
+  const outcome = actionOutcome(plan, s.input, action, onDeck(plan, s.settings));
   const edited = editedInput(s.input, action.edit);
-  const applied = planRun({ ...s.input, ...edited }, s.settings, inventory, data, { selection: plan.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, ...(e.borrowed ? { borrowed: true } : {}) })), search: false });
+  const applied = planRun({ ...s.input, ...edited }, s.settings, inventory, data, { selection: selectionOf(plan), search: false });
   const what = `${actionId(action)} on ${JSON.stringify({ deck: s.deck, targets: s.input.targets, extras: s.input.addedExtras })}`;
   const deck = (p: RunPlan) => p.deckResult.deck.map((e) => ({ card: e.card, lb: e.lb }));
   const families = [...creditedTargets(deck(plan), plan.ctx), ...creditedTargets(deck(applied), applied.ctx)];
-  const expected = expectedEffects({ saved: s.input, list: plan.priorities, sources: creditedSources(deck(plan), plan.ctx, families).values() },
-    { saved: edited, list: applied.priorities, sources: creditedSources(deck(applied), applied.ctx, families).values() }, action);
+  const ids = (p: RunPlan) => p.deckResult.deck.map((e) => e.card.id);
+  const expected = expectedEffects({ saved: s.input, list: plan.priorities, sources: creditedSources(deck(plan), plan.ctx, families).values(), deck: ids(plan), chance: plan.goalEstimate.probability },
+    { saved: edited, list: applied.priorities, sources: creditedSources(deck(applied), applied.ctx, families).values(), deck: ids(applied), chance: applied.goalEstimate.probability }, action);
   assert.deepEqual(outcome.effects, expected, `${what}: the dialog lists exactly what applying changes, in order`);
   if (!outcome.side.length) assert.ok(onlyNamed(outcome.effects, action, plan.priorities), `${what}: applied without a dialog, it changes only what its label names`);
   else assert.ok(!onlyNamed(outcome.effects, action, plan.priorities), `${what}: it asks first only when something besides its label changes`);
@@ -72,7 +77,7 @@ function checkAction(s: Setup, plan: RunPlan, action: PanelAction) {
   return outcome;
 }
 
-test('finding 1: an action is worked out again for the latest save, so a stale chip neither recreates, demotes nor copies an old promise', () => {
+test('an action is worked out again for the latest save, so a stale chip neither recreates, demotes nor copies an old promise', () => {
   const targets: TargetSpec[] = [['Levelheaded', 'preferred', 0], ['Lucky Seven', 'preferred', 0], ['Maverick ○', 'preferred', 3, 3]];
   const s = setup(SWEEP, targets), rendered = actionFor(planOf(s).priorities, 'goal', 'Maverick ○');
   assert.equal(actionLabel(textOf(s, planOf(s).priorities), rendered), 'Move Maverick ○ above Levelheaded in Parent goal');
@@ -99,7 +104,7 @@ test('finding 1: an action is worked out again for the latest save, so a stale c
   assert.deepEqual(saved.addedExtras, [id('Countermeasure')]);
 });
 
-test('finding 2: the dialog names every source the estimate loses or gains, including chain events an option cuts off', () => {
+test('the dialog names every source the estimate loses or gains, including chain events an option cuts off', () => {
   const helios = click(setup(HELIOS, [], ['Late Surger Corners ○', 'Early Lead']), 'swap', 'Pace Chaser Corners ○');
   assert.ok(helios.dialog);
   assert.ok(helios.lines.includes('Escape Artist: loses Daitaku Helios\'s chain event 3 "A Smile for the World", option 1 (6.0% chance).'), helios.lines.join('\n'));
@@ -115,7 +120,7 @@ test('finding 2: the dialog names every source the estimate loses or gains, incl
   assert.ok(lucky.text.intro.includes('This gets Lucky Seven no new source with these cards.'), 'and the dialog says it gains nothing rather than claim Super Lucky Seven');
 });
 
-test('finding 3: removing an extra says what joins the list, and a swap says which added extras it drops', () => {
+test('removing an extra says what joins the list, and a swap says which added extras it drops', () => {
   const s = setup(sweepWith(20055), [], ['Maverick ○', 'Lone Wolf']);
   const remove = click(s, 'remove', 'Maverick ○');
   assert.ok(remove.dialog, 'Lone Wolf then joins the list, so the remove button asks first');
@@ -127,7 +132,7 @@ test('finding 3: removing an extra says what joins the list, and a swap says whi
     'Lone Wolf was not in the list: the dialog says it leaves the added extras, not the list');
 });
 
-test('finding 4: two required targets are explained with the targets-only chances the deck search compared, as Parent goal shows them', () => {
+test('two required targets are explained with the targets-only chances the deck search compared, as Parent goal shows them', () => {
   const goal = { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 };
   for (const rate of [0.253, 0.09434]) {
     const settings = { ...gm, circleSparkRate: rate };
@@ -145,14 +150,14 @@ test('finding 4: two required targets are explained with the targets-only chance
   assert.match(lostWarning(textOf(setup(SWEEP, []), tie), [tied]), /for the targeted skills alone, without your extras, keeping Earth's Blessing gives the same parent goal chance as keeping/);
 });
 
-test('finding 6: the deck search worker builds no statuses or advice', () => {
+test('the deck search worker builds no statuses or advice', () => {
   const s = setup(SWEEP, [['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred']], ['Lone Wolf']);
   const list = planRun(s.input, gm, inventory, data, { selection: SWEEP.map((c, i) => ({ id: c, lb: 4, borrowed: i === 5 })), search: false, panel: false }).priorities;
   assert.deepEqual(list.extras, []);
   assert.ok(list.unlisted.every((u) => !u.advice));
 });
 
-test('finding 7: short reasons describe reach, availability and priority as they are', () => {
+test('short reasons describe reach, availability and priority as they are', () => {
   const turbo = setup([30026, 20009, 20005, 30107, 30137, 30078], []), tl = planOf(turbo).priorities;
   assert.equal(addTip(textOf(turbo, tl), entry(tl, 'Watchful Eye'), statusOf(tl, 'Watchful Eye') as Extract<ExtraStatus, { kind: 'add' }>),
     'Adds Watchful Eye to the list. It is option 2 of Twin Turbo\'s chain event 3 "Turbo Is Strong!", which the run reaches on 25% of runs.');
@@ -167,6 +172,29 @@ test('finding 7: short reasons describe reach, availability and priority as they
   const [item] = heldItems(pl, entry(pl, 'Lucky Seven').key);
   assert.equal(heldChipTip(textOf(p3, pl), entry(pl, 'Lucky Seven').key, must(item)),
     'Move Maverick ○ above Lucky Seven in Parent goal. Maverick ○ ranks below Lucky Seven in Parent goal, at priority 3 against 0, and they share an event that the run takes one option of.');
+});
+
+test('the dialog names the parent goal chance an edit changes', () => {
+  const blue = { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 };
+  const s = setup(SWEEP, [['Maverick ○', 'required']]), withGoal = { ...s, input: { ...s.input, goal: blue } };
+  const lucky = click(withGoal, 'goal', 'Lucky Seven');
+  const chance = must(lucky.effects.find((e) => e.kind === 'goal-chance'), 'a goal-chance effect');
+  assert.ok(chance.after < chance.before, 'a required target with no source lowers the chance');
+  assert.ok(lucky.dialog);
+  assert.match(lucky.lines.join('\n'), /^The parent goal chance drops from [\d.]+% to [\d.]+%\.$/m);
+});
+
+test('a Parent goal edit on a deck the page rebuilds from the goal names the cards that change', () => {
+  const base = setup([], [['Maverick ○', 'required']]), s = { ...base, input: { ...base.input, goal: { ...base.input.goal, blueStats: [] } } };
+  const plan = planRun(s.input, gm, inventory, data, { search: false });
+  const replan = (run: RunInput) => planRun(run, gm, inventory, data, { previous: selectionOf(plan), search: false, panel: false });
+  const moves = panelActions(plan.priorities).filter((a) => a.kind === 'goal').map((a) => ({ a, o: actionOutcome(plan, s.input, a, replan) }));
+  const changed = must(moves.find(({ o }) => o.effects.some((e) => e.kind === 'deck')), 'a goal edit that changes the cards without blue sparks');
+  const t = textOf(s, plan.priorities, changed.o.after.priorities);
+  const text = confirmText(t, changed.a, changed.o.effects, { gains: changed.o.gains, relabeled: false, search: false });
+  assert.ok(changed.o.asks, 'a change of cards asks first');
+  assert.ok(!text.intro.some((x) => x.includes('these cards')), 'the dialog does not say it keeps these cards');
+  assert.match(effectLines(t, changed.o.effects).join('\n'), /^The deck (then uses .+ in place of|gains|loses) .+\.$/m);
 });
 
 test('the deck search note shows only when a search can change the deck', () => {
@@ -234,14 +262,16 @@ test('every action offered on real decks lists exactly what applying it changes 
   const names = ['Maverick ○', 'Levelheaded', 'Lucky Seven', 'Lone Wolf', 'Playtime\'s Over!', 'Corner Acceleration ○', 'Snowy Days ○', 'Ramp Up', 'Early Lead', 'Sea\'s Blessing', 'Earth\'s Blessing', 'Late Surger Corners ○', 'Corner Recovery ○'];
   let seed = 7;
   const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
-  const seen = { add: 0, remove: 0, swap: 0, goal: 0, direct: 0, dialog: 0 };
+  const seen = { add: 0, remove: 0, swap: 0, goal: 0, direct: 0, dialog: 0, chance: 0 };
   for (let n = 0; n < 21; n++) {
     const deck = decks[n % decks.length]!, picked = names.filter(() => rand() < 0.35);
     const targets = picked.filter(() => rand() < 0.6).map((t): TargetSpec => [t, rand() < 0.3 ? 'required' : 'preferred', Math.floor(rand() * 3)]);
-    const s = setup(deck, targets, picked.filter((t) => !targets.some(([x]) => x === t))), plan = planOf(s);
+    const plain = setup(deck, targets, picked.filter((t) => !targets.some(([x]) => x === t)));
+    const s = n % 2 ? { ...plain, input: { ...plain.input, goal: { ...plain.input.goal, blueStats: ['speed' as const], blueStars: 3 } } } : plain, plan = planOf(s);
     for (const action of panelActions(plan.priorities)) {
-      const { side } = checkAction(s, plan, action);
+      const { side, effects } = checkAction(s, plan, action);
       seen[action.kind]++;
+      if (effects.some((e) => e.kind === 'goal-chance')) seen.chance++;
       seen[side.length ? 'dialog' : 'direct']++;
     }
   }

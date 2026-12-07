@@ -8,7 +8,7 @@ import { actionOutcome } from '../../model/edit-effects.ts';
 import type { WishlistEntry } from '../../model/deck.ts';
 import { GRANDMASTERS, PRIORITIZED_SKILLS_MAX, SCENARIO_NAME } from '../../model/rules.ts';
 import { isGold, type Card } from '../../types.ts';
-import { data, latestPlan, plan, renderNow, savedElsewhere, searches, store, update, view } from '../context.ts';
+import { data, latestPlan, plan, planFor, renderNow, savedElsewhere, searches, stateRevision, store, update, view } from '../context.ts';
 import { confirmChanges, notice } from '../dialog.ts';
 import { TITLE } from '../copy.ts';
 import { isOpen } from '../form.ts';
@@ -33,8 +33,8 @@ const textOf = (list: PriorityList, also?: PriorityList): TextContext => ({
     skill: (id) => data.skillById.get(id)?.name ?? String(id),
     family: (id) => resolveTarget(id, data)?.name ?? data.skillById.get(id)?.name ?? String(id),
     target: (id) => store.run.targets.find((t) => t.id === id),
+    card: (id) => { const c = data.cardById.get(id); return c ? `${c.charName} ${c.title}` : String(id); },
   }),
-  searches: searches(plan()),
   grandmasters: store.settings.scenarioId === GRANDMASTERS,
 });
 
@@ -71,29 +71,37 @@ function settle(section: Element | null, top: number, key: number) {
 }
 let choosing = false;
 /**
- * Makes an action's edit to the latest save. It works out, for that save and the cards shown, everything the edit
- * changes in the estimate, and asks first when that is more than the label `shown` names, when the edit gets its skill
- * nothing, when the deck search would run again, or when the label no longer fits.
+ * Makes an action's edit to the latest save. It works out, for that save and the deck the page would then show,
+ * everything the edit changes in the estimate, and asks first when that is more than the label `shown` names, when the
+ * edit gets its skill nothing, when the deck search would run again, or when the label no longer fits.
  */
 async function choose(action: PanelAction, shown: string, from: HTMLElement) {
   if (choosing) return;
   choosing = true;
+  const section = from.closest('section'), top = section?.getBoundingClientRect().top ?? 0;
   try {
-    const section = from.closest('section'), top = section?.getBoundingClientRect().top ?? 0;
     const before = latestPlan();
+    if (view.searchPending) {
+      await notice('The saved run changed since the panel was drawn, and the deck search is running for it. Nothing was changed; try again when the search finishes.');
+      settle(section, top, action.key);
+      return;
+    }
     const fresh = panelActions(before.priorities).find((a) => actionId(a) === actionId(action));
     if (!fresh) {
       await notice('This change no longer applies: the saved run changed since the panel was drawn. Nothing was changed.');
+      settle(section, top, action.key);
       return;
     }
     const label = actionLabel(textOf(before.priorities), fresh);
-    const { after, effects, asks, gains } = actionOutcome(before, store.run, store.settings, store.inventory, data, fresh);
+    const { after, effects, asks, gains } = actionOutcome(before, store.run, fresh, planFor);
     const search = fresh.edit.kind === 'target' && searches(before) && !deckFixed(before);
     if (asks || search || label !== shown) {
+      const revision = stateRevision();
       const text = confirmText(textOf(before.priorities, after.priorities), fresh, effects, { gains, relabeled: label !== shown, search });
       if (!await confirmChanges(text)) return;
-      if (savedElsewhere()) {
+      if (savedElsewhere() || stateRevision() !== revision) {
         await notice('The saved run changed while this was open, so nothing was changed. The panel now shows the run as saved.');
+        settle(section, top, fresh.key);
         return;
       }
     }
