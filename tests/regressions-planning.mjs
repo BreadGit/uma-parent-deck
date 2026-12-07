@@ -629,6 +629,19 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     for (const r of rewards.filter((r) => r.change === 'loses')) assert.ok(before.get(r.skill), `Target coverage shows ${r.skill} from ${r.card.char}'s ${r.event.toLowerCase()} before`);
     assert.ok(!(await listed()).includes('Super Lucky Seven') && !(await listed()).some((x) => x.startsWith('Productive Plan')), 'neither Super Lucky Seven nor Productive Plan is in the list');
 
+    // Countermeasure's tooltip names the event listing it steers, Aston Machan's first chain event, as the card data names it.
+    const aston = { id: 20055, char: 'Aston Machan' }, seeOff = event(aston.id, 'chainEvents', 1);
+    const steered = { event: `Chain event 1 "${seeOff.name}"`, option: seeOff.choices.findIndex((c) => share(c, 'Countermeasure') > 0) + 1 };
+    assert.ok(seeOff.choices.length > 1 && steered.option > 0, 'the event offers Countermeasure on one of its options');
+    const steeredTip = async (when) => {
+      await page.locator(`[data-rich="wl:${skillId('Countermeasure')}"]`).first().focus();
+      await page.waitForSelector('#tooltip.show.rich');
+      assert.deepEqual((await page.locator('#tooltip .tt-head b').allInnerTexts()).map((x) => x.trim()), [aston.char], `the tooltip heads the event with its card ${when}`);
+      assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), [placeOf(steered)], `the tooltip names the event and option as Target coverage would ${when}`);
+      await page.keyboard.press('Escape');
+    };
+    await steeredTip('before Apply');
+
     const label = 'Add Countermeasure as a required target';
     const lines = await act(page.getByRole('button', { name: label, exact: true }), label);
     assert.ok(lines?.more, 'the cards change, so the other skills are counted under Show all');
@@ -644,15 +657,7 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
       if (r.covered) assert.equal(!!after, r.change === 'gets', `${r.skill}: Target coverage ${r.change === 'gets' ? 'shows' : 'no longer shows'} the source after Apply`);
     }
 
-    // Countermeasure's tooltip names the event listing it steers, Aston Machan's first chain event, as the card data names it.
-    const aston = { id: 20055, char: 'Aston Machan' }, seeOff = event(aston.id, 'chainEvents', 1);
-    const steered = { event: `Chain event 1 "${seeOff.name}"`, option: seeOff.choices.findIndex((c) => share(c, 'Countermeasure') > 0) + 1 };
-    assert.ok(seeOff.choices.length > 1 && steered.option > 0, 'the event offers Countermeasure on one of its options');
-    await page.locator(`[data-rich="wl:${skillId('Countermeasure')}"]`).first().focus();
-    await page.waitForSelector('#tooltip.show.rich');
-    assert.deepEqual((await page.locator('#tooltip .tt-head b').allInnerTexts()).map((x) => x.trim()), [aston.char], 'the tooltip heads the event with its card');
-    assert.deepEqual(await page.locator('#tooltip .tt-ev').allInnerTexts(), [placeOf(steered)], 'the tooltip names the event and option as Target coverage would');
-    await page.keyboard.press('Escape');
+    await steeredTip('after Apply');
 
     // A scenario reward: the goddess choice's second option hints Wisdom of the Sea, at the scenario pick rate.
     const sea = { skill: 'Wisdom of the Sea', event: 'Goddess choice (run completion)', option: 2, chance: settings.scenarioPickRate };

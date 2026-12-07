@@ -3,6 +3,7 @@
 // src/model/edit-effects.ts works the effects out: every claim must hold on the page after, and every difference the
 // page shows must be claimed, by the label for a silent apply or by the dialog.
 import assert from 'node:assert/strict';
+import { probability } from '../src/ui/chance-text.ts';
 
 /** What the page shows that an action can change. `sources` maps a skill's name to the chance of each place it is credited from. */
 export interface PageView {
@@ -46,7 +47,8 @@ export function shownAs(p: number, text: string) {
   const digits = text.includes('.') ? text.split('.')[1]!.length - 1 : 0;
   return Math.abs(p * 100 - Number(text.slice(0, -1))) <= 0.5 * 10 ** -digits + 1e-9;
 }
-const changed = (a: number, b: number) => Math.abs(a - b) > 1e-9;
+/** Whether a chance that moves from `a` to `b` reads differently on the page. */
+const visible = (a: number, b: number) => probability(a) !== probability(b);
 /** The skill a list entry's name is for: an entry for one form of a targeted skill reads `Skill (for Target)`. */
 const skillOf = (entry: string) => entry.replace(/ \(for .+\)$/, '');
 
@@ -223,13 +225,13 @@ export function checkSeen(seen: Seen, shownBefore: PageView, shownAfter: PageVie
       for (const place of new Set([...a.keys(), ...b.keys(), ...claims.keys()])) {
         const p = a.get(place) ?? 0, q = b.get(place) ?? 0, c = claims.get(place);
         if (!d) {
-          if (!changed(p, q)) continue;
+          if (!visible(p, q)) continue;
           const named = (names: string[]) => names.map(skillOf).includes(skill);
           const allowed = label.kind === 'goal' ? seen.own.includes(skill) && q > p : named(label.rises) && q > p || named(label.falls) && q < p;
           assert.ok(allowed, say(`${skill} at ${place} moves from ${p} to ${q}, which the label does not name`));
           continue;
         }
-        if (!c) { assert.ok(!changed(p, q), say(`${skill} at ${place} moves from ${p} to ${q}, which the dialog does not list`)); continue; }
+        if (!c) { assert.ok(!visible(p, q), say(`${skill} at ${place} moves from ${p} to ${q}, which the dialog does not list`)); continue; }
         assert.ok(c.before === null ? p <= 1e-9 : p > 1e-9 && shownAs(p, c.before), say(`${skill} at ${place} was at ${p}, as it says (${c.before ?? 'none'})`));
         assert.ok(c.after === null ? q <= 1e-9 : q > 1e-9 && shownAs(q, c.after), say(`${skill} at ${place} is at ${q}, as it says (${c.after ?? 'none'})`));
       }

@@ -685,7 +685,7 @@ function arrange(ordered: WishlistEntry[], added: readonly number[], max: number
   return { entries, listed, overflow, unlisted: [...unlisted, ...firsts], extras: pool, holders, got: gotOf(final), reach };
 }
 
-/** The pinned cards are the whole deck, so a deck search cannot change it. */
+/** The pinned cards are the whole deck. */
 export const deckFixed = (p: Pick<RunPlan, 'pinnedIds' | 'deckResult'>) => p.pinnedIds.length === DECK_SIZE && p.deckResult.deck.every((e) => p.pinnedIds.includes(e.card.id));
 /**
  * How a deck search for `input` can change `plan`'s deck: `cards` when it can pick other cards, `borrow` when the pins
