@@ -746,7 +746,7 @@ function predictCandidate(deck: { card: Card; lb: number }[], input: RunInput, c
   const skillRating = estimateSkillRating(deck, ctx, pred.sp, apt);
   // Fan thresholds follow the character's own aptitude table, not the aptitudes after inheritance.
   const uniqueLevel = trainee ? uniqueSkillLevel(stars, trainee.aptitudes, fansBefore, settings) : 0;
-  const skillPoints = skillPointsOf(skillRating.score, trainee, stars, uniqueLevel);
+  const skillPoints = skillPointsOf(skillRating.score, trainee, stars, uniqueLevel, settings.skillRatingShare);
   return { pred, parentGains, inherited, rawFinalMean, rawFinalSd, purchases, skillRating, statCaps, uniqueLevel, skillPoints };
 }
 

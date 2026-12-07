@@ -319,7 +319,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,599 (-2.5%) | 1,545 (+0.9%) | 1,549 (+0.6%) |
 | Skill points | 2,842 | 2,803 (+1.4%) | 2,874 (-1.1%) | 2,944 (-3.5%) |
 | Fans | 543,309 | 550,238 (-1.3%) | 552,516 (-1.7%) | 536,499 (+1.3%) |
-| Rating | 18,831 ± 509 | 18,723 (+0.6%) | 19,034 (-1.1%) | 18,999 (-0.9%) |
+| Rating | 18,616 ± 509 | 18,723 (-0.6%) | 19,034 (-2.2%) | 18,999 (-2.0%) |
 
 | | Predicted, Balanced | Run 4 | Run 8 |
 |---|---|---|---|
@@ -333,7 +333,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,535 (+1.5%) | 1,563 (-0.3%) |
 | Skill points | 2,842 | 2,843 (0.0%) | 2,898 (-1.9%) |
 | Fans | 543,309 | 550,745 (-1.4%) | 539,463 (+0.7%) |
-| Rating | 18,724 ± 513 | 18,396 (+1.8%) | 19,023 (-1.6%) |
+| Rating | 18,509 ± 513 | 18,396 (+0.6%) | 19,023 (-2.7%) |
 
 | | Predicted, 63% Race Bonus deck | Run 5 |
 |---|---|---|
@@ -347,7 +347,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,919 | 1,862 (+3.1%) |
 | Skill points | 2,991 | 2,964 (+0.9%) |
 | Fans | 676,508 | 684,938 (-1.2%) |
-| Rating | 18,310 ± 509 | 17,732 (+3.3%) |
+| Rating | 18,091 ± 509 | 17,732 (+2.0%) |
 
 | | Predicted, three more races | Run 6 |
 |---|---|---|
@@ -361,7 +361,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,728 | 1,701 (+1.6%) |
 | Skill points | 2,968 | 2,966 (+0.1%) |
 | Fans | 604,300 | 599,698 (+0.8%) |
-| Rating | 18,338 ± 509 | 17,857 (+2.7%) |
+| Rating | 18,116 ± 509 | 17,857 (+1.5%) |
 
 | | Predicted | Run 7 |
 |---|---|---|
@@ -375,7 +375,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,558 | 1,604 (-2.9%) |
 | Skill points | 2,842 | 2,971 (-4.3%) |
 | Fans | 543,309 | 552,199 (-1.6%) |
-| Rating | 18,831 ± 509 | 18,148 (+3.8%) |
+| Rating | 18,616 ± 509 | 18,148 (+2.6%) |
 
 | | Predicted, eight G1 races | Run 9 | Run 11 |
 |---|---|---|---|
@@ -389,7 +389,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Skill points | 2,660 | 2,691 (-1.2%) | 2,748 (-3.2%) |
 | Fans | 357,667 | 359,071 (-0.4%) | 359,071 (-0.4%) |
 | Stat score | 14,478 | 14,437 (+0.3%) | 14,528 (-0.3%) |
-| Rating | 20,436 ± 511 | no skills bought | 20,972 (-2.6%) |
+| Rating | 20,232 ± 511 | no skills bought | 20,972 (-3.5%) |
 
 | | Predicted, Kitasan Black | Run 10 |
 |---|---|---|
@@ -403,7 +403,7 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Events skill points | 1,615 | 1,561 (+3.5%) |
 | Skill points | 2,884 | 2,890 (-0.2%) |
 | Fans | 551,875 | 549,764 (+0.4%) |
-| Rating | 18,288 ± 511 | 17,949 (+1.9%) |
+| Rating | 18,069 ± 511 | 17,949 (+0.7%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
 in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 and 10, 3.5% low in run 3,
@@ -502,55 +502,59 @@ in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 a
   activated the Our Grand Concert 2★ scenario spark at both events and logged 56 guts against an
   allowance of 11; its final guts was 1.6 standard deviations above the prediction, with its
   Events row's guts within 1 of the career stats'.
-- The rating is 108 and 328 high in runs 1 and 4 and 203 and 168 low in runs 2 and 3. By the
+- The rating is 107 low in run 1, 418 and 383 low in runs 2 and 3, and 113 high in run 4. By the
   planner's stat score the logged stats are worth 12,674, 13,120, 12,678 and 12,421 against 12,601
   predicted under Sprint and 12,494 under Balanced, so stats are 73 low, 519 low, 77 low and 73 high. That
-  leaves 6,049, 5,914, 6,321 and 5,975 for skills, the unique skill included, against 6,228
-  predicted under either focus: off by +179, +314, -93 and +253, +163 on average. The prediction
-  spends all its SP on skills its sources supply, none at the reference rate. The test holds each run to twice the spread of the four
-  logged skill parts (180, so 359) and their mean to twice its standard error (180); the runs share
-  every input to the skill part, so that spread is what the model cannot predict. Priced at full
-  price, the skill part is about 570 lower, some 400 below the log on average, and the test fails.
-- Run 5, the one run with the other deck, is rated 578 high. Its stats are worth 11,952 against
-  11,973 predicted, 21 high, and its skill part is 5,780 against 6,326, 546 high: more than twice
-  the first deck's spread. The run bought 4,930 of rating with 2,920 skill points, 1.69 a point,
+  leaves 6,049, 5,914, 6,321 and 5,975 for skills, the unique skill included, against 6,013
+  predicted under either focus: off by -36, +99, -308 and +38, -52 on average. The prediction takes
+  96% of a best case that spends all its SP on skills its sources supply, none at the reference
+  rate ([skill purchases and rating](#skill-purchases-and-rating)). The test holds each of the five
+  runs of this setup, run 8 included, to twice the spread of their logged skill parts (199, so 398)
+  and their mean to twice its standard error (178); the runs share every input to the skill part, so
+  that spread is what the model cannot predict. Priced at full price, the best case is about 570
+  lower, and the test fails.
+- Run 5, the one run with the other deck, is rated 359 high. Its stats are worth 11,952 against
+  11,973 predicted, 21 high, and its skill part is 5,780 against 6,107, 327 high. The run bought 4,930 of rating with 2,920 skill points, 1.69 a point,
   where run 1 bought 5,199 with 2,774, 1.87 a point; the estimate lowers the second deck's rate by
   less than that.
-- Run 6, the first deck with three more races, is rated 481 high. Its stats are worth 12,226
-  against 11,918 predicted, 308 low, and its skill part is 5,631 against 6,419, 788 high, or 14%.
+- Run 6, the first deck with three more races, is rated 259 high. Its stats are worth 12,226
+  against 11,918 predicted, 308 low, and its skill part is 5,631 against 6,196, 565 high, or 10%.
   It bought 4,781 of rating with 2,924 skill points, 1.64 a point, with Standard Distance, Firm
   Conditions, Spring Runner and Outer Post Proficiency each taken to ◎. The hint prices of what it
-  bought add up to the 2,924 exactly, as in runs 1 and 5. The test holds a deck or agenda run once
-  to 15% of its logged skill part.
-- Run 7, the first deck with Wisdom of the Sea prioritized, is rated 683 high, the highest of the
+  bought add up to the 2,924 exactly, as in runs 1 and 5. The test holds a deck, agenda or
+  prioritized list run once to 12% of its logged skill part; run 11 is the widest at 10.7%.
+- Run 7, the first deck with Wisdom of the Sea prioritized, is rated 468 high, the highest of the
   ten that bought skills. Its stats are worth 12,227 against 12,601 predicted, 374 high, the widest
-  stat-score miss above the log of the eleven, and its skill part is 5,921 against 6,228, 307 high. It
+  stat-score miss above the log of the eleven, and its skill part is 5,921 against 6,013, 92 high. It
   bought 5,071 of rating with 2,957 skill points, 1.71 a point, and the hint prices of what it
   bought add up to the 2,957 exactly.
-- Run 8, run 4's setup again, is rated 299 low, 0.6 predicted standard deviations. Its stats are
-  worth 12,681 against 12,494 predicted, 187 low, and its skill part is 6,342 against 6,228, 114
+- Run 8, run 4's setup again, is rated 514 low, 1.0 predicted standard deviations. Its stats are
+  worth 12,681 against 12,494 predicted, 187 low, and its skill part is 6,342 against 6,013, 329
   low. The hint prices of what it bought add up to 2,849 of its 2,898 skill points, for 5,492 of
   rating, 1.93 a point.
-- Run 10, the first deck with Kitasan Black at 3★, is rated 339 high. Its stats are worth 12,173
-  against 12,134 predicted, 39 low, and its skill part is 5,776 against 6,124, 348 high. The hint
+- Run 10, the first deck with Kitasan Black at 3★, is rated 120 high. Its stats are worth 12,173
+  against 12,134 predicted, 39 low, and its skill part is 5,776 against 5,906, 130 high. The hint
   prices of what it bought add up to the 2,867 skill points it spent exactly, for 5,096 of rating,
   1.78 a point.
-- Run 11, run 9's eight G1 races with skills bought, is rated 536 low, 1.0 predicted standard
-  deviations. Its stats are worth 14,528 against 14,478 predicted, 50 low, and its skill part is 6,444 against 5,956, 488 low. The hint prices
+- Run 11, run 9's eight G1 races with skills bought, is rated 740 low, 1.4 predicted standard
+  deviations. Its stats are worth 14,528 against 14,478 predicted, 50 low, and its skill part is 6,444 against 5,752, 692 low. The hint prices
   of what it bought add up to the 2,747 skill points it spent exactly, for 5,594 of rating, 2.04 a
   point, the highest rate of the runs priced. It holds Divine Speed and Breakaway Scheme.
-- Over the ten runs that bought skills the skill part is predicted 204 high on average, above the log in seven, and
-  the stat score 78 low on average, above the log in three, so the rating is between 536 low and
-  683 high, 131 high on average. Before the career stats were fitted on these runs the stat score was
-  223 low on average and offset most of the skill part's excess.
+- Over the ten runs that bought skills the skill part is predicted 11 low on average, above the log
+  in six, with a standard deviation of 357 between runs, and the stat score 78 low on average, above
+  the log in three, so the rating is between 740 low and 468 high, 84 low on average, with a standard
+  deviation of 410. Eight of the ten are within one predicted standard deviation of the rating, runs
+  8 and 11 just outside. Before the career stats were fitted on these runs the stat score was 223
+  low on average and offset most of the skill part's excess; before the share of the best case the
+  skill part was 204 high and the rating 131 high on average, with a standard deviation of 414.
 - What the skill part gets wrong is the choice of skills, not their ratings: every skill the runs
   bought has a rating, and each logged rating is exactly its stat score, unique skill and bought
   skills' ratings
   ([unique skill level and the rating](umamusume/refs/independent-training-scenarios.md#unique-skill-level-and-the-rating)).
   The estimate does not buy Divine Speed, the evolved skill runs 3, 4 and 11 hold (Breakaway Scheme), or
   anything Fast Learner made affordable in run 3
-  ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)), and still rates
-  its purchases 166 above those of runs 1 to 4 on average. Run 3, the only one of the four it falls
+  ([Fast Learner](umamusume/refs/skill-evaluation.md#hint-levels-in-completed-runs)), and its best
+  case still rates its purchases 166 above those of runs 1 to 4 on average. Run 3, the only one of the four it falls
   short of, is the one with all three; it also falls short of runs 8 and 11.
   Before the rank estimate expected the April unique-skill check, priced skills at their hint
   levels ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)) and the
@@ -767,13 +771,26 @@ umamusu.wiki ([what its pages show](umamusume/refs/skill-evaluation.md#umamusuwi
 `npm run fetch` refreshes it ([umamusu.wiki skill ratings](data-quality.md#umamusuwiki-skill-ratings)).
 Unmatched purchased skills retain the older rarity estimate and the prediction discloses them.
 
-Rank assumes the entire estimated SP budget is spent. It values optional purchases from obtainable
+The rank estimate's best case spends the entire estimated SP budget. It values optional purchases from obtainable
 skills, including unlisted support hints, innate and awakening skills, and automatic rewards.
 Each family contributes a spending curve over its available forms, including buying nothing.
 Prices include prerequisites; ratings count only the final form and use the trainee's aptitudes.
 The upper concave envelope allows inefficient upgrades to be skipped and includes prerequisite
 costs when an upgrade is worth buying. Each availability outcome scales the curve's spending
 capacity by its probability. The estimator spends on the highest marginal rating per SP first.
+
+The rating counts the bought skills at a share of that best case, the Share of best-case skill
+rating setting (`skillRatingShare` in `src/settings.ts`); the unique skill is not scaled. Its
+default is the mean, as a whole percentage, of what the user's real runs that bought skills got:
+each run's logged rating less its stat score and unique skill, over the best case the estimate buys
+for its setup and prioritized list (`replayReal` in `tests/calibration.test.ts`). Through run 11
+that is 0.967, 0.942, 1.017, 0.953, 0.900, 0.859, 0.943, 1.021, 0.936 and 1.096 for runs 1 to 8, 10
+and 11, mean 0.963, so 0.96; run 9 bought no skills. The test recomputes the count, mean and range
+from the record and fails when the setting's source figures differ. The runs bought skills for their
+races as well as for rating, and the estimate misses skills they held
+([real runs](#real-runs)), so the share holds both on average. It does not change which skills the
+estimate buys. After it the logged skill parts spread 357 about the prediction, standard deviation
+over the ten runs, against the 400 the skill-score spread setting assumes, so that setting stays.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are

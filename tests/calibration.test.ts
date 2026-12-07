@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { DEFAULT_SETTINGS, SKILL_RATING_SHARE_RECORD } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
@@ -15,7 +15,7 @@ import type { Aptitudes } from '../src/model/races.ts';
 import { perStat } from '../src/types.ts';
 import { displayedStat, rawStat } from '../src/model/stat-outcomes.ts';
 import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
-import { skillScore, statScore, uniqueSkillScore } from '../src/model/rank.ts';
+import { skillPointsOf, skillScore, statScore, uniqueSkillScore } from '../src/model/rank.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
@@ -190,8 +190,10 @@ function replayReal(run: (typeof realRuns.runs)[number]) {
     return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, data.model, settings, plan.ctx.fansBefore) };
   });
   /** Ranked with the runs' own prioritized list, not the lineage targets the planner adds to it. */
-  const skillPart = estimateSkillRating(deck, { ...plan.ctx, priority: recordedPriority(setup) }, plan.pred.sp, plan.apt).score + plan.rank.uniquePts;
-  return { plan, cards, skillPart };
+  const bestBought = estimateSkillRating(deck, { ...plan.ctx, priority: recordedPriority(setup) }, plan.pred.sp, plan.apt).score;
+  const skillPart = skillPointsOf(bestBought, plan.trainee, setup.traineeStars, plan.rank.uniqueLevel, settings.skillRatingShare);
+  assert.equal(skillPart - bestBought * settings.skillRatingShare, plan.rank.uniquePts, `${run.id}: the unique skill as the plan rates it`);
+  return { plan, cards, skillPart, bestBought };
 }
 
 test('a real run with another trainee and deck is predicted within the pass marks for stats, fans and skill points', () => {
@@ -351,7 +353,21 @@ test('every logged rating is exactly the stat score, the unique skill and the bo
   for (const run of realRuns.runs) assert.deepEqual(unexplainedRating(run), { rest: 0, unrated: [] }, run.id);
 });
 
-test('the predicted skill part of the rating is within the repeated runs\' own spread of it, each run and their mean, and within 15% for a deck, agenda or prioritized list run once', () => {
+test('the default share of the best-case skill rating is the mean the real runs that bought skills got, over the count and range its help states', () => {
+  const bought = realRuns.runs.filter((run) => run.skillsBought !== false);
+  const shares = bought.map((run) => {
+    const logged = run.rating - sum(run.stats.map(statScore)) - uniqueSkillScore(realSetup(run.setupId).traineeStars, loggedUniqueLevel(run));
+    return logged / replayReal(run).bestBought;
+  });
+  const roundsTo = (actual: number, recorded: number, what: string) => assert.ok(Math.abs(actual - recorded) <= 0.005, `${what}: ${actual.toFixed(4)} against ${recorded} recorded`);
+  assert.equal(bought.length, SKILL_RATING_SHARE_RECORD.runs);
+  roundsTo(sum(shares) / shares.length, SKILL_RATING_SHARE_RECORD.mean, 'mean share');
+  roundsTo(Math.min(...shares), SKILL_RATING_SHARE_RECORD.low, 'lowest share');
+  roundsTo(Math.max(...shares), SKILL_RATING_SHARE_RECORD.high, 'highest share');
+  assert.equal(DEFAULT_SETTINGS.skillRatingShare, SKILL_RATING_SHARE_RECORD.mean);
+});
+
+test('the predicted skill part of the rating is within the repeated runs\' own spread of it, each run and their mean, and within 12% for a deck, agenda or prioritized list run once', () => {
   const raceOrScenario = new Set([...must(factors.race), ...must(factors.scenario)].map(factorName));
   const withoutHint = whiteSparks().filter((spark) => !hintedBySpark.has(spark.name));
   assert.deepEqual(withoutHint.filter((spark) => !raceOrScenario.has(spark.name)), [], 'every white spark that is not a skill spark is a race or scenario spark');
@@ -371,7 +387,7 @@ test('the predicted skill part of the rating is within the repeated runs\' own s
   const meanMark = 2 * spread / Math.sqrt(logged.length);
   assert.ok(Math.abs(meanMiss) <= meanMark, `mean of the runs: ${Math.round(meanMiss)} off (allowed ${Math.round(meanMark)})`);
   for (const run of realRuns.runs.filter((r) => !repeated.includes(r) && r.skillsBought !== false)) {
-    within(replayReal(run).skillPart, skillPartOf(run), 0.15, `${run.id}, a deck, agenda or prioritized list run once: skill part`);
+    within(replayReal(run).skillPart, skillPartOf(run), 0.12, `${run.id}, a deck, agenda or prioritized list run once: skill part`);
   }
 });
 

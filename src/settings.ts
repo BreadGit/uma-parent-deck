@@ -1,4 +1,5 @@
 import { FOCUSES, isPlainObject, RARITIES, STATS, type Focus, type Rarity } from './types.ts';
+import { LABEL } from './ui/copy.ts';
 import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, GRANDMASTERS, isLimitBreak, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
 
 /** Per rarity: null uses the inventory; a number assumes every card of that rarity is owned at that LB. */
@@ -43,8 +44,15 @@ export interface Settings {
   uniqueAprilBondRate: number;
   lossPenalty: number;
   skillScoreSd: number;
+  skillRatingShare: number;      // of the best-case rating of bought skills
   totalTurnsOverride: number | null;
 }
+
+/**
+ * Logged bought-skill rating over the best case the estimate buys with the same SP, over the user's real runs that
+ * bought skills: their count, mean and range, rounded to whole percentages. calibration.test.ts recomputes it.
+ */
+export const SKILL_RATING_SHARE_RECORD = { runs: 10, mean: 0.96, low: 0.86, high: 1.1 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   goalTieTolerance: 0.02,
@@ -85,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uniqueAprilBondRate: 1,
   lossPenalty: 0,
   skillScoreSd: 400,
+  skillRatingShare: SKILL_RATING_SHARE_RECORD.mean,
   totalTurnsOverride: null,
 };
 
@@ -146,6 +155,7 @@ export const SETTING_SPEC: Record<keyof Settings, SettingSpec> = {
   uniqueAprilBondRate: rate,
   lossPenalty: { kind: 'number', min: 0, max: 10000 },
   skillScoreSd: { kind: 'number', min: 0, max: 100000 },
+  skillRatingShare: { kind: 'number', min: 0, max: 2 },
   totalTurnsOverride: { kind: 'number-or-null', min: RACES_REFERENCE + 1, max: 200 },
 };
 
@@ -197,6 +207,12 @@ const groupMeasured = (event: string) => `The only measurement is Progenitors an
 const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
 const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
 const aprilBond = (fansCounted: string, evidence: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in ${evidence} whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
+
+function skillRatingShareHelp(): string {
+  const { runs, mean, low, high } = SKILL_RATING_SHARE_RECORD;
+  const percent = (share: number) => `${Math.round(share * 100)}%`;
+  return `The part of the best-case rating of bought skills that a run is expected to get, as a fraction. The best case spends all estimated SP on the skills that add the most rating per SP; a run also buys skills for its races. The unique skill's rating is not scaled, and 1 gives the best case. The default, ${mean}, is the mean over ${runs} of the user's logged runs that bought skills, which got ${percent(low)} to ${percent(high)} of the best case for their setup.`;
+}
 
 /**
  * User-facing note per advanced setting: what it does and where the default comes from. A setting whose meaning or
@@ -250,6 +266,7 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   },
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
   skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
+  skillRatingShare: skillRatingShareHelp(),
   totalTurnsOverride: {
     [OUR_GRAND_CONCERT]: totalTurns('card stats and SP', ''),
     [GRANDMASTERS]: totalTurns('card stats', ' Card SP follows the Grandmasters measurements by race count instead.'),
@@ -273,7 +290,7 @@ const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Trainee events', fields: [n('charStoryEventRate', 'Story and choice events play'), n('charOutingRate', 'Outing event happens'), n('charUndecodedEventRate', 'Undecoded event skill obtained'), n('charConditionFallbackRate', 'Event condition not scorable')] },
   { title: 'Scenario', fields: [n('scenarioPickRate', 'Skill event option taken'), n('scenarioSongsRate', '18 or more songs learned'), n('concertGreatSuccessRate', 'Concert great success'), n('grandmastersRewardRate', 'Race and wisdom rewards earned'), n('uniqueAprilBondRate', 'April bond check passes')] },
   { title: 'Spark chance at run end', fields: [n('goldSparkRate', 'Gold skill owned'), n('circleSparkRate', '◎ form owned'), n('whiteSparkRate', 'White skill owned'), list('whiteStarsBelowB', 'White stars below B, 1/2/3★'), list('whiteStarsUE', 'White stars at UE+, 1/2/3★')] },
-  { title: 'Rank score', fields: [n('skillScoreSd', 'Skill score spread')] },
+  { title: LABEL.rankScore, fields: [n('skillRatingShare', LABEL.skillRatingShare), n('skillScoreSd', 'Skill score spread')] },
   { title: 'Stat model', fields: [n('lossPenalty', 'Stat lost per expected race loss'), n('totalTurnsOverride', 'Total career turns')] },
 ];
 

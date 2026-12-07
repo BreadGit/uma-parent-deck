@@ -226,6 +226,13 @@ test('inventory keys are card IDs as String(id) writes them, in saves and import
   for (const bad of [{ '030028': 2 }, { 0: 1 }, { '900719925474099999999': 4 }]) await assert.rejects(importInventory(file(bad)), Error, JSON.stringify(bad));
 });
 
+test('a save from before the share of the best-case skill rating loads with its default and keeps its other settings', () => {
+  const saved = migrate({ current: { version: 18, settings: { skillScoreSd: 300 } } }, data);
+  assert.equal(saved.settings.skillRatingShare, DEFAULT_SETTINGS.skillRatingShare);
+  assert.equal(saved.settings.skillScoreSd, 300);
+  assert.deepEqual(['0', '1', '1.2', '2', '-0.1', '2.1', ''].map((raw) => parseSetting('skillRatingShare', raw)), [0, 1, 1.2, 2, undefined, undefined, undefined]);
+});
+
 test('the advanced settings panel lays out every advanced setting exactly once', () => {
   const laidOut = ALL_ADVANCED_SETTINGS.map((f) => f.key);
   assert.equal(new Set(laidOut).size, laidOut.length, 'a setting appears in two groups');

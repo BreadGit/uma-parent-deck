@@ -99,8 +99,9 @@ export interface RankMoments { score: number; sd: number; ssMin: number; uniqueL
 
 export interface RankEstimate extends RankMoments { pSS: number }
 
-export function skillPointsOf(purchasedScore: number, trainee: Character | null, stars: number, uniqueLevel: number): number {
-  return purchasedScore + (trainee ? uniqueSkillScore(stars, uniqueLevel) : 0);
+/** The skill part of the rating: `share` of the best-case bought skills' rating, and the unique skill. */
+export function skillPointsOf(purchasedScore: number, trainee: Character | null, stars: number, uniqueLevel: number, share: number): number {
+  return purchasedScore * share + (trainee ? uniqueSkillScore(stars, uniqueLevel) : 0);
 }
 
 export function rankMoments(masses: PerStat<readonly StatMass[]>, purchasedScore: number, trainee: Character | null, stars: number, uniqueLevel: number, data: Data, settings: Settings): RankMoments {
@@ -109,7 +110,7 @@ export function rankMoments(masses: PerStat<readonly StatMass[]>, purchasedScore
   let statVariance = 0;
   for (const i of STAT_INDEXES) statVariance += masses[i].reduce((v, x) => v + (statScore(x.value) - ratingMeans[i]) ** 2 * x.probability, 0);
   const uniquePts = trainee ? uniqueSkillScore(stars, uniqueLevel) : 0;
-  const skillPts = skillPointsOf(purchasedScore, trainee, stars, uniqueLevel);
+  const skillPts = skillPointsOf(purchasedScore, trainee, stars, uniqueLevel, settings.skillRatingShare);
   const score = statPts + skillPts;
   const sdScore = Math.sqrt(statVariance + settings.skillScoreSd ** 2);
   const ssMin = ssThreshold(data.ranks);

@@ -62,6 +62,23 @@ test('star tables: every listed table is used as is; only a missing one interpol
   assert.ok(!hasExactStarTable({ ...gold, threeStarStats: null }, 3));
 });
 
+test('the share of the best-case skill rating scales the bought skills alone, and at 1 leaves the estimate as the best case', () => {
+  const masses = perStat(() => statMasses(900, 50));
+  const at = (skillRatingShare: number) => rankMoments(masses, 3000, sw, 5, 6, data, { ...settings, skillRatingShare });
+  const full = at(1), share = at(0.9);
+  assert.deepEqual([share.statPts, share.uniquePts, share.sd], [full.statPts, full.uniquePts, full.sd]);
+  assert.equal(full.skillPts, 3000 + full.uniquePts);
+  assert.ok(Math.abs(share.skillPts - share.uniquePts - 2700) < 1e-9);
+  assert.ok(Math.abs(full.score - share.score - 300) < 1e-9);
+  const input = { ...empty, traineeCardId: 100101 };
+  const plan = (skillRatingShare: number) => planRun(input, { ...settings, skillRatingShare }, inventory, data, { search: false });
+  const best = plan(1), shared = plan(DEFAULT_SETTINGS.skillRatingShare);
+  assert.ok(Math.abs(best.rank.skillPts - best.rank.uniquePts - best.skillRating.score) < 1e-9, 'at 1 the bought skills count in full');
+  assert.ok(Math.abs(shared.rank.skillPts - shared.rank.uniquePts - DEFAULT_SETTINGS.skillRatingShare * shared.skillRating.score) < 1e-9);
+  assert.equal(shared.skillRating.score, best.skillRating.score, 'the share does not change which skills the estimate buys');
+  assert.ok(shared.rank.pSS < best.rank.pSS && shared.goalEstimate.pSS < best.goalEstimate.pSS, 'the SS chance and the goal estimate follow the share');
+});
+
 test('rank moments: the unique skill at its level adds to the budgeted purchase score', () => {
   const rankAt = (mean: StatValues, sd: StatValues, purchased: number, trainee: typeof sw | null, stars: number, level: number) =>
     rankMoments(perStat((_, i) => statMasses(mean[i], sd[i])), purchased, trainee, stars, level, data, settings);
@@ -72,9 +89,9 @@ test('rank moments: the unique skill at its level adds to the budgeted purchase 
   assert.equal(low.uniquePts, 510, 'a 3★ trainee at unique Lv3');
   assert.equal(low.score - noTrainee.score, 510, 'innate purchases are already in the budget and add no free rating');
   assert.equal(rankAt([600, 600, 600, 600, 600], [50, 50, 50, 50, 50], 300, sw, 5, 6).uniquePts, 1020);
-  assert.equal(rankAt([600, 600, 600, 600, 600], [50, 50, 50, 50, 50], 300, sw, 5, 6).skillPts, skillPointsOf(300, sw, 5, 6), 'the search scores skill points the way the rank reports them');
-  assert.equal(skillPointsOf(300, sw, 5, 6), 1320);
-  assert.equal(skillPointsOf(300, null, 5, 6), 300);
+  assert.equal(rankAt([600, 600, 600, 600, 600], [50, 50, 50, 50, 50], 300, sw, 5, 6).skillPts, skillPointsOf(300, sw, 5, 6, settings.skillRatingShare), 'the search scores skill points the way the rank reports them');
+  assert.equal(skillPointsOf(300, sw, 5, 6, 1), 1320);
+  assert.equal(skillPointsOf(300, null, 5, 6, 1), 300);
   assert.equal(rankAt([600, 600, 600, 600, 600], [50, 50, 50, 50, 50], 300, sw, 2, 2).uniquePts, 240, 'a 2★ trainee scores 120 per level');
   assert.equal(low.ssMin, must(data.ranks.find((r) => r.name === 'SS')).min);
 });
