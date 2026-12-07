@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { REFRESH_PATHS, WIKI_REQUEST_RECORD, changedSources, contentForComparison, snapshotDigest } from '../scripts/data-refresh.ts';
+import { REFRESH_PATHS, changedSources, contentForComparison, snapshotDigest } from '../scripts/data-refresh.ts';
+import { RECORD_FILE } from '../scripts/keep-wiki-state.ts';
 import recorded from '../data/raw/hashes.json' with { type: 'json' };
 
 test('a refresh is due when a recorded source file has a new hash in the GameTora manifest', () => {
@@ -40,7 +41,8 @@ test('refresh comparison ignores fitting roundoff but retains source and model c
   assert.notDeepEqual(contentForComparison('data/raw/support-cards.json', original), contentForComparison('data/raw/support-cards.json', refitted));
 });
 
-test('the wiki request record and lock files are not part of the data snapshot', async (t) => {
+test('the wiki request record and its lock are outside the data snapshot', async (t) => {
+  for (const path of REFRESH_PATHS) assert.ok(!`${RECORD_FILE}.lock`.startsWith(`${path}/`) && !RECORD_FILE.startsWith(`${path}/`) && RECORD_FILE !== path, path);
   const root = await mkdtemp(join(tmpdir(), 'uma-snapshot-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const path of REFRESH_PATHS) {
@@ -49,8 +51,9 @@ test('the wiki request record and lock files are not part of the data snapshot',
   }
   await writeFile(join(root, 'data', 'cards.json'), '[]');
   const before = await snapshotDigest(root);
-  await writeFile(join(root, WIKI_REQUEST_RECORD), '{"wait":{}}');
-  await writeFile(join(root, 'data', 'raw', 'umamusu-wiki-skills.json.lock'), '1');
+  await mkdir(join(root, dirname(RECORD_FILE)), { recursive: true });
+  await writeFile(join(root, RECORD_FILE), '{"wait":{}}');
+  await writeFile(join(root, `${RECORD_FILE}.lock`), '1');
   assert.equal(await snapshotDigest(root), before);
   await writeFile(join(root, 'data', 'raw', 'umamusu-wiki-skills.json'), '{}');
   assert.notEqual(await snapshotDigest(root), before, 'the cache is data');

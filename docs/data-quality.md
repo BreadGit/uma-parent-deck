@@ -62,30 +62,46 @@ the pages show is in [skill evaluation](umamusume/refs/skill-evaluation.md#umamu
 
 A refresh requests the list once, then only the released evolved skills the cache has no value for,
 at most a run's cap. The `UMAMUSU_WIKI` policy in `scripts/source-request.ts` sets the spacing, the
-cap and the waits, and `node scripts/fetch-skill-ratings.ts --help` lists the options. A list that
-drops or changes many cached values, or a build that rates far fewer skills than now, is held back
-with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script); `--accept-changes` takes
-it after a check.
+cap, the size and time limits and the waits, and `node scripts/fetch-skill-ratings.ts --help` lists
+the options. A list that drops or changes many cached values, or a build that rates far fewer skills
+than now, is held back with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script);
+`--accept-changes` takes it after a check.
 
-`data/raw/umamusu-wiki-requests.json` records what stops requests. A refusal, a bot check, a
-redirect, a page that cannot be read or a value outside `RATING_RANGE` stops every request to the wiki
-until someone has checked it and deleted the `refusal` entry; nothing else lifts it. A server error, a
-failed request or a page cut short waits the policy's `backoffMs`, or as long as its Retry-After asks,
-and a missing evolved skill page is asked again after `missingRecheckMs`. Its `pending` entries hold
-evolved skill pages read whose values the cache does not hold yet, so a run that fails after reading
-them does not ask for them again; the next run moves them into the cache.
+`requests/umamusu-wiki.json` records what stops requests. Any answer other than the whole, expected
+page stops every request to the wiki until someone has checked it and deleted the `refusal` entry: a
+refusal, a missing page, a redirect, a bot check, an encoded answer, an answer that is not readable
+HTTP, and a page that was not read to the end because it was cut short, too large or too slow. So does a page that was read whole but cannot
+be used: one the parser does not recognize, or a value that fails `entryProblem` in the script, which
+requires a canonical skill id, a value in `RATING_RANGE` and, for an evolved skill page, a skill GameTora
+lists as a released evolved skill with the same Japanese name and parent. The cache is checked for ids
+and values only; a cached value that no longer matches GameTora is listed under `missing` instead. Only a plain server error or no answer at all waits instead, for the policy's
+`backoffMs`. A Retry-After on any answer adds a wait at least that long, which stays after the refusal
+is deleted. The record is written before each request, when its headers arrive and once its body has
+been read, so a run stopped mid-request leaves a day's wait before the headers and their outcome after;
+an unread page counts as a refusal.
+
+Its `pending` entries hold evolved skill pages read whose values the cache does not hold yet, so a run
+that fails after reading them does not ask for them again; the next run moves them into the cache. A
+pending value the cache does not hold that fails `entryProblem`, for example because GameTora renamed the
+skill meanwhile, or that differs from the cache's, stops requests until the record is fixed.
 
 Each request waits the policy's delay after the previous answer, on a monotonic clock, and a run keeps
-its lock until that delay after its last answer has passed, so consecutive runs in one checkout stay
-spaced. Each checkout has its own lock and
+its lock, `requests/umamusu-wiki.json.lock`, until that delay after its last answer has passed, so
+consecutive runs in one checkout stay spaced. A run that finds the lock stops. A run that was killed
+leaves its lock; delete it by hand once no refresh is running. Each checkout has its own lock and
 record, so runs in two worktrees at the same time are not spaced from each other.
 
-The scheduled workflow pushes the record to `main` with `scripts/keep-wiki-state.ts` even when the rest
-of the run fails, merged with any change made to it on `main` meanwhile
-([deployment](deployment.md#game-data-updates)). Two limits remain: a refusal the workflow records
-reaches a local run only after the checkout pulls `main`, and a runner that dies before that push loses
-the stop it recorded. A local `npm run fetch` reads only the local copies: pull `main` first, and
-commit and push a refusal it records.
+In the scheduled workflow, `scripts/keep-wiki-state.ts` pushes the record to `main` right after the
+refresh, even when the refresh failed, combined with `main`'s copy so that every stop on either side
+stays; pending values `main`'s cache already holds are dropped, and the data commit never carries the
+record ([deployment](deployment.md#game-data-updates)). When `main` cannot be fetched, its record
+cannot be read, or all three push attempts are rejected, the step fails before the data commit, and
+the stops, pending values and cache the run recorded are lost with the runner, so a later run asks for
+those evolved skill pages again. Other limits: a refusal the workflow records reaches a local run only after the
+checkout pulls `main`; a runner that dies before the push loses the stops it recorded; and once a
+refusal is deleted, requests resume at the next refresh that runs, which needs a changed GameTora
+manifest or a manual run of the workflow. A local `npm run fetch` reads only the local copies: pull
+`main` first, and commit and push a refusal it records.
 
 A value is used only when the wiki's Japanese name, and for an evolved skill the skill it evolves
 from, match GameTora's. `data/skill-ratings.json` lists every released normal, gold and evolved

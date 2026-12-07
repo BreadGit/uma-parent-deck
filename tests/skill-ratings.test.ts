@@ -3,19 +3,22 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createServer, type IncomingHttpHeaders, type ServerResponse } from 'node:http';
 import { constants as h2, createSecureServer } from 'node:http2';
-import { mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { buildRatings, classify, htmlText, isBotCheck, listChange, parseArgs, parseSkillList, parseSkillPage, refreshSkillRatings,
-  validateCache, validateRecord, wikiRequester, MAX_CHANGED_VALUES, RATING_RANGE, type Answer, type RefreshOptions, type WikiCache } from '../scripts/fetch-skill-ratings.ts';
-import { UMAMUSU_WIKI } from '../scripts/source-request.ts';
+import { buildRatings, classifyBody, classifyHead, entryProblem, evolvedRoster, htmlText, listChange, parseArgs, parseSkillList, parseSkillPage,
+  refreshSkillRatings, validateCache, validateRecord, MAX_CHANGED_VALUES, RATING_RANGE, type Outcome, type RefreshOptions, type WikiCache } from '../scripts/fetch-skill-ratings.ts';
+import { NoAnswer, UMAMUSU_WIKI, isBotCheck, requestOnce, type Head, type Transport } from '../scripts/source-request.ts';
 import type { Skill } from '../src/types.ts';
 
 const listFixture = await readFile(new URL('fixtures/umamusu-wiki-list-of-skills.html', import.meta.url), 'utf8');
 const pageFixture = await readFile(new URL('fixtures/umamusu-wiki-skill-102001211.html', import.meta.url), 'utf8');
 const hashPageFixture = await readFile(new URL('fixtures/umamusu-wiki-skill-103801111.html', import.meta.url), 'utf8');
 const BREAKAWAY = 102001211, ESCAPE_ARTIST = 200541;
+const AT = '2026-12-06T00:00:00.000Z';
+const NOW = Date.parse(AT);
+const DAY = 86_400_000;
 
 test('the list of skills gives every row\'s evaluation points and Japanese name by skill id', () => {
   const list = parseSkillList(listFixture);
@@ -29,8 +32,9 @@ test('the list of skills gives every row\'s evaluation points and Japanese name 
   assert.equal(list['200014']?.base, 461, 'the Eval. Points column, not the cumulative Skill Points (330)');
 });
 
+const firstRow = /<tr><td><span typeof="mw:File">[\s\S]*?<\/td><\/tr>/.exec(listFixture)![0];
+
 test('the list parser refuses a page that is not the list of skills or has a changed table', () => {
-  const firstRow = /<tr><td><span typeof="mw:File">[\s\S]*?<\/td><\/tr>/.exec(listFixture)![0];
   const changes: [string, string, RegExp][] = [
     ['another page', listFixture.replace('"wgPageName":"Game:List_of_Skills"', '"wgPageName":"Main_Page"'), /not Game:List_of_Skills/],
     ['no licence link', listFixture.replaceAll(UMAMUSU_WIKI.licenseUrl, 'https://example.org/'), /licence/],
@@ -41,8 +45,10 @@ test('the list parser refuses a page that is not the list of skills or has a cha
     ['a disagreeing repeat', listFixture.replace(firstRow, firstRow + firstRow.replace('<td>174</td>', '<td>175</td>')), /listed twice/],
     ['an empty name', listFixture.replace(firstRow, firstRow.replace('<i>右回り◎</i>', '<i> </i>')), /name is empty/],
     ['an unknown entity', listFixture.replace(firstRow, firstRow.replace('右回り◎', '右回り&bogus;')), /entity/],
+    ['an inherited entity name', listFixture.replace(firstRow, firstRow.replace('右回り◎', '右回り&constructor;')), /entity/],
     ['an unfinished table', listFixture.replace('</tbody></table>', '</tbody>'), /does not end/],
     ['no tables', listFixture.split('<table')[0]! + listFixture.slice(listFixture.lastIndexOf('</table>') + 8), /no skill table/],
+    ['a page name only inside a comment', listFixture.replace('"wgPageName":"Game:List_of_Skills"', '"wgPageName":"Main_Page"').replace('<body', '<!-- "wgPageName":"Game:List_of_Skills" --><body'), /not Game:List_of_Skills/],
   ];
   for (const [name, html, error] of changes) assert.throws(() => parseSkillList(html), error, name);
   assert.deepEqual(parseSkillList(listFixture.replace(firstRow, firstRow + firstRow))['200011'], { base: 174, nameJp: '右回り◎' }, 'an agreeing repeat');
@@ -50,104 +56,182 @@ test('the list parser refuses a page that is not the list of skills or has a cha
 });
 
 test('an evolved skill\'s page gives its evaluation points, Japanese name and the skill it evolves from', () => {
-  assert.deepEqual(parseSkillPage(pageFixture, BREAKAWAY), { base: 633, nameJp: '脱出大作戦', evolvesFrom: ESCAPE_ARTIST });
-  assert.deepEqual(parseSkillPage(hashPageFixture, 103801111), { base: 394, nameJp: '#カワイイかく乱♪', evolvesFrom: 201371 },
+  assert.deepEqual(parseSkillPage(pageFixture, BREAKAWAY, AT), { base: 633, nameJp: '脱出大作戦', evolvesFrom: ESCAPE_ARTIST, fetchedAt: AT });
+  assert.deepEqual(parseSkillPage(hashPageFixture, 103801111, AT), { base: 394, nameJp: '#カワイイかく乱♪', evolvesFrom: 201371, fetchedAt: AT },
     'a name starting with # turns the English line into a list, and the Japanese name is still the header\'s italic line');
-  assert.throws(() => parseSkillPage(hashPageFixture.replace('<i>#カワイイかく乱♪</i>', '<i></i>'), 103801111), /name is empty/);
-  assert.throws(() => parseSkillPage(pageFixture.replace('<i>脱出大作戦</i>', '<i>a</i><i>b</i>'), BREAKAWAY), /more than one Japanese name/);
-  assert.throws(() => parseSkillPage(pageFixture, 100101111), /not Game:Skills\/100101111/);
-  assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><b>?</b>'), BREAKAWAY), /one evaluation value/);
-  assert.throws(() => parseSkillPage(pageFixture.replace('>Evaluation Points<', '>Evaluation Points<x>Evaluation Points<'), BREAKAWAY), /one evaluation value/);
-  assert.throws(() => parseSkillPage(pageFixture.replace('<th>Evolves From</th>', '<th>Evolves</th>'), BREAKAWAY), /evolves from/);
-  assert.throws(() => parseSkillPage(pageFixture.replaceAll(UMAMUSU_WIKI.licenseUrl, ''), BREAKAWAY), /licence/);
+  assert.throws(() => parseSkillPage(hashPageFixture.replace('<i>#カワイイかく乱♪</i>', '<i></i>'), 103801111, AT), /name is empty/);
+  assert.throws(() => parseSkillPage(pageFixture.replace('<i>脱出大作戦</i>', '<i>a</i><i>b</i>'), BREAKAWAY, AT), /more than one Japanese name/);
+  assert.throws(() => parseSkillPage(pageFixture, 100101111, AT), /not Game:Skills\/100101111/);
+  assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><b>?</b>'), BREAKAWAY, AT), /one evaluation value/);
+  assert.throws(() => parseSkillPage(pageFixture.replace('>Evaluation Points<', '>Evaluation Points<x>Evaluation Points<'), BREAKAWAY, AT), /one evaluation value/);
+  assert.throws(() => parseSkillPage(pageFixture.replace('<th>Evolves From</th>', '<th>Evolves</th>'), BREAKAWAY, AT), /evolves from/);
+  assert.throws(() => parseSkillPage(pageFixture.replaceAll(UMAMUSU_WIKI.licenseUrl, ''), BREAKAWAY, AT), /licence/);
 });
 
-test('a bot check is a refusal whatever its status, even when it carries the page\'s own markers', () => {
-  const none = new Headers();
-  assert.equal(isBotCheck(listFixture, none) || isBotCheck(pageFixture, none), false, 'the real pages, which mention captchas in their scripts');
-  const now = Date.parse('2026-12-06T00:00:00Z');
-  const at = (status: number, body: string, headers: Record<string, string> = {}, skillPage = true) => classify(status, new Headers(headers), body, { now, skillPage });
-  const challenge = `<title>Just a moment...</title>${pageFixture}`;
-  assert.equal(at(200, challenge).kind, 'refused', 'a 200 challenge page that also holds the article');
-  assert.equal(at(200, `${listFixture}<script src="/cdn-cgi/challenge-platform/h/b/orchestrate"></script>`, {}, false).kind, 'refused');
-  assert.equal(at(200, pageFixture, { 'cf-mitigated': 'challenge' }).kind, 'refused', 'a challenge header');
-  assert.deepEqual(at(503, '<div class="cf-turnstile"></div>', { 'retry-after': '30' }),
-    { kind: 'refused', reason: 'the wiki answered with a bot check (HTTP 503, Retry-After 30)', retryAfter: '30' }, 'a challenge with a server error status is not waited out');
-  assert.deepEqual(at(200, pageFixture), { kind: 'page', html: pageFixture });
+test('a parser takes exactly one visible score and one visible parent link', () => {
+  assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><b>345</b> <b>633</b>'), BREAKAWAY, AT), /one evaluation value/, 'two bold numbers');
+  const link = `<a href="/Game:Skills/${ESCAPE_ARTIST}" title="Game:Skills/${ESCAPE_ARTIST}">Escape Artist</a>`;
+  assert.throws(() => parseSkillPage(pageFixture.replace(link, `<!-- ${link} -->Escape Artist`), BREAKAWAY, AT), /one skill it evolves from/,
+    'the only parent link is inside a comment');
+  assert.throws(() => parseSkillPage(pageFixture.replace(link, `${link}<a href="/Game:Skills/200011" title="Game:Skills/200011">x</a>`), BREAKAWAY, AT), /one skill it evolves from/);
+  assert.equal(parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><!-- <b>345</b> --><b>633</b>'), BREAKAWAY, AT).base, 633, 'a commented-out value is not seen');
 });
 
-test('a server error waits a day or its Retry-After, a missing skill page is noted, and anything else is a refusal', () => {
-  const now = Date.parse('2026-12-06T00:00:00Z');
-  const at = (status: number, headers: Record<string, string> = {}, skillPage = true): Answer => classify(status, new Headers(headers), '', { now, skillPage });
-  assert.deepEqual(at(503), { kind: 'wait', reason: 'the wiki had a server error (HTTP 503)', until: '2026-12-07T00:00:00.000Z' });
-  assert.deepEqual(at(503, { 'retry-after': String(3 * 86_400) }),
-    { kind: 'wait', reason: `the wiki had a server error (HTTP 503, Retry-After ${3 * 86_400})`, until: '2026-12-09T00:00:00.000Z', retryAfter: String(3 * 86_400) });
-  assert.equal((at(502, { 'retry-after': 'Thu, 10 Dec 2026 00:00:00 GMT' }) as { until: string }).until, '2026-12-10T00:00:00.000Z');
-  assert.deepEqual(at(429, { 'retry-after': '120' }), { kind: 'refused', reason: 'the wiki refused the request (HTTP 429, Retry-After 120)', retryAfter: '120' });
-  assert.deepEqual(at(403), { kind: 'refused', reason: 'the wiki refused the request (HTTP 403)' });
-  assert.deepEqual(at(301, { location: '/elsewhere' }), { kind: 'refused', reason: 'the wiki did not serve the page (HTTP 301, to /elsewhere)' });
-  assert.deepEqual(at(404), { kind: 'missing', reason: 'the wiki has no page for it (HTTP 404)' });
-  assert.equal(at(404, {}, false).kind, 'refused', 'the list of skills is never expected to be missing');
-  assert.equal(at(204).kind, 'refused');
+test('a parent id beyond the safe integers stops the parser', () => {
+  const page = pageFixture.replaceAll(`Game:Skills/${ESCAPE_ARTIST}`, 'Game:Skills/9007199254740992');
+  assert.throws(() => parseSkillPage(page, BREAKAWAY, AT), /not a skill id/);
 });
 
-async function serve(handler: (count: number, res: ServerResponse) => void) {
-  let count = 0;
-  const headers: IncomingHttpHeaders[] = [], times: number[] = [];
-  const server = createServer((req, res) => { headers.push(req.headers); times.push(Date.now()); handler(++count, res); });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  assert.ok(address && typeof address !== 'string');
-  return { url: `http://127.0.0.1:${address.port}/`, count: () => count, headers, times, close: () => { server.closeAllConnections(); server.close(); } };
-}
+test('bot prompts are matched on visible text, and challenge products on their markup', () => {
+  assert.equal(isBotCheck(listFixture) || isBotCheck(pageFixture) || isBotCheck(hashPageFixture), false, 'the real pages, which name captchas in their scripts');
+  const above = (html: string) => listFixture.replace('<body', `${html}<body`);
+  for (const prompt of ['<p>Confirm you are not <strong>a</strong> bot</p>', '<p>Verify that you are&nbsp;human</p>', '<p>Complete the CAPTCHA</p>',
+    '<p>Verify you are</p><p>human</p>', '<p>Are you a robot?</p>', '<div>Checking your browser before accessing</div>', '<p>Verifying you&#39;re human</p>']) {
+    assert.equal(isBotCheck(above(prompt)), true, prompt);
+  }
+  for (const markup of ['<title>Just a moment...</title>', '<script src="/cdn-cgi/challenge-platform/h/b/orchestrate"></script>', '<div class="cf-turnstile"></div>',
+    '<div class="g-recaptcha" data-sitekey="x"></div>', '<script src="https://js.hcaptcha.com/1/api.js"></script>', '<script id="anubis_challenge" type="application/json">{}</script>',
+    '<script>window._cf_chl_opt={}</script>']) {
+    assert.equal(isBotCheck(above(markup)), true, markup);
+  }
+  for (const ordinary of ['<!-- served without Anubis -->', '<p>The wiki has bot protection notes.</p>', '<!-- <p>not a bot</p> -->',
+    '<script>var t = "Confirm you are not a bot";</script>', '<p>This skill helps a runner who is not about to bother.</p>']) {
+    assert.equal(isBotCheck(above(ordinary)), false, ordinary);
+  }
+});
 
-test('the requester makes one request per page, never retried or redirected, with nothing identifying', async (t) => {
-  const now = () => Date.parse('2026-12-06T00:00:00Z');
-  const cases: [string, (n: number, res: ServerResponse) => void, Answer['kind']][] = [
-    ['page', (_n, res) => res.end(pageFixture), 'page'],
-    ['compressed page', (_n, res) => { res.writeHead(200, { 'Content-Encoding': 'gzip' }); res.end(gzipSync(pageFixture)); }, 'page'],
-    ['server error', (_n, res) => { res.writeHead(503, { 'Retry-After': '1' }); res.end(); }, 'wait'],
-    ['redirect', (_n, res) => { res.writeHead(302, { Location: '/Game:Skills/1' }); res.end(); }, 'refused'],
-    ['bot check', (_n, res) => { res.writeHead(403, { 'cf-mitigated': 'challenge' }); res.end('<title>Just a moment...</title>'); }, 'refused'],
-    ['dropped connection', (_n, res) => { res.writeHead(200, { 'Content-Length': '100000' }); res.write('<html>'); setTimeout(() => res.destroy(), 10); }, 'wait'],
-  ];
-  for (const [name, handler, kind] of cases) {
-    const server = await serve(handler);
-    t.after(server.close);
-    const answer = await wikiRequester({ now })(server.url, true);
-    assert.equal(answer.kind, kind, name);
-    if (answer.kind === 'page') assert.equal(answer.html, pageFixture, name);
-    assert.equal(server.count(), 1, `${name}: one request`);
-    for (const headers of server.headers) {
-      assert.equal(headers['user-agent'], UMAMUSU_WIKI.userAgent);
-      for (const identifying of ['cookie', 'referer', 'from', 'authorization']) assert.equal(headers[identifying], undefined, identifying);
+const headOf = (status: number, headers: [string, string][] = []): Head => ({ status, headers });
+const body = (text: string, complete = true, problem?: string) => ({ bytes: Buffer.from(text), complete, ...(problem ? { problem } : {}) });
+const RANK = { page: 0, wait: 1, refused: 2 } as const;
+
+test('the headers decide a server error\'s wait, a refusal, or a page that may be read', () => {
+  const at = (status: number, headers: [string, string][] = []) => classifyHead(headOf(status, headers), NOW);
+  assert.deepEqual(at(503), { kind: 'wait', why: 'the wiki had a server error', detail: 'HTTP 503', until: NOW + DAY });
+  assert.deepEqual(at(503, [['retry-after', String(3 * 86_400)]]),
+    { kind: 'wait', why: 'the wiki had a server error', detail: 'HTTP 503, Retry-After 259200', retryAfter: '259200', until: NOW + 3 * DAY });
+  assert.equal(at(502, [['retry-after', 'Thu, 10 Dec 2026 00:00:00 GMT']]).until, Date.parse('2026-12-10T00:00:00Z'));
+  assert.deepEqual(at(429, [['retry-after', '120']]), { kind: 'refused', why: 'the wiki refused the request', detail: 'HTTP 429, Retry-After 120', retryAfter: '120', until: NOW + 120_000 });
+  assert.deepEqual(at(403), { kind: 'refused', why: 'the wiki refused the request', detail: 'HTTP 403' });
+  assert.deepEqual(at(301, [['location', '/elsewhere']]), { kind: 'refused', why: 'the wiki did not serve the page', detail: 'HTTP 301, to /elsewhere' });
+  for (const status of [101, 204, 304, 404, 410, 421]) assert.equal(at(status).kind, 'refused', String(status));
+  assert.deepEqual(at(200), { kind: 'page', why: 'the wiki served the page', detail: 'HTTP 200' });
+  assert.equal(at(200, [['cf-mitigated', 'challenge']]).kind, 'refused', 'a challenge header');
+  for (const value of ['soon', '5, 259200', '-5', '9'.repeat(20), 'Thursday, 10-Dec-26 00:00:00 GMT']) {
+    assert.equal(at(503, [['retry-after', value]]).kind, 'refused', `a Retry-After that cannot be read or recorded: ${value}`);
+  }
+});
+
+test('an encoded answer is a refusal that keeps its status\'s Retry-After', () => {
+  const encoded = classifyHead(headOf(429, [['content-encoding', '__proto__'], ['retry-after', '600']]), NOW);
+  assert.deepEqual([encoded.kind, encoded.until], ['refused', NOW + 600_000]);
+  assert.match(encoded.why, /encoded answer \(__proto__\)/);
+  const gzip = classifyHead(headOf(200, [['content-encoding', 'gzip']]), NOW);
+  assert.equal(gzip.kind, 'refused');
+  assert.equal(classifyBody(gzip, body(`<title>Just a moment...</title>`)).kind, 'refused', 'its body cannot make it more lenient');
+  assert.equal(classifyHead(headOf(200, [['content-encoding', 'identity']]), NOW).kind, 'page');
+});
+
+test('every Retry-After line counts, on every status, and a cut-short body cannot shorten it', () => {
+  for (const lines of [['5', '259200'], ['259200', '5']]) {
+    const outcome = classifyHead(headOf(503, lines.map((v) => ['retry-after', v] as [string, string])), NOW);
+    assert.equal(outcome.until, NOW + 3 * DAY, lines.join(' then '));
+  }
+  const cut = classifyBody(classifyHead(headOf(200, [['retry-after', '259200']]), NOW), body('<html>', false, 'the body was cut short'));
+  assert.deepEqual([cut.kind, cut.until], ['refused', NOW + 3 * DAY], 'a truncated 200 with three days');
+  const sixty = classifyHead(headOf(404, [['retry-after', String(60 * 86_400)]]), NOW);
+  assert.deepEqual([sixty.kind, sixty.until], ['refused', NOW + 60 * DAY], 'an evolved page\'s 404 asking for 60 days');
+  assert.equal(classifyBody(classifyHead(headOf(404), NOW), body('', false, 'cut')).kind, 'refused', 'a truncated 404');
+});
+
+test('the body can only make the outcome stricter', () => {
+  const heads: Outcome[] = [200, 204, 302, 403, 404, 429, 500, 503].flatMap((status) =>
+    [[], [['retry-after', '259200']] as [string, string][]].map((headers) => classifyHead(headOf(status, headers), NOW)));
+  const bodies = [body(pageFixture), body('<html>', false, 'cut short'), body('', false, 'the body is larger than 3 bytes'), body('<div class="cf-turnstile"></div>')];
+  for (const head of heads) {
+    for (const b of bodies) {
+      const after = classifyBody(head, b);
+      assert.ok(RANK[after.kind] >= RANK[head.kind], `${head.detail}: ${head.kind} became ${after.kind}`);
+      assert.equal(after.until, head.until, head.detail);
     }
   }
 });
 
-test('the status and headers decide when the body is cut short', async (t) => {
-  const now = () => Date.parse('2026-12-06T00:00:00Z');
-  const cutShort = (status: number, headers: Record<string, string>) => (_n: number, res: ServerResponse) => {
-    res.writeHead(status, { ...headers, 'Content-Length': '100000' });
-    res.write('<html>');
-    setTimeout(() => res.destroy(), 10);
-  };
-  const cases: [string, ReturnType<typeof cutShort>, Answer][] = [
-    ['429', cutShort(429, { 'Retry-After': '120' }), { kind: 'refused', reason: 'the wiki refused the request (HTTP 429, Retry-After 120)', retryAfter: '120' }],
-    ['403', cutShort(403, {}), { kind: 'refused', reason: 'the wiki refused the request (HTTP 403)' }],
-    ['challenge header', cutShort(200, { 'cf-mitigated': 'challenge' }), { kind: 'refused', reason: 'the wiki answered with a bot check (HTTP 200)' }],
-    ['503 with three days', cutShort(503, { 'Retry-After': String(3 * 86_400) }),
-      { kind: 'wait', reason: `the wiki had a server error (HTTP 503, Retry-After ${3 * 86_400})`, until: '2026-12-09T00:00:00.000Z', retryAfter: String(3 * 86_400) }],
-    ['200', cutShort(200, {}), { kind: 'wait', reason: 'the page was cut short (HTTP 200)', until: '2026-12-07T00:00:00.000Z' }],
-  ];
-  for (const [name, handler, answer] of cases) {
-    const server = await serve(handler);
-    t.after(server.close);
-    assert.deepEqual(await wikiRequester({ now })(server.url, true), answer, name);
+async function serve(handler: (count: number, res: ServerResponse) => void) {
+  let count = 0;
+  const headers: IncomingHttpHeaders[] = [];
+  const server = createServer((req, res) => { headers.push(req.headers); handler(++count, res); });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  return { url: `http://127.0.0.1:${address.port}/`, count: () => count, headers, close: () => { server.closeAllConnections(); server.close(); } };
+}
+const options = { userAgent: UMAMUSU_WIKI.userAgent, timeoutMs: 2_000, maxBytes: UMAMUSU_WIKI.maxBytes };
+
+test('one call sends one plain request with nothing identifying, and reads every header line', async (t) => {
+  const server = await serve((_n, res) => { res.writeHead(503, [['Retry-After', '5'], ['Retry-After', '259200']]); res.end(); });
+  t.after(server.close);
+  const reply = await requestOnce(server.url, options);
+  assert.deepEqual(reply.headers.filter(([name]) => name === 'retry-after'), [['retry-after', '5'], ['retry-after', '259200']]);
+  assert.equal(server.count(), 1);
+  const [sent] = server.headers;
+  assert.equal(sent!['user-agent'], UMAMUSU_WIKI.userAgent);
+  assert.equal(sent!['accept-encoding'], 'identity');
+  for (const identifying of ['cookie', 'referer', 'from', 'authorization']) assert.equal(sent![identifying], undefined, identifying);
+});
+
+test('a request settles by its deadline on every kind of answer, and bounds the body', async (t) => {
+  const upgrade = createServer();
+  upgrade.on('request', (req) => req.socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n'));
+  await new Promise<void>((resolve) => upgrade.listen(0, '127.0.0.1', resolve));
+  t.after(() => { upgrade.closeAllConnections(); upgrade.close(); });
+  const started = performance.now();
+  const switched = await requestOnce(`http://127.0.0.1:${(upgrade.address() as { port: number }).port}/`, { ...options, timeoutMs: 300 });
+  assert.deepEqual([switched.status, switched.complete], [101, false], 'HTTP 101');
+  assert.ok(performance.now() - started < 1_000);
+
+  const hang = await serve(() => {});
+  t.after(hang.close);
+  await assert.rejects(requestOnce(hang.url, { ...options, timeoutMs: 100 }), NoAnswer, 'no status line');
+  const endless = await serve((_n, res) => { res.writeHead(200); res.write('<html>'); });
+  t.after(endless.close);
+  const late = await requestOnce(endless.url, { ...options, timeoutMs: 200 });
+  assert.deepEqual([late.complete, late.problem], [false, 'no complete answer within 200 ms']);
+
+  const big = await serve((_n, res) => res.end(`<html>${'x'.repeat(4 * 1024 * 1024)}</html>`));
+  t.after(big.close);
+  const oversized = await requestOnce(big.url, options);
+  assert.equal(oversized.complete, false);
+  assert.ok(oversized.bytes.length <= UMAMUSU_WIKI.maxBytes);
+  const gzip = await serve((_n, res) => { res.writeHead(200, { 'Content-Encoding': 'gzip' }); res.end(gzipSync(`<html>${'x'.repeat(4 * 1024 * 1024)}</html>`)); });
+  t.after(gzip.close);
+  const encoded = await requestOnce(gzip.url, options);
+  assert.ok(encoded.bytes.length < 1024 * 1024, 'an encoded body is not decoded');
+  assert.equal(classifyHead(encoded, NOW).kind, 'refused');
+});
+
+test('an answer that is not readable HTTP is a refusal that is not mistaken for no answer', async (t) => {
+  const answers: [string, boolean][] = [['HTTP/1.1 429 Too Many Requests\r\nRetry-After: 259200\r\nRetry-After : 259200\r\n\r\n', true],
+    [`HTTP/1.1 403 Forbidden\r\nContent-Security-Policy: ${'x'.repeat(20_000)}\r\n\r\n`, true], ['SSH-2.0-OpenSSH\r\n', true],
+    ['HTTP/1.1 429 Too Many Requests\r\nRetry-After: 2592000\r\n', true], ['HTTP/1.1 429 Too Many Requests\r\nRetry-After: 2592000\r\n', false]];
+  for (const [raw, close] of answers) {
+    const server = createServer();
+    server.on('connection', (socket) => socket.once('data', () => (close ? socket.end(raw) : socket.write(raw))));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    const { files, run, json } = await setup(t);
+    t.after(() => server.closeAllConnections());
+    await run({ skillPages: 0, request: (_url, onHead) => requestOnce(`http://127.0.0.1:${(server.address() as { port: number }).port}/`, { ...options, timeoutMs: 300 }, onHead) });
+    const record = await json(files.requestRecord);
+    assert.match(record.refusal?.reason ?? 'none', /^the wiki sent an answer that is not readable HTTP/, `${raw.slice(0, 40)} ${close ? 'closed' : 'stalled'}`);
   }
-  const huge = '9'.repeat(20);
-  assert.deepEqual(classify(503, new Headers({ 'retry-after': huge }), '', { now: now(), skillPage: true }),
-    { kind: 'refused', reason: `the wiki had a server error and asked to wait longer than can be recorded (HTTP 503, Retry-After ${huge})`, retryAfter: huge });
+  const early = createServer();
+  early.on('connection', (socket) => socket.once('data', () => socket.end('HTTP/1.1 103 Early Hints\r\nRetry-After: 2592000\r\n\r\nHTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n')));
+  await new Promise<void>((resolve) => early.listen(0, '127.0.0.1', resolve));
+  t.after(() => early.close());
+  const hinted = await requestOnce(`http://127.0.0.1:${(early.address() as { port: number }).port}/`, options);
+  assert.deepEqual([hinted.status, classifyHead(hinted, NOW).until], [503, NOW + 30 * DAY], 'an interim answer\'s Retry-After counts');
+  assert.equal(classifyHead(headOf(200, [['transfer-encoding', 'gzip, chunked']]), NOW).kind, 'refused', 'a compressed transfer coding');
+  assert.equal(classifyHead(headOf(200, [['transfer-encoding', 'chunked']]), NOW).kind, 'page');
 });
 
 test('one call sends one request on one connection, even when the server asks to retry or answers in HTTP/2', async (t) => {
@@ -156,8 +240,7 @@ test('one call sends one request on one connection, even when the server asks to
   plain.on('connection', () => connections++);
   await new Promise<void>((resolve) => plain.listen(0, '127.0.0.1', resolve));
   t.after(() => { plain.closeAllConnections(); plain.close(); });
-  const answer = await wikiRequester()(`http://127.0.0.1:${(plain.address() as { port: number }).port}/`, false);
-  assert.equal(answer.kind, 'refused');
+  assert.equal((await requestOnce(`http://127.0.0.1:${(plain.address() as { port: number }).port}/`, options)).status, 421);
   assert.deepEqual({ connections, requests }, { connections: 1, requests: 1 }, 'HTTP 421 Misdirected Request');
 
   const dir = await mkdtemp(join(tmpdir(), 'uma-tls-'));
@@ -180,8 +263,7 @@ test('one call sends one request on one connection, even when the server asks to
   tls.on('secureConnection', () => seen.connections++);
   await new Promise<void>((resolve) => tls.listen(0, '127.0.0.1', resolve));
   t.after(() => tls.close());
-  const secure = await wikiRequester({ ca: cert })(`https://127.0.0.1:${(tls.address() as { port: number }).port}/`, false);
-  assert.equal(secure.kind, 'refused');
+  assert.equal((await requestOnce(`https://127.0.0.1:${(tls.address() as { port: number }).port}/`, { ...options, ca: cert })).status, 421);
   assert.deepEqual(seen, { connections: 1, http2: 0, http1: 1 }, 'one HTTP/1.1 request');
 });
 
@@ -193,6 +275,7 @@ const skills = [
   skill(BREAKAWAY, '脱出大作戦', 6), skill(102001212, '二番目', 6), skill(102001213, '三番目', 6), skill(102001299, '未公開', 6, { unreleasedEn: true }),
 ];
 const rawSkills = [{ id: BREAKAWAY, pre_evo: { old: ESCAPE_ARTIST } }, { id: 102001212, pre_evo: { old: 200014 } }, { id: 102001213, pre_evo: { old: 200011 } }];
+const roster = evolvedRoster(skills, rawSkills);
 const evolvedPage = (id: number, base = 633, nameJp = '脱出大作戦', from = ESCAPE_ARTIST) => pageFixture.replaceAll(String(BREAKAWAY), String(id))
   .replace('<td><b>633</b>', `<td><b>${base}</b>`).replace('<i>脱出大作戦</i>', `<i>${nameJp}</i>`).replaceAll(`Game:Skills/${ESCAPE_ARTIST}"`, `Game:Skills/${from}"`);
 const pages: Record<string, string> = {
@@ -202,10 +285,22 @@ const pages: Record<string, string> = {
   [UMAMUSU_WIKI.skillPage('102001213')]: evolvedPage(102001213, 500, '三番目', 200011),
 };
 
+test('one entry check covers the id, every field, and with the roster GameTora\'s name and parent', () => {
+  const entry = { base: 633, nameJp: '脱出大作戦', evolvesFrom: ESCAPE_ARTIST, fetchedAt: AT };
+  assert.equal(entryProblem(String(BREAKAWAY), entry, 'evolved', roster), null);
+  const problems: [string, unknown, RegExp][] = [
+    ['019', entry, /not a skill id/], ['19', entry, /not a released evolved skill/], [String(BREAKAWAY), { ...entry, base: 1001 }, /evaluation value/],
+    [String(BREAKAWAY), { ...entry, evolvesFrom: 9007199254740992 }, /not a skill id to evolve from/], [String(BREAKAWAY), { ...entry, extra: 1 }, /exactly the fields/],
+    [String(BREAKAWAY), { ...entry, nameJp: '別名' }, /names it 別名, GameTora 脱出大作戦/], [String(BREAKAWAY), { ...entry, evolvesFrom: 200011 }, /evolve from skill 200011, GameTora from 200541/],
+  ];
+  for (const [id, value, error] of problems) assert.match(entryProblem(id, value, 'evolved', roster) ?? 'none', error, `${id} ${JSON.stringify(value)}`);
+  assert.equal(entryProblem('19', entry, 'evolved'), null, 'without the roster, only the shape');
+  assert.throws(() => parseSkillPage(pageFixture.replace('<i>脱出大作戦</i>', '<i>別名</i>'), BREAKAWAY, AT, roster), /names it 別名/, 'the parser applies it');
+});
+
 test('the ratings take each released skill\'s wiki value when its name and origin agree with GameTora, and list the rest', () => {
-  const cache: WikiCache = { source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: '2026-12-06T00:00:00.000Z', ratings: parseSkillList(listFixture),
-    evolved: { [BREAKAWAY]: { ...parseSkillPage(pageFixture, BREAKAWAY), fetchedAt: '2026-12-06T00:00:00.000Z' },
-      102001212: { base: 700, nameJp: '二番目', evolvesFrom: 200011, fetchedAt: '2026-12-06T00:00:00.000Z' } } };
+  const cache: WikiCache = { source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: AT, ratings: parseSkillList(listFixture),
+    evolved: { [BREAKAWAY]: parseSkillPage(pageFixture, BREAKAWAY, AT), 102001212: { base: 700, nameJp: '二番目', evolvesFrom: 200011, fetchedAt: AT } } };
   const built = buildRatings(cache, skills, rawSkills);
   assert.deepEqual(built.ratings, { 110371: { base: 340, nameJp: 'Guten Appetit♪' }, 200011: { base: 174, nameJp: '右回り◎' }, 200014: { base: 461, nameJp: '右回りの鬼' },
     200541: { base: 508, nameJp: '脱出術' }, [BREAKAWAY]: { base: 633, nameJp: '脱出大作戦' } }, 'unreleased skills get nothing');
@@ -231,27 +326,37 @@ test('a new list that drops or changes many cached values is held back', () => {
   assert.equal(listChange(big, dropped), 'it has 26 of the 30 skills in the cached list, fewer than 90%');
 });
 
+/** An answer for the fake transport: a status, a body, header lines, and whether the body arrived whole. */
+interface Spec { status: number; body?: string; headers?: [string, string][]; complete?: boolean }
+const page = (html: string): Spec => ({ status: 200, body: html });
+const fake = (spec: (url: string) => Spec): Transport => async (url, onHead) => {
+  const { status, body: text = '', headers = [], complete = true } = spec(url);
+  await onHead({ status, headers });
+  return { status, headers, bytes: Buffer.from(text), complete, ...(complete ? {} : { problem: 'the body was cut short' }) };
+};
+
 async function setup(t: import('node:test').TestContext) {
   const dir = await mkdtemp(join(tmpdir(), 'uma-skill-ratings-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const files = { cache: join(dir, 'cache.json'), requestRecord: join(dir, 'requests.json'), out: join(dir, 'ratings.json'),
+  const files = { cache: join(dir, 'cache.json'), requestRecord: join(dir, 'requests', 'wiki.json'), out: join(dir, 'ratings.json'),
     skillsFile: join(dir, 'skills.json'), rawSkillsFile: join(dir, 'raw-skills.json') };
   await writeFile(files.skillsFile, JSON.stringify(skills));
   await writeFile(files.rawSkillsFile, JSON.stringify(rawSkills));
-  let clock = Date.parse('2026-12-06T00:00:00.000Z');
+  let clock = NOW;
   let ticks = 0;
   const monotonic = { now: () => ticks, sleep: async (ms: number) => { ticks += ms; } };
   const asked: string[] = [], times: number[] = [];
-  let answer: (url: string) => Answer = (url) => (pages[url] ? { kind: 'page', html: pages[url] } : { kind: 'missing', reason: 'the wiki has no page for it (HTTP 404)' });
+  let answer: (url: string) => Spec = (url) => (pages[url] ? page(pages[url]) : { status: 404 });
   const run = async (extra: RefreshOptions = {}) => {
     const warnings: string[] = [], logs: string[] = [];
     const before = asked.length;
-    const wrote = await refreshSkillRatings({ ...files, now: () => clock, clock: monotonic, log: (m) => logs.push(m), warn: (m) => warnings.push(m),
-      request: async (url) => { asked.push(url); times.push(ticks); return answer(url); }, ...extra });
+    const inner = extra.request ?? fake((url) => answer(url));
+    const wrote = await refreshSkillRatings({ ...files, now: () => clock, clock: monotonic, log: (m) => logs.push(m), warn: (m) => warnings.push(m), ...extra,
+      request: (url, onHead) => { asked.push(url); times.push(ticks); return inner(url, onHead); } });
     return { wrote, warnings, logs, asked: asked.slice(before) };
   };
   const json = async (file: string) => JSON.parse(await readFile(file, 'utf8'));
-  return { files, run, json, times, monotonic, advance: (days: number) => { clock += days * 86_400_000; }, setAnswer: (f: typeof answer) => { answer = f; } };
+  return { dir, files, run, json, times, monotonic, advance: (days: number) => { clock += days * DAY; }, setAnswer: (f: typeof answer) => { answer = f; } };
 }
 
 const skillUrl = (id: number) => UMAMUSU_WIKI.skillPage(String(id));
@@ -272,24 +377,25 @@ test('a refresh reads the list once, then evolved pages it has no value for, up 
   assert.deepEqual(Object.keys((await json(files.out)).ratings).filter((id) => id.length === 9), [String(BREAKAWAY), '102001212', '102001213']);
   assert.deepEqual((await run({ offline: true })).asked, [], 'offline');
   assert.deepEqual((await run({ skillPages: 0 })).asked, [UMAMUSU_WIKI.listPage]);
+  assert.deepEqual(await json(files.requestRecord), {}, 'answered requests leave no stop');
 });
 
 test('a refusal is recorded at once and stops every later request, while the ratings are still rebuilt from the cache', async (t) => {
   const { files, run, json, advance, setAnswer } = await setup(t);
   await run({ skillPages: 1 });
-  setAnswer((url) => (url === UMAMUSU_WIKI.listPage ? { kind: 'page', html: listFixture } : { kind: 'refused', reason: 'the wiki refused the request (HTTP 429, Retry-After 600)', retryAfter: '600' }));
+  setAnswer((url) => (url === UMAMUSU_WIKI.listPage ? page(listFixture) : { status: 429, headers: [['retry-after', '600']] }));
   const refused = await run({ skillPages: 2 });
   assert.deepEqual(refused.asked, [UMAMUSU_WIKI.listPage, skillUrl(102001212)], 'the pass stops at the refusal');
-  assert.deepEqual(await json(files.requestRecord), { refusal: { at: '2026-12-06T00:00:00.000Z', url: skillUrl(102001212),
-    reason: 'the wiki refused the request (HTTP 429, Retry-After 600)', retryAfter: '600' } });
-  assert.match(refused.warnings[0]!, /removed the refusal from requests\.json/);
+  const stop = { at: AT, url: skillUrl(102001212), reason: 'the wiki refused the request (HTTP 429, Retry-After 600)', retryAfter: '600' };
+  assert.deepEqual(await json(files.requestRecord), { refusal: stop, wait: { until: '2026-12-06T00:10:00.000Z', ...stop } }, 'the Retry-After also stays as a wait');
+  assert.match(refused.warnings[0]!, /removed the refusal from wiki\.json/);
   setAnswer(() => assert.fail('no request after a refusal'));
   advance(365);
   const held = await run({ skillPages: 5 });
   assert.equal(held.wrote, true);
   assert.deepEqual(held.asked, []);
   assert.match(held.warnings[0]!, /^umamusu\.wiki stopped requests on 2026-12-06T00:00:00\.000Z/);
-  const savedPage = `${files.cache}.html`;
+  const savedPage = join(files.cache, '..', 'saved.html');
   await writeFile(savedPage, listFixture);
   await utimes(savedPage, new Date('2026-12-05T00:00:00Z'), new Date('2026-12-05T00:00:00Z'));
   const older = await run({ listPage: savedPage, skillPages: 5 });
@@ -302,42 +408,116 @@ test('a refusal is recorded at once and stops every later request, while the rat
   await writeFile(savedPage, listFixture.replace('<td>461</td>', '<td>462</td>'));
   await utimes(savedPage, newer, newer);
   await run({ listPage: savedPage });
-  const taken = await json(files.cache);
-  assert.equal(taken.ratings['200014'].base, 462, 'a newer, changed saved copy is taken');
+  assert.equal((await json(files.cache)).ratings['200014'].base, 462, 'a newer, changed saved copy is taken');
 });
 
-test('a bot check or an unreadable page is recorded as a refusal', async (t) => {
-  for (const [name, html] of [['bot check', `<title>Just a moment...</title>${listFixture}`], ['changed page', '<html>new layout</html>']] as const) {
+test('a bot check, an unreadable page or a missing page is recorded as a refusal', async (t) => {
+  const cases: [string, Spec][] = [['bot check', page(`<title>Just a moment...</title>${listFixture}`)], ['changed page', page('<html>new layout</html>')],
+    ['missing list', { status: 404 }], ['challenge header', { status: 200, body: listFixture, headers: [['cf-mitigated', 'challenge']] }]];
+  for (const [name, spec] of cases) {
     const { files, run, json, setAnswer } = await setup(t);
-    setAnswer(() => (name === 'bot check' ? classify(200, new Headers(), html, { now: 0, skillPage: false }) : { kind: 'page', html }));
+    setAnswer(() => spec);
     const result = await run();
     assert.deepEqual(result.asked, [UMAMUSU_WIKI.listPage], name);
     assert.ok((await json(files.requestRecord)).refusal, name);
     assert.equal(result.wrote, false, `${name}: no cache yet, so nothing to build`);
   }
+  const { files, run, json, setAnswer } = await setup(t);
+  await run({ skillPages: 0 });
+  setAnswer((url) => (url === UMAMUSU_WIKI.listPage ? page(listFixture) : { status: 404 }));
+  assert.deepEqual((await run()).asked, [UMAMUSU_WIKI.listPage, skillUrl(BREAKAWAY)]);
+  assert.equal((await json(files.requestRecord)).refusal.reason, 'the wiki did not serve the page (HTTP 404)', 'a missing evolved page stops requests too');
+  assert.deepEqual((await run()).asked, []);
 });
 
-test('a server error waits until its time has passed, and a missing evolved page is asked again a month later', async (t) => {
+test('a server error or no answer waits until its time has passed', async (t) => {
   const { files, run, json, advance, setAnswer } = await setup(t);
-  setAnswer(() => ({ kind: 'wait', reason: 'the wiki had a server error (HTTP 503, Retry-After 172800)', until: '2026-12-08T00:00:00.000Z', retryAfter: '172800' }));
+  setAnswer(() => ({ status: 503, headers: [['retry-after', '172800']] }));
   assert.deepEqual((await run()).asked, [UMAMUSU_WIKI.listPage]);
-  assert.deepEqual((await json(files.requestRecord)).wait, { until: '2026-12-08T00:00:00.000Z', at: '2026-12-06T00:00:00.000Z', url: UMAMUSU_WIKI.listPage,
-    reason: 'the wiki had a server error (HTTP 503, Retry-After 172800)', retryAfter: '172800' });
+  assert.deepEqual(await json(files.requestRecord), { wait: { until: '2026-12-08T00:00:00.000Z', at: AT, url: UMAMUSU_WIKI.listPage,
+    reason: 'the wiki had a server error (HTTP 503, Retry-After 172800)', retryAfter: '172800' } });
   advance(1);
   assert.deepEqual((await run()).asked, [], 'before the wait ends');
   advance(1);
-  setAnswer((url) => (url === skillUrl(BREAKAWAY) ? { kind: 'missing', reason: 'the wiki has no page for it (HTTP 404)' } : { kind: 'page', html: pages[url]! }));
-  const missing = await run();
-  assert.deepEqual(missing.asked, [UMAMUSU_WIKI.listPage, skillUrl(BREAKAWAY)], 'the pass stops at a missing page');
+  const failed = await run({ request: async () => { throw new NoAnswer('connect ECONNREFUSED'); } });
+  assert.deepEqual(failed.asked, [UMAMUSU_WIKI.listPage]);
+  assert.deepEqual((await json(files.requestRecord)).wait, { until: '2026-12-09T00:00:00.000Z', at: '2026-12-08T00:00:00.000Z', url: UMAMUSU_WIKI.listPage,
+    reason: 'the request had no answer (connect ECONNREFUSED) (no answer)' });
+  advance(1);
+  setAnswer((url) => page(pages[url]!));
+  assert.deepEqual((await run()).asked, [UMAMUSU_WIKI.listPage, skillUrl(BREAKAWAY), skillUrl(102001212), skillUrl(102001213)]);
   const record = await json(files.requestRecord);
-  assert.equal(record.wait, undefined, 'an answered request ends the wait');
-  assert.deepEqual(record.missing, { [BREAKAWAY]: { at: '2026-12-08T00:00:00.000Z', reason: 'the wiki has no page for it (HTTP 404)' } });
-  assert.equal((await json(files.out)).missing[BREAKAWAY].reason, 'its wiki page has not been read yet');
-  assert.deepEqual((await run()).asked, [UMAMUSU_WIKI.listPage, skillUrl(102001212), skillUrl(102001213)], 'the missing page is skipped');
-  advance(31);
-  setAnswer((url) => ({ kind: 'page', html: pages[url]! }));
-  assert.deepEqual((await run()).asked, [UMAMUSU_WIKI.listPage, skillUrl(BREAKAWAY)]);
-  assert.deepEqual((await json(files.requestRecord)).missing, undefined, 'a page found later clears its note');
+  assert.deepEqual([record.wait, record.refusal], [undefined, undefined], 'an answered request ends the wait');
+});
+
+test('a Retry-After on a good page is honoured: the page is used and no further request follows', async (t) => {
+  const { files, run, json, setAnswer } = await setup(t);
+  setAnswer((url) => ({ status: 200, body: pages[url], headers: [['retry-after', '3600']] }));
+  const result = await run();
+  assert.deepEqual(result.asked, [UMAMUSU_WIKI.listPage]);
+  assert.equal(validateCache(await json(files.cache)).ratings['200011']!.base, 174);
+  const record = await json(files.requestRecord);
+  assert.equal(record.refusal, undefined);
+  assert.equal(record.wait.until, '2026-12-06T01:00:00.000Z');
+  assert.deepEqual((await run()).asked, [], 'the next run waits too');
+});
+
+test('every status and body is recorded at least as strictly as its headers alone give', async (t) => {
+  const bodies: [string, (res: ServerResponse) => void][] = [
+    ['complete', (res) => res.end(listFixture)],
+    ['truncated', (res) => { res.write('<html>'); setTimeout(() => res.destroy(), 10); }],
+    ['oversized', (res) => res.end(`<html>${'x'.repeat(UMAMUSU_WIKI.maxBytes)}</html>`)],
+    ['never-ending', (res) => res.write('<html>')],
+    ['bot check', (res) => res.end(`<title>Just a moment...</title>${listFixture}`)],
+  ];
+  for (const status of [200, 204, 301, 403, 404, 429, 500, 503]) {
+    for (const retry of [undefined, '259200']) {
+      for (const encoding of [undefined, 'gzip']) {
+        for (const [name, send] of bodies) {
+          const headers: [string, string][] = [...(retry ? [['Retry-After', retry]] as [string, string][] : []), ...(encoding ? [['Content-Encoding', encoding]] as [string, string][] : [])];
+          const label = `${status} ${headers.map((h) => h.join(': ')).join(', ')} ${name}`;
+          const server = await serve((_n, res) => { res.writeHead(status, [...headers, ...(name === 'truncated' ? [['Content-Length', '100000']] : [])]); res.flushHeaders(); send(res); });
+          const { files, run, json } = await setup(t);
+          await run({ skillPages: 0, request: (_url, onHead) => requestOnce(server.url, { ...options, timeoutMs: 200 }, onHead) });
+          server.close();
+          const record = await json(files.requestRecord);
+          const head = classifyHead({ status, headers: headers.map(([n, v]) => [n.toLowerCase(), v]) }, NOW);
+          const recorded = record.refusal ? 'refused' : record.wait ? 'wait' : 'page';
+          assert.ok(RANK[recorded] >= RANK[head.kind], `${label}: headers give ${head.kind}, recorded ${recorded}`);
+          if (head.until !== undefined) assert.ok(Date.parse(record.wait.until) >= head.until, `${label}: the wait is shorter than the headers ask`);
+          const usable = status === 200 && !retry && !encoding && name === 'complete';
+          assert.equal(recorded === 'page', usable, `${label}: only a whole, expected 200 lifts every stop`);
+          if (status >= 500 && !encoding && name !== 'bot check') assert.equal(recorded, 'wait', `${label}: a plain server error waits`);
+        }
+      }
+    }
+  }
+});
+
+test('the record holds the outcome of no answer before a request, and the headers\' before the body is read', async (t) => {
+  const { files, run, json } = await setup(t);
+  let before: unknown;
+  await run({ skillPages: 0, request: async (url, onHead) => {
+    before = await json(files.requestRecord);
+    return fake(() => page(listFixture))(url, onHead);
+  } });
+  assert.match((before as { wait: { reason: string } }).wait.reason, /answer was not recorded/);
+  assert.equal((before as { wait: { until: string } }).wait.until, '2026-12-07T00:00:00.000Z');
+
+  let open!: ServerResponse;
+  const server = await serve((_n, res) => { res.writeHead(429, { 'Retry-After': '600', 'Content-Length': '100' }); res.write('<html>'); open = res; });
+  t.after(server.close);
+  const second = await setup(t);
+  const running = second.run({ skillPages: 0, request: (_url, onHead) => requestOnce(server.url, options, onHead) });
+  let seen: { refusal?: { reason: string } } = {};
+  for (let i = 0; i < 100 && !seen.refusal; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    seen = await second.json(second.files.requestRecord).catch(() => ({}));
+  }
+  assert.equal(seen.refusal?.reason, 'the wiki refused the request (HTTP 429, Retry-After 600)', 'written while the body is still open');
+  open.destroy();
+  await running;
+  assert.equal((await second.json(second.files.requestRecord)).refusal.reason, 'the wiki refused the request (HTTP 429, Retry-After 600)');
 });
 
 test('a list that changes many values or a build that rates far fewer skills is held back unless accepted', async (t) => {
@@ -345,7 +525,7 @@ test('a list that changes many values or a build that rates far fewer skills is 
   await run({ skillPages: 3 });
   const before = await readFile(files.cache, 'utf8');
   const reshuffled = listFixture.replace(/<td>(\d+)<\/td><td>(\d+\.\d+)<\/td><\/tr>/g, (_m, points, ratio) => `<td>${Number(points) + 1}</td><td>${ratio}</td></tr>`);
-  setAnswer((url) => ({ kind: 'page', html: url === UMAMUSU_WIKI.listPage ? reshuffled : pages[url]! }));
+  setAnswer((url) => page(url === UMAMUSU_WIKI.listPage ? reshuffled : pages[url]!));
   const held = await run();
   assert.match(held.warnings[0]!, /^The new list of skills is not used: \d+ of the 18 skills it shares with the cached list have a different value, more than 10/);
   assert.equal(await readFile(files.cache, 'utf8'), before);
@@ -362,26 +542,26 @@ test('a list that changes many values or a build that rates far fewer skills is 
 
 test('an unreadable cache or request record stops requests and keeps the ratings', async (t) => {
   for (const [file, content] of [['requestRecord', '{"refusal":null}'], ['requestRecord', '{"wait":{"until":"soon","at":"2026-12-06T00:00:00Z","url":"u","reason":"r"}}'],
-    ['requestRecord', '{"other":1}'], ['cache', '{"source":"x"}'], ['cache', '{,']] as const) {
+    ['requestRecord', '{"missing":{}}'], ['cache', '{"source":"x"}'], ['cache', '{,']] as const) {
     const { files, run } = await setup(t);
-    if (file === 'requestRecord') await run({ skillPages: 3 });
+    await run({ skillPages: 3 });
     await writeFile(files[file], content);
     const result = await run();
     assert.deepEqual(result.asked, [], content);
     assert.equal(result.wrote, false, content);
-    assert.match(result.warnings[0]!, /cannot be read .* no request is made/, content);
+    assert.match(result.warnings[0]!, /cannot be (?:read|used) .* no request is made/, content);
     if (file === 'requestRecord') {
       const offline = await run({ offline: true });
       assert.equal(offline.wrote, true, `${content}: an offline rebuild needs no request record`);
-      assert.match(offline.warnings[0]!, /cannot be read .*the offline rebuild leaves out the evolved values it holds/);
+      assert.match(offline.warnings[0]!, /cannot be used .*the offline rebuild leaves out the evolved values it holds/);
     }
   }
-  assert.throws(() => validateRecord({ refusal: { at: '2026-12-06T00:00:00Z', url: 'u', reason: 'r', extra: 1 } }));
-  assert.throws(() => validateCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: '2026-12-06T00:00:00Z', ratings: { 1: { base: '1', nameJp: 'a' } }, evolved: {} }));
+  assert.throws(() => validateRecord({ refusal: { at: AT, url: 'u', reason: 'r', extra: 1 } }));
+  assert.throws(() => validateCache({ source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: AT, ratings: { 1: { base: '1', nameJp: 'a' } }, evolved: {} }));
 });
 
-test('every entry point checks its options, and a second refresh cannot run beside a live one', async (t) => {
-  const { files, run } = await setup(t);
+test('every entry point checks its options', async (t) => {
+  const { run } = await setup(t);
   await assert.rejects(run({ skillPages: UMAMUSU_WIKI.maxSkillPagesPerRun + 1 }), /skillPages must be a whole number/);
   await assert.rejects(run({ skillPages: 1.5 }), /skillPages/);
   await assert.rejects(run({ offline: true, skillPages: 3 }), /offline makes no requests/);
@@ -391,91 +571,96 @@ test('every entry point checks its options, and a second refresh cannot run besi
   assert.throws(() => parseArgs(['--skill-pages', '999']), /skillPages must be/);
   assert.throws(() => parseArgs(['--list-page']), /needs a value/);
   assert.deepEqual(parseArgs(['--list-page', 'saved.html', '--skill-pages', '236']), { listPage: 'saved.html', skillPages: 236 });
-  await writeFile(`${files.cache}.lock`, `${process.pid} other-run`);
-  await assert.rejects(run(), /Another skill ratings refresh \(process \d+\)/);
-  await writeFile(`${files.cache}.lock`, '999999999 finished-run');
-  assert.deepEqual((await run({ skillPages: 0 })).asked, [UMAMUSU_WIKI.listPage], 'a lock left by a finished process is taken over');
+});
+
+test('an existing lock stops the run whoever left it, and two runs at once make one run\'s requests', async (t) => {
+  const { files, run, json } = await setup(t);
+  const lock = `${files.requestRecord}.lock`;
+  await run({ skillPages: 0 });
+  await assert.rejects(access(lock), 'a finished run removes its lock');
+  for (const content of ['999999999\n', `${process.pid}\n`, '']) {
+    await writeFile(lock, content);
+    await assert.rejects(run(), /wiki\.json\.lock exists: .*Remove the file once no refresh is running/, JSON.stringify(content));
+    assert.equal(await readFile(lock, 'utf8'), content, 'nothing takes a lock over');
+  }
+  await rm(lock);
+  const both = await Promise.allSettled([run({ skillPages: 0 }), run({ skillPages: 0 })]);
+  assert.deepEqual(both.map((r) => r.status).sort(), ['fulfilled', 'rejected']);
+  await assert.rejects(run({ request: async () => { throw new Error('the transport broke'); } }), /the transport broke/);
+  await assert.rejects(access(lock), 'a run that throws removes its lock');
+  assert.match((await json(files.requestRecord)).wait.reason, /answer was not recorded/, 'and leaves the wait it wrote before the request');
+
+  await rm(files.requestRecord);
+  let enter!: () => void, leave!: () => void;
+  const entered = new Promise<void>((resolve) => { enter = resolve; });
+  const blocked = new Promise<void>((resolve) => { leave = resolve; });
+  const first = run({ skillPages: 0, request: async (url, onHead) => { enter(); await blocked; return fake(() => page(listFixture))(url, onHead); } });
+  await entered;
+  await writeFile(lock, 'someone else\n');
+  leave();
+  await first;
+  assert.equal(await readFile(lock, 'utf8'), 'someone else\n', 'a run removes only its own lock');
+});
+
+test('a requested list is taken even when the cached list is dated later', async (t) => {
+  const { files, run, json, advance } = await setup(t);
+  await run({ skillPages: 0 });
+  advance(-1);
+  const result = await run({ skillPages: 0 });
+  assert.deepEqual(result.warnings, []);
+  assert.equal((await json(files.cache)).fetchedAt, '2026-12-05T00:00:00.000Z');
 });
 
 test('a page with a bot prompt, a cut-off table or a link outside its cell is not read', () => {
-  const prompt = '<form action="/verify"><p>Confirm you are not a bot</p><button>Continue</button></form>';
-  const withPrompt = listFixture.replace('<body', `${prompt}<body`);
-  assert.equal(classify(200, new Headers(), withPrompt, { now: 0, skillPage: false }).kind, 'refused', 'a bot prompt beside the article');
+  const withPrompt = listFixture.replace('<body', '<form action="/verify"><p>Confirm you are not a bot</p><button>Continue</button></form><body');
   assert.throws(() => parseSkillList(withPrompt), /bot check/, 'a saved copy with a bot prompt');
   assert.throws(() => parseSkillList(listFixture.slice(0, listFixture.lastIndexOf('<table'))), /does not end/, 'a list cut off between tables');
+  assert.throws(() => parseSkillList(listFixture.replace(/<\/html>\s*$/, '<!--</html>')), /does not end/, 'a comment left open hides the end');
 
   const link = `<a href="/Game:Skills/${ESCAPE_ARTIST}" title="Game:Skills/${ESCAPE_ARTIST}">`;
   const cut = pageFixture.slice(0, pageFixture.indexOf(link) + link.length - 10);
-  assert.throws(() => parseSkillPage(cut, BREAKAWAY), /does not end/, 'cut off inside the Evolves From link');
-  assert.throws(() => parseSkillPage(`${cut}</html>`, BREAKAWAY), /one complete skill info table/, 'cut off, with an end added');
+  assert.throws(() => parseSkillPage(cut, BREAKAWAY, AT), /does not end/, 'cut off inside the Evolves From link');
+  assert.throws(() => parseSkillPage(`${cut}</html>`, BREAKAWAY, AT), /one complete skill info table/, 'cut off, with an end added');
   const fromRow = /<th>Evolves From<\/th>\n<td>[\s\S]*?<\/td>/.exec(pageFixture)![0];
   const later = pageFixture.replace(fromRow, '<th>Evolves From</th>\n<td>none</td>')
     .replace('<th>Evolution For</th>\n<td>', `<th>Evolution For</th>\n<td>${link}Escape Artist</a>`);
-  assert.throws(() => parseSkillPage(later, BREAKAWAY), /one skill it evolves from/, 'the link only in a later row');
-  assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b> ', '<td><b>633</b> </td><td>'), BREAKAWAY), /unfamiliar skill info row/);
+  assert.throws(() => parseSkillPage(later, BREAKAWAY, AT), /one skill it evolves from/, 'the link only in a later row');
+  assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b> ', '<td><b>633</b> </td><td>'), BREAKAWAY, AT), /unfamiliar skill info row/);
 });
 
 test('evaluation points outside the plausible range are refused by the parsers and the cache', () => {
-  const firstRow = /<tr><td><span typeof="mw:File">[\s\S]*?<\/td><\/tr>/.exec(listFixture)![0];
   for (const value of ['99999999', String(RATING_RANGE.max + 1), String(RATING_RANGE.min - 1)]) {
     assert.throws(() => parseSkillList(listFixture.replace(firstRow, firstRow.replace('<td>174</td>', `<td>${value}</td>`))), /evaluation value/, value);
   }
   for (const value of ['9007199254740991', '9007199254740992']) {
-    assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', `<td><b>${value}</b>`), BREAKAWAY), /evaluation value/, value);
+    assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', `<td><b>${value}</b>`), BREAKAWAY, AT), /evaluation value/, value);
   }
-  const cache = { source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: '2026-12-06T00:00:00Z', ratings: { 1: { base: 1, nameJp: 'a' } },
-    evolved: { 2: { base: Number.MAX_SAFE_INTEGER, nameJp: 'b', evolvesFrom: 1, fetchedAt: '2026-12-06T00:00:00Z' } } };
+  const cache = { source: UMAMUSU_WIKI.listPage, license: UMAMUSU_WIKI.license, fetchedAt: AT, ratings: { 1: { base: 1, nameJp: 'a' } },
+    evolved: { 2: { base: Number.MAX_SAFE_INTEGER, nameJp: 'b', evolvesFrom: 1, fetchedAt: AT } } };
   assert.throws(() => validateCache(cache), /unfamiliar evolved skill entry/);
   assert.throws(() => validateRecord({ pending: cache.evolved }), /unfamiliar pending evolved skill entry/);
 });
 
-test('an evolved page with a value outside the range stops requests instead of being asked again', async (t) => {
-  const { files, run, json, setAnswer } = await setup(t);
-  setAnswer((url) => ({ kind: 'page', html: url === UMAMUSU_WIKI.listPage ? listFixture : pageFixture.replace('<td><b>633</b>', '<td><b>9007199254740992</b>') }));
-  const first = await run({ skillPages: 3 });
-  assert.deepEqual(first.asked, [UMAMUSU_WIKI.listPage, skillUrl(BREAKAWAY)]);
-  assert.match((await json(files.requestRecord)).refusal.reason, /evaluation value 9007199254740992/);
-  assert.equal(first.wrote, true, 'the ratings are still built from the list');
-  assert.deepEqual((await run({ skillPages: 3 })).asked, [], 'the page is not asked again');
+test('a malformed or mismatched evolved page stops requests and never reaches the record or the cache', async (t) => {
+  const bad: [string, string][] = [['value out of range', pageFixture.replace('<td><b>633</b>', '<td><b>9007199254740992</b>')],
+    ['unsafe parent id', pageFixture.replaceAll(`Game:Skills/${ESCAPE_ARTIST}`, 'Game:Skills/9007199254740992')],
+    ['another parent', pageFixture.replaceAll(`Game:Skills/${ESCAPE_ARTIST}"`, 'Game:Skills/200011"')]];
+  for (const [name, html] of bad) {
+    const { files, run, json, setAnswer } = await setup(t);
+    setAnswer((url) => page(url === UMAMUSU_WIKI.listPage ? listFixture : html));
+    const first = await run({ skillPages: 3 });
+    assert.deepEqual(first.asked, [UMAMUSU_WIKI.listPage, skillUrl(BREAKAWAY)], name);
+    const record = await json(files.requestRecord);
+    assert.match(record.refusal.reason, /^the page cannot be used/, name);
+    assert.equal(record.pending, undefined, name);
+    assert.deepEqual(validateCache(await json(files.cache)).evolved, {}, name);
+    assert.equal(first.wrote, true, `${name}: the ratings are still built from the list`);
+    assert.deepEqual((await run({ skillPages: 3 })).asked, [], `${name}: the page is not asked again`);
+    assert.equal((await run({ offline: true })).warnings.length, 0, `${name}: the record stays readable`);
+  }
 });
 
-test('consecutive refreshes in one checkout keep the spacing, and a dead owner\'s lock makes the next run wait it out', async (t) => {
-  const { files, run, times, monotonic } = await setup(t);
-  await run({ skillPages: 1 });
-  await run({ skillPages: 1 });
-  await run({ skillPages: 0 });
-  const gaps = times.slice(1).map((time, i) => time - times[i]!);
-  assert.equal(times.length, 5);
-  assert.ok(gaps.every((gap) => gap >= UMAMUSU_WIKI.delayMs), `gaps ${gaps.join(', ')}`);
-  await writeFile(`${files.cache}.lock`, '999999999 finished-run');
-  const before = monotonic.now();
-  await run({ skillPages: 0 });
-  assert.ok(times.at(-1)! - before >= UMAMUSU_WIKI.delayMs, 'a run that took over a dead owner\'s lock waits a full delay first');
-  assert.ok(monotonic.now() - times.at(-1)! >= UMAMUSU_WIKI.delayMs, 'and holds the lock until the delay after its last request has passed');
-});
-
-test('the lock is never taken from a live owner', async (t) => {
-  const { files, run, setAnswer } = await setup(t);
-  await writeFile(`${files.cache}.lock`, '');
-  await assert.rejects(run(), /names no process/, 'a lock without its owner is not taken over');
-  await rm(`${files.cache}.lock`);
-
-  let enter!: () => void, leave!: () => void;
-  const entered = new Promise<void>((resolve) => { enter = resolve; });
-  const blocked = new Promise<void>((resolve) => { leave = resolve; });
-  setAnswer(() => ({ kind: 'page', html: listFixture }));
-  const first = run({ skillPages: 0, request: async () => { enter(); await blocked; return { kind: 'page', html: listFixture }; } });
-  await entered;
-  await assert.rejects(run(), /Another skill ratings refresh/);
-  const lock = await readFile(`${files.cache}.lock`, 'utf8');
-  assert.match(lock, new RegExp(`^${process.pid} `));
-  await writeFile(`${files.cache}.lock`, `${process.pid} someone-else`);
-  leave();
-  await first;
-  assert.equal(await readFile(`${files.cache}.lock`, 'utf8'), `${process.pid} someone-else`, 'a run removes only its own lock');
-});
-
-test('evolved pages a failed run read are not requested again', async (t) => {
+test('evolved pages a failed run read are not requested again, and leave the record once the cache holds them', async (t) => {
   const { files, run, json } = await setup(t);
   await run({ skillPages: 0 });
   const committed = await readFile(files.cache, 'utf8');
@@ -488,22 +673,64 @@ test('evolved pages a failed run read are not requested again', async (t) => {
   const cache = validateCache(await json(files.cache));
   assert.deepEqual(Object.keys(cache.evolved), [String(BREAKAWAY), '102001212', '102001213'], 'the pending values reach the cache');
   assert.equal((await json(files.out)).ratings[BREAKAWAY].base, 633);
+  assert.deepEqual(Object.keys((await json(files.requestRecord)).pending), [String(BREAKAWAY), '102001212', '102001213'],
+    'values the cache did not hold when the run began stay pending');
+  const record = await readFile(files.requestRecord, 'utf8');
+  await run({ offline: true });
+  assert.equal(await readFile(files.requestRecord, 'utf8'), record, 'a run without requests leaves the record as it is');
   await run({ skillPages: 0 });
-  assert.equal((await json(files.requestRecord)).pending, undefined, 'values the cache holds leave the record');
+  assert.equal((await json(files.requestRecord)).pending, undefined, 'a run that makes a request drops what the cache held from its start');
 });
 
-test('the spacing counts from the end of a slow answer, within a run and across runs', async (t) => {
-  const { run, monotonic } = await setup(t);
+test('pending values off the roster or against the cache are reported, never used', async (t) => {
+  const entry = { base: 633, nameJp: '脱出大作戦', evolvesFrom: ESCAPE_ARTIST, fetchedAt: AT };
+  const { files, run, json } = await setup(t);
+  await run({ skillPages: 1 });
+  const cache = await readFile(files.cache, 'utf8');
+  const cases: [string, object, RegExp][] = [
+    ['an id off the roster', { 19: entry }, /skill 19 is not a released evolved skill/],
+    ['a value against the cache', { [BREAKAWAY]: { ...entry, base: 700 } }, /pending skill 102001211 \(700, 脱出大作戦, from 200541\) differs from the cache's \(633/],
+    ['another name', { 102001212: { ...entry, nameJp: '別名', evolvesFrom: 200014 } }, /names it 別名, GameTora 二番目/],
+  ];
+  for (const [name, pending, problem] of cases) {
+    await writeFile(files.requestRecord, JSON.stringify({ pending }));
+    const offline = await run({ offline: true });
+    assert.match(offline.warnings[0]!, problem, name);
+    assert.equal(await readFile(files.cache, 'utf8'), cache, `${name}: the cache is unchanged`);
+    const online = await run();
+    assert.deepEqual(online.asked, [], `${name}: no request while the record cannot be used`);
+    assert.equal(await readFile(files.cache, 'utf8'), cache, name);
+  }
+  assert.equal(validateCache(await json(files.cache)).evolved[BREAKAWAY]!.base, 633);
+
+  await writeFile(files.skillsFile, JSON.stringify(skills.map((s) => (s.id === BREAKAWAY ? { ...s, nameJp: '脱出大作戦!' } : s))));
+  await writeFile(files.requestRecord, JSON.stringify({ pending: { [BREAKAWAY]: entry } }));
+  const settled = await run();
+  assert.deepEqual(settled.asked, [UMAMUSU_WIKI.listPage, skillUrl(102001212), skillUrl(102001213)], 'a pending value the cache holds is not checked again');
+  assert.equal((await json(files.requestRecord)).pending?.[BREAKAWAY], undefined, 'and leaves the record');
+});
+
+test('consecutive refreshes in one checkout keep the spacing, counted from the end of each answer', async (t) => {
+  const { run, times, monotonic } = await setup(t);
+  await run({ skillPages: 1 });
+  await run({ skillPages: 1 });
+  await run({ skillPages: 0 });
+  const gaps = times.slice(1).map((time, i) => time - times[i]!);
+  assert.equal(times.length, 5);
+  assert.ok(gaps.every((gap) => gap >= UMAMUSU_WIKI.delayMs), `gaps ${gaps.join(', ')}`);
+  assert.ok(monotonic.now() - times.at(-1)! >= UMAMUSU_WIKI.delayMs, 'a run holds its lock until the delay after its last request has passed');
+
+  const second = await setup(t);
   const spans: [number, number][] = [];
-  const slow = async (url: string): Promise<Answer> => {
-    const start = monotonic.now();
-    await monotonic.sleep(UMAMUSU_WIKI.delayMs - 100);
-    spans.push([start, monotonic.now()]);
-    return pages[url] ? { kind: 'page', html: pages[url] } : { kind: 'missing', reason: 'the wiki has no page for it (HTTP 404)' };
+  const slow: Transport = async (url, onHead) => {
+    const start = second.monotonic.now();
+    await second.monotonic.sleep(UMAMUSU_WIKI.delayMs - 100);
+    spans.push([start, second.monotonic.now()]);
+    return fake((u) => (pages[u] ? page(pages[u]) : { status: 404 }))(url, onHead);
   };
-  await run({ skillPages: 2, request: slow });
-  await run({ skillPages: 1, request: slow });
+  await second.run({ skillPages: 2, request: slow });
+  await second.run({ skillPages: 1, request: slow });
   assert.equal(spans.length, 5);
-  const gaps = spans.slice(1).map(([start], i) => start - spans[i]![1]);
-  assert.ok(gaps.every((gap) => gap >= UMAMUSU_WIKI.delayMs), `gaps after each answer ${gaps.join(', ')}`);
+  const after = spans.slice(1).map(([start], i) => start - spans[i]![1]);
+  assert.ok(after.every((gap) => gap >= UMAMUSU_WIKI.delayMs), `gaps after each answer ${after.join(', ')}`);
 });

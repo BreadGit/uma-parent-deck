@@ -43,7 +43,6 @@ export const UMAMUSU_WIKI = {
   skillPagesPerRun: 20,
   maxSkillPagesPerRun: 250,
   backoffMs: 86_400_000,
-  missingRecheckMs: 30 * 86_400_000,
 } as const;
 
 /** Milliseconds on a clock that only moves forward, and a sleep on the same clock. */
