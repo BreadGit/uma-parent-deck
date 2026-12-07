@@ -164,7 +164,8 @@ export interface EventSpRaceBonus { perRace: number; reference: Record<string, n
 
 /**
  * The Events stats a scenario's logged runs fit, as the Training Log shows them: intercept + perRace × races + the focus's
- * offset, with races held to the logged range. A focus no run used has no offset or run count.
+ * offset, with races held to the fitted range, at the real runs' level. A focus without enough runs has no offset or
+ * run count; `leftOut` lists the ids of its runs.
  */
 export interface EventStatFit {
   races: [number, number];
@@ -172,6 +173,9 @@ export interface EventStatFit {
   perRace: StatValues;
   focus: Partial<Record<Focus, StatValues>>;
   runs: Partial<Record<Focus, number>>;
+  realRuns: number;
+  calibrationLevel: StatValues;   // the calibration runs' own level against the real runs'
+  leftOut: string[];
 }
 
 /** Measurements of a scenario other than the one the card model is fitted on, from logged runs with a known deck. */

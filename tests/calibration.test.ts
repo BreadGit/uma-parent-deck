@@ -13,6 +13,7 @@ import { goalFamily } from '../src/model/goal-input.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import type { Aptitudes } from '../src/model/races.ts';
 import { perStat } from '../src/types.ts';
+import { displayedStat, rawStat } from '../src/model/stat-outcomes.ts';
 import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
 import { skillScore, statScore, uniqueSkillScore } from '../src/model/rank.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
@@ -61,8 +62,12 @@ const careerStatsWithin = (predicted: readonly number[], run: { id: string; even
   predicted.forEach((v, i) => assert.ok(Math.abs(v - run.events.stats[i]!) <= mark.perStat, `${run.id} career stat ${i}: ${v.toFixed(0)} against ${run.events.stats[i]} (allowed ${mark.perStat})`));
   within(sum(predicted), sum(run.events.stats), mark.total, `${run.id} career stats`);
 };
-/** The single calibration runs at 9 and 18 races and the 53-race runs spread more about the fitted line than the repeated real runs. */
-const CALIBRATION_CAREER_STATS = { perStat: 85, total: 0.045 }, REAL_CAREER_STATS = { perStat: 75, total: 0.035 };
+const CALIBRATION_CAREER_STATS = { perStat: 80, total: 0.035 }, REAL_CAREER_STATS = { perStat: 65, total: 0.035 };
+const calibrationLevel = must(scenarioModel(data.model, GRANDMASTERS)).eventStats.calibrationLevel;
+/** A calibration run as it would have logged at the real runs' level, which the planner predicts: its Events row and final stats less the fitted calibration level. */
+const atRealLevel = <R extends { events: { stats: number[] }; stats: number[] }>(run: R): R => ({ ...run,
+  events: { ...run.events, stats: run.events.stats.map((v, i) => v - calibrationLevel[i]!) },
+  stats: run.stats.map((v, i) => displayedStat(rawStat(v) - calibrationLevel[i]!)) });
 
 const grandmasters = recorded.runs.filter((r) => r.scenarioId === GRANDMASTERS);
 const concert = recorded.runs.filter((r) => r.scenarioId === OUR_GRAND_CONCERT);
@@ -75,8 +80,8 @@ test('the recorded runs cover both scenarios, a deck without the linked card and
 });
 
 test('every Grandmasters run is reproduced card by card, in skill points, career rewards, final stats and fans', () => {
-  for (const run of grandmasters) {
-    const { plan, cards } = replay(run);
+  for (const logged of grandmasters) {
+    const { plan, cards } = replay(logged), run = atRealLevel(logged);
     for (const { logged, predicted } of cards) {
       predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 3, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
       within(predicted.sp, logged.sp, 0.04, `${run.id} card ${logged.id} SP`);
@@ -86,7 +91,7 @@ test('every Grandmasters run is reproduced card by card, in skill points, career
     careerStatsWithin(plan.pred.eventStats, run, CALIBRATION_CAREER_STATS);
     within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.01, `${run.id} career SP`);
     within(plan.pred.sp, run.skillPoints, 0.01, `${run.id} SP`);
-    plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 3 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
+    plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
     within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
   }
@@ -218,6 +223,20 @@ test('the career stats under Sprint follow the mean of the real runs at 12 and a
     const logged = perStat((_, i) => sum(runs.map((run) => run.events.stats[i]!)) / runs.length);
     replayReal(must(runs[0])).plan.pred.eventStats.forEach((v, i) => assert.ok(Math.abs(v - logged[i]!) <= 25, `stat ${i} at ${races} races: ${v.toFixed(0)} against a logged mean of ${logged[i]!.toFixed(0)}`));
   }
+});
+
+test('Sprint and Balanced career stats differ by stat as the real runs with one setup at 21 races do', () => {
+  const runs = realRuns.runs.filter((run) => run.races === 21 && realSetup(run.setupId).traineeCardId === sharedSetup.traineeCardId);
+  const mean = (focus: string) => {
+    const of = runs.filter((run) => run.focus === focus);
+    assert.ok(of.length >= 2, `${of.length} ${focus} runs`);
+    return perStat((_, i) => sum(of.map((run) => run.events.stats[i]!)) / of.length);
+  };
+  const logged = perStat((_, i) => mean('Sprint')[i]! - mean('Balanced')[i]!);
+  const settings = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS };
+  const row = (focus: 'sprint' | 'balanced') => predictDeck([], null, 21, focus, 0, data.model, { ...settings, focus }).eventStats;
+  const sprint = row('sprint'), balanced = row('balanced');
+  sprint.forEach((v, i) => assert.ok(Math.abs(v - balanced[i]! - logged[i]!) <= 15, `stat ${i}: Sprint ${(v - balanced[i]!).toFixed(0)} from Balanced against ${logged[i]!.toFixed(0)} logged`));
 });
 
 test('the trainee\'s growth rates do not move the Grandmasters career stats, as Kitasan Black\'s run beside Seiun Sky\'s shows', () => {

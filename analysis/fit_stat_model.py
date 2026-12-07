@@ -187,6 +187,8 @@ for scenario in json.load(open(ROOT / 'data/scenarios.json')):
           + f" runs at {fitted['races'][0]} to {fitted['races'][1]} races:")
     for focus in fitted['focus']:
         print(f'  {focus}: ' + ', '.join(f'{races} races {np.round(event_stats_at(fitted, races, focus)).astype(int).tolist()}' for races in (9, 18, 28, 53)))
+    print(f"  calibration runs' level against the real runs {np.round(fitted['calibrationLevel']).astype(int).tolist()}; "
+          f"left out, their focus logged in too few runs: {fitted['leftOut'] or 'none'}")
     print(f"{scenario['name']}: card stats x{result['cardStats']:.3f}, card SP by races {({k: round(v, 3) for k, v in result['cardSp'].items()})}, "
           f"without the linked card {result.get('unlinked')}, event SP {({k: round(v) for k, v in result['eventSp'].items()})}, "
           f"before Race Bonus {result['eventSpRaceBonus']['perRace']:.2f} a race at {result['eventSpRaceBonus']['reference']}")

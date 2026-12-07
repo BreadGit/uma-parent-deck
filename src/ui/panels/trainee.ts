@@ -65,6 +65,6 @@ export function renderTrainee(c: RunPlan) {
   const growthUsed = !scenarioModel(data.model, store.settings.scenarioId)?.eventStats;
   const tipText = `The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, and ${growthUsed
     ? 'her growth rates and aptitudes feed the stat and race models.'
-    : `her aptitudes feed the race model. Her growth rates leave the ${SCENARIO_NAME[store.settings.scenarioId]} estimate unchanged: its logged runs show no effect of them.`}`;
+    : `her aptitudes feed the race model. Her growth rates leave the ${SCENARIO_NAME[store.settings.scenarioId]} estimate unchanged: a logged run with another trainee showed no sign of them.`}`;
   return panel({ title: 'Trainee', step: 1, tip: tipText, actions }, c.trainee ? chosen(c) : picker());
 }

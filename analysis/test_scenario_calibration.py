@@ -52,12 +52,13 @@ class ScenarioCalibrationTests(unittest.TestCase):
 
     def test_events_stats_recover_a_line_in_race_count_with_a_focus_offset(self):
         line = lambda races, focus: [800 - 10 * races + (30 if focus == 'sprint' else 0), 200, 400 + races, 250, 300]
-        runs = [dict(id=f'{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, focus))
+        runs = [dict(id=f'{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, focus), real=True)
                 for focus, counts in [('balanced', (9, 28, 53)), ('sprint', (12, 21))] for races in counts]
-        runs.append(dict(id='other', scenarioId=3, races=28, focus='balanced', stats=[0, 0, 0, 0, 0]))
+        runs.append(dict(id='other', scenarioId=3, races=28, focus='balanced', stats=[0, 0, 0, 0, 0], real=True))
         fit = fit_event_stats(runs, 5)
         self.assertEqual(fit['races'], [9, 53])
         self.assertEqual(fit['runs'], {'balanced': 3, 'sprint': 2})
+        self.assertEqual((fit['realRuns'], fit['calibrationLevel'], fit['leftOut']), (5, [0.0] * 5, []))
         self.assertNotIn('stamina', fit['focus'])
         for got, want in zip([*fit['intercept'], *fit['perRace'], *fit['focus']['sprint']], [800, 200, 400, 250, 300, -10, 0, 1, 0, 0, 30, 0, 0, 0, 0]):
             self.assertAlmostEqual(got, want)
@@ -65,11 +66,34 @@ class ScenarioCalibrationTests(unittest.TestCase):
             for got, want in zip(event_stats_at(fit, races, 'sprint'), line(held, 'sprint')):
                 self.assertAlmostEqual(got, want)
 
+    def test_calibration_runs_carry_their_own_level_and_a_focus_in_one_run_stays_out(self):
+        line = lambda races, focus: [800 - 10 * races + (-30 if focus == 'sprint' else 0), 200, 400, 250, 300]
+        runs = [dict(id=f'real-{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, focus), real=True)
+                for focus, counts in [('balanced', (21, 24)), ('sprint', (12, 21))] for races in counts]
+        runs += [dict(id=f'calibration{races}', scenarioId=5, races=races, focus='balanced', stats=[v + d for v, d in zip(line(races, 'balanced'), [-80, 10, 0, 0, 0])], real=False)
+                 for races in (9, 28, 53)]
+        runs.append(dict(id='stamina-once', scenarioId=5, races=28, focus='stamina', stats=[9999] * 5, real=True))
+        fit = fit_event_stats(runs, 5)
+        self.assertEqual(fit['leftOut'], ['stamina-once'])
+        self.assertNotIn('stamina', fit['focus'])
+        self.assertEqual(fit['realRuns'], 4)
+        for got, want in zip([*fit['intercept'], *fit['calibrationLevel'], *fit['focus']['sprint']], [800, 200, 400, 250, 300, -80, 10, 0, 0, 0, -30, 0, 0, 0, 0]):
+            self.assertAlmostEqual(got, want)
+
+    def test_one_level_is_shared_when_no_real_run_used_the_balanced_focus(self):
+        runs = [dict(id='real12', scenarioId=5, races=12, focus='sprint', stats=[900, 150, 430, 280, 360], real=True),
+                dict(id='real21', scenarioId=5, races=21, focus='sprint', stats=[800, 160, 400, 280, 345], real=True),
+                dict(id='calibration9', scenarioId=5, races=9, focus='balanced', stats=[810, 230, 430, 220, 340], real=False),
+                dict(id='calibration28', scenarioId=5, races=28, focus='balanced', stats=[650, 240, 400, 280, 290], real=False)]
+        fit = fit_event_stats(runs, 5)
+        self.assertEqual(fit['calibrationLevel'], [0.0] * 5)
+        self.assertTrue(all(abs(v) < 1000 for v in [*fit['intercept'], *fit['focus']['sprint']]))
+
     def test_events_stats_need_balanced_runs_at_two_race_counts(self):
         with self.assertRaises(ValueError):
-            fit_event_stats([dict(id='a', scenarioId=5, races=21, focus='balanced', stats=[1] * 5), dict(id='b', scenarioId=5, races=21, focus='balanced', stats=[2] * 5)], 5)
+            fit_event_stats([dict(id='a', scenarioId=5, races=21, focus='balanced', stats=[1] * 5, real=True), dict(id='b', scenarioId=5, races=21, focus='balanced', stats=[2] * 5, real=True)], 5)
         with self.assertRaises(ValueError):
-            fit_event_stats([dict(id='a', scenarioId=5, races=12, focus='sprint', stats=[1] * 5), dict(id='b', scenarioId=5, races=21, focus='sprint', stats=[2] * 5)], 5)
+            fit_event_stats([dict(id='a', scenarioId=5, races=12, focus='sprint', stats=[1] * 5, real=True), dict(id='b', scenarioId=5, races=21, focus='sprint', stats=[2] * 5, real=True)], 5)
 
     def test_every_logged_run_enters_the_events_stats_with_its_focus(self):
         runs = load_event_runs()

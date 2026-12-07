@@ -39,7 +39,7 @@
    "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
-   "analysis/fit_stat_model.py": "ae7fc0d1999c2ef2bf4f5a906d98f0db5148e7903612e87ef768bd6e9fd05947",
+   "analysis/fit_stat_model.py": "438723226d3806370be80967e31437904b56fddec8c0993e4450252779baeab2",
    "analysis/card_regression.py": "06dcafc8bbb767a77e056a67ed1e102431854603408fd13b6ea2228e784f7f0c",
    "analysis/card_effects.py": "e821811de8e4dc506322c0be5e88efe0a720d160cdaab943e2eae32b6629738f",
    "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9",
@@ -48,7 +48,7 @@
    "docs/umamusume/grandmasters-independent-training-runs.json": "19cced47c14d5dcabc3e2e39877bf563982b0a8699436aacace5c2e7a48acd23",
    "docs/umamusume/grandmasters-real-runs.json": "547e5dbdac0908b4e72b9eccf36da8a21bb6094bceaf4f60924c50d82839ef26",
    "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
-   "analysis/scenario_calibration.py": "e2a859b214ddb151f400d838348c099dd268dc7abf269e8d6ac65dfdd7f00468"
+   "analysis/scenario_calibration.py": "7b84f6bb6acb1bd8475dd0b415099255277cb5ab577b7d81f849f80754c5e8a5"
   },
   "workbookRuns": {
    "28": 11,
@@ -923,18 +923,18 @@
      53
     ],
     "intercept": [
-     972.6824132609887,
-     212.82547662900112,
-     448.1789038777441,
-     232.50077156652907,
-     374.2622330628703
+     1015.3100935392645,
+     205.53360887535348,
+     437.39025451381326,
+     228.28888405481837,
+     373.3865564498585
     ],
     "perRace": [
-     -10.08423942029395,
-     0.469247562632004,
-     -2.2789230780171033,
-     -0.13855485944688628,
-     -2.814276469709784
+     -9.419528263774506,
+     0.35554243450697987,
+     -2.4471549768482523,
+     -0.204232574038971,
+     -2.827931259517072
     ],
     "focus": {
      "balanced": [
@@ -945,17 +945,26 @@
       0.0
      ],
      "sprint": [
-      35.400019911394025,
-      -59.72751256906768,
-      -0.5331773607447814,
-      51.97112847827167,
-      28.34869829259797
+      -20.15259952142738,
+      -50.2247117685448,
+      13.526647813791433,
+      57.46008266260598,
+      29.48988470741775
      ]
     },
     "runs": {
      "balanced": 8,
      "sprint": 9
-    }
+    },
+    "realRuns": 11,
+    "calibrationLevel": [
+     -82.42828656370054,
+     14.100137771010184,
+     20.86179392357356,
+     8.144442027409294,
+     1.6932782249295335
+    ],
+    "leftOut": []
    }
   }
  },

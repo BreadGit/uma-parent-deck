@@ -4,7 +4,8 @@ A run's card rows are compared with the reference rows the stat model is fitted 
 when it has a reference at the limit break it was run at. Card stats are assumed to follow the model's race
 scaling; card skill points and the Events skill points are tabulated by race count instead. The Events skill
 points also carry the Race Bonus of the decks they were logged with, so the planner can move them to another
-deck's. The Events stats are a line in the race count with an offset per training focus, fitted on every run.
+deck's. The Events stats are a line in the race count with an offset per training focus, fitted on every run, at
+the level of the real runs.
 """
 import collections
 import json
@@ -16,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RUN_FILES = ['docs/umamusume/grandmasters-calibration-runs.json', 'docs/umamusume/grandmasters-independent-training-runs.json']
 REAL_RUN_FILE = 'docs/umamusume/grandmasters-real-runs.json'
 BASE_FOCUS = 'balanced'
+MIN_FOCUS_RUNS = 2
 PUBLIC_ROWS = 'docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json'
 PUBLIC_VIEW = {5: 'grand-masters'}
 FITTED_NO_PAL_VIEW = 'our-grand-concert-no-pal'
@@ -83,8 +85,8 @@ def load_runs(root=ROOT):
 
 def load_event_runs(root=ROOT):
     """
-    Every logged run's Events stats with its scenario, race count and training focus, from the calibration, 53-race
-    and real-run records. A run without a recorded focus counts as Balanced.
+    Every logged run's Events stats with its scenario, race count, training focus and whether it is a real run, from
+    the calibration, 53-race and real-run records. A run without a recorded focus counts as Balanced.
     """
     runs = []
     for name in [*RUN_FILES, REAL_RUN_FILE]:
@@ -92,27 +94,38 @@ def load_event_runs(root=ROOT):
         shared = doc.get('shared', {})
         for run in doc['runs']:
             runs.append(dict(id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
-                             focus=run.get('focus', shared.get('focus', BASE_FOCUS)).lower(), stats=run['events']['stats']))
+                             focus=run.get('focus', shared.get('focus', BASE_FOCUS)).lower(), stats=run['events']['stats'],
+                             real=name == REAL_RUN_FILE))
     return runs
 
 
 def fit_event_stats(runs, scenario_id):
     """
-    The Events stats by race count R and focus f, fitted per stat by least squares over every run of the scenario:
-    intercept + perRace * R + focus[f], with focus[balanced] = 0. R is held to the range of logged race counts.
-    A focus no run used has no entry.
+    The Events stats by race count R and focus f, fitted per stat by least squares over the scenario's runs:
+    intercept + perRace * R + focus[f], with focus[balanced] = 0. When both real and calibration runs are logged,
+    the calibration runs carry a level of their own (`calibrationLevel`), so the intercept is the real runs' level and
+    the focus offsets come from contrasts the real runs show; without real runs under the Balanced focus the two cannot
+    be told apart, and every run shares one level. A focus logged in fewer than MIN_FOCUS_RUNS runs gets no
+    offset and its runs stay out of the fit (`leftOut`). R is held to the range of the fitted runs' race counts.
     """
     runs = [r for r in runs if r['scenarioId'] == scenario_id]
+    counts = {f: sum(r['focus'] == f for r in runs) for f in {r['focus'] for r in runs}}
+    left_out = sorted(r['id'] for r in runs if counts[r['focus']] < MIN_FOCUS_RUNS)
+    runs = [r for r in runs if counts[r['focus']] >= MIN_FOCUS_RUNS]
     focuses = sorted({r['focus'] for r in runs} - {BASE_FOCUS})
     if not any(r['focus'] == BASE_FOCUS for r in runs) or len({r['races'] for r in runs}) < 2:
         raise ValueError(f'scenario {scenario_id} needs Balanced runs and two race counts to fit the Events stats')
-    X = np.array([[1, r['races'], *[r['focus'] == f for f in focuses]] for r in runs], float)
+    design = lambda levels: np.array([[1, r['races'], *[r['focus'] == f for f in focuses], *([not r['real']] if levels else [])] for r in runs], float)
+    X = design(True)
+    two_levels = len({r['real'] for r in runs}) == 2 and np.linalg.matrix_rank(X) == X.shape[1]
+    X = design(two_levels)
     Y = np.array([r['stats'] for r in runs], float)
     coef, *_ = np.linalg.lstsq(X, Y, rcond=None)
     races = [r['races'] for r in runs]
     return dict(races=[min(races), max(races)], intercept=coef[0].tolist(), perRace=coef[1].tolist(),
                 focus={BASE_FOCUS: [0.0] * len(STATS), **{f: coef[2 + i].tolist() for i, f in enumerate(focuses)}},
-                runs={f: sum(r['focus'] == f for r in runs) for f in [BASE_FOCUS, *focuses]})
+                runs={f: counts[f] for f in [BASE_FOCUS, *focuses]}, realRuns=sum(r['real'] for r in runs),
+                calibrationLevel=coef[-1].tolist() if two_levels else [0.0] * len(STATS), leftOut=left_out)
 
 
 def event_stats_at(fit, races, focus):

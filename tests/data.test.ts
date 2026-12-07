@@ -251,7 +251,7 @@ test('model coefficients, reference conditions and observed provenance are usabl
   for (const [id, scenario] of Object.entries(m.scenarios ?? {})) {
     const fit = scenario.eventStats;
     assert.ok(Number.isInteger(fit.races[0]) && fit.races[0] < fit.races[1], `scenario ${id} career stats race range`);
-    for (const values of [fit.intercept, fit.perRace, ...Object.values(fit.focus)]) assert.ok(values.length === STATS.length && values.every(isNum), `scenario ${id} career stats fit`);
+    for (const values of [fit.intercept, fit.perRace, fit.calibrationLevel, ...Object.values(fit.focus)]) assert.ok(values.length === STATS.length && values.every(isNum), `scenario ${id} career stats fit`);
     assert.ok(Object.values(fit.runs).every((n) => Number.isInteger(n) && n > 0) && fit.runs.balanced, `scenario ${id} career stats runs`);
   }
   for (const events of [m, ...Object.values(m.scenarios ?? {})]) {
