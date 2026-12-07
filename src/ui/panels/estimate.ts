@@ -7,11 +7,9 @@ import type { RunPlan } from '../../model/run.ts';
 import { store } from '../context.ts';
 import { openPinkSparks } from '../actions.ts';
 import { TITLE } from '../copy.ts';
-import { blueStatsLabel, estimatedProbability, int, pinkGoalLabel, probability } from '../format.ts';
+import { blueStatsLabel, chanceRange as range, estimatedProbability, int, pinkGoalLabel, probability } from '../format.ts';
 import { about, panel } from '../panel.ts';
 import { tip } from '../tooltip.ts';
-
-const range = (low: number, high: number) => low === high ? probability(low) : `${probability(low)} to ${probability(high)}`;
 
 /** Why the estimate is what it is: an impossibility if there is one, otherwise the weakest requirement. */
 function goalLimits(c: RunPlan): string[] {
