@@ -175,6 +175,7 @@ export interface EventStatFit {
   runs: Partial<Record<Focus, number>>;
   realRuns: number;
   calibrationLevel: StatValues;   // the calibration runs' own level against the real runs'
+  minFocusRuns: number;
   leftOut: string[];
 }
 

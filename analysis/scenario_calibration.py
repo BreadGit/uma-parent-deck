@@ -125,7 +125,7 @@ def fit_event_stats(runs, scenario_id):
     return dict(races=[min(races), max(races)], intercept=coef[0].tolist(), perRace=coef[1].tolist(),
                 focus={BASE_FOCUS: [0.0] * len(STATS), **{f: coef[2 + i].tolist() for i, f in enumerate(focuses)}},
                 runs={f: counts[f] for f in [BASE_FOCUS, *focuses]}, realRuns=sum(r['real'] for r in runs),
-                calibrationLevel=coef[-1].tolist() if two_levels else [0.0] * len(STATS), leftOut=left_out)
+                calibrationLevel=coef[-1].tolist() if two_levels else [0.0] * len(STATS), minFocusRuns=MIN_FOCUS_RUNS, leftOut=left_out)
 
 
 def event_stats_at(fit, races, focus):

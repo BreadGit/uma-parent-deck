@@ -48,7 +48,7 @@
    "docs/umamusume/grandmasters-independent-training-runs.json": "19cced47c14d5dcabc3e2e39877bf563982b0a8699436aacace5c2e7a48acd23",
    "docs/umamusume/grandmasters-real-runs.json": "547e5dbdac0908b4e72b9eccf36da8a21bb6094bceaf4f60924c50d82839ef26",
    "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
-   "analysis/scenario_calibration.py": "7b84f6bb6acb1bd8475dd0b415099255277cb5ab577b7d81f849f80754c5e8a5"
+   "analysis/scenario_calibration.py": "25a4558f052dac7f3288b4f2dc969796d85df4c124010e30c2fddfbea13646b4"
   },
   "workbookRuns": {
    "28": 11,
@@ -964,6 +964,7 @@
      8.144442027409294,
      1.6932782249295335
     ],
+    "minFocusRuns": 2,
     "leftOut": []
    }
   }

@@ -236,8 +236,8 @@ A card row counts only when the card has a reference row at the limit break it w
 - A focus logged in fewer than two runs, Stamina so far, gets no offset of its own: one run cannot
   separate the focus from run-to-run spread, so such runs stay out of the fit until a second one is
   logged (`npm run fit` lists them). Its Events row is the Balanced line times Our Grand Concert's
-  multipliers for that focus. Under Sprint the real runs moved stamina, guts and wit 2.7 to 5.1
-  times as far as Our Grand Concert's Sprint multipliers do, and speed the other way
+  multipliers for that focus. Under Sprint the real runs' offset is several times what Our Grand
+  Concert's Sprint multipliers give, with the other sign in speed
   ([the Events row](#the-events-row)), so the Stamina row is a rough estimate, as the page says.
 - The Events skill points are averaged per race count over the runs whose agenda has no race below
   G1, with those runs' mean deck Race Bonus
@@ -592,12 +592,16 @@ Over the eleven runs the root mean square error by stat and of the total is:
 | After, run left out | 22/29/30/29/9 | 39 |
 | After, setup left out | 40/20/22/28/9 | 37 |
 
-- Before, every Sprint run had too little speed and guts and too much stamina; the mean
-  error was -69/+42/+4/-43/+18. After, it is 0 in every stat in sample, the real runs setting the
-  level, and -15/+2/+2/+1/+1 with each setup left out.
+- Before, every Sprint run had too little speed and guts and too much stamina; over the eleven
+  runs the mean error was -69/+42/+4/-43/+18. After, it is 0 in every stat in sample, the real runs
+  setting the level, and -15/+2/+2/+1/+1 with each setup left out.
 - With both 12-race runs left out, the row at 12 races misses run 9 by -11/+10/-7/+21/+5. The
   change with race count comes mostly from the calibration runs at 9 to 53 races, and the 12-race
   runs agree with it.
+- The two 53-race runs set the far end of the line, though their agendas had G2 and G3 races and
+  their focus was not recorded. Without them the fitted range would end at 28 races, so the row
+  would stop changing there, and guts would rise 2.7 a race instead of falling 0.2, 35 lower at 9
+  races.
 - The calibration runs, with Oguri Cap and other decks, sit -82/+14/+21/+8/+2 from the real runs'
   level at the same race count and focus. Without that term the two groups shared one level, the
   Sprint offset took up their difference, and Sprint got 35 more speed than Balanced.
@@ -607,8 +611,9 @@ Over the eleven runs the root mean square error by stat and of the total is:
   ([real runs](#real-runs)), so a third Balanced run would firm up that level.
 - The Sprint offset the runs fit is -20/-50/+14/+57/+29 on the Balanced line. The real runs with
   one trainee at 21 races differ by -32/-45/+19/+51/+32, Sprint against Balanced. Our Grand
-  Concert's Sprint multipliers move the Balanced row at 21 races by +7/-17/+11/+11/+11: the real
-  runs moved stamina 2.9, guts 5.1, wit 2.7 and power 1.3 times as far, and speed the other way.
+  Concert's Sprint multipliers move the Balanced row at 21 races by +7/-17/+11/+11/+11. The fitted
+  offset is 3.0 times that in stamina, 5.1 in guts, 2.8 in wit and 1.3 in power, and has the other
+  sign in speed.
 - The growth rates: Our Grand Concert's workbook runs favour a factor above zero
   ([workbook run calibration](#workbook-run-calibration)), and the
   [umaguide independent training page](umamusume/refs/umaguide-independent-training.md) says event

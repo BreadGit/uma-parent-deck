@@ -81,13 +81,13 @@ class ScenarioCalibrationTests(unittest.TestCase):
             self.assertAlmostEqual(got, want)
 
     def test_one_level_is_shared_when_no_real_run_used_the_balanced_focus(self):
-        runs = [dict(id='real12', scenarioId=5, races=12, focus='sprint', stats=[900, 150, 430, 280, 360], real=True),
-                dict(id='real21', scenarioId=5, races=21, focus='sprint', stats=[800, 160, 400, 280, 345], real=True),
-                dict(id='calibration9', scenarioId=5, races=9, focus='balanced', stats=[810, 230, 430, 220, 340], real=False),
-                dict(id='calibration28', scenarioId=5, races=28, focus='balanced', stats=[650, 240, 400, 280, 290], real=False)]
+        line = lambda races, focus: [900 - 10 * races + (-30 if focus == 'sprint' else 0), 200, 400, 250 + races, 300]
+        runs = [dict(id=f'real{races}', scenarioId=5, races=races, focus='sprint', stats=line(races, 'sprint'), real=True) for races in (12, 21)]
+        runs += [dict(id=f'calibration{races}', scenarioId=5, races=races, focus='balanced', stats=line(races, 'balanced'), real=False) for races in (9, 28)]
         fit = fit_event_stats(runs, 5)
         self.assertEqual(fit['calibrationLevel'], [0.0] * 5)
-        self.assertTrue(all(abs(v) < 1000 for v in [*fit['intercept'], *fit['focus']['sprint']]))
+        for got, want in zip([*fit['intercept'], *fit['perRace'], *fit['focus']['sprint']], [900, 200, 400, 250, 300, -10, 0, 0, 1, 0, -30, 0, 0, 0, 0]):
+            self.assertAlmostEqual(got, want)
 
     def test_events_stats_need_balanced_runs_at_two_race_counts(self):
         with self.assertRaises(ValueError):
