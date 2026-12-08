@@ -155,7 +155,7 @@ test('Grandmasters career rewards come from its own measurements: stats on the f
   for (const focus of FOCUSES) {
     for (let races = low; races <= high; races++) {
       const offset = fit.focus[focus], balanced = perStat((_, i) => fit.intercept[i]! + fit.perRace[i]! * races);
-      row(races, focus).forEach((v, i) => close(v, Math.max(0, offset ? balanced[i]! + offset[i]! : balanced[i]! * data.model.focus[focus][i]!), `${focus} stat ${i} at ${races} races`));
+      row(races, focus).forEach((v, i) => close(v, Math.max(0, (offset ? balanced[i]! + offset[i]! : balanced[i]! * data.model.focus[focus][i]!) + fit.trainee.withoutTrainee[i]!), `${focus} stat ${i} at ${races} races`));
     }
     assert.deepEqual(row(low - 5, focus), row(low, focus), `${focus} below ${low} races`);
     assert.deepEqual(row(high + 10, focus), row(high, focus), `${focus} above ${high} races`);

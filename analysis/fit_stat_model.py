@@ -5,7 +5,7 @@ Inputs
   docs/umamusume/loopacord-card-data.csv          Loopacord per-card, per-LB card stats (28 G1 races, Grand Concert, Light Hello SSR in deck)
   docs/umamusume/loopacord-independent-training-research.xlsx   run totals used for the event-stat baseline, race scaling, focus modes
   docs/umamusume/fujikiseki-card-table.json       fujikiseki mixed aggregates, retained for inspection but not eligible as known-LB observations
-  data/characters.json                  growth rates of the trainees in the Loopacord runs
+  data/characters.json                  growth rates of the trainees in the Loopacord runs, every trainee's own events
 
 Model (per card, per stat s, at R races and a training focus):
   card[s] = (floor + initial[s] + role[s] * max(0, k_type_role + fitted support-effect contributions)) * raceScale(R)
@@ -13,7 +13,7 @@ Model (per card, per stat s, at R races and a training focus):
   raceScale(R) = (T - R) / (T - 28), T fitted from the 28 vs 23 race decks.
 Event stats (deck independent), in the fitted scenario: eventBase[s] at R races * (1 + growthEffect * growth[s]/100),
 scaled per training focus. In another scenario with logged runs: a line in R per stat with an offset per logged focus
-(scenario_calibration.fit_event_stats), with no growth term.
+and the power of the trainee's own events (scenario_calibration.fit_event_stats), with no growth term.
 """
 import json, collections, hashlib
 import numpy as np
@@ -21,7 +21,7 @@ import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
 from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
-from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, load_event_runs, load_runs, public_link_rows
+from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, load_event_runs, load_runs, public_link_rows, trainee_event_stats
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
 cards = json.load(open(ROOT / 'data/cards.json'))
@@ -180,13 +180,16 @@ for scenario in json.load(open(ROOT / 'data/scenarios.json')):
     result = calibrate(scenario_runs, scenario['id'], link_cards, references, T, RACES_REF,
                        lambda run: deck_race_bonus([(c['id'], c['lb']) for c in run['cards']], card_by_id),
                        public_link_rows(scenario['id'], link_cards))
-    result['eventStats'] = fit_event_stats(event_runs, scenario['id'])
+    result['eventStats'] = fit_event_stats(event_runs, scenario['id'], {c['cardId']: trainee_event_stats(c) for c in chars})
     scenarios[str(scenario['id'])] = result
     fitted = result['eventStats']
     print(f"{scenario['name']} Events stats from " + ', '.join(f'{n} {focus}' for focus, n in fitted['runs'].items())
           + f" runs at {fitted['races'][0]} to {fitted['races'][1]} races:")
     for focus in fitted['focus']:
         print(f'  {focus}: ' + ', '.join(f'{races} races {np.round(event_stats_at(fitted, races, focus)).astype(int).tolist()}' for races in (9, 18, 28, 53)))
+    print(f"  trainee's own events on {', '.join(fitted['trainee']['stats']) or 'no stat'}: "
+          + ', '.join(f'{cid} {np.round(v).astype(int).tolist()}' for cid, v in fitted['trainee']['events'].items())
+          + f"; without a trainee {np.round(fitted['trainee']['withoutTrainee']).astype(int).tolist()}")
     print(f"  calibration runs' level against the real runs {np.round(fitted['calibrationLevel']).astype(int).tolist()}; "
           f"left out, their focus logged in too few runs: {fitted['leftOut'] or 'none'}")
     print(f"{scenario['name']}: card stats x{result['cardStats']:.3f}, card SP by races {({k: round(v, 3) for k, v in result['cardSp'].items()})}, "

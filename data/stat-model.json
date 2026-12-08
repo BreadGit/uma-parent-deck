@@ -39,7 +39,7 @@
    "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
-   "analysis/fit_stat_model.py": "438723226d3806370be80967e31437904b56fddec8c0993e4450252779baeab2",
+   "analysis/fit_stat_model.py": "3d7170523543b784aa9bc4cb203b9a34299346d36ddbc061dcbda1d96f85b22d",
    "analysis/card_regression.py": "06dcafc8bbb767a77e056a67ed1e102431854603408fd13b6ea2228e784f7f0c",
    "analysis/card_effects.py": "e821811de8e4dc506322c0be5e88efe0a720d160cdaab943e2eae32b6629738f",
    "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9",
@@ -48,7 +48,7 @@
    "docs/umamusume/grandmasters-independent-training-runs.json": "19cced47c14d5dcabc3e2e39877bf563982b0a8699436aacace5c2e7a48acd23",
    "docs/umamusume/grandmasters-real-runs.json": "cbb6534816cca2f7318cdd588640f168fc3f87633cbe2945c8b2353581c8c66c",
    "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
-   "analysis/scenario_calibration.py": "25a4558f052dac7f3288b4f2dc969796d85df4c124010e30c2fddfbea13646b4"
+   "analysis/scenario_calibration.py": "f56e7a8be5beb47195561d74c6c3a4a2c827fdbab3938e83f51e2ff4c9f001d9"
   },
   "workbookRuns": {
    "28": 11,
@@ -925,14 +925,14 @@
     "intercept": [
      1017.7885196374617,
      206.6034743202416,
-     429.5736404833835,
+     409.9229607250753,
      229.1638972809667,
      371.5279456193352
     ],
     "perRace": [
      -9.537548554164873,
      0.30459646094087006,
-     -2.07493526111351,
+     -2.4249028916702655,
      -0.2458998705222294,
      -2.739425981873114
     ],
@@ -947,7 +947,7 @@
      "sprint": [
       -23.076283987916383,
       -51.48678247734156,
-      22.747545317220087,
+      15.402567975830397,
       56.427870090634144,
       31.682401812688422
      ]
@@ -960,12 +960,54 @@
     "calibrationLevel": [
      -81.18907351460155,
      14.635070493454332,
-     16.95348690835875,
+     0.12814702920472268,
      8.581948640483532,
      0.7639728096679352
     ],
     "minFocusRuns": 2,
-    "leftOut": []
+    "leftOut": [],
+    "trainee": {
+     "stats": [
+      "power"
+     ],
+     "events": {
+      "100601": [
+       0.0,
+       0.0,
+       47.5,
+       0.0,
+       0.0
+      ],
+      "101401": [
+       0.0,
+       0.0,
+       115.0,
+       0.0,
+       0.0
+      ],
+      "102001": [
+       0.0,
+       0.0,
+       27.0,
+       0.0,
+       0.0
+      ],
+      "106801": [
+       0.0,
+       0.0,
+       10.0,
+       0.0,
+       0.0
+      ]
+     },
+     "withoutTrainee": [
+      0.0,
+      0.0,
+      32.916666666666664,
+      0.0,
+      0.0
+     ]
+    }
    }
   }
  },

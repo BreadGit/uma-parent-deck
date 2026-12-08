@@ -1,4 +1,4 @@
-import { STATS, perStat, type Card, type EventStatFit, type Character, type Focus, type ScenarioModel, type StatModel, type StatValues, type UnlinkedShare } from '../types.ts';
+import { STATS, perStat, type Card, type EventStatFit, type Character, type Focus, type ScenarioModel, type StatIndex, type StatModel, type StatValues, type TraineeEvent, type UnlinkedShare } from '../types.ts';
 import type { Settings } from '../settings.ts';
 import { BLUE_GENERATION_BANDS, SCENARIO_LINK_CHAR } from './rules.ts';
 
@@ -106,23 +106,59 @@ function atRaces(measured: Record<string, number>, races: number): number {
 /** Measured Events rows (the fitted scenario's stats, every scenario's skill points) are read at a race count held to this range, on the line through the nearest measured counts. */
 const eventRaces = (races: number) => Math.max(8, Math.min(40, races));
 
-/** A scenario's fitted Events row at a race count, under a focus its runs used or, for another, Balanced times that focus's multipliers. */
-function fittedEventStats(fit: EventStatFit, races: number, focus: Focus, model: StatModel): StatValues {
+const TRAINEE_EVENT_KINDS: ReadonlySet<TraineeEvent['kind']> = new Set(['story', 'choice']);
+const STAT_REWARDS: Record<string, StatIndex> = { sp: 0, st: 1, po: 2, gu: 3, in: 4 };
+const EVERY_STAT_REWARD = '5s';
+const traineeEventMemo = new WeakMap<Character, StatValues>();
+
+/**
+ * The stats a trainee's own story and choice events give, from each event's top option, the one a run takes unless a
+ * prioritized skill is on another, with the option's outcomes counted as equally likely, as are the amounts of a reward
+ * such as "+5/+20".
+ */
+export function traineeEventStats(trainee: Character): StatValues {
+  const memo = traineeEventMemo.get(trainee);
+  if (memo) return memo;
+  const total: StatValues = [0, 0, 0, 0, 0];
+  for (const event of trainee.events) {
+    const outcomes = TRAINEE_EVENT_KINDS.has(event.kind) ? event.choices[0]?.outcomes ?? [] : [];
+    for (const reward of outcomes.flat()) {
+      const stats: StatIndex[] = reward.t === EVERY_STAT_REWARD ? [0, 1, 2, 3, 4] : reward.t in STAT_REWARDS ? [STAT_REWARDS[reward.t]!] : [];
+      if (!stats.length) continue;
+      const amounts = String(reward.v).split('/').map(Number);
+      for (const i of stats) total[i] += amounts.reduce((a, b) => a + b, 0) / amounts.length / outcomes.length;
+    }
+  }
+  traineeEventMemo.set(trainee, total);
+  return total;
+}
+
+/** What a scenario's Events fit adds for the trainee's own events: her event stats on the fitted stats, or the real runs' mean without a trainee. */
+export function fittedTraineeEvents(fit: EventStatFit, trainee: Character | null): StatValues {
+  if (!trainee) return fit.trainee.withoutTrainee;
+  const own = traineeEventStats(trainee);
+  return perStat((s, i) => (fit.trainee.stats.includes(s) ? own[i] : 0));
+}
+
+/** A scenario's fitted Events row at a race count, under a focus its runs used or, for another, Balanced times that focus's multipliers, with the trainee's own events. */
+function fittedEventStats(fit: EventStatFit, trainee: Character | null, races: number, focus: Focus, model: StatModel): StatValues {
   const held = Math.max(fit.races[0], Math.min(fit.races[1], races));
   const offset = fit.focus[focus];
+  const own = fittedTraineeEvents(fit, trainee);
   return perStat((_, i) => {
     const balanced = fit.intercept[i] + fit.perRace[i] * held;
-    return Math.max(0, offset ? balanced + offset[i] : balanced * model.focus[focus][i]);
+    return Math.max(0, (offset ? balanced + offset[i] : balanced * model.focus[focus][i]) + own[i]);
   });
 }
 
 /**
- * The Events row as the Training Log shows it. A scenario with logged runs uses its fit, which has no growth term; the
- * fitted scenario scales its measured rows by the trainee's growth and the focus multipliers.
+ * The Events row as the Training Log shows it. A scenario with logged runs uses its fit, which has no growth term and
+ * adds the trainee's own events on the stats it fits them on; the fitted scenario scales its measured rows by the
+ * trainee's growth and the focus multipliers.
  */
 export function eventStats(trainee: Character | null, races: number, focus: Focus, model: StatModel, settings: Settings): StatValues {
   const fit = scenarioModel(model, settings.scenarioId)?.eventStats;
-  if (fit) return fittedEventStats(fit, races, focus, model);
+  if (fit) return fittedEventStats(fit, trainee, races, focus, model);
   const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
   const { low, high, weight } = raceSegment(model.eventBase, eventRaces(races));
   return perStat((_, i) => (model.eventBase[low]![i] + (model.eventBase[high]![i] - model.eventBase[low]![i]) * weight)

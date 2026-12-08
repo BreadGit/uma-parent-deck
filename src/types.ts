@@ -177,6 +177,8 @@ export interface EventStatFit {
   calibrationLevel: StatValues;   // the calibration runs' own level against the real runs'
   minFocusRuns: number;
   leftOut: string[];
+  /** The trainee's own event stats the row adds on `stats`: each fitted trainee's, and the real runs' mean for no trainee. */
+  trainee: { stats: Stat[]; events: Record<string, StatValues>; withoutTrainee: StatValues };
 }
 
 /** Measurements of a scenario other than the one the card model is fitted on, from logged runs with a known deck. */

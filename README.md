@@ -18,8 +18,8 @@ The left column is the input flow, the right column the results.
 1. **Inventory**: import screenshots of your support-card list, or set limit breaks in the Card
    ranking table. Rarity-wide ownership assumptions live in Advanced settings.
 2. **Trainee**: her cards are excluded from the deck, her innate and awakening skills count as
-   covered, her aptitudes and events feed the race and skill models, and in Our Grand Concert her
-   growth rates feed the career stats.
+   covered, her aptitudes and events feed the race and skill models, in Grandmasters the power her
+   own events give feeds the career stats, and in Our Grand Concert her growth rates feed them.
 3. **Parent goal**: the blue stats, pink aptitudes and white skill sparks the finished parent must
    have (Required) or would be nice to have (Preferred), with minimum stars.
 4. **Legacy**: the parents' and grandparents' sparks, entered as the game's pre-run screen shows them

@@ -6,6 +6,7 @@ import { isCalendarId, isEvolved, isNormalOrGold, RARITIES, STATS, type AptKey }
 import { raceWinKey } from '../src/model/races.ts';
 import { goalRaceKeys } from '../scripts/event-import.ts';
 import { uniqueExtras } from '../src/model/support-effects.ts';
+import { fittedTraineeEvents, traineeEventStats } from '../src/model/stats.ts';
 import { RACES_REFERENCE } from '../src/settings.ts';
 import fixtureJson from '../data/unique-extras-fixture.json' with { type: 'json' };
 import ratingsJson from '../data/skill-ratings.json' with { type: 'json' };
@@ -253,6 +254,12 @@ test('model coefficients, reference conditions and observed provenance are usabl
     assert.ok(Number.isInteger(fit.races[0]) && fit.races[0] < fit.races[1], `scenario ${id} career stats race range`);
     for (const values of [fit.intercept, fit.perRace, fit.calibrationLevel, ...Object.values(fit.focus)]) assert.ok(values.length === STATS.length && values.every(isNum), `scenario ${id} career stats fit`);
     assert.ok(Object.values(fit.runs).every((n) => Number.isInteger(n) && n >= fit.minFocusRuns) && fit.runs.balanced && fit.minFocusRuns >= 1, `scenario ${id} career stats runs`);
+    assert.ok(fit.trainee.stats.every((s) => STATS.includes(s)) && fit.trainee.withoutTrainee.length === STATS.length && fit.trainee.withoutTrainee.every(isNum), `scenario ${id} trainee events`);
+    for (const trainee of data.characters) assert.ok(traineeEventStats(trainee).every(Number.isFinite), `${trainee.name} ${trainee.title}: her own events read as stats`);
+    for (const [cardId, events] of Object.entries(fit.trainee.events)) {
+      const trainee = must(data.charByCardId.get(Number(cardId)), `scenario ${id} fitted trainee ${cardId}`);
+      fittedTraineeEvents(fit, trainee).forEach((v, i) => assert.ok(Math.abs(v - events[i]!) < 1e-9, `${trainee.name} stat ${i}: the planner reads ${v} of her events where the fit took ${events[i]}`));
+    }
   }
   for (const events of [m, ...Object.values(m.scenarios ?? {})]) {
     assert.deepEqual(Object.keys(events.eventSpRaceBonus.reference).sort(), Object.keys(events.eventSp).sort(), 'each career SP row records its decks\' Race Bonus');

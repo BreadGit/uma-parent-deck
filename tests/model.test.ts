@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, isValidSetting, SETTING_SPEC, type Settings } from '../src/settings.ts';
-import { cardContribution, modelContribution, predictDeck, raceBonusSp, raceScale } from '../src/model/stats.ts';
+import { cardContribution, modelContribution, predictDeck, raceBonusSp, raceScale, traineeEventStats } from '../src/model/stats.ts';
 import { EFFECT, passives, uniqueExtras, uniqueUnlocked } from '../src/model/support-effects.ts';
-import { isGold, isNormal, isNormalOrGold, STATS, type Card, type Race, type Skill, type StatModel, type StatValues } from '../src/types.ts';
+import { isGold, isNormal, isNormalOrGold, STATS, type Card, type Character, type Race, type Skill, type StatModel, type StatValues } from '../src/types.ts';
 import { resolveTarget, cardSourcesForTarget, chainPaths, chainReach, combineSources, endsChain, eventKeyOf, isEventSource, resolveEventSources, isCircle, isDebuff, isWhite, nestedReaches, eventSources, expectedHints, goldRollChance, lineageFromSides, lineageFromTotals, lineageSparks, pruneConflicts, sanitizeLineage, scenarioOptions, sparkChance, withLineageCopies, withLineageStars, type ChainRef, type EventSource, type SkillSource, type Target } from '../src/model/sparks.ts';
 import { buildDeck, describeDeck, evaluate, makeCtx, purchaseCoverage, rankCards, traineeCoverage, wishlistCandidates, type Ctx } from '../src/model/deck.ts';
 import { baseWinChance, buildSchedule, expectedFansBefore, goalRaces, rawWinScore, scheduleSummary, traineeAptitudes, winChance, type Aptitudes } from '../src/model/races.ts';
@@ -101,6 +101,19 @@ test('prediction: in Our Grand Concert focus multiplies the split and growth rai
   }
   const penalised = predictDeck(deck, grown, 20, 'balanced', 2, data.model, { ...settings, lossPenalty: 50 });
   balanced.mean.forEach((v, i) => assert.ok(Math.abs(v - penalised.mean[i]! - 100 / 5) < 1e-9, 'each expected loss removes lossPenalty points spread over five stats'));
+});
+
+test('a trainee\'s event stats take each story and choice event\'s top option, its outcomes and a reward\'s amounts equally likely, as the fit reads them', () => {
+  const r = (t: string, v: string) => ({ t, v });
+  const events: Character['events'] = [
+    { kind: 'story', index: 1, choices: [{ outcomes: [[r('po', '+10'), r('5s', '+5')], [r('po', '+30'), r('pt', '+20'), { t: 'rr', v: [1, 5] as unknown as string, d: 'goal_g1' as unknown as number }]] }] },
+    { kind: 'choice', index: 1, choices: [{ outcomes: [[r('sp', '+5/+20'), r('en', '-10')]] }, { outcomes: [[r('in', '+50')]] }] },
+    { kind: 'choice', index: 2, choices: [{ outcomes: [[]] }, { outcomes: [[r('st', '+50')]] }] },
+    { kind: 'outing', index: 1, choices: [{ outcomes: [[r('gu', '+10')]] }] },
+    { kind: 'secret', index: 1, choices: [{ outcomes: [[r('gu', '+20')]] }] },
+    { kind: 'story', index: 2, choices: [] },
+  ];
+  assert.deepEqual(traineeEventStats({ ...characters[0]!, events }), [2.5 + 12.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5], 'the case analysis/test_scenario_calibration.py gives the fit');
 });
 
 test('event interpolation uses its measured race counts rather than fixed 23/28 anchors', () => {
