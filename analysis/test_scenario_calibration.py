@@ -117,15 +117,13 @@ class ScenarioCalibrationTests(unittest.TestCase):
 
     def test_the_trainees_own_power_predicts_each_trainees_runs_left_out_of_the_fit(self):
         characters = {c['cardId']: c for c in json.loads((ROOT / 'data/characters.json').read_text())}
-        runs = [r for r in load_event_runs() if r['scenarioId'] in (5, None)]
-        for r in runs:
-            r['scenarioId'] = 5
+        runs = [r for r in load_event_runs() if r['scenarioId'] == 5]
         own = {cid: trainee_event_stats(characters[cid]) for cid in {r['traineeCardId'] for r in runs}}
         self.assertEqual(len(own), 4)
 
         def power_errors(trainee, with_events):
             fit = fit_event_stats([r for r in runs if r['traineeCardId'] != trainee], 5, own if with_events else None)
-            offset = [own[trainee][2] if with_events else 0, fit['trainee']['withoutTrainee'][2]][0 if with_events else 1]
+            offset = own[trainee][2] if with_events else fit['trainee']['withoutTrainee'][2]
             level = lambda r: 0 if r['real'] else fit['calibrationLevel'][2]
             return [fit['intercept'][2] + fit['perRace'][2] * min(max(r['races'], fit['races'][0]), fit['races'][1]) + fit['focus'][r['focus']][2]
                     + offset + level(r) - r['stats'][2] for r in runs if r['traineeCardId'] == trainee]

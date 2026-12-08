@@ -629,7 +629,8 @@ the real runs' mean, 33. The term rests on these assumptions:
   out.
 
 Only power takes the term. Applied to every stat, the same events predict the left-out trainees'
-runs worse in stamina and wit (the last rows of the second table): Kitasan Black's give 18 more
+runs better in speed, guts and the total, but worse in stamina and wit (the last rows of the second
+table), and the term is kept only on stats it predicts no worse: Kitasan Black's give 18 more
 speed and 18 more stamina than Seiun Sky's, where run 10 logged 1 more speed and 6 less stamina
 than the four Sprint runs with Seiun Sky it repeats, and El Condor Pasa's give 22 less wit, where
 run 12 logged the 345 wit of the five Sprint rows with this deck at 21 and 22 races. So a trainee
@@ -680,8 +681,12 @@ final stats by stat, with and without the trainee term and with the term on ever
   in the final stat, against 90 and 99 without the term, and run 10 by 4 and 13, against 23 and 14.
   Oguri Cap's calibration runs, left out, cannot carry their own level, and miss power by 37 in
   the Events row against 41.
+- With each trainee left out, the Events row total's error rises from 39 to 41: Seiun Sky's runs,
+  left out, are predicted with too little speed, and without the term the excess power predicted
+  for them offset part of that in the total.
 - By race count, with each run left out, power's error in the Events row is 6 at 12 races (runs 9
-  and 11), against 2 without the term; 33 at 21 and 22 races, against 34; 34 at 24 races, against
+  and 11), against 2 without the term, and 6 against 4 in the final stat, the one race count where
+  it is worse; 33 at 21 and 22 races, against 34; 34 at 24 races, against
   43; and 0 at 28 races, against 90. In sample the term lowers Seiun Sky's Sprint power by 4 at 12
   races, 7 at 21 and 8 at 24, and leaves the Balanced runs' unchanged: without it, El Condor Pasa's
   run at 28 races pulled the Sprint line up, which the 12-race runs happened to match.
