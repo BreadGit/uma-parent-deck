@@ -76,7 +76,7 @@ export function renderPrediction(c: RunPlan) {
     <div class="stats">
       <div class="stat outcome">
         <div class="outcome-item"><div class="stat-k">SS or better${tip("Chance the final rank is SS or above, which improves white spark star odds. An estimate: the rank score is the game's stat table plus estimated skill terms, and its spread comes from the fitted stat model.")}</div><div class="stat-v">${pill(estimatedProbability(c.rank.pSS))}</div></div>
-        <div class="outcome-item"><div class="stat-k">${LABEL.rankScore}${tip(`Overall rating may shift depending on the skills you buy. Bought skills count at ${pct(store.settings.skillRatingShare)} of the best case, which spends all estimated SP on the skills that add the most rating per SP. Change the share in ${TITLE.advanced} under ${LABEL.rankScore}, ${LABEL.skillRatingShare}.`)}</div><div class="stat-v">${num(c.rank.score)} <span class="sd">±${num(c.rank.sd)}</span></div></div>
+        <div class="outcome-item"><div class="stat-k">${LABEL.rankScore}${tip(`Overall rating may shift depending on the skills you buy. Bought skills count at ${pct(store.settings.skillRatingShare)} of the best case, which spends all estimated SP on the skills that add the most rating per SP. Change that share in ${TITLE.advanced} under ${LABEL.rankScore}, ${LABEL.skillRatingShare}.`)}</div><div class="stat-v">${num(c.rank.score)} <span class="sd">±${num(c.rank.sd)}</span></div></div>
         <div class="outcome-item"><div class="stat-k">Estimated SP</div><div class="stat-v">${num(p.sp)}</div></div>
       </div>
       ${perStat((s, i) => html`

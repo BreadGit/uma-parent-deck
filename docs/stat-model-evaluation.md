@@ -783,8 +783,8 @@ The upper concave envelope allows inefficient upgrades to be skipped and include
 costs when an upgrade is worth buying. Each availability outcome scales the curve's spending
 capacity by its probability. The estimator spends on the highest marginal rating per SP first.
 
-The rating counts the bought skills at a share of that best case, the Share of best-case skill
-rating setting (`skillRatingShare` in `src/settings.ts`); the unique skill is not scaled. Its
+The rating counts the bought skills at a share of that best case, the Skill buying efficiency
+setting (`skillRatingShare` in `src/settings.ts`); the unique skill is not scaled. Its
 default is the mean, as a whole percentage, of what the user's real runs that bought skills got:
 each run's logged rating less its stat score and unique skill, over the best case the estimate buys
 for its setup and prioritized list (`replayReal` in `tests/calibration.test.ts`). Through run 11
