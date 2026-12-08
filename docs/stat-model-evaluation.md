@@ -252,7 +252,7 @@ accuracy estimate for a new deck or trainee. The Our Grand Concert run is not us
 
 ### Real runs
 
-Eleven runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
+Twelve runs that were not part of any fit: another trainee (Seiun Sky at 4★, front runner) and 21
 logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Runs 1 to 4 share a deck with
 two of the calibration deck's cards (Agnes Digital and Progenitors and Guides) and 25% Race Bonus.
 Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
@@ -261,7 +261,8 @@ Run 8 repeated run 4.
 Run 9 used the first deck with the game's default agenda of eight G1 races, 12 logged, and bought no skills.
 Run 10 used the first deck with a third trainee (Kitasan Black at 3★, front runner) on 17 G1 races and one G2, 22 logged.
 Run 11 repeated run 9 and bought skills.
-Runs 1 to 3, 5 to 7 and 9 to 11 used the Sprint focus and runs 4 and 8 the Balanced focus. The Predicted columns are the current model's, which
+Run 12 used the first deck with a fourth trainee (El Condor Pasa at 4★, pace chaser) on 22 G1 races, one G2 and one G3, 28 logged.
+Runs 1 to 3, 5 to 7 and 9 to 12 used the Sprint focus and runs 4 and 8 the Balanced focus. The Predicted columns are the current model's, which
 `tests/calibration.test.ts` reproduces from the record. The prediction made before run 1 had no
 Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The parents' blue sparks
 given to the planner match their screenshots.
@@ -365,10 +366,38 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Fans | 551,875 | 549,764 (+0.4%) |
 | Rating | 17,248 ± 508 | 17,949 (-3.9%) |
 
+| | Predicted, El Condor Pasa | Run 12 |
+|---|---|---|
+| Logged races, wins | 28, 27.8 | 28, 27 |
+| Final stats | 1242/560/1111/680/599 | 1272/517/1184/646/625 (-1.2%) |
+| Card rows, summed | 347/236/493/255/175 | 349/237/491/260/173 (-0.3%) |
+| Events row | 653/219/394/291/310 | 703/153/472/270/345 (-3.9%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 192/38/127/6/0 (-4.7%) |
+| Stat cap increases | 64/12/42/0/0 | 69/16/47/0/8 |
+| Card skill points | 1,181 | 1,120 (+5.4%) |
+| Events skill points | 1,954 | 1,960 (-0.3%) |
+| Skill points | 3,135 | 3,080 (+1.8%) |
+| Fans | 576,148 | 570,443 (+1.0%) |
+| Rating | 16,462 ± 500 | 17,437 (-5.6%) |
+
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 and 10, 3.5% low in run 3,
+in all twelve. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9, 10 and 12, 3.5% low in run 3,
 4.3% low in run 7 and 3.2% low in run 11, and 1.1% below the mean of the three Sprint runs with the first deck.
 
+- Run 12 tested the high end of the race count with a fourth trainee: El Condor Pasa as a pace
+  chaser on 22 G1 races, six of them on dirt, a G2 and a G3, 28 logged. The final stat total is
+  1.2% low, the fans 1.0% high and the skill points 1.8% high. Power is 73 below the log, 3.0
+  predicted standard deviations (1,111 ± 24 against 1,184), and stamina 43 above. The Events row
+  is 3.9% low, and 5.0% low before the focus multipliers (1,845 against 1,943), with speed 50 and
+  power 78 below the log and stamina 66 above: the logged row holds the least speed, 703, and the
+  most power, 472, of the twelve runs. The test holds a run over 24 races to 3.5 standard
+  deviations on a final stat and to the marks of a run under 18 races on the Events row.
+- Run 12's Events skill points are 0.3% low: from 21 to 28 races the log gives 45.0 a race before
+  the bonus, against the rule's 45.3.
+- Run 12 is rated 17,437 against 16,462 ± 500 predicted, 2.0 standard deviations low. The stat
+  score is 576 above the predicted 10,997, the unique skill at Lvl 5 is worth 850 against 765, and
+  the 21 other skills are worth 5,014 for 3,049 skill points, 1.64 a point, against 4,700
+  predicted.
 - Run 11 repeated run 9 and the Events row's shortfall at 12 races repeated: 2,145 logged against
   2,005, 6.5% low, and 7.6% low before the focus multipliers, where run 9 was 5.3% low. The two
   logged rows average 897/150/428/282/364 against the predicted 778/212/421/220/374: speed 119

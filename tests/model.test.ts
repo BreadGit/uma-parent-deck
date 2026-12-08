@@ -908,7 +908,7 @@ test('settings at the ends of their accepted ranges keep every chance a probabil
 });
 
 test('each real run\'s Training Log rows add up to its logged stats and skill points', () => {
-  assert.equal(realRuns.runs.length, 11);
+  assert.equal(realRuns.runs.length, 12);
   for (const run of realRuns.runs) {
     const setup = realSetup(run.setupId);
     const trainee = must(data.characters.find((c) => c.cardId === setup.traineeCardId), `${run.id} trainee`);
