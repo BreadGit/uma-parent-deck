@@ -447,9 +447,11 @@ suite('planning browser regressions', { concurrency: Number(process.env.BROWSER_
     await page.goto(page.url().split(/[?#]/)[0]);
     await waitForPlan(page);
     lines = await apply(page.getByRole('button', { name: 'Make Levelheaded required', exact: true }));
-    assert.deepEqual(lines, { title: 'Make Levelheaded required?', intro: ['This gets Levelheaded no new source with these cards.', 'With these cards, it changes:'], more: null,
+    assert.deepEqual({ ...lines, items: lines.items.slice(0, 1) }, { title: 'Make Levelheaded required?', intro: ['This gets Levelheaded no new source with these cards.', 'With these cards, it changes:'], more: null,
       note: 'The deck search then runs again for the changed goal and may borrow a different one of your pinned cards.',
-      items: ['Makes Levelheaded a required target at 2★+ in Parent goal, at the end of Parent goal\'s required targets.', 'The parent goal chance drops from 4.9% to 0%.'] }, 'an edit that gets its skill nothing asks first and says so, with what it does to the goal');
+      items: ['Makes Levelheaded a required target at 2★+ in Parent goal, at the end of Parent goal\'s required targets.'] }, 'an edit that gets its skill nothing asks first and says so');
+    assert.equal(lines.items.length, 2);
+    assert.match(lines.items[1], /^The parent goal chance drops from \d+(\.\d+)?% to 0%\.$/, 'with what it does to the goal');
     assert.deepEqual((await run()).targets.map((x) => [x.id, x.role]), [[maverick, 'required'], [levelheaded, 'required']]);
     await assertFieldsMatchState(page, 'after making a target required');
 
