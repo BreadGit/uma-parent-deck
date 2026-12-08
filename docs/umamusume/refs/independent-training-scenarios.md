@@ -277,7 +277,7 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 
 ## Real runs: another trainee and deck at 21 races
 
-Eleven runs made to train a parent, recorded in
+Twelve runs made to train a parent, recorded in
 [grandmasters-real-runs.json](../grandmasters-real-runs.json): Seiun Sky [Reeling in the Big One] at
 4★ as a front runner in runs 1 to 9 and 11, with the same parents in each. Runs 1 to 4 used a deck with
 Progenitors and Guides at limit break 0 and 25% Race Bonus; run 5 kept that card and the borrowed
@@ -291,10 +291,13 @@ Run 9 used the first deck with the game's default agenda of eight G1 races and b
 Run 10 used the first deck with Kitasan Black [Gilded Shrine to Glory] at 3★ as a front runner, on
 17 G1 races and one G2 ([run 10](#run-10-another-trainee)).
 Run 11 repeated run 9 and bought skills ([run 11](#run-11-the-default-agenda-repeated-with-skills-bought)).
-Runs 1 to 3, 5 to 7 and 9 to 11 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
+Run 12 used the first deck with El Condor Pasa [El☆Número 1] at 4★ as a pace chaser, on 22 G1
+races, one G2 and one G3 ([run 12](#run-12-a-pace-chaser-on-28-races)).
+Runs 1 to 3, 5 to 7 and 9 to 12 used the Sprint focus and runs 4 and 8 the Balanced focus. Runs 1 to 5, 7
 and 8 entered 17 G1 races and logged 21 races each. Runs 1, 2, 4, 5 and 7 won all 21; run 3 was
 second in the Yasuda Kinen and run 8 in the Mile Championship. Runs 9 and 11 logged 12 races each and won all.
-Run 10 logged 22 races and was second in the Classic Mile Championship.
+Run 10 logged 22 races and was second in the Classic Mile Championship. Run 12 logged 28 races and
+was second in the same race.
 
 | | Run 1 | Run 2 | Run 3 | Run 4 |
 |---|---|---|---|---|
@@ -621,12 +624,67 @@ logged and all won. This run bought skills.
 - The Inspiration line is 15, 4 and 7 below run 9's in speed, stamina and power. Medium stayed A
   and no Aptitude Sparks activated, where run 9's rose to S.
 - The rating is the stat score of the final stats, 14,528, plus 850 for the unique skill at Lvl 5
-  and 5,594 for the 21 other skills on the Skills tab. It is the highest of the eleven runs: the
+  and 5,594 for the 21 other skills on the Skills tab. It is the highest of the twelve runs: the
   stat score is 91 above run 9's, and the runs at 21 to 24 races rated 17,732 to 19,034.
 - The Learn screen showed 1 skill point left after buying, with Lights of Vaudeville at 160,
   Victory Cheer! at 160 and Barcarole of Blessings at 130 not bought.
 - Wet Conditions ○ got no hint, as in run 9. Winter Runner ○, hinted by the Inspiration at level
   2 and bought, is in no other real run's hints.
+
+### Run 12: a pace chaser on 28 races
+
+The first deck, the Sprint focus and the same parents with El Condor Pasa [El☆Número 1] at 4★,
+run as a pace chaser; her growth rates are speed 20% and wit 10%. The agenda is 22 G1 races, six
+of them on dirt, with Kyodo News Hai, a G3, and Mainichi Okan, a G2, among her career goals: 28
+races logged. The run was second in the Classic Mile Championship, on heavy ground, and won the
+other 27.
+
+| | Run 12 |
+|---|---|
+| Final stats | 1272/517/1184/646/625 |
+| Skill points | 3,080 |
+| Fans | 570,443 |
+| Rank, rating | S+, 17,437 |
+| Shinko Windy [Onwards, Demon Queen Lackeys!], LB4 | 65/21/61/108/21, 162 |
+| Mihono Bourbon [Pal-Assisted Training], LB4 | 21/54/112/21/21, 162 |
+| Agnes Digital [Digital's Recharge Station], LB4 | 23/54/119/23/23, 234 |
+| Maruzensky [Sentimental Flare ♪], LB4 | 98/25/63/25/25, 182 |
+| Progenitors and Guides [Chasing Eternal Glory], LB0 | 37/31/61/31/31, 209 |
+| Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪], LB4, borrowed | 105/52/75/52/52, 171 |
+| Card rows, summed | 349/237/491/260/173, 1,120 |
+| Events row | 703/153/472/270/345, 1,960 |
+| Inspiration line | 192/38/127/6/0 |
+| Stat cap increases | 69/16/47/0/8 |
+| Conditions | Pure Passion: Progenitors and Guides (removed), Skin Outbreak (removed), Practice Perfect ○ |
+
+- The card rows, summed, are 37/23/54/26/17 below run 6's at 24 races and 51/35/74/38/25 below
+  run 1's at 21, and the card skill points, 1,120, are 145 below run 6's.
+- The Events row totals 1,943, inside the 1,925 to 2,009 of the runs at 21 to 24 races. Its
+  speed, 703, is the lowest of the twelve runs (776 to 907 in the others) and its power, 472, the
+  highest (355 to 430); guts and wit are within 2 of the mean of the five Sprint rows with this
+  deck at 21 and 22 races, 785/170/400/272/345.
+- The Events row's skill points, 1,960, are 259 above run 6's at 24 races
+  ([Race Bonus and the Events skill points](#race-bonus-and-the-events-skill-points)).
+- The fans, 570,443, are below run 6's 599,698 with four more races logged: the agenda holds a G3,
+  a G2 and six dirt G1 races, and the run lost one G1.
+- Long rose from B to A and Front from E to D, and Aptitude Sparks activated in the Junior Year.
+  The guts Inspiration gain of 6 came with no cap increase.
+- The rating is the stat score of the final stats, 11,573, plus 850 for the unique skill at Lvl 5
+  and 5,014 for the 21 other skills on the Skills tab. S+ ends at 17,499, 62 above it.
+- The Learn screen showed 3,080 skill points before buying and 31 after, and its list was
+  captured to the end before buying: 57 skills below the unique skill. The 21 bought skills cost
+  the 3,049 spent at the listed prices. Seven were bought on to ◎, and the ◎ step cost the ◎
+  skill's price in `data/skills.json` at the hint level of the ○: 99 for Standard Distance and
+  Competitive Spirit at level 1, 77 for Firm Conditions and Medium Straightaways at level 3, 66
+  for Wet Conditions and 84 each for Front Runner Straightaways and Front Runner Corners at max.
+- The Learn screen shows the sum of a skill's hint levels, capped at max: Wet Conditions ○ at max
+  from levels 4 and 1, Front Runner Straightaways ○ at max from 3, 1 and 1, and Front Runner
+  Corners ○ at max from 4 and 1.
+- A gold skill's listed price holds its lower skill at that skill's own hint level: Divine Speed
+  at 340 is 140, its 200 at a level 3 hint, plus High Speed at 200 with no hint, and Wisdom of the
+  Sun at 320 is 140 plus Sun's Blessing at 180 with a level 1 hint.
+- Calm and Collected and Clairvoyance, two of the skills from the trainee's potential levels,
+  carry an Evo mark on the Learn screen, Clairvoyance with a "Ready to evolve!" label; neither was bought.
 
 ## Unique skill level and the rating
 
@@ -646,7 +704,7 @@ rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that
 - With the unique skill at its logged level and each bought skill's top form rated for the logged
   aptitudes ([the game's values](skill-evaluation.md#umamusuwikis-skill-values)), every real run's
   logged rating is exactly the stat score, the unique skill and the bought skills' ratings. Run 9
-  bought none and its rating is the first two alone. The other ten all
+  bought none and its rating is the first two alone. The other eleven all
   bought Divine Speed and a goddess's gold skill (Wisdom of the Sun, or Wisdom of the Sea in run 7),
   633 each, and runs 3, 4 and 11 hold the evolved skill
   Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Run 10
@@ -677,6 +735,7 @@ break 4. Race counts are as logged and include the three scenario races.
 | Real run 9 | Grandmasters | 12 | 25% | 1,087 |
 | Real run 10, another trainee | Grandmasters | 22 | 25% | 1,561 |
 | Real run 11 | Grandmasters | 12 | 25% | 1,167 |
+| Real run 12, another trainee, with a G2 and a G3 | Grandmasters | 28 | 25% | 1,960 |
 | Fan runs 1 and 2, with G2 and G3 races | Grandmasters | 53 | 65% | 3,654 and 3,700 |
 
 The workbook's sample deck is pictured on its Race Schedule sheet: Matikanefukukitaru [Touching
@@ -703,12 +762,18 @@ alone gives the amount a race gives before the bonus:
   12 races, 80 apart, and a standard deviation of 29 among the six at 21 put about 4 either side
   of the 39.0. From 12 to 24 races the real runs give 47.8 a race, 38.3 before the bonus. Run 9
   alone gave 53.2 a race, 42.6 before the bonus.
+- Grandmasters, real run 12 and real runs 1 to 4, 7 and 8, 21 to 28 races at 25%: 56.3 a race,
+  45.0 before the bonus. The deck, parents and player are the same; the trainee differs, and the
+  seven added races include a G3 and a G2. From the two runs at 12 races to run 12 the log gives
+  52.1 a race, 41.7 before the bonus.
 
 Pairs at one race count with different Race Bonus, against what 44 to 46 a race predicts:
 
 - Calibration runs 1 and 2: 3 points more, 28 more logged; the reading gives 38.
 - Calibration run 6 against the workbook's 28-race schedule: 22 points less, 322 fewer; the reading
   gives 271.
+- Calibration run 1 against real run 12, both at 28 races: 10 points less, 126 fewer; the reading
+  gives 123 to 129. The trainee, deck, agenda and player differ.
 - The real runs against the Grandmasters baseline at 21 races, 1,659, interpolated between run 3
   (35%) and the mean of runs 1 and 2 (36.5%): 10 to 11.5 points less, 60, 114 and 110 fewer; the reading
   gives 101.

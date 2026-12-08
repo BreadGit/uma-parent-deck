@@ -287,7 +287,7 @@ Concert run is not used in any fit.
 
 ### Real runs
 
-Eleven runs with another trainee (Seiun Sky at 4★, front runner) and 21
+Twelve runs with another trainee (Seiun Sky at 4★, front runner) and 21
 logged races, 24 in run 6 ([the record](umamusume/grandmasters-real-runs.json)). Their Events stats
 are part of the Grandmasters career stats fit ([scenario calibration](#scenario-calibration)), so
 the Events rows below are in-sample; [the Events row](#the-events-row) gives each run's error with
@@ -300,7 +300,8 @@ Run 8 repeated run 4.
 Run 9 used the first deck with the game's default agenda of eight G1 races, 12 logged, and bought no skills.
 Run 10 used the first deck with a third trainee (Kitasan Black at 3★, front runner) on 17 G1 races and one G2, 22 logged.
 Run 11 repeated run 9 and bought skills.
-Runs 1 to 3, 5 to 7 and 9 to 11 used the Sprint focus and runs 4 and 8 the Balanced focus. The Predicted columns are the current model's, which
+Run 12 used the first deck with a fourth trainee (El Condor Pasa at 4★, pace chaser) on 22 G1 races, one G2 and one G3, 28 logged.
+Runs 1 to 3, 5 to 7 and 9 to 12 used the Sprint focus and runs 4 and 8 the Balanced focus. The Predicted columns are the current model's, which
 `tests/calibration.test.ts` reproduces from the record. The prediction made before run 1 had no
 Race Bonus rule and gave 1,659 Events skill points and 2,943 skill points. The parents' blue sparks
 given to the planner match their screenshots, and the replay enters the skill sparks of both
@@ -409,10 +410,40 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Fans | 551,875 | 549,764 (+0.4%) |
 | Rating | 18,069 ± 511 | 17,949 (+0.7%) |
 
+| | Predicted, El Condor Pasa | Run 12 |
+|---|---|---|
+| Logged races, wins | 28, 27.8 | 28, 27 |
+| Final stats | 1279/524/1097/655/609 | 1272/517/1184/646/625 (-1.9%) |
+| Card rows, summed | 347/236/493/255/175 | 349/237/491/260/173 (-0.3%) |
+| Events row | 728/164/394/279/327 | 703/153/472/270/345 (-2.6%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 192/38/127/6/0 (-4.7%) |
+| Stat cap increases | 64/12/42/0/0 | 69/16/47/0/8 |
+| Card skill points | 1,181 | 1,120 (+5.4%) |
+| Events skill points | 1,954 | 1,960 (-0.3%) |
+| Skill points | 3,135 | 3,080 (+1.8%) |
+| Fans | 576,148 | 570,443 (+1.0%) |
+| Rating | 17,221 ± 499 | 17,437 (-1.2%) |
+
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in all eleven. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9 and 10, 3.5% low in run 3,
+in all twelve. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9, 10 and 12, 3.5% low in run 3,
 4.3% low in run 7 and 3.2% low in run 11, and 1.1% below the mean of the three Sprint runs with the first deck.
 
+- Run 12 tested the high end of the race count with a fourth trainee: El Condor Pasa as a pace
+  chaser on 22 G1 races, six of them on dirt, a G2 and a G3, 28 logged. Before the run entered the
+  fit the model gave final stats of 1280/525/1085/656/606, an Events row of 731/165/382/280/324
+  and a rating of 17,168 ± 498: speed, stamina and guts within 10 of the log, wit 19 below and
+  power 99 below, 4.1 predicted standard deviations. With the run in the fit power is 87 below
+  (1,097 ± 24 against 1,184), 3.6 standard deviations, all of it in the Events row: 394 against
+  the 472 logged, the most power of the twelve rows, where the card rows are within 5 a stat. The
+  test holds this run's power to 4 standard deviations on the final stat and to 95 on the Events
+  row.
+- Her own events may account for the power, which is not tested: the stat rewards of a trainee's
+  events in `data/characters.json`, averaged over each event's choices, hold 111 power for El
+  Condor Pasa, 51 for Seiun Sky and 39 for Kitasan Black, and the model does not read them.
+- Run 12's skill points are 1.8% high, its Events skill points 0.3% low and its fans 1.0% high.
+- Run 12 is rated 17,437 against 17,221 ± 499 predicted, 0.4 standard deviations low. The stat
+  score is 506 above the predicted 11,067, and the 21 other skills are worth 5,014 against 5,304
+  predicted, 0.91 of the best case for the setup.
 - Run 11 repeated run 9. The two Events rows average 897/150/428/282/364; the career stats give
   882/160/422/283/369 at 12 races under Sprint, and 876/163/419/284/371 with both runs left out of
   the fit ([the Events row](#the-events-row)). The test holds a run under 18 races to 5% on Events

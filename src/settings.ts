@@ -53,7 +53,7 @@ export interface Settings {
  * user's Grandmasters runs that bought skills: their count, mean and range, rounded to whole percentages.
  * calibration.test.ts recomputes it.
  */
-export const SKILL_RATING_SHARE_RECORD = { runs: 10, mean: 0.96, low: 0.86, high: 1.1 } as const;
+export const SKILL_RATING_SHARE_RECORD = { runs: 11, mean: 0.96, low: 0.86, high: 1.1 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   goalTieTolerance: 0.02,
