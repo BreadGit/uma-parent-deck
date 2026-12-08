@@ -63,9 +63,10 @@ const picker = () => html`
 export function renderTrainee(c: RunPlan) {
   const actions = c.trainee ? html`<button class="small" data-action="clear-trainee" @click=${() => pickTrainee(null)}>Change</button>` : nothing;
   const fit = scenarioModel(data.model, store.settings.scenarioId)?.eventStats;
-  const ownEvents = fit?.trainee.stats.length ? `, and the ${fit.trainee.stats.join(' and ')} her own story and choice events give feeds the stat model` : '';
-  const tipText = `The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, and ${!fit
-    ? 'her growth rates and aptitudes feed the stat and race models.'
-    : `her aptitudes feed the race model${ownEvents}. Her growth rates leave the estimate for ${SCENARIO_NAME[store.settings.scenarioId] ?? 'this scenario'} unchanged: a logged run with another trainee showed no sign of them.`}`;
+  const ownEvents = fit?.trainee.stats.length ? `her aptitudes feed the race model, and the ${fit.trainee.stats.join(' and ')} her own story and choice events give feeds the stat model` : 'and her aptitudes feed the race model';
+  const trainees = fit ? Object.keys(fit.trainee.events).length : 0;
+  const tipText = `The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, ${!fit
+    ? 'and her growth rates and aptitudes feed the stat and race models.'
+    : `${ownEvents}. Her growth rates leave the estimate for ${SCENARIO_NAME[store.settings.scenarioId] ?? 'this scenario'} unchanged: ${trainees > 1 ? `the logged runs with ${trainees} trainees showed` : 'a logged run with another trainee showed'} no sign of them.`}`;
   return panel({ title: 'Trainee', step: 1, tip: tipText, actions }, c.trainee ? chosen(c) : picker());
 }
