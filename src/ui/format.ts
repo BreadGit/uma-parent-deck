@@ -3,11 +3,11 @@ import { isGold, STATS, type Card, type Character, type Skill, type Stat } from 
 import { APTITUDE_LABELS, type PinkGoal } from '../model/goal-input.ts';
 import { data } from './context.ts';
 import { tip } from './tooltip.ts';
+import { probability } from './chance-text.ts';
+export { chanceRange, probability } from './chance-text.ts';
 
 /** Race win chances come in 5% steps, so they show whole percentages. */
 export const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-/** Every other chance: one decimal above 1%, more below, and a floor for the vanishingly small. */
-export const probability = (p: number) => p === 0 ? '0%' : p > .999 && p < 1 - 1e-12 ? '>99.9%' : p < 0.00001 ? '<0.001%' : `${(p * 100).toFixed(p < 0.001 ? 3 : p < 0.01 ? 2 : 1)}%`;
 export const estimatedProbability = (p: number) => p >= .999 ? '>99.9%' : probability(p);
 export const num = (x: number, d = 0) => x.toFixed(d);
 export const int = (x: number) => Math.round(x).toLocaleString('en-US');

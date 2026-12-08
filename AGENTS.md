@@ -70,6 +70,26 @@ help icon and the same pin and close behavior for every tooltip. Prevent invalid
 removing shortcuts or accessibility features to avoid mistakes. Merges and rewrites keep the behavior
 of both sides; report any behavior removed.
 
+An action's label and tooltip describe the current plan and what the action does; they do not forecast its
+side effects. Make each action one edit to saved state. On click, take the latest save and work out what
+the edit changes in the action's scope. Estimates that follow from that scope change without a dialog and
+are not listed. For example, the prioritized skills dialog covers Parent goal, the list, the deck, skills'
+sources and the parent goal chance, while rank score, the SS or better chance, SP cost and spark estimates
+follow, so a plain add or remove still applies at once. Apply it at once when the only change in scope is
+the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search that
+could change the deck would run, and the label still fits the latest save. Otherwise show the changes in a
+dialog with Apply and Cancel, and change nothing until the user confirms; Apply works the changes out again
+on the state it then writes to and saves only if they are still the ones listed. For example, a prioritized
+skills swap that costs another skill its event lists that loss before applying, and keeps an extra another
+tab saved since. A change counts when the page would show it differently: the parent goal chance asks only
+when its headline value or range changes, so attempt counts may move without a dialog, and a source's
+chance counts when Target coverage would write it differently. A dialog names a source, its event and
+option, and its chance with the same functions as the panels that show it. A remove asks when another
+skill gains from it. When the cards change, the dialog lists the action's own skills, every form of the targets and listed
+skills, and the panel's skills that lose a source, sums the rest in one line, and lists them all under a
+Show all toggle. Parent goal
+chips are offered without checking that they help; the dialog says when one gets its skill nothing.
+
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and
 link the implementation to the relevant evidence. Distinguish observations from modeling assumptions;
@@ -143,7 +163,8 @@ selected index onto a different entry. Read event values through `selectValue()`
 rather than casting `e.target`. Panels in `src/ui/app.ts` use `trackedPanel()` from `src/ui/context.ts`, which records the `view`
 fields a panel reads and re-renders it only when one of them, the plan or the persisted state changes. Writing a
 `view` field schedules that render; see `src/ui/context.ts` for when to render at once.
-Write user-facing text where it is shown. `src/ui/copy.ts` holds the panel titles and control labels that
+Write user-facing text where it is shown, except the prioritized skills panel's, which is in
+`src/ui/priority-text.ts` without DOM code so node tests can check it against the plan; how a skill's source and its chance read there, in its tooltips and in Target coverage comes from `src/model/source-names.ts` and `src/ui/source-text.ts`. `src/ui/copy.ts` holds the panel titles and control labels that
 other modules' text names, so renaming one updates every mention. Confirmations and notices use `src/ui/dialog.ts`, not
 `window.confirm` or `alert`. Interactive elements may carry `data-tip` for hover and focus help, and only
 non-interactive elements pin the tooltip on click. The smoke test's
@@ -155,11 +176,15 @@ Styling: colours come from CSS variables in the two theme blocks at the top of `
 else. A theme block may set variables; it may not restyle a base class such as `.tag` (that override
 outranks every variant and has bitten us twice). No inline styles in templates; add a utility class.
 
-Data: `npm run fetch` is the only thing that talks to GameTora (one request a second, generic user
-agent, no identifying headers, manifest-hash cached; per-card and per-character page JSON cached in
-`data/raw`). `npm run recover:data` rebuilds `data/*.json` from `data/raw` without a request, refits the
-stat model and runs `npm run check:data`, as `npm run fetch` does after downloading. After another data
-change, run `npm run fit` and `npm run check:data`.
+Data: `npm run fetch` is the automatic game data update (the scheduled Update game data workflow runs it)
+and the only thing that talks to the data sources. It updates all game data the tool vendors, skill data
+included: GameTora's data and umamusu.wiki's skill ratings. A new game data source joins it, with a load policy
+in `scripts/source-request.ts`, sends every request through `send` in `scripts/source-host.ts` within a source run (`scripts/source-switch.ts`), and caches its responses in `data/raw`. Rating values are the game's own, taken from a
+published copy of the game database, and never rest on a site's or a person's own judgement: skill ratings, for
+example, are the game's `skill_data.grade_value` as umamusu.wiki publishes it (CC BY-SA 4.0, credited in the page
+footer), and the tool makes no requests to GameWith. `npm run recover:data` rebuilds
+`data/*.json` from `data/raw` without a request, refits the stat model and runs `npm run check:data`, as
+`npm run fetch` does after downloading. After another data change, run `npm run fit` and `npm run check:data`.
 Names shown in the tool are the official Global names wherever the data has one: skills use `name` with
 GameTora's translation as `altName`, and a support card uses GameTora's `name_en_gl` over its `char_name`
 (Progenitors and Guides, not Ancestors & Guides).

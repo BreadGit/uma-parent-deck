@@ -1,6 +1,6 @@
 import { isGold, type Data } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { resolveEventSources, hasWhiteSpark, isCircle, isEventSource, lastStageShares, type EventSource, type EventRoll, type SkillSource, type Target } from './sparks.ts';
+import { chainPaths, resolveEventSources, hasWhiteSpark, isCircle, isEventSource, type ChainRef, type EventSource, type EventRoll, type SkillSource, type Target } from './sparks.ts';
 
 // Each digit records a family's best available form: none, white, circle, gold.
 interface Distribution { states: Map<string, number>; approximate: boolean }
@@ -111,23 +111,19 @@ function componentForms(targets: Target[], coverage: Map<number, SkillSource[]>,
       events.push(s);
     } else dist = combine(dist, fires(fixed(skillState(s.skillId, targets, data)), s.pObtain, targets.length));
   }
-  const chains = new Map<string, { stage: number; pReach: number; conditional: Distribution }[]>();
+  const chains = new Map<string, { chain: ChainRef; roll: EventRoll }[]>();
   for (const { chain, roll } of resolveEventSources(events)) {
-    const conditional = eventDistribution(roll, targets, data), pFire = roll.pFire;
-    if (!chain) { dist = combine(dist, fires(conditional, pFire, targets.length)); continue; }
-    const stages = chains.get(chain.key) ?? [];
-    stages.push({ stage: chain.stage, pReach: chain.pReach, conditional }); chains.set(chain.key, stages);
+    if (!chain) { dist = combine(dist, fires(eventDistribution(roll, targets, data), roll.pFire, targets.length)); continue; }
+    chains.set(chain.key, [...(chains.get(chain.key) ?? []), { chain, roll }]);
   }
   for (const stages of chains.values()) {
-    stages.sort((a, b) => a.stage - b.stage);
-    const shares = lastStageShares(stages.map((stage) => stage.pReach));
-    const states = new Map([['0'.repeat(targets.length), 1 - shares.reduce((sum, p) => sum + p, 0)]]);
-    let reached = empty(targets.length), approximate = false;
-    stages.forEach((stage, i) => {
-      reached = combine(reached, stage.conditional); approximate ||= reached.approximate;
-      const deepest = shares[i]!;
-      for (const [state, p] of reached.states) add(states, state, p * deepest);
-    });
+    const states = new Map<string, number>();
+    let approximate = false;
+    for (const { p, rolls } of chainPaths(stages)) {
+      const reached = rolls.reduce((acc, roll) => combine(acc, eventDistribution(roll, targets, data)), empty(targets.length));
+      approximate ||= reached.approximate;
+      for (const [state, q] of reached.states) add(states, state, q * p);
+    }
     dist = combine(dist, bound({ states, approximate }));
   }
   return dist;

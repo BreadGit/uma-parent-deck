@@ -6,7 +6,7 @@ export const TITLE = {
 
 export const LABEL = {
   scenario: 'Scenario', importFile: 'Import from file', basisColumn: 'Basis', minimumStars: 'Minimum stars', selectCard: 'Choose a card',
-  useInventory: 'Use inventory',
+  useInventory: 'Use inventory', rankScore: 'Rank score', skillRatingShare: 'Skill buying efficiency',
   unpin: (name: string) => `Unpin ${name}`,
   unignore: (name: string) => `Stop ignoring ${name}`,
 } as const;

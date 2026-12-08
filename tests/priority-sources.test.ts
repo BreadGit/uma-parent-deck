@@ -29,7 +29,7 @@ test('automatic outing rewards identify the card and event for the displayed for
   assert.equal(entry.gated, false);
   assert.ok(entry.reason.includes(card.name));
   assert.match(entry.reason, /Date 5 "At Rainbow Cove"/);
-  assert.match(entry.reason, /one of 2 outcomes/);
+  assert.doesNotMatch(entry.reason, /outcomes/, 'both outcomes of the date give it');
   assert.doesNotMatch(entry.reason, /Given without an event choice/);
 });
 
@@ -43,7 +43,7 @@ test('automatic sources retain both hints and events without repeating identical
   const entry = wishlistCandidates([{ card, lb: 4 }], [skill], ctx).find((w) => w.targetId === skill.id)!;
   assert.equal(entry.gated, false);
   assert.match(entry.reason, /Source test card: Hint/);
-  assert.match(entry.reason, /Source test card: Chain event 1 "Shared reward"/);
+  assert.match(entry.reason, /Source test card: Chain event 1 "Shared reward"(;|$)/, 'every option gives it, so no option is named');
   assert.equal(entry.reason.match(/Shared reward/g)?.length, 1);
 });
 

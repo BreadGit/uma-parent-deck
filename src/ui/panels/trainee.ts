@@ -3,6 +3,8 @@ import { live } from 'lit-html/directives/live.js';
 import { perStat } from '../../types.ts';
 import type { Character } from '../../types.ts';
 import type { RunPlan } from '../../model/run.ts';
+import { SCENARIO_NAME } from '../../model/rules.ts';
+import { scenarioModel } from '../../model/stats.ts';
 import { clampStars, hasExactStarTable, STARS_MAX } from '../../model/trainee.ts';
 import { data, store, update, view } from '../context.ts';
 import { matchesWords, numbered, options, queryWords, selectValue } from '../form.ts';
@@ -60,5 +62,11 @@ const picker = () => html`
 
 export function renderTrainee(c: RunPlan) {
   const actions = c.trainee ? html`<button class="small" data-action="clear-trainee" @click=${() => pickTrainee(null)}>Change</button>` : nothing;
-  return panel({ title: 'Trainee', step: 1, tip: 'The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, and her growth rates and aptitudes feed the stat and race models.', actions }, c.trainee ? chosen(c) : picker());
+  const fit = scenarioModel(data.model, store.settings.scenarioId)?.eventStats;
+  const ownEvents = fit?.trainee.stats.length ? `her aptitudes feed the race model, and the ${fit.trainee.stats.join(' and ')} her own story and choice events give feeds the stat model` : 'and her aptitudes feed the race model';
+  const trainees = fit ? Object.keys(fit.trainee.events).length : 0;
+  const tipText = `The uma you will train. Her own support cards leave the deck, her innate and awakening skills count as covered, ${!fit
+    ? 'and her growth rates and aptitudes feed the stat and race models.'
+    : `${ownEvents}. Her growth rates leave the estimate for ${SCENARIO_NAME[store.settings.scenarioId] ?? 'this scenario'} unchanged: ${trainees > 1 ? `the logged runs with ${trainees} trainees showed` : 'a logged run with another trainee showed'} no sign of them.`}`;
+  return panel({ title: 'Trainee', step: 1, tip: tipText, actions }, c.trainee ? chosen(c) : picker());
 }

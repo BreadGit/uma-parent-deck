@@ -1,4 +1,5 @@
 import { FOCUSES, isPlainObject, RARITIES, STATS, type Focus, type Rarity } from './types.ts';
+import { LABEL } from './ui/copy.ts';
 import { BLUE_SPARK_INSPIRATION_RANGE_BY_STARS, GRANDMASTERS, isLimitBreak, OUR_GRAND_CONCERT, SUPPORTED_SCENARIOS, WHITE_GENERATION_BANDS, UE_RANK_MIN_SCORE } from './model/rules.ts';
 
 /** Per rarity: null uses the inventory; a number assumes every card of that rarity is owned at that LB. */
@@ -43,8 +44,16 @@ export interface Settings {
   uniqueAprilBondRate: number;
   lossPenalty: number;
   skillScoreSd: number;
+  skillRatingShare: number;      // of the best-case rating of bought skills
   totalTurnsOverride: number | null;
 }
+
+/**
+ * Logged bought-skill rating over the best case the estimate buys with the SP it predicts for the run's setup, over the
+ * user's Grandmasters runs that bought skills: their count, mean and range, rounded to whole percentages.
+ * calibration.test.ts recomputes it.
+ */
+export const SKILL_RATING_SHARE_RECORD = { runs: 11, mean: 0.96, low: 0.86, high: 1.1 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   goalTieTolerance: 0.02,
@@ -82,9 +91,10 @@ export const DEFAULT_SETTINGS: Settings = {
   lineageSparkMultiplier: 1.1,
   blueInspirationGainMean: [5.5, 10.5, 18.5],
   raceScenarioSparkStats: [9, 2, 0, 11, 1],
-  uniqueAprilBondRate: 0.5,
+  uniqueAprilBondRate: 1,
   lossPenalty: 0,
   skillScoreSd: 400,
+  skillRatingShare: SKILL_RATING_SHARE_RECORD.mean,
   totalTurnsOverride: null,
 };
 
@@ -146,6 +156,7 @@ export const SETTING_SPEC: Record<keyof Settings, SettingSpec> = {
   uniqueAprilBondRate: rate,
   lossPenalty: { kind: 'number', min: 0, max: 10000 },
   skillScoreSd: { kind: 'number', min: 0, max: 100000 },
+  skillRatingShare: { kind: 'number', min: 0, max: 2 },
   totalTurnsOverride: { kind: 'number-or-null', min: RACES_REFERENCE + 1, max: 200 },
 };
 
@@ -194,9 +205,20 @@ const blueRollPhrase = `${blueRolls.slice(0, -1).join(', ')}, and ${blueRolls.at
 /** Text for each supported scenario, keyed by scenario id. */
 type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 5 of 5 logged runs gave ${event}.`;
-const groupUnmeasured = 'Nobody has measured it in Our Grand Concert.';
+const concertUnmeasured = 'Nobody has measured it in Our Grand Concert.';
 const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
-const aprilBond = (fansCounted: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes. The rate is a placeholder.`;
+const aprilBond = (fansCounted: string, evidence: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in ${evidence} whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
+
+function skillRatingShareHelp(): PerScenario {
+  const { runs, mean, low, high } = SKILL_RATING_SHARE_RECORD;
+  const percent = (share: number) => `${Math.round(share * 100)}%`;
+  const what = 'The part of the best-case rating of bought skills that a run is expected to get, as a fraction. The best case spends all estimated SP on the skills that add the most rating per SP; a run also buys skills for its races. The unique skill\'s rating is not scaled, and 1 gives the best case.';
+  const measured = (logged: string) => `The default, ${mean}, is the mean over ${runs} of the user's logged ${logged} that bought skills, which got ${percent(low)} to ${percent(high)} of the best case for their setup.`;
+  return {
+    [OUR_GRAND_CONCERT]: `${what} ${measured('runs in another scenario')} ${concertUnmeasured}`,
+    [GRANDMASTERS]: `${what} ${measured('Grandmasters runs')}`,
+  };
+}
 
 /**
  * User-facing note per advanced setting: what it does and where the default comes from. A setting whose meaning or
@@ -210,16 +232,16 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   hintBase: 'Chance per turn that a card standing on a facility shows a hint, before Hint Frequency. Based on a 1,024-turn manual-play sample (GameWith measured 6 to 9%). Nobody has measured hint pickup in independent training, so the whole hint model is an estimate. Availability allows zero or repeated pickups using a Poisson count model, with each pickup choosing uniformly from the card\'s hint skills.',
   hintScale: 'Multiplier on the whole hint model for independent training, where hint pickup is unmeasured. The initial scale was chosen to approximate the 8 hints per deck fujikiseki measured in manual runs. Prioritized skills are assumed not to change which training hints the run takes. uma.guide says the game "targets those Skill Hints", but the game and its guides also call event rewards and card effects hints, no other reference repeats the claim, and nobody has measured it.',
   hintTurnsShare: 'Fraction of training turns a given card is on the facility being trained. The initial estimate blended the ~18% appearance rate with the AI favouring facilities where cards are. Unmeasured in independent training.',
-  chainRatesSSR: 'Chance that an SSR card reaches chain event 1, 2 and 3 in an independent-training run. Each stage needs the one before it, so a skill offered by two stages is counted once. Based on 102 Loopacord runs with one 23-race deck. Applying those rates to other decks and schedules is an assumption.',
-  chainRatesSR: 'Chance that an SR card reaches chain event 1 and 2. Based on 102 Loopacord runs with one 23-race deck. The second-stage rate averages two cards without a separate success roll. Applying those rates to other decks and schedules is an assumption.',
+  chainRatesSSR: 'Chance that an SSR card reaches chain event 1, 2 and 3 in an independent-training run. Each stage needs the one before it, so a skill offered by two stages is counted once. An earlier outcome that GameTora marks as ending the chain stops the later stages, so the option the run takes there lowers their chance further. Based on 102 Loopacord runs with one 23-race deck, whose cards have no such outcome. Applying those rates to other decks and schedules is an assumption.',
+  chainRatesSR: 'Chance that an SR card reaches chain event 1 and 2 when no earlier outcome ends the chain, as for SSR cards. Based on 102 Loopacord runs with one 23-race deck. The second-stage rate averages two cards without a separate success roll. Applying those rates to other decks and schedules is an assumption.',
   randomEventRate: 'Chance a given random event fires during a run. Nobody has measured this, so the rate is a placeholder. Cards with more than two random events are scaled so two fire on average.',
   palChainRate: 'Chance a Pal card runs its whole date chain, which hands over the finale skill. The rate is an assumption; Loopacord recorded 102 completions in 102 runs with one 23-race deck.',
   groupOutingRate: {
-    [OUR_GRAND_CONCERT]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${groupUnmeasured}`,
+    [OUR_GRAND_CONCERT]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${concertUnmeasured}`,
     [GRANDMASTERS]: `Chance a Group card member outing happens. Assumed from the Pal chain behaviour. ${groupMeasured('the hints of every member outing')}`,
   },
   groupFinaleRate: {
-    [OUR_GRAND_CONCERT]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${groupUnmeasured}`,
+    [OUR_GRAND_CONCERT]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${concertUnmeasured}`,
     [GRANDMASTERS]: `Chance the Group finale (the gold skill) happens. The rate is a guess; the finale needs every member outing first. ${groupMeasured('its finale hint, Divine Speed')}`,
   },
   specialEventRate: 'Assumed chance of Pal/Group unlock and New Year events. Loopacord recorded the Pal dating-before-Classic event in 0 of 102 runs. Extending that observation to every event in this group is a modeling assumption.',
@@ -245,11 +267,12 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   blueInspirationGainMean: `Assumed average stat gain when a 1★ / 2★ / 3★ blue spark procs at an inspiration event. The game rolls a random value between ${blueRollPhrase} respectively, and the distribution is not published. The 2★ and 3★ defaults are the averages of 40 and 20 rolls in five of the user's logged runs with one lineage, after taking out the stats its race and scenario sparks gave; both are above the midpoints of their ranges, 8.5 and 14.5. No 1★ roll has been logged, so its default is the midpoint of its range, an assumption.`,
   raceScenarioSparkStats: 'Stat points added for the race and scenario sparks of the lineage, which give stats when they activate at an inspiration event, in the order speed, stamina, power, guts, wit. The tool has no field for these sparks, so every plan gets the same average: what they gave per run over five of the user\'s logged runs with one lineage, 9 to 46 points a run, mostly from one scenario spark (speed and guts). A lineage with other race and scenario sparks gets other stats.',
   uniqueAprilBondRate: {
-    [OUR_GRAND_CONCERT]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus and earlier concerts'),
-    [GRANDMASTERS]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus'),
+    [OUR_GRAND_CONCERT]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus and earlier concerts', 'the one logged run'),
+    [GRANDMASTERS]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus', 'all eight logged runs'),
   },
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
   skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
+  skillRatingShare: skillRatingShareHelp(),
   totalTurnsOverride: {
     [OUR_GRAND_CONCERT]: totalTurns('card stats and SP', ''),
     [GRANDMASTERS]: totalTurns('card stats', ' Card SP follows the Grandmasters measurements by race count instead.'),
@@ -273,7 +296,7 @@ const ADVANCED_SETTING_GROUPS: SettingGroup[] = [
   { title: 'Trainee events', fields: [n('charStoryEventRate', 'Story and choice events play'), n('charOutingRate', 'Outing event happens'), n('charUndecodedEventRate', 'Undecoded event skill obtained'), n('charConditionFallbackRate', 'Event condition not scorable')] },
   { title: 'Scenario', fields: [n('scenarioPickRate', 'Skill event option taken'), n('scenarioSongsRate', '18 or more songs learned'), n('concertGreatSuccessRate', 'Concert great success'), n('grandmastersRewardRate', 'Race and wisdom rewards earned'), n('uniqueAprilBondRate', 'April bond check passes')] },
   { title: 'Spark chance at run end', fields: [n('goldSparkRate', 'Gold skill owned'), n('circleSparkRate', '◎ form owned'), n('whiteSparkRate', 'White skill owned'), list('whiteStarsBelowB', 'White stars below B, 1/2/3★'), list('whiteStarsUE', 'White stars at UE+, 1/2/3★')] },
-  { title: 'Rank score', fields: [n('skillScoreSd', 'Skill score spread')] },
+  { title: LABEL.rankScore, fields: [n('skillRatingShare', LABEL.skillRatingShare), n('skillScoreSd', 'Skill score spread')] },
   { title: 'Stat model', fields: [n('lossPenalty', 'Stat lost per expected race loss'), n('totalTurnsOverride', 'Total career turns')] },
 ];
 

@@ -54,7 +54,7 @@ try {
       fixedBaselineDeck: summary(fixed), recommendedDeck: { ...summary(selected), searchScore: selected.search?.score ?? null,
         cards: selected.deckResult.deck.map((e) => ({ id: e.card.id, name: e.card.name, lb: e.lb, borrowed: !!e.borrowed })) } };
   });
-  console.log(JSON.stringify({ note: 'Assumption stress test, not measured confidence bounds. Hint-level discounts are not modeled. Search uses derived priorities; displayed chances use saved extra-skill choices.',
+  console.log(JSON.stringify({ note: 'Assumption stress test, not measured confidence bounds. The hint scale also moves the hint levels that discount skill prices in Rank. Search uses derived priorities; displayed chances use saved extra-skill choices.',
     settingsSource: values.settings ? 'file' : 'defaults', baselineSettings: settings,
     baselineHintScale: settings.hintScale, baselineDeck: baselineSelection, results }, null, 2));
 } catch (error) {

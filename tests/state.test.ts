@@ -226,6 +226,13 @@ test('inventory keys are card IDs as String(id) writes them, in saves and import
   for (const bad of [{ '030028': 2 }, { 0: 1 }, { '900719925474099999999': 4 }]) await assert.rejects(importInventory(file(bad)), Error, JSON.stringify(bad));
 });
 
+test('a save from before the share of the best-case skill rating loads with its default and keeps its other settings', () => {
+  const saved = migrate({ current: { version: 18, settings: { skillScoreSd: 300 } } }, data);
+  assert.equal(saved.settings.skillRatingShare, DEFAULT_SETTINGS.skillRatingShare);
+  assert.equal(saved.settings.skillScoreSd, 300);
+  assert.deepEqual(['0', '1', '1.2', '2', '-0.1', '2.1', ''].map((raw) => parseSetting('skillRatingShare', raw)), [0, 1, 1.2, 2, undefined, undefined, undefined]);
+});
+
 test('the advanced settings panel lays out every advanced setting exactly once', () => {
   const laidOut = ALL_ADVANCED_SETTINGS.map((f) => f.key);
   assert.equal(new Set(laidOut).size, laidOut.length, 'a setting appears in two groups');
@@ -296,6 +303,15 @@ test('saves holding the old midpoint blue spark rolls take the measured defaults
   assert.deepEqual(saved(26, [5.5, 9, 14.5]), [5.5, 9, 14.5], 'an edited value is the user\'s');
   assert.deepEqual(saved(STATE_VERSION, midpoints), midpoints, 'midpoints entered after the change are the user\'s');
   assert.deepEqual(migrate({ settings: { version: 3, blueInspirationGainMean: midpoints } }, data).settings.blueInspirationGainMean, DEFAULT_SETTINGS.blueInspirationGainMean, 'legacy blobs too');
+});
+
+test('saves holding the placeholder April bond rate take the measured default, and an edited rate stays', () => {
+  assert.notEqual(DEFAULT_SETTINGS.uniqueAprilBondRate, 0.5);
+  const saved = (version: number, uniqueAprilBondRate: number) => migrate({ current: { version, settings: { uniqueAprilBondRate } } }, data).settings.uniqueAprilBondRate;
+  assert.equal(saved(27, 0.5), DEFAULT_SETTINGS.uniqueAprilBondRate);
+  assert.equal(saved(27, 0.8), 0.8, 'an edited value is the user\'s');
+  assert.equal(saved(STATE_VERSION, 0.5), 0.5, 'a placeholder entered after the change is the user\'s');
+  assert.equal(migrate({ settings: { version: 3, uniqueAprilBondRate: 0.5 } }, data).settings.uniqueAprilBondRate, DEFAULT_SETTINGS.uniqueAprilBondRate, 'legacy blobs too');
 });
 
 test('legacy blobs without an inventory take the bundled inventory before their old defaults fill the rest', () => {

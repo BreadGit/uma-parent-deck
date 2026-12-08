@@ -1,10 +1,12 @@
-import { isGold, STAT_INDEXES, type Card, type Character, type Data, type StatValues } from '../types.ts';
+import { isGold, type Card, type Character, type Data, type StatValues } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { hasLinkedCard, raceBonusSp, runContribution, type Contribution } from './stats.ts';
-import { BORROWED_SLOTS, DECK_SIZE } from './rules.ts';
+import { cardFocusMultipliers, focusedCardStats, hasLinkedCard, raceBonusSp, runContribution, unlinkedShare, type Contribution } from './stats.ts';
+import { BORROWED_SLOTS, DECK_SIZE, SCENARIO_NAME } from './rules.ts';
+import type { GoalDeckEntry } from './goal-deck.ts';
+import { sourceOwner, sourcePlaceText } from './source-names.ts';
 import type { RaceWins } from './races.ts';
 import type { PreparedRunSources } from './run-sources.ts';
-import { bestOption, hasWhiteSpark, isDebuff, cardSourcesForTarget, combineSources, purchasedOwnership, eventSources, type EventRef, type EventSource, isChoiceSource, lineageSources, lineageCount, pruneConflicts, scenarioCompletionSources, scenarioOptions, scenarioSources, sparkChance, type Blocker, traineeEventSources, traineeSources, type Conflict, type Lineage, type Ownership, type ScenarioOption, type SkillSource, type Target } from './sparks.ts';
+import { bestOption, hasWhiteSpark, isDebuff, cardSourcesForTarget, combineSources, purchasedOwnership, eventSources, type EventRef, type EventSource, isChoiceSource, lineageSources, lineageCount, pruneConflicts, scenarioCompletionSources, scenarioOptions, scenarioSources, sparkChance, type Blocker, type ChainRef, isEventSource, traineeEventSources, traineeSources, type Conflict, type Lineage, type Ownership, type ScenarioOption, type SkillSource, type Target } from './sparks.ts';
 
 /** Everything a run evaluation needs besides the cards. */
 export interface Ctx {
@@ -65,7 +67,7 @@ export interface CardScore {
   lb: number;
   stats: StatValues;    // contribution at the chosen race count
   sp: number;           // the card's own SP and the Events skill points its Race Bonus adds
-  statPower: number;    // stat contribution weighted by the training focus multipliers
+  statPower: number;    // the sum of focusedCardStats: what the card adds to the final stats
   source: Contribution['source'];
   runs?: number;
   coverage: Coverage[];
@@ -115,16 +117,14 @@ function minesOf(card: Card, lb: number, targets: Target[], ctx: Ctx): Map<numbe
 }
 /**
  * Unique effects that depend on the deck or the agenda are evaluated against `others` and `ctx.fansBefore`. A deck
- * with open slots is scored as if the scenario's linked card joins it. SP includes the Events skill points the card's
- * Race Bonus adds.
+ * with open slots is scored as if the scenario's linked card joins it, unless `asIs`. SP includes the Events skill
+ * points the card's Race Bonus adds.
  */
-function statsOf(card: Card, lb: number, ctx: Ctx, others: { card: Card; lb: number }[]): { contrib: Contribution; stats: StatValues; statPower: number; sp: number } {
+function statsOf(card: Card, lb: number, ctx: Ctx, others: { card: Card; lb: number }[], asIs = false): { contrib: Contribution; stats: StatValues; statPower: number; sp: number } {
   const deck = [...others, { card, lb }];
-  const linked = deck.length < DECK_SIZE || hasLinkedCard(deck, ctx.settings);
+  const linked = (!asIs && deck.length < DECK_SIZE) || hasLinkedCard(deck, ctx.settings);
   const { reference: contrib, stats, sp } = runContribution(card, lb, deck, ctx.races, ctx.data.model, ctx.settings, ctx.fansBefore, linked);
-  const focusMul = ctx.data.model.focus[ctx.settings.focus];
-  let statPower = 0;
-  for (const i of STAT_INDEXES) statPower += stats[i] * focusMul[i];
+  const statPower = focusedCardStats(stats, ctx.settings.focus, ctx.data.model, ctx.settings.scenarioId).reduce((a, b) => a + b, 0);
   return { contrib, stats, statPower, sp: sp + raceBonusSp(card, lb, ctx.races, ctx.data.model, ctx.settings.scenarioId) };
 }
 
@@ -162,8 +162,9 @@ export function purchaseCoverage(entries: { card: Card; lb: number }[], targets:
   const sources = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
   return resolveCoverage(stateOf(sources, targets, ctx), targets, ctx).map;
 }
-export function deckStatPower(entries: { card: Card; lb: number }[], ctx: Ctx): number {
-  return entries.reduce((sum, e, i) => sum + statsOf(e.card, e.lb, ctx, entries.filter((_, j) => i !== j)).statPower, 0);
+/** `asIs` scores an incomplete deck without the linked card it lacks, as the prediction does. */
+export function deckStatPower(entries: { card: Card; lb: number }[], ctx: Ctx, asIs = false): number {
+  return entries.reduce((sum, e, i) => sum + statsOf(e.card, e.lb, ctx, entries.filter((_, j) => i !== j), asIs).statPower, 0);
 }
 export function describeDeck(entries: { card: Card; lb: number; borrowed?: boolean }[], targets: Target[], ctx: Ctx): DeckResult {
   const sourceEntries = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
@@ -188,9 +189,56 @@ function refreshStats(deck: CardScore[], ctx: Ctx): void {
   });
 }
 const betterValue = (a: { sparks: number; stats: number }, b: { sparks: number; stats: number }) => a.sparks > b.sparks + 1e-9 || (Math.abs(a.sparks - b.sparks) <= 1e-9 && a.stats > b.stats + 1e-6);
-const why = (cs: CardScore) => (cs.marginalValue > 0
+/** What the deck notes call `statPower`. */
+const statPowerName = (ctx: Ctx) => cardFocusMultipliers(ctx.settings.focus, ctx.data.model, ctx.settings.scenarioId) ? 'focus-weighted stats' : 'stats';
+/** A finished deck's value as the prediction sees it: more cards first, then expected sparks, then stat power. */
+interface Outcome { cards: number; sparks: number; stats: number }
+function outcomeOf(entries: GoalDeckEntry[], targets: Target[], ctx: Ctx): Outcome {
+  const withMine = entries.map((e) => ({ ...e, mine: minesOf(e.card, e.lb, targets, ctx) }));
+  return { cards: entries.length, sparks: total(evaluate(stateOf(withMine, targets, ctx), targets, ctx).sparks), stats: deckStatPower(entries, ctx, true) };
+}
+const betterOutcome = (a: Outcome, b: Outcome) => a.cards > b.cards || (a.cards === b.cards && betterValue(a, b));
+const isLinkedCard = (card: Card, ctx: Ctx) => hasLinkedCard([{ card }], ctx.settings);
+/** A deck the builder considered. `linked` is the scenario's linked card as placed: its step index (−1 when its note goes at the end) and how it got its slot. */
+export interface DeckOption { result: DeckResult; linked: { entry: GoalDeckEntry; step: number; placement: string } | null }
+/** The note for the linked card of `option`, chosen or not, for the given reason. */
+export function linkedNote(option: DeckOption, chosen: boolean, reason: string, ctx: Ctx): string {
+  const { entry, placement } = option.linked!;
+  const name = `${entry.card.name} (LB${entry.lb})${entry.borrowed ? ', borrowed' : ''}`;
+  if (!chosen) return `${name}: not chosen, since ${reason}`;
+  const share = unlinkedShare(ctx.data.model, ctx.settings.scenarioId)!;
+  return `${name}: ${placement ? `${placement}; ` : ''}with this ${SCENARIO_NAME[ctx.settings.scenarioId]} linked card no card is estimated at ×${share.stats.toFixed(2)} of its stats and ×${share.sp.toFixed(2)} of its SP (${reason})`;
+}
+function builderReason(withIt: Outcome, without: Outcome, chosen: boolean, ctx: Ctx): string {
+  const sparks = (withIt.sparks - without.sparks) * 100, stats = withIt.stats - without.stats;
+  const sign = (x: number) => (x < 0 ? '−' : '+');
+  const sparkText = Math.abs(sparks) > 1e-7 ? `${sign(sparks)}${Math.abs(sparks) < 0.05 ? '<0.1' : Math.abs(sparks).toFixed(1)}% expected sparks, ` : '';
+  const change = `${sparkText}${sign(stats)}${Math.abs(stats).toFixed(0)} ${statPowerName(ctx)}`;
+  if (chosen) return `${change} over the deck without it`;
+  return withIt.cards < without.cards ? 'the deck with it would leave a slot empty' : `the deck with it would change this one by ${change}`;
+}
+/**
+ * The option the builder's own order prefers: more cards, then expected sparks, then stat power, each deck
+ * scored in `deckCtx(deck)`. The first option is the deck without a linked card; `note` explains the best linked one.
+ */
+export function builderChoice(options: DeckOption[], targets: Target[], deckCtx: (entries: GoalDeckEntry[]) => Ctx): { index: number; note: string | null } {
+  if (options.length < 2) return { index: 0, note: null };
+  const outcomes = options.map((o) => outcomeOf(o.result.deck, targets, deckCtx(o.result.deck)));
+  let best = 1;
+  for (let i = 2; i < options.length; i++) if (betterOutcome(outcomes[i]!, outcomes[best]!)) best = i;
+  const chosen = betterOutcome(outcomes[best]!, outcomes[0]!);
+  const ctx = deckCtx(options[best]!.result.deck);
+  return { index: chosen ? best : 0, note: linkedNote(options[best]!, chosen, builderReason(outcomes[best]!, outcomes[0]!, chosen, ctx), ctx) };
+}
+/** The option's deck with `note` in its linked card's step, or at the end. */
+export function withNote(option: DeckOption, note: string | null): DeckResult {
+  if (!note) return option.result;
+  const step = option.linked?.step ?? -1;
+  return { ...option.result, steps: step < 0 ? [...option.result.steps, note] : option.result.steps.map((s, i) => (i === step ? note : s)) };
+}
+const why = (cs: CardScore, ctx: Ctx) => (cs.marginalValue > 0
   ? `+${(cs.marginalValue * 100).toFixed(1)}% expected sparks (${cs.coverage.filter((c) => c.marginal > 0).map((c) => c.target.name).join(', ')})`
-  : `no uncovered targets left; best stat stick (+${cs.statPower.toFixed(0)} focus-weighted stats)`);
+  : `no uncovered targets left; best stat stick (+${cs.statPower.toFixed(0)} ${statPowerName(ctx)})`);
 
 export interface BuildOptions {
   pinnedIds: number[];
@@ -200,8 +248,32 @@ export interface BuildOptions {
 type Slot = 'owned' | 'borrow';
 type PinReason = 'same character' | 'outscored' | 'trainee';
 
-/** Greedy deck builder for the owned slots and the friend's slot. */
+/**
+ * Greedy deck builder for the owned slots and the friend's slot. When its deck has no linked card for the scenario, it
+ * builds again around each usable one and keeps the best finished deck by the builder's own order.
+ */
 export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions): DeckResult {
+  const decks = deckOptions(pool, targets, ctx, options);
+  const { index, note } = builderChoice(decks, targets, () => ctx);
+  return withNote(decks[index]!, note);
+}
+
+/** The greedy deck, then, when it has no linked card and the scenario has an unlinked share, a build around each usable linked card. */
+export function deckOptions(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions): DeckOption[] {
+  const plain: DeckOption = { result: buildGreedy(pool, targets, ctx, options, null)!.result, linked: null };
+  if (!unlinkedShare(ctx.data.model, ctx.settings.scenarioId) || hasLinkedCard(plain.result.deck, ctx.settings)) return [plain];
+  const linkedIds = new Set([...pool, ...(options.borrowPool ?? [])].filter((p) => isLinkedCard(p.card, ctx)).map((p) => p.card.id));
+  return [plain, ...[...linkedIds].flatMap((id) => {
+    const built = buildGreedy(pool, targets, ctx, options, id);
+    return built?.linked ? [{ result: built.result, linked: built.linked }] : [];
+  })];
+}
+
+/**
+ * `linkedId` takes a slot the pins leave: an owned slot if it is owned and one is open, else the friend's slot. Null
+ * when it cannot; otherwise `linked` is the entry as placed and `step` its index in the steps.
+ */
+function buildGreedy(pool: { card: Card; lb: number }[], targets: Target[], ctx: Ctx, options: BuildOptions, linkedId: number | null): { result: DeckResult; linked?: NonNullable<DeckOption['linked']> } | null {
   const { pinnedIds, borrowPool = [], borrowFromAll = false } = options;
   const ownedSlots = borrowPool.length ? DECK_SIZE - BORROWED_SLOTS : DECK_SIZE;
   let existing = traineeCoverage(targets, ctx);
@@ -227,6 +299,20 @@ export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[],
   const isOwnedPin = (p: { card: Card }) => owned.has(p.card.id);
   const chosen = new Set<number>();
   let pinnedBorrow = false;
+  let linked: NonNullable<DeckOption['linked']> | undefined;
+  const placeLinked = () => {
+    if (linkedId === null || chosen.has(linkedId)) return;
+    const borrowed = !owned.has(linkedId) || !ownedOpen();
+    const entry = borrowed ? borrowable.get(linkedId) : owned.get(linkedId);
+    if (!entry || !free(entry) || !(borrowed ? borrowOpen() : ownedOpen())) return;
+    chosen.add(linkedId);
+    pinnedBorrow ||= borrowed;
+    const cs = score(entry, borrowed);
+    const ownCopy = owned.get(linkedId);
+    linked = { entry: { card: cs.card, lb: cs.lb, borrowed }, step: steps.length,
+      placement: borrowed && ownCopy ? `your own copy at LB${ownCopy.lb} has no owned slot left, so this copy is borrowed` : '' };
+    add(cs, why(cs, ctx));
+  };
   for (;;) {
     const cands: CardScore[] = [];
     for (const p of pins) {
@@ -239,15 +325,18 @@ export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[],
     if (!pick) break;
     chosen.add(pick.card.id);
     if (pick.borrowed) pinnedBorrow = true;
-    add(pick, `pinned, ${why(pick)}`);
+    add(pick, `pinned, ${why(pick, ctx)}`);
   }
-  for (const p of pins) {
-    if (chosen.has(p.card.id)) continue;
+  const unchosen = pins.filter((p) => !chosen.has(p.card.id)).map((p) => {
     const reason: PinReason = ctx.trainee && p.card.charId === ctx.trainee.charId ? 'trainee' : deck.some((d) => d.card.charId === p.card.charId) ? 'same character' : 'outscored';
     const detail = reason === 'trainee' ? "the trainee's own card" : reason === 'same character' ? `same character as ${deck.find((d) => d.card.charId === p.card.charId)!.card.name}`
       : isOwnedPin(p) ? `lower added spark chance than the ${ownedSlots} chosen` : `the friend's slot went to ${deck.find((d) => d.borrowed)?.card.name ?? 'another card'}`;
-    steps.push(`${p.card.name} (LB${p.lb})${isOwnedPin(p) ? '' : ', not owned'}: pinned but not chosen, ${detail}`);
-  }
+    return { id: p.card.id, step: `${p.card.name} (LB${p.lb})${isOwnedPin(p) ? '' : ', not owned'}: pinned but not chosen, ${detail}` };
+  });
+  placeLinked();
+  if (linkedId !== null && !linked) return null;
+  const skipSteps = new Map(unchosen.filter(({ id }) => !chosen.has(id)).map(({ id, step }) => [step, id]));
+  steps.push(...skipSteps.keys());
 
   // 2. The friend's card, if no pin took the slot.
   if (borrowPool.length) {
@@ -259,7 +348,7 @@ export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[],
       const leavesOwned = (p: { card: Card }) => ownedChars.size - Number(ownedChars.has(p.card.charId)) >= open;
       const candidates = borrowPool.filter(free);
       const best = (candidates.some(leavesOwned) ? candidates.filter(leavesOwned) : candidates).map((p) => score(p, true)).sort(cmp)[0];
-      if (best) add(best, why(best));
+      if (best) add(best, why(best, ctx));
     }
   }
 
@@ -267,7 +356,7 @@ export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[],
   while (ownedOpen()) {
     const pick = pool.filter((p) => free(p) && !chosen.has(p.card.id)).map((p) => score(p, false)).sort(cmp)[0];
     if (!pick) break;
-    add(pick, why(pick));
+    add(pick, why(pick, ctx));
   }
   refreshStats(deck, ctx);
 
@@ -300,32 +389,41 @@ export function buildDeck(pool: { card: Card; lb: number }[], targets: Target[],
   }
 
   const { map: coverage, sparks, conflicts } = evaluate(stateOf(deck, targets, ctx), targets, ctx);
-  return { deck, steps, coverage, sparks, conflicts };
+  const shown = steps.filter((step) => !deck.some((d) => d.card.id === skipSteps.get(step)));
+  return { result: { deck, steps: shown, coverage, sparks, conflicts }, linked };
 }
 
 export type EntryRole = 'required' | 'preferred' | 'extra';
 /**
- * `events` are the choice events that offer the skill (one per event, whichever options), empty for a skill given
- * without a choice. `targetId` is the family's target for a target entry. `owner` names the first card, trainee or
- * scenario event that offers an extra.
+ * An event option that gives an entry's skill, with the card's chain stage when the event is one. A targeted skill's
+ * `reached` event names the form it gives in `skillId`, which may be another form than the entry's.
  */
-export interface WishlistEntry { key: number; skillId: number; name: string; form: string | null; gated: boolean; isTarget: boolean; role: EntryRole; targetId: number | null; reason: string; weight: number; events: EventRef[]; owner: string }
+export interface WishlistEvent extends EventRef { chain?: ChainRef; skillId?: number }
+/**
+ * `events` are the choice events that offer the skill (one per event, whichever options), and for an extra also the events
+ * that give it on every option but more often on one, empty for a skill given without a choice. `reached` are a targeted skill's chain events that give it on every option, which it gets whenever
+ * the chain reaches them. `others` names a targeted skill's other sources besides hints, which no option takes away.
+ * `targetId` is the family's target for a target entry, and `hints` marks one that a card or the lineage can hint.
+ * `owner` names the first card, trainee or scenario event that offers an extra.
+ */
+export interface WishlistEntry { key: number; skillId: number; name: string; form: string | null; gated: boolean; isTarget: boolean; role: EntryRole; targetId: number | null; reason: string; weight: number; events: WishlistEvent[]; reached?: WishlistEvent[]; others?: string[]; hints?: true; owner: string }
+const wishlistEvent = (s: EventSource): WishlistEvent => s.chain ? { ...s.event, chain: s.chain } : s.event;
 /** The first offer of each event, as the estimate steers an extra: a blocker takes the first of its options it meets. */
-function uniqueEvents(events: EventRef[]): EventRef[] {
-  const first = new Map<string, EventRef>();
+function uniqueEvents(events: WishlistEvent[]): WishlistEvent[] {
+  const first = new Map<string, WishlistEvent>();
   for (const e of events) if (!first.has(e.key)) first.set(e.key, e);
   return [...first.values()];
 }
 /** For a targeted skill, the option of each event that the estimate would steer to, so the panel's claims match it. */
-export function steeredEvents(srcs: EventSource[], target: Target, settings: Settings): EventRef[] {
+export function steeredEvents(srcs: EventSource[], target: Target, settings: Settings): WishlistEvent[] {
   const byEvent = new Map<string, EventSource[]>();
   for (const s of srcs) byEvent.set(s.event.key, [...(byEvent.get(s.event.key) ?? []), s]);
-  return [...byEvent.values()].map((ss) => bestOption(ss, settings, target).event);
+  return [...byEvent.values()].map((ss) => wishlistEvent(bestOption(ss, settings, target)));
 }
 function sourceReasons(sources: SkillSource[], ctx: Ctx): string {
   return [...new Set(sources.map((s) => {
-    const owner = s.cardName ?? (s.kind === 'scenario' ? s.event.label : ctx.trainee?.name);
-    return `${owner ? owner + ': ' : ''}${s.detail}`;
+    const owner = sourceOwner(s, SCENARIO_NAME[ctx.settings.scenarioId] ?? '', ctx.trainee?.name);
+    return `${owner ? owner + ': ' : ''}${sourcePlaceText(isEventSource(s) ? s : { detail: s.detail }, owner)}`;
   }))].join('; ');
 }
 
@@ -344,6 +442,12 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
     if (!all.length) continue;
     const choice = all.filter(isChoiceSource);
     const spark = ev.sparks.get(t.id) ?? 0;
+    const isReached = (s: SkillSource): s is EventSource => isEventSource(s) && !s.isChoice && !!s.chain?.exits?.length;
+    const reached = uniqueEvents(all.filter(isReached).map((s) => ({ ...wishlistEvent(s), skillId: s.skillId })));
+    const owned = (ev.full.get(t.id) ?? []).filter((s) => s.kind === 'innate' || s.kind === 'awakening');
+    const others = [...new Set([...owned, ...all.filter((s) => !s.isChoice && !isReached(s) && s.kind !== 'hint')].map((s) => sourceReasons([s], ctx)))];
+    const hinted = (ev.full.get(t.id) ?? []).some((s) => s.kind === 'hint' || s.kind === 'lineage');
+    const withReached = { ...(reached.length ? { reached } : {}), ...(others.length ? { others } : {}), ...(hinted ? { hints: true as const } : {}) };
     if (choice.length) {
       // one entry per distinct skill the run can choose: the gold form and the white form are different picks
       const bySkill = new Map<number, EventSource[]>();
@@ -352,13 +456,13 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
         const sk = ctx.data.skillById.get(skillId);
         const gold = !!srcs[0]?.gold;
         entries.push({ key: skillId, skillId, name: sk?.name ?? t.name, form: sk && sk.id !== (t.white?.id ?? t.id) ? t.name : null, gated: true, isTarget: true, role: roleOf(t), targetId: t.id,
-          weight: 2 + spark + (gold ? 0.5 : 0), reason: sourceReasons(srcs, ctx), events: steeredEvents(srcs, t, ctx.settings), owner: '' });
+          weight: 2 + spark + (gold ? 0.5 : 0), reason: sourceReasons(srcs, ctx), events: steeredEvents(srcs, t, ctx.settings), ...withReached, owner: '' });
         seen.add(skillId);
       }
     } else {
       const src = all.find((s) => s.gold) ?? all[0]!;
       const sk = ctx.data.skillById.get(src.skillId);
-      entries.push({ key: src.skillId, skillId: src.skillId, name: sk?.name ?? t.name, form: sk && sk.id !== (t.white?.id ?? t.id) ? t.name : null, gated: false, isTarget: true, role: roleOf(t), targetId: t.id, weight: spark, reason: sourceReasons(all.filter((s) => s.skillId === src.skillId), ctx), events: [], owner: '' });
+      entries.push({ key: src.skillId, skillId: src.skillId, name: sk?.name ?? t.name, form: sk && sk.id !== (t.white?.id ?? t.id) ? t.name : null, gated: false, isTarget: true, role: roleOf(t), targetId: t.id, weight: spark, reason: sourceReasons(all.filter((s) => s.skillId === src.skillId), ctx), events: [], ...withReached, owner: '' });
       seen.add(src.skillId);
     }
   }
@@ -381,13 +485,18 @@ export function wishlistCandidates(deck: { card: Card; lb: number }[], targets: 
     if (!sk || sk.unreleasedEn || isDebuff(sk)) continue;
     const pObtain = Math.max(...offers.map((o) => o.src.pObtain));
     entries.push({ key: skillId, skillId, name: sk.name, form: null, gated: true, isTarget: false, role: 'extra', targetId: null, weight: 1 + 0.5 * pObtain * (isGold(sk) ? 1.2 : 1),
-      reason: offers.map((o) => `${o.owner}: ${o.src.detail}`).join('; '), events: uniqueEvents(offers.map((o) => o.src.event)), owner: offers[0]!.owner });
+      reason: offers.map((o) => `${o.owner}: ${o.src.detail}`).join('; '), events: uniqueEvents(offers.map((o) => wishlistEvent(o.src))), owner: offers[0]!.owner });
   }
   // A listed extra steers every event that offers its skill, the scenario's and the cards' alike.
-  const choiceEvents = new Map<number, EventRef[]>();
-  const offer = (skillId: number, event: EventRef) => choiceEvents.set(skillId, [...(choiceEvents.get(skillId) ?? []), event]);
+  const choiceEvents = new Map<number, WishlistEvent[]>();
+  const offer = (skillId: number, event: WishlistEvent) => choiceEvents.set(skillId, [...(choiceEvents.get(skillId) ?? []), event]);
   for (const o of options) offer(o.skillId, o.event);
-  for (const { sources } of offered) for (const src of sources) if (src.isChoice) offer(src.skillId, src.event);
+  // An event that gives the skill on every option is steered too when one option gives it more often than another.
+  const steered = (src: EventSource, sources: EventSource[]) => {
+    const chances = sources.filter((o) => o.event.key === src.event.key && o.skillId === src.skillId).map((o) => o.pObtain);
+    return src.isChoice || src.pObtain === Math.max(...chances) && Math.min(...chances) < src.pObtain;
+  };
+  for (const { sources } of offered) for (const src of sources) if (steered(src, sources)) offer(src.skillId, wishlistEvent(src));
   for (const e of entries) if (!e.isTarget) e.events = uniqueEvents([...e.events, ...(choiceEvents.get(e.skillId) ?? [])]);
   return entries.sort((a, b) => b.weight - a.weight);
 }

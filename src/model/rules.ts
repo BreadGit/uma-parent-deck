@@ -54,13 +54,20 @@ export const SCENARIO_STAT_CAPS: Record<number, StatValues> = { [OUR_GRAND_CONCE
 export const GRANDMASTERS_GODDESS_EVENT = {
   eventId: 6840,
   options: [{ charId: 9040, gold: 210261, white: 210262 }, { charId: 9041, gold: 210271, white: 210272 }, { charId: 9042, gold: 210281, white: 210282 }],
+  hintLevels: { gold: 3, white: 1 },
 };
 /** Grandmasters hints for winning all three of its races, and for every goddess at wisdom level 3 or higher. */
 export const GRANDMASTERS_REWARD_SKILLS = { allRacesWon: 200511, allWisdom: 200154 };
 /** Our Grand Concert's completion reward: `songsForGold` songs learned by late December of the Senior year give the gold skill. */
-export const SCENARIO_COMPLETION_SKILLS: Record<number, { gold: number; white: number; songsForGold: number }> = {
-  [OUR_GRAND_CONCERT]: { gold: 210071 /* I Wanna Win with You */, white: 210072 /* On the Way to Our Dream */, songsForGold: 18 },
+export const SCENARIO_COMPLETION_SKILLS: Record<number, { gold: number; white: number; songsForGold: number; hintLevels: { gold: number; white: number } }> = {
+  [OUR_GRAND_CONCERT]: { gold: 210071 /* I Wanna Win with You */, white: 210072 /* On the Way to Our Dream */, songsForGold: 18, hintLevels: { gold: 3, white: 1 } },
 };
+/**
+ * SP discount in percent at hint levels 0 to 5; the discounted price is rounded down. Hint levels from several sources
+ * add up to the cap. See refs/skill-evaluation.md for these and the levels each source gives.
+ */
+export const HINT_DISCOUNT_PERCENT = [0, 10, 20, 30, 35, 40];
+export const HINT_LEVEL_MAX = HINT_DISCOUNT_PERCENT.length - 1;
 
 /** Combined support bond a "per N total bond" unique effect (type 109) tops out at: 20% at 600 for Ikuno Dictus. */
 export const UNIQUE_TOTAL_BOND_CAP = 600;
@@ -103,7 +110,7 @@ export const GRAND_CONCERT_FANS = { slot: 71, success: 200, great: 2000, special
 /** Chance a final chain event hands over the gold skill instead of its white form, by the stat of the card's type at the time (mechanics document). */
 export const GOLD_ROLL_BY_STAT: [number, number][] = [[1000, 0.9], [800, 0.8], [700, 0.75], [600, 0.65], [400, 0.6], [0, 0.3]];
 
-/** Rating points per unique-skill level: 120 for a 1★ or 2★ trainee, 170 from 3★ (UmaTools, GameWith). */
+/** Rating points per unique-skill level: 120 for a 1★ or 2★ trainee, 170 from 3★ (docs/umamusume/refs/umatools-rating-tables.md). */
 export const UNIQUE_SKILL_SCORE_PER_LEVEL = { lowStar: 120, highStar: 170 };
 /** Initial unique level by trainee stars. At 3★ the upgraded unique starts at Lv1 (https://altema.jp/umamusume/koyuskill). */
 export const UNIQUE_SKILL_START_LEVEL_BY_STARS = [0, 1, 2, 1, 2, 3];
@@ -140,7 +147,7 @@ export const WHITE_GENERATION_BANDS = [
 export const UE_RANK_MIN_SCORE = 28800;
 /** GameTora numbers compound unique effects from 100; the static feed has no definition for them, only the card page's text. */
 export const isCompoundUniqueEffect = (type: number) => type >= 100;
-/** Rating multiplier by the trainee's aptitude for a skill's condition (UmaTools buckets: S/A, B/C, D/E/F, G). */
+/** Rating multiplier by the trainee's aptitude for a skill's condition, in the buckets S/A, B/C, D/E/F and G (docs/umamusume/refs/umatools-rating-tables.md). */
 export const APTITUDE_BUCKET_MULTIPLIER = { good: 1.1, average: 0.9, bad: 0.8, terrible: 0.7 };
 
 /** Highest displayed stat represented by the evaluation table. */

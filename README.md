@@ -18,7 +18,8 @@ The left column is the input flow, the right column the results.
 1. **Inventory**: import screenshots of your support-card list, or set limit breaks in the Card
    ranking table. Rarity-wide ownership assumptions live in Advanced settings.
 2. **Trainee**: her cards are excluded from the deck, her innate and awakening skills count as
-   covered, and her growth rates, aptitudes and events feed the stat, race and skill models.
+   covered, her aptitudes and events feed the race and skill models, in Grandmasters the power her
+   own events give feeds the career stats, and in Our Grand Concert her growth rates feed them.
 3. **Parent goal**: the blue stats, pink aptitudes and white skill sparks the finished parent must
    have (Required) or would be nice to have (Preferred), with minimum stars.
 4. **Legacy**: the parents' and grandparents' sparks, entered as the game's pre-run screen shows them
@@ -56,8 +57,9 @@ each kind of change needs and the conventions.
 
 ## Data and estimates
 
-Game data comes from [GameTora](https://gametora.com) through `npm run fetch` and is vendored in
-`data/`. The stat model is fitted from community independent-training measurements. See
+Game data from [GameTora](https://gametora.com) and the game's own skill ratings from
+[umamusu.wiki](https://umamusu.wiki/Game:List_of_Skills) (CC BY-SA 4.0) come through `npm run fetch`
+and are vendored in `data/`. The stat model is fitted from community independent-training measurements. See
 [data sources and validation](docs/data-quality.md) and
 [evaluating card model inputs](docs/stat-model-evaluation.md).
 

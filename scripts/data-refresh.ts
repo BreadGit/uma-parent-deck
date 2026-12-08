@@ -22,7 +22,8 @@ export function contentForComparison(path: string, bytes: Buffer): Buffer | stri
     return JSON.stringify(JSON.parse(bytes.toString('utf8')), (_key, value) =>
       typeof value === 'number' ? Number(value.toFixed(9)) : value);
   }
-  if (['data/meta.json', 'data/missions.json', 'data/raw/fetch-meta.json', 'data/raw/missions-fetch-meta.json'].includes(path)) {
+  if (['data/meta.json', 'data/missions.json', 'data/raw/fetch-meta.json', 'data/raw/missions-fetch-meta.json', 'data/skill-ratings.json',
+    'data/raw/umamusu-wiki-skills.json'].includes(path)) {
     const { fetchedAt: _checkedAt, ...content } = JSON.parse(bytes.toString('utf8'));
     return JSON.stringify(content);
   }

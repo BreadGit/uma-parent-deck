@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { readFileSync } from 'node:fs';
 import { decodeRewards, eventOnGlobal, goalRaceKeys, isOutcomeBreak, normalizeCondition, normalizeReward, skillBranchConditions, staticEventOnGlobal, validateGlobalPeriod, type ConditionRaces } from '../scripts/event-import.ts';
-import { parseSourceDownload, reconcileSources, validatePageRevisions, validateSourceTables, type NormalizedTables, type PageSources, type SourceTables } from '../scripts/source-validation.ts';
+import { reconcileSources, validatePageRevisions, validateSourceTables, type NormalizedTables, type PageSources, type SourceTables } from '../scripts/source-validation.ts';
 import { pageRevision, pageInputs, PAGE_SOURCE_FILES, type PageRevision } from '../scripts/page-cache.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
@@ -46,13 +46,6 @@ test('source validation detects duplicate IDs, unresolved references and missing
   assert.throws(() => validateSourceTables(raw, { ...pages, charEventsByCard: {} }), /outfit .* page is missing/);
   const races = raw['ura-races']!.map((race, i) => i ? race : { ...race, instance: 99999999 });
   assert.throws(() => validateSourceTables({ ...raw, 'ura-races': races }, pages), /references missing race instance/);
-});
-
-test('successful HTTP responses must contain the expected JSON shape before caching', () => {
-  assert.throws(() => parseSourceDownload('<html>Error page</html>', 'array', 'skills'), SyntaxError);
-  assert.throws(() => parseSourceDownload('{"error":"unavailable"}', 'array', 'skills'), /expected JSON array/);
-  assert.throws(() => parseSourceDownload('null', 'object', 'manifest'), /expected JSON object/);
-  assert.deepEqual(parseSourceDownload('[{"id":1}]', 'array', 'skills'), [{ id: 1 }]);
 });
 
 test('Global historical rewards exclude future hints and preserve the applicable earlier snapshot', () => {

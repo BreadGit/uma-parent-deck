@@ -68,7 +68,7 @@ export interface Card {
 }
 
 export interface Skill {
-  rating?: number; // individually sourced base evaluation points; absent when unverified
+  rating?: number; // the game's base evaluation points (data/skill-ratings.json); absent when the source has none
   id: number;
   name: string;
   altName: string | null;
@@ -91,6 +91,8 @@ export const isNormal = (s: Pick<Skill, 'rarity'>) => s.rarity === 1;
 export const isGold = (s: Pick<Skill, 'rarity'>) => s.rarity === 2;
 /** A normal or gold skill, as opposed to a unique or evolved one. Skill families and white sparks hold only these. */
 export const isNormalOrGold = (s: Pick<Skill, 'rarity'>) => isNormal(s) || isGold(s);
+/** An evolved skill, which replaces a gold skill of the trainee's when she evolves it. */
+export const isEvolved = (s: Pick<Skill, 'rarity'>) => s.rarity === 6;
 
 export type AptKey = 'turf' | 'dirt' | 'sprint' | 'mile' | 'medium' | 'long' | 'front' | 'pace' | 'late' | 'end';
 export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
@@ -160,11 +162,30 @@ export interface UnlinkedShare { stats: number; sp: number; runs: number }
 /** The Race Bonus of the decks behind each `eventSp` row, by the same race counts, and the Events skill points a race earns before Race Bonus. */
 export interface EventSpRaceBonus { perRace: number; reference: Record<string, number> }
 
+/**
+ * The Events stats a scenario's logged runs fit, as the Training Log shows them: intercept + perRace × races + the focus's
+ * offset, with races held to the fitted range, at the real runs' level. A focus without enough runs has no offset or
+ * run count; `leftOut` lists the ids of its runs.
+ */
+export interface EventStatFit {
+  races: [number, number];
+  intercept: StatValues;
+  perRace: StatValues;
+  focus: Partial<Record<Focus, StatValues>>;
+  runs: Partial<Record<Focus, number>>;
+  realRuns: number;
+  calibrationLevel: StatValues;   // the calibration runs' own level against the real runs'
+  minFocusRuns: number;
+  leftOut: string[];
+  /** The trainee's own event stats the row adds on `stats`: each fitted trainee's, and the real runs' mean for no trainee. */
+  trainee: { stats: Stat[]; events: Record<string, StatValues>; withoutTrainee: StatValues };
+}
+
 /** Measurements of a scenario other than the one the card model is fitted on, from logged runs with a known deck. */
 export interface ScenarioModel {
   cardStats: number;                        // card stats against the fitted reference rows, with the scenario's linked card in the deck
   cardSp: Record<string, number>;           // card SP against the fitted reference rows, by logged races
-  eventBase: Record<string, StatValues>;
+  eventStats: EventStatFit;
   eventSp: Record<string, number>;           // from runs whose agenda has no race below G1
   eventSpRaceBonus: EventSpRaceBonus;
   linkedCardRows: { cardId: number; lb: number; source: string; runs: number; stats: StatValues; sp: number }[];  // in this scenario, at the reference race count

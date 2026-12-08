@@ -13,7 +13,7 @@ const reply = (response: PlanWorkerResponse) => self.postMessage(response);
 self.onmessage = (event: MessageEvent<PlanWorkerRequest>) => {
   const { run, settings, inventory } = event.data;
   try {
-    const result = planRun(run, settings, inventory, data);
+    const result = planRun(run, settings, inventory, data, { panel: false });
     reply({ kind: 'result', selection: result.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, borrowed: e.borrowed })), summary: result.search ?? undefined });
   } catch (error) {
     reply({ kind: 'error', message: errorMessage(error) });

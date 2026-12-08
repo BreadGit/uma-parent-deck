@@ -6,8 +6,8 @@ import type { StatMass } from './stat-outcomes.ts';
 import { isCircle } from './sparks.ts';
 
 /**
- * Rating points per stat value, the game's table as reproduced by UmaTools (umakonga formula): per-point rates in
- * 50-point blocks up to 1200, 10-point blocks to 2000 and 25-point blocks to 2500, accumulated then divided by ten.
+ * Rating points per stat value, the game's table: per-point rates in 50-point blocks up to 1200, 10-point blocks to
+ * 2000 and 25-point blocks to 2500, accumulated then divided by ten (docs/umamusume/refs/umatools-rating-tables.md).
  */
 const STAT_SCORES: number[] = (() => {
   const R1 = [5, 8, 10, 13, 16, 18, 21, 24, 26, 28, 29, 30, 31, 33, 34, 35, 39, 41, 42, 43, 52, 55, 66, 68, 68];
@@ -99,8 +99,9 @@ export interface RankMoments { score: number; sd: number; ssMin: number; uniqueL
 
 export interface RankEstimate extends RankMoments { pSS: number }
 
-export function skillPointsOf(purchasedScore: number, trainee: Character | null, stars: number, uniqueLevel: number): number {
-  return purchasedScore + (trainee ? uniqueSkillScore(stars, uniqueLevel) : 0);
+/** The skill part of the rating: `share` of the best-case bought skills' rating, and the unique skill. */
+export function skillPointsOf(purchasedScore: number, trainee: Character | null, stars: number, uniqueLevel: number, share: number): number {
+  return purchasedScore * share + (trainee ? uniqueSkillScore(stars, uniqueLevel) : 0);
 }
 
 export function rankMoments(masses: PerStat<readonly StatMass[]>, purchasedScore: number, trainee: Character | null, stars: number, uniqueLevel: number, data: Data, settings: Settings): RankMoments {
@@ -109,7 +110,7 @@ export function rankMoments(masses: PerStat<readonly StatMass[]>, purchasedScore
   let statVariance = 0;
   for (const i of STAT_INDEXES) statVariance += masses[i].reduce((v, x) => v + (statScore(x.value) - ratingMeans[i]) ** 2 * x.probability, 0);
   const uniquePts = trainee ? uniqueSkillScore(stars, uniqueLevel) : 0;
-  const skillPts = skillPointsOf(purchasedScore, trainee, stars, uniqueLevel);
+  const skillPts = skillPointsOf(purchasedScore, trainee, stars, uniqueLevel, settings.skillRatingShare);
   const score = statPts + skillPts;
   const sdScore = Math.sqrt(statVariance + settings.skillScoreSd ** 2);
   const ssMin = ssThreshold(data.ranks);

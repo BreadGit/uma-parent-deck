@@ -1,20 +1,70 @@
 # Data sources and validation
 
-The app uses GameTora game data, community measurements, and documented model assumptions.
+The app uses GameTora game data, umamusu.wiki's skill ratings, community measurements, and documented
+model assumptions.
 These need different checks. A valid JSON shape does not establish completeness or prove a
 measurement applies to the selected limit break, race count, or game version.
 The shapes of `data/*.json` are the types in `src/types.ts`; `tests/data.test.ts` checks them.
 
 ## Updating data
 
-`npm run fetch` downloads the static GameTora sources, refreshes page data, normalizes the
-complete set, refits the model, and runs `npm run check:data`. A failed stage stops the command.
+`npm run fetch` runs `node scripts/refresh-data.ts`, which downloads the static GameTora sources,
+refreshes page data, normalizes the complete set, refreshes the skill ratings, refits the model and runs
+`npm run check:data`; `--help` lists the steps. A failed step stops the command; how a stop at either
+source ends it is under [source requests](#source-requests). The command then shows whether requests
+are switched off, and fails while they are.
 Python with NumPy and openpyxl is required for fitting and the measurement checks.
 
 For an offline rebuild of the saved snapshots, run `npm run recover:data`.
 
 `npm test` includes the same data checks alongside the model and state tests. Application
 changes still require the repository's browser verification. Data checks do not replace it.
+
+## Source requests
+
+Every request to GameTora or umamusu.wiki goes through `send` in `scripts/source-host.ts`: one request at
+a time, the policy's delay after the previous answer on a monotonic clock, and no more than the run's
+cap. A run's first request also waits the delay, since another process may just have made one. The
+`GAMETORA` and `UMAMUSU_WIKI` policies in `scripts/source-request.ts` set the delays, caps and size and
+time limits. Nothing is retried.
+
+One switch, in `scripts/source-switch.ts`, covers both sites. A run switches it off before its first
+request and back on only after every request finished with the expected answer. `npm run fetch` is one
+run from its first step to its last: the switch stays off through the GameTora and wiki fetches, the fit
+and the data check, and goes back on only when every step succeeded. Any other ending
+leaves it off with nothing left to do: an unexpected answer, a timeout, an error, a cancelled or
+killed process, or reaching a cap. If the switch cannot be read or switched off, nothing is sent.
+While it is off, every run fails before sending anything and says since when, why if known, and how to
+resume. Resuming is allowed a day after the failure at the earliest, or at the time a site's Retry-After
+names if that is later. A failure whose time was not recorded, such as a killed fetch, counts from when
+the next fetch or resume finds the switch off; until then the status shows the resume time as if it
+failed now.
+
+- **Local runs** use a file, which exists while requests are off; `node scripts/source-switch.ts --help`
+  says where it is, shows the state without an option, never changing it, and resumes with `--resume`.
+  Deleting the file switches requests on without the wait.
+- **The scheduled workflow** uses a branch; see [game data updates](deployment.md#game-data-updates).
+
+An answer is unexpected unless it is the whole file asked for (`judge` in `scripts/source-host.ts` lists
+the cases). The first unexpected answer ends that site's requests for the run and leaves the switch off.
+A GameTora stop fails the refresh, since a partial download is not a complete snapshot. A wiki stop
+does not: the refresh goes on with the ratings it has
+([umamusu.wiki skill ratings](#umamusuwiki-skill-ratings)). Reaching a cap ends requests the same way as
+an unexpected answer; each cap is set above what a run plans, so only a runaway reaches it.
+
+Known limits, accepted as they are:
+
+- The transport sees at most 1,000 header lines of an answer, Node's limit; a Retry-After,
+  `cf-mitigated` or coding header after those is not seen.
+- A `Content-Encoding` value of `identity` counts as no coding. A `Transfer-Encoding` other than
+  `chunked`, `identity` included, is unexpected.
+- The local switch and the workflow's are separate, so a stop in one does not reach the other. A
+  different `HOME`, `XDG_STATE_HOME` or `UMA_SOURCE_SWITCH` selects a different local switch.
+- A table that downloads cleanly and later fails the importer's own validation does not stop the
+  remaining requests of that run; the switch stays off afterwards.
+- A change of the computer's clock can shorten or lengthen the wait before a resume. A Retry-After in
+  an obsolete date form or out of range counts as none, so the wait is a day. A Retry-After on an
+  interim answer is lost if the final answer times out.
 
 ## GameTora
 
@@ -39,8 +89,53 @@ refreshes cannot be normalized as a complete snapshot. Cache validation does not
 unchanged upstream page is correct. Explicit forced page refreshes remain available with
 `node scripts/fetch-event-names.ts --force`.
 
+GameTora requests follow the `GAMETORA` policy in `scripts/source-request.ts` and the rules for
+[source requests](#source-requests). One process makes every GameTora request of `npm run fetch`, so one
+throttle spaces them and one cap counts them. A whole HTTP 404 means only that an image does not exist,
+and a redirect is followed only to another path on the same GameTora host, over https on the default
+port and without credentials. A JSON file must be valid UTF-8 JSON of the expected shape,
+and a PNG must pass `pngFile` in `scripts/gametora-request.ts`, which checks its whole structure and
+bounds its decoded size. Ids, page names, manifest hashes and the build id from GameTora's data are
+checked against their exact shape before they name a file or an address.
+
 Offline normalization must preserve the last actual fetch time. Regeneration is not evidence
 that the source was fetched again.
+
+## umamusu.wiki skill ratings
+
+`scripts/fetch-skill-ratings.ts` reads the game's own evaluation points (`skill_data.grade_value`)
+from umamusu.wiki: its [list of skills](https://umamusu.wiki/Game:List_of_Skills) for normal, gold
+and unique skills, and each evolved skill's own page, since the list leaves evolved skills out. It
+caches the values in `data/raw/umamusu-wiki-skills.json` and builds `data/skill-ratings.json` from
+them, keyed by skill id; the wiki's content is CC BY-SA 4.0 and the page footer credits it. What
+the pages show is in [skill evaluation](umamusume/refs/skill-evaluation.md#umamusuwikis-skill-values).
+
+A refresh requests the list once, then only the released evolved skills the cache has no value for,
+at most a run's cap. The `UMAMUSU_WIKI` policy in `scripts/source-request.ts` sets the spacing, the
+cap and the size and time limits, and `node scripts/fetch-skill-ratings.ts --help` lists
+the options. A list that drops or changes many cached values, or a build that rates far fewer skills
+than now, is held back with a warning (`MIN_KEPT_SHARE` and `MAX_CHANGED_VALUES` in the script);
+`--accept-changes` takes it after a check. Holding one back does not end the run's requests or leave the
+switch off.
+
+The wiki follows the rules for [source requests](#source-requests); it is never redirected. A page
+that was read whole but cannot be used also ends the run's wiki requests: one the parser does not
+recognize, or a value that fails `entryProblem` in the script, which requires a canonical skill id, a
+value in `RATING_RANGE` and, for an evolved skill page, a skill GameTora lists as a released evolved
+skill with the same Japanese name and parent. The cache is checked for ids and values only; a cached
+value that no longer matches GameTora is listed under `missing` instead. After a stop, the ratings are
+rebuilt from the cache and the values read before it, so they follow new GameTora data; an unreadable
+cache keeps the ratings file as it is and also leaves requests switched off.
+
+A whole HTTP 404 for an evolved skill page that is the wiki's own page for a page that does not exist
+(its `wgPageName` is the skill's page, its `wgArticleId` is 0, and it has MediaWiki's `noarticletext`
+notice) means the wiki has no page for that skill yet; the run goes on, and a later refresh asks again.
+A 404 that does not look like that is unexpected.
+
+A value is used only when the wiki's Japanese name, and for an evolved skill the skill it evolves
+from, match GameTora's. `data/skill-ratings.json` lists every released normal, gold and evolved
+skill without a value under `missing`, with the reason. Those keep the rarity fallback in
+`skillScore` (`src/model/rank.ts`).
 
 ## Community measurements
 

@@ -62,7 +62,7 @@ test('reported Fuji build counts 22 races and shares one probability basis', asy
   assert.ok(Math.abs(p.finalMean[2]! - 1109) < 1);
   const withoutAllowance = planRun({ ...shared.run, raceOverrides: shared.run.raceOverrides ?? {} }, { ...concert, ...shared.settings, raceScenarioSparkStats: [0, 0, 0, 0, 0] }, {}, data, { selection, search: false });
   assert.deepEqual(p.rawFinalMean.map((mean, i) => Math.round((mean - withoutAllowance.rawFinalMean[i]!) * 1e6) / 1e6), DEFAULT_SETTINGS.raceScenarioSparkStats, 'the race and scenario spark allowance is added to each stat');
-  assert.equal(p.rank.skillPts, p.skillRating.score + p.rank.uniquePts);
+  assert.equal(p.rank.skillPts, p.skillRating.score * p.ctx.settings.skillRatingShare + p.rank.uniquePts);
   assert.ok(p.rawFinalSd.some((sd, i) => sd > p.pred.sd[i]!), 'inheritance uncertainty reaches the final distribution');
   // Keep the five owned cards and compare two real borrowed alternatives. Within the tie tolerance,
   // preferred sparks prefer Heirs to the Throne despite Biko's higher blue chance.

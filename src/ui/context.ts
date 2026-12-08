@@ -7,7 +7,7 @@ import { planningKey } from '../recommendation.ts';
 import { loadData } from '../data.ts';
 import { loadState, saveState, saveRecommendation, storedIfChanged, watchSavedState, type AppState } from '../state.ts';
 import { errorMessage } from '../types.ts';
-import { planRun, isLegalRunSelection, type RunPlan, type DeckSelection } from '../model/run.ts';
+import { planRun, isLegalRunSelection, deckSearchChange, type RunInput, type RunOptions, type RunPlan, type DeckSelection } from '../model/run.ts';
 import type { PlanWorkerRequest, PlanWorkerResponse } from './plan-worker.ts';
 import defaultInventory from '../../inventory.json' with { type: 'json' };
 
@@ -48,6 +48,7 @@ const viewState = {
   /** Null until the user toggles it: the not-listed targeted skills open when one needs attention. */
   showUnlisted: null as boolean | null,
   showDefaultExtras: false,
+  showKeptExtras: false,
   /** Prioritized-skill warnings the user dismissed, by what they named. */
   dismissedWarnings: [] as readonly string[],
   showLineageParents: false,
@@ -119,23 +120,36 @@ function adopt(saved: AppState) {
   revision++;
   inputKey = planningKey(store.run, store.settings, store.inventory);
 }
+/** Whether a change to the planning input of `value`, the plan for `run`, starts a deck search. */
+export const searches = (value: RunPlan, run: RunInput = store.run) => !!value.trainee && !value.issues.length && run.goal.blueStats.length > 0;
 /** Take over the latest save before writing the whole state, so another tab's change is not lost. */
-function adoptLatest() {
+function adoptLatest(): boolean {
   const latest = storedIfChanged(data);
   if (latest) adopt(latest);
+  return !!latest;
 }
 watchSavedState(data, (saved) => {
   adopt(saved);
   updated();
   renderNow();
 }, renderNow);
+/** The plan for the latest save, taking over and showing one another tab wrote since this page rendered. */
+export function latestPlan(): RunPlan {
+  const latest = storedIfChanged(data);
+  if (latest) { adopt(latest); updated(); renderNow(); }
+  return plan();
+}
 /**
  * Apply a change to the persisted state, save it and re-render. Returns whether the save was written. A save another tab
  * wrote since this page rendered is taken over first, so `fn` reads what it changes from `s`, not from values the page
- * rendered.
+ * rendered. When `check` is given, it runs on the state `fn` would change, and nothing changes unless it returns true.
  */
-export function update(fn: (s: AppState) => void): boolean {
-  adoptLatest();
+export function update(fn: (s: AppState) => void, check?: () => boolean): boolean {
+  const adopted = adoptLatest();
+  if (check && !check()) {
+    if (adopted) { updated(); renderNow(); }
+    return false;
+  }
   fn(store);
   revision++;
   const nextKey = planningKey(store.run, store.settings, store.inventory);
@@ -161,6 +175,29 @@ export function retrySearch() {
   cache = null;
   renderNow();
 }
+/** The saved deck search result for `run`, whose planning key is `key`, while it is still legal. */
+function restoredFor(run: RunInput, key: string) {
+  const saved = store.recommendation;
+  return saved?.build === BUILD_VERSION && saved.key === key && isLegalRunSelection(saved.selection, run, store.settings, store.inventory, data) ? saved : undefined;
+}
+const shownOptions = (restored: ReturnType<typeof restoredFor>): RunOptions =>
+  restored ? { selection: restored.selection, summary: restored.summary, search: false } : { previous, search: false };
+let planned: { key: string; value: RunPlan }[] = [];
+/** The plan the page would show for `run` before any deck search, without the panel's statuses and advice; it changes nothing. */
+export function planFor(run: RunInput): RunPlan {
+  const options = { ...shownOptions(restoredFor(run, planningKey(run, store.settings, store.inventory))), panel: false };
+  const key = JSON.stringify([run, store.settings, store.inventory, options]);
+  const known = planned.find((p) => p.key === key);
+  if (known) return known.value;
+  const value = planRun(run, store.settings, store.inventory, data, options);
+  planned = [{ key, value }, ...planned.slice(0, 3)];
+  return value;
+}
+/** Whether saving `run`, for which the page would first show `shown`, starts a deck search that can change the deck shown. */
+export function searchesAfter(run: RunInput, shown: RunPlan): 'cards' | 'borrow' | false {
+  const key = planningKey(run, store.settings, store.inventory);
+  return key !== inputKey && !restoredFor(run, key) && searches(shown, run) ? deckSearchChange(shown, run, store.settings, store.inventory, data) ?? false : false;
+}
 /**
  * Keep the displayed cards while updating their estimates and searching after a pause in editing. An edit to the
  * extra prioritized skills re-evaluates the deck shown and leaves any running search alone.
@@ -171,17 +208,14 @@ export function plan(): RunPlan {
   const sameSearch = cache?.searchKey === key;
   if (!sameSearch) { clearTimeout(timer); worker?.terminate(); worker = null; }
   const id = sameSearch ? requestId : ++requestId;
-  const saved = store.recommendation;
-  const restored = saved?.build === BUILD_VERSION && saved.key === key
-    && isLegalRunSelection(saved.selection, store.run, store.settings, store.inventory, data) ? saved : undefined;
+  const restored = restoredFor(store.run, key);
   if (!restored) delete store.recommendation;
-  const value = planRun(store.run, store.settings, store.inventory, data,
-    restored ? { selection: restored.selection, summary: restored.summary, search: false } : { previous, search: false });
+  const value = planRun(store.run, store.settings, store.inventory, data, shownOptions(restored));
   previous = value.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, borrowed: e.borrowed }));
   cache = { searchKey: key, displayKey: shown, value };
   if (sameSearch) return value;
   view.searchFailed = false;
-  view.searchPending = !restored && !!value.trainee && !value.issues.length && store.run.goal.blueStats.length > 0;
+  view.searchPending = !restored && searches(value);
   if (view.searchPending) timer = setTimeout(() => {
     const current = () => id === requestId && cache?.searchKey === key;
     // Every way a search can fail settles it here, so the deck never stays pending; the deck shown keeps its estimates.

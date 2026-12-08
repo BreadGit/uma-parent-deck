@@ -2,12 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { isCalendarId, RARITIES, STATS, type AptKey } from '../src/types.ts';
+import { isCalendarId, isEvolved, isNormalOrGold, RARITIES, STATS, type AptKey } from '../src/types.ts';
 import { raceWinKey } from '../src/model/races.ts';
 import { goalRaceKeys } from '../scripts/event-import.ts';
 import { uniqueExtras } from '../src/model/support-effects.ts';
+import { fittedTraineeEvents, traineeEventStats } from '../src/model/stats.ts';
 import { RACES_REFERENCE } from '../src/settings.ts';
 import fixtureJson from '../data/unique-extras-fixture.json' with { type: 'json' };
+import ratingsJson from '../data/skill-ratings.json' with { type: 'json' };
+import { readFileSync } from 'node:fs';
+import { buildRatings, isBuyable, normalizeName, validateCache, type SkillRatingsFile } from '../scripts/fetch-skill-ratings.ts';
+import { UMAMUSU_WIKI } from '../scripts/source-request.ts';
 import { UE_RANK_MIN_SCORE } from '../src/model/rules.ts';
 const fixture = fixtureJson as { uniqueRampShare: number; rows: { cardId: number; lb: number; extras: Record<string, number> }[] };
 
@@ -89,6 +94,13 @@ test('cards carry the fields the stat and spark models read', () => {
   assert.ok(kitasan.chainEvents[2]!.choices.every((ch) => ch.outcomes.flat().some((r) => r.t === 'sk' && r.d === 200331)), "Kitasan Black's chain 3 gives Professor of Curvature in every option");
 });
 
+test('no chain event\'s first option always ends the chain, so a run that steers nothing can reach every stage', () => {
+  for (const card of data.cards) for (const ev of card.chainEvents) {
+    const first = ev.choices[0];
+    assert.ok(!first || first.outcomes.length === 0 || first.outcomes.some((o) => !o.some((r) => r.t === 'ee')), `${card.name} chain event ${ev.index}: option 1 always ends the chain`);
+  }
+});
+
 test('the fit script and the app add the same compound unique passives: the fixture the fit wrote is reproduced by uniqueExtras()', () => {
   assert.equal(fixture.uniqueRampShare, data.model.uniqueRampShare, 'the fixture and the model come from the same fit');
   assert.ok(fixture.rows.length >= 5 * 30, `${fixture.rows.length} rows`);
@@ -113,6 +125,33 @@ test('skills have rarity, cost and resolvable version links', () => {
     for (const v of s.versions) assert.ok(skillExists(v), `${s.name} version ${v}`);
     assert.ok(typeof s.desc === 'string', `${s.name} desc`);
   }
+});
+
+test('skill ratings are the wiki\'s values for released skills under their current Japanese names, and cover every buyable skill', () => {
+  const file = ratingsJson as unknown as SkillRatingsFile;
+  assert.equal(file.source, UMAMUSU_WIKI.listPage);
+  assert.equal(file.license, 'CC BY-SA 4.0');
+  assert.ok(!Number.isNaN(Date.parse(file.fetchedAt)));
+  for (const [id, { base, nameJp }] of Object.entries(file.ratings)) {
+    const skill = must(data.skillById.get(Number(id)), `rated skill ${id}`);
+    assert.ok(!skill.unreleasedEn, `${skill.name} is released`);
+    assert.equal(normalizeName(nameJp), normalizeName(must(skill.nameJp)), `${skill.name} Japanese name`);
+    assert.ok(Number.isInteger(base), `${skill.name} rating`);
+    assert.equal(file.missing[id], undefined, `${skill.name} is rated and listed as missing`);
+  }
+  for (const [id, { reason }] of Object.entries(file.missing)) {
+    const skill = must(data.skillById.get(Number(id)), `missing skill ${id}`);
+    assert.ok(!skill.unreleasedEn && (isNormalOrGold(skill) || isEvolved(skill)), `${skill.name} is a released normal, gold or evolved skill`);
+    assert.ok(reason.length > 0, `${skill.name} reason`);
+  }
+  const buyable = data.skills.filter(isBuyable);
+  assert.ok(buyable.length > 400);
+  assert.deepEqual(buyable.filter((s) => s.rating === undefined).map((s) => `${s.name}: ${file.missing[s.id]?.reason}`), [], 'every buyable skill has a rating');
+  const evolved = data.skills.filter((s) => !s.unreleasedEn && isEvolved(s));
+  assert.deepEqual(evolved.filter((s) => s.rating === undefined && !file.missing[s.id]).map((s) => s.name), [], 'every evolved skill has a rating or a reason');
+  const read = (file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+  const built = buildRatings(validateCache(read('data/raw/umamusu-wiki-skills.json')), read('data/skills.json'), read('data/raw/skills.json'));
+  assert.deepEqual(file, built, 'the file is what the vendored wiki cache builds (npm run recover:data rebuilds it)');
 });
 
 test('characters have aptitudes, growth, base stats and resolvable skills', () => {
@@ -210,6 +249,18 @@ test('model coefficients, reference conditions and observed provenance are usabl
     assert.ok(isNum(m.eventSp[races]) && m.eventSp[races]! >= 0, `event SP at ${races} races`);
   }
   assert.deepEqual(Object.keys(m.eventSp).sort(), Object.keys(m.eventBase).sort(), 'event stats and SP are measured at the same race counts');
+  for (const [id, scenario] of Object.entries(m.scenarios ?? {})) {
+    const fit = scenario.eventStats;
+    assert.ok(Number.isInteger(fit.races[0]) && fit.races[0] < fit.races[1], `scenario ${id} career stats race range`);
+    for (const values of [fit.intercept, fit.perRace, fit.calibrationLevel, ...Object.values(fit.focus)]) assert.ok(values.length === STATS.length && values.every(isNum), `scenario ${id} career stats fit`);
+    assert.ok(Object.values(fit.runs).every((n) => Number.isInteger(n) && n >= fit.minFocusRuns) && fit.runs.balanced && fit.minFocusRuns >= 1, `scenario ${id} career stats runs`);
+    assert.ok(fit.trainee.stats.every((s) => STATS.includes(s)) && fit.trainee.withoutTrainee.length === STATS.length && fit.trainee.withoutTrainee.every(isNum), `scenario ${id} trainee events`);
+    for (const trainee of data.characters) assert.ok(traineeEventStats(trainee).every(Number.isFinite), `${trainee.name} ${trainee.title}: her own events read as stats`);
+    for (const [cardId, events] of Object.entries(fit.trainee.events)) {
+      const trainee = must(data.charByCardId.get(Number(cardId)), `scenario ${id} fitted trainee ${cardId}`);
+      fittedTraineeEvents(fit, trainee).forEach((v, i) => assert.ok(Math.abs(v - events[i]!) < 1e-9, `${trainee.name} stat ${i}: the planner reads ${v} of her events where the fit took ${events[i]}`));
+    }
+  }
   for (const events of [m, ...Object.values(m.scenarios ?? {})]) {
     assert.deepEqual(Object.keys(events.eventSpRaceBonus.reference).sort(), Object.keys(events.eventSp).sort(), 'each career SP row records its decks\' Race Bonus');
     assert.ok(Object.values(events.eventSpRaceBonus.reference).every((v) => isNum(v) && v >= 0) && isNum(events.eventSpRaceBonus.perRace) && events.eventSpRaceBonus.perRace > 0, 'career SP Race Bonus');

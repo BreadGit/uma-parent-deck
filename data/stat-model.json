@@ -39,15 +39,16 @@
    "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
-   "analysis/fit_stat_model.py": "23697044be0392d47d55c3028d3678cf2f5b3e66bf69eb59d1f88b657c2e4a4a",
+   "analysis/fit_stat_model.py": "3d7170523543b784aa9bc4cb203b9a34299346d36ddbc061dcbda1d96f85b22d",
    "analysis/card_regression.py": "06dcafc8bbb767a77e056a67ed1e102431854603408fd13b6ea2228e784f7f0c",
    "analysis/card_effects.py": "e821811de8e4dc506322c0be5e88efe0a720d160cdaab943e2eae32b6629738f",
    "analysis/measurement_sources.py": "7f61d6d385daa98df78915a47e310a294ce37651116315fc3cedf5dce1d53eb9",
    "data/scenarios.json": "157376a0c18e267e1ff0464c8c7c45fef5a85d6ec7aa67229c6a6e6f401b659d",
    "docs/umamusume/grandmasters-calibration-runs.json": "5b785f7e0780310a6917223b619b369dd974e8682f57580dcc3c8f64318ff14e",
    "docs/umamusume/grandmasters-independent-training-runs.json": "19cced47c14d5dcabc3e2e39877bf563982b0a8699436aacace5c2e7a48acd23",
+   "docs/umamusume/grandmasters-real-runs.json": "cbb6534816cca2f7318cdd588640f168fc3f87633cbe2945c8b2353581c8c66c",
    "docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json": "0f565ac26d5c7e94897250ddbaf0e945f4c4232eb381aab1100945560e4a0a4a",
-   "analysis/scenario_calibration.py": "14ecf50b1d1ea7ccc2cdd6a142a00bb9aba027054be4e83373e54c6719d0fad9"
+   "analysis/scenario_calibration.py": "f56e7a8be5beb47195561d74c6c3a4a2c827fdbab3938e83f51e2ff4c9f001d9"
   },
   "workbookRuns": {
    "28": 11,
@@ -81,25 +82,25 @@
  },
  "floor": 23.0,
  "roleConstants": {
-  "guts.primary": 12.17895289132737,
-  "guts.secondary": -16.25980474762395,
-  "power.primary": 13.04882107848664,
-  "power.secondary": -10.841109532768552,
-  "speed.primary": 13.011101421409371,
-  "speed.secondary": -14.808660029732078,
-  "stamina.primary": 11.95266590508892,
-  "stamina.secondary": -10.63794656080599,
-  "wit.primary": 14.362388441633371,
-  "wit.secondary": -25.37258681737178
+  "guts.primary": 12.178952891327327,
+  "guts.secondary": -16.25980474762391,
+  "power.primary": 13.048821078486576,
+  "power.secondary": -10.841109532768634,
+  "speed.primary": 13.011101421409293,
+  "speed.secondary": -14.808660029732142,
+  "stamina.primary": 11.952665905088878,
+  "stamina.secondary": -10.637946560806071,
+  "wit.primary": 14.362388441633328,
+  "wit.secondary": -25.372586817371836
  },
  "slopes": {
-  "fr": 0.8456547015729488,
-  "mo": 0.21552864922092255,
-  "te": 1.0203986629257735,
-  "sb": 11.028944328589246
+  "fr": 0.8456547015729503,
+  "mo": 0.2155286492209232,
+  "te": 1.0203986629257757,
+  "sb": 11.028944328589226
  },
  "effectSlopes": {
-  "14": 0.09429058625951062
+  "14": 0.09429058625951035
  },
  "fit": {
   "n": 223,
@@ -114,8 +115,8 @@
    "innerFolds": 4,
    "metric": "RMSE of primary/secondary stats, equal weight per card",
    "cards": 91,
-   "baselineRmse": 2.6134651659180737,
-   "expandedRmse": 2.5113545160307056,
+   "baselineRmse": 2.6134651659180705,
+   "expandedRmse": 2.511354516030721,
    "retained": true,
    "selectedFeatures": [
     "fr",
@@ -191,28 +192,28 @@
    "byType": {
     "guts": {
      "cards": 10,
-     "baselineRmse": 2.5219927583537913,
-     "expandedRmse": 2.167289708982187
+     "baselineRmse": 2.5219927583538118,
+     "expandedRmse": 2.167289708982205
     },
     "power": {
      "cards": 23,
-     "baselineRmse": 2.39320194614333,
-     "expandedRmse": 2.165694016332992
+     "baselineRmse": 2.3932019461433147,
+     "expandedRmse": 2.165694016333015
     },
     "speed": {
      "cards": 22,
-     "baselineRmse": 2.526585679622012,
-     "expandedRmse": 2.413696566192974
+     "baselineRmse": 2.526585679622011,
+     "expandedRmse": 2.4136965661929657
     },
     "stamina": {
      "cards": 19,
-     "baselineRmse": 1.8000210905998397,
-     "expandedRmse": 1.6703650575872275
+     "baselineRmse": 1.8000210905998566,
+     "expandedRmse": 1.670365057587239
     },
     "wit": {
      "cards": 17,
-     "baselineRmse": 3.631656293339769,
-     "expandedRmse": 3.7408597108296213
+     "baselineRmse": 3.6316562933397547,
+     "expandedRmse": 3.740859710829654
     }
    },
    "folds": [
@@ -239,8 +240,8 @@
       30108,
       30111
      ],
-     "baselineRmse": 2.3947367485807005,
-     "expandedRmse": 2.323187148041103,
+     "baselineRmse": 2.3947367485807,
+     "expandedRmse": 2.323187148041135,
      "features": [
       "fr",
       "mo",
@@ -274,8 +275,8 @@
       30092,
       30114
      ],
-     "baselineRmse": 2.1509474077125845,
-     "expandedRmse": 2.026820417512265,
+     "baselineRmse": 2.1509474077125637,
+     "expandedRmse": 2.026820417512269,
      "features": [
       "fr",
       "mo",
@@ -308,8 +309,8 @@
       30096,
       30113
      ],
-     "baselineRmse": 2.7607740705833392,
-     "expandedRmse": 2.509537310717799,
+     "baselineRmse": 2.7607740705833455,
+     "expandedRmse": 2.5095373107178025,
      "features": [
       "fr",
       "mo",
@@ -342,8 +343,8 @@
       30101,
       30107
      ],
-     "baselineRmse": 2.6430774764800344,
-     "expandedRmse": 2.6725529498680043,
+     "baselineRmse": 2.643077476480026,
+     "expandedRmse": 2.672552949868064,
      "features": [
       "fr",
       "mo",
@@ -385,8 +386,8 @@
       30097,
       30104
      ],
-     "baselineRmse": 3.050303860388642,
-     "expandedRmse": 2.951466135913846,
+     "baselineRmse": 3.050303860388646,
+     "expandedRmse": 2.9514661359138294,
      "features": [
       "fr",
       "mo",
@@ -405,8 +406,8 @@
    "innerFolds": 4,
    "metric": "SP RMSE, equal weight per card",
    "cards": 97,
-   "baselineRmse": 24.348076113633635,
-   "expandedRmse": 17.777441917063882,
+   "baselineRmse": 24.34807611363363,
+   "expandedRmse": 17.777441917064074,
    "retained": true,
    "selectedFeatures": [
     "spb",
@@ -510,37 +511,37 @@
     "group": {
      "cards": 1,
      "baselineRmse": 67.7389630639105,
-     "expandedRmse": 33.742595549930115
+     "expandedRmse": 33.742595549928986
     },
     "guts": {
      "cards": 10,
      "baselineRmse": 17.12618582363324,
-     "expandedRmse": 4.933107665530315
+     "expandedRmse": 4.933107665530367
     },
     "pal": {
      "cards": 5,
      "baselineRmse": 57.30135267175864,
-     "expandedRmse": 70.88547112623817
+     "expandedRmse": 70.8854711262397
     },
     "power": {
      "cards": 23,
      "baselineRmse": 18.938315963506458,
-     "expandedRmse": 3.249407547390696
+     "expandedRmse": 3.2494075473906214
     },
     "speed": {
      "cards": 22,
      "baselineRmse": 23.913459450876037,
-     "expandedRmse": 9.355485009492911
+     "expandedRmse": 9.35548500949277
     },
     "stamina": {
      "cards": 19,
-     "baselineRmse": 15.193143324838129,
-     "expandedRmse": 6.279760975287964
+     "baselineRmse": 15.193143324838125,
+     "expandedRmse": 6.279760975287373
     },
     "wit": {
      "cards": 17,
-     "baselineRmse": 22.162217331160413,
-     "expandedRmse": 8.513966884611515
+     "baselineRmse": 22.162217331160388,
+     "expandedRmse": 8.513966884611039
     }
    },
    "folds": [
@@ -568,7 +569,7 @@
       30111
      ],
      "baselineRmse": 27.117203954151133,
-     "expandedRmse": 34.16835082872814,
+     "expandedRmse": 34.16835082872868,
      "features": [
       "spb",
       "bond",
@@ -612,7 +613,7 @@
       30114
      ],
      "baselineRmse": 22.616003303738346,
-     "expandedRmse": 13.446119288958915,
+     "expandedRmse": 13.446119288958894,
      "features": [
       "spb",
       "bond",
@@ -655,7 +656,7 @@
       30113
      ],
      "baselineRmse": 24.878771036600927,
-     "expandedRmse": 5.96013079806902,
+     "expandedRmse": 5.960130798068872,
      "features": [
       "spb",
       "bond",
@@ -697,8 +698,8 @@
       30101,
       30107
      ],
-     "baselineRmse": 18.70646017634802,
-     "expandedRmse": 6.095533652781604,
+     "baselineRmse": 18.706460176347996,
+     "expandedRmse": 6.095533652781326,
      "features": [
       "spb",
       "bond",
@@ -741,7 +742,7 @@
       30104
      ],
      "baselineRmse": 27.29859682716684,
-     "expandedRmse": 11.024494830655087,
+     "expandedRmse": 11.024494830655138,
      "features": [
       "spb",
       "bond",
@@ -774,23 +775,23 @@
   "spRatio23": 1.1195484831179412
  },
  "sp": {
-  "base": 52.68643437573823,
-  "wit": 7.629974333972655,
-  "friend": 60.31996768740083,
-  "skillPointBonus": 67.74969621296844,
+  "base": 52.68643437573857,
+  "wit": 7.629974333968505,
+  "friend": 60.31996768739896,
+  "skillPointBonus": 67.74969621296958,
   "effectSlopes": {
-   "14": 0.9516148613058759,
-   "19": 0.03340442005206751,
-   "25": 2.499243675442024,
-   "26": -1.1618351112307803,
-   "27": 5.267864528920348,
-   "28": -3.3983949957804924,
-   "31": 3.242932045230492,
-   "17": 0.37679179333892243,
-   "18": -0.01933028612578647,
-   "1": 1.9696242397129855,
-   "2": 0.6089187634132527,
-   "8": 2.9384916703353
+   "14": 0.9516148613058493,
+   "19": 0.03340442005207992,
+   "25": 2.499243675442004,
+   "26": -1.1618351112307435,
+   "27": 5.267864528920352,
+   "28": -3.3983949957804143,
+   "31": 3.242932045231337,
+   "17": 0.376791793338814,
+   "18": -0.019330286125790366,
+   "1": 1.969624239712932,
+   "2": 0.6089187634132789,
+   "8": 2.938491670335362
   },
   "fittedTypes": [
    "speed",
@@ -848,36 +849,6 @@
     "18": 1.0762376237623763,
     "28": 0.9574257425742574,
     "53": 0.41325228762213
-   },
-   "eventBase": {
-    "9": [
-     762.7118644067796,
-     228.0,
-     416.1008729388943,
-     218.0,
-     337.0
-    ],
-    "18": [
-     788.1355932203389,
-     213.0,
-     396.70223084384094,
-     193.0,
-     349.0
-    ],
-    "28": [
-     609.6986817325801,
-     237.0,
-     383.60814742967995,
-     277.0,
-     291.0
-    ],
-    "53": [
-     411.9585687382297,
-     235.0,
-     319.10766246362755,
-     207.5,
-     224.0
-    ]
    },
    "eventSp": {
     "9": 1045.0,
@@ -945,6 +916,98 @@
     "stats": 0.6692046439231819,
     "sp": 0.656413469304569,
     "runs": 1
+   },
+   "eventStats": {
+    "races": [
+     9,
+     53
+    ],
+    "intercept": [
+     1017.7885196374617,
+     206.6034743202416,
+     409.9229607250753,
+     229.1638972809667,
+     371.5279456193352
+    ],
+    "perRace": [
+     -9.537548554164873,
+     0.30459646094087006,
+     -2.4249028916702655,
+     -0.2458998705222294,
+     -2.739425981873114
+    ],
+    "focus": {
+     "balanced": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "sprint": [
+      -23.076283987916383,
+      -51.48678247734156,
+      15.402567975830397,
+      56.427870090634144,
+      31.682401812688422
+     ]
+    },
+    "runs": {
+     "balanced": 8,
+     "sprint": 10
+    },
+    "realRuns": 12,
+    "calibrationLevel": [
+     -81.18907351460155,
+     14.635070493454332,
+     0.12814702920472268,
+     8.581948640483532,
+     0.7639728096679352
+    ],
+    "minFocusRuns": 2,
+    "leftOut": [],
+    "trainee": {
+     "stats": [
+      "power"
+     ],
+     "events": {
+      "100601": [
+       0.0,
+       0.0,
+       47.5,
+       0.0,
+       0.0
+      ],
+      "101401": [
+       0.0,
+       0.0,
+       115.0,
+       0.0,
+       0.0
+      ],
+      "102001": [
+       0.0,
+       0.0,
+       27.0,
+       0.0,
+       0.0
+      ],
+      "106801": [
+       0.0,
+       0.0,
+       10.0,
+       0.0,
+       0.0
+      ]
+     },
+     "withoutTrainee": [
+      0.0,
+      0.0,
+      32.916666666666664,
+      0.0,
+      0.0
+     ]
+    }
    }
   }
  },

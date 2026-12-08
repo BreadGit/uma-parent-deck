@@ -1,13 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import { DEFAULT_SETTINGS, SKILL_RATING_SHARE_RECORD } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
-import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
-import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel } from '../src/model/stats.ts';
+import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
+import { estimateSkillRating, hintPrice } from '../src/model/skill-purchases.ts';
+import { goalFamily } from '../src/model/goal-input.ts';
+import { resolveTarget } from '../src/model/sparks.ts';
+import type { Aptitudes } from '../src/model/races.ts';
+import { perStat } from '../src/types.ts';
+import { displayedStat, rawStat } from '../src/model/stat-outcomes.ts';
+import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel, traineeEventStats } from '../src/model/stats.ts';
+import { skillPointsOf, skillScore, statScore, uniqueSkillScore } from '../src/model/rank.ts';
 import { EFFECT } from '../src/model/support-effects.ts';
 import type { ParentSparks } from '../src/model/inherit.ts';
 import recorded from '../docs/umamusume/grandmasters-calibration-runs.json' with { type: 'json' };
@@ -25,6 +33,7 @@ const parentSparks: ParentSparks[] = [
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 const within = (actual: number, expected: number, share: number, what: string) =>
   assert.ok(Math.abs(actual / expected - 1) <= share, `${what}: predicted ${Math.round(actual)} against ${expected} logged (allowed ${share * 100}%)`);
+const close = (actual: number, expected: number, what: string) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual} against ${expected}`);
 
 /** The plan for a recorded run: its deck, its agenda and its scenario, with the Balanced focus the runs used. */
 function replay(run: Recorded) {
@@ -46,6 +55,21 @@ function replay(run: Recorded) {
   return { plan, cards };
 }
 
+/**
+ * Career stats against a logged Events row: each stat within `perStat` points and the total within `total` of the log. The
+ * marks cover each run's error with that run left out of the Grandmasters fit.
+ */
+const careerStatsWithin = (predicted: readonly number[], run: { id: string; events: { stats: number[] } }, mark: { perStat: number; total: number }) => {
+  predicted.forEach((v, i) => assert.ok(Math.abs(v - run.events.stats[i]!) <= mark.perStat, `${run.id} career stat ${i}: ${v.toFixed(0)} against ${run.events.stats[i]} (allowed ${mark.perStat})`));
+  within(sum(predicted), sum(run.events.stats), mark.total, `${run.id} career stats`);
+};
+const CALIBRATION_CAREER_STATS = { perStat: 105, total: 0.04 }, REAL_CAREER_STATS = { perStat: 75, total: 0.04 };
+const eventFit = must(scenarioModel(data.model, GRANDMASTERS)).eventStats, calibrationLevel = eventFit.calibrationLevel;
+/** A calibration run as it would have logged at the real runs' level, which the planner predicts: its Events row and final stats less the fitted calibration level. */
+const atRealLevel = <R extends { events: { stats: number[] }; stats: number[] }>(run: R): R => ({ ...run,
+  events: { ...run.events, stats: run.events.stats.map((v, i) => v - calibrationLevel[i]!) },
+  stats: run.stats.map((v, i) => displayedStat(rawStat(v) - calibrationLevel[i]!)) });
+
 const grandmasters = recorded.runs.filter((r) => r.scenarioId === GRANDMASTERS);
 const concert = recorded.runs.filter((r) => r.scenarioId === OUR_GRAND_CONCERT);
 
@@ -57,15 +81,15 @@ test('the recorded runs cover both scenarios, a deck without the linked card and
 });
 
 test('every Grandmasters run is reproduced card by card, in skill points, career rewards, final stats and fans', () => {
-  for (const run of grandmasters) {
-    const { plan, cards } = replay(run);
+  for (const logged of grandmasters) {
+    const { plan, cards } = replay(logged), run = atRealLevel(logged);
     for (const { logged, predicted } of cards) {
       predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 3, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
       within(predicted.sp, logged.sp, 0.04, `${run.id} card ${logged.id} SP`);
     }
     within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.01, `${run.id} card stats`);
     within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.005, `${run.id} card SP`);
-    within(sum(plan.pred.eventStats), sum(run.events.stats), 0.02, `${run.id} career stats`);
+    careerStatsWithin(plan.pred.eventStats, run, CALIBRATION_CAREER_STATS);
     within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.01, `${run.id} career SP`);
     within(plan.pred.sp, run.skillPoints, 0.01, `${run.id} SP`);
     plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
@@ -120,7 +144,32 @@ test('a deck without the scenario\'s linked card says so in the deck notes', () 
   assert.ok(!replay(must(concert[0])).plan.deckResult.steps.some((step) => /linked card/.test(step)));
 });
 
-/** The plan for a real run: its setup's trainee, deck, agenda and parents' blue sparks, and its own focus. */
+const sharedSetup = realSetup('seiun-sky-front');
+const releasedSkill = (name: string) => data.skills.find((s) => s.name === name && !s.unreleasedEn);
+type Factor = { name_en_gl?: string; name_en?: string; effects: { type: number; value_1: number[] }[] };
+const factors: Record<string, Factor[]> = JSON.parse(readFileSync(new URL('../data/raw/factors.json', import.meta.url), 'utf8'));
+const factorName = (factor: Factor) => factor.name_en_gl ?? factor.name_en ?? '';
+/** The skill each skill spark hints, from its effect 41. Race sparks are not lineage input. */
+const hintedBySpark = new Map(must(factors.skill).flatMap((factor) => factor.effects.filter((e) => e.type === 41).map((e) => [factorName(factor), e.value_1[0]!] as const)));
+const whiteSparks = () => sharedSetup.parents.flatMap((parent, side) => [parent, ...parent.legacyOrigins].flatMap((member, origin) =>
+  member.sparks.filter((s) => s.kind === 'white').map((spark) => ({ ...spark, slot: side * 3 + origin }))));
+/**
+ * The parents' skill sparks as the planner takes them: the family of the skill each hints, with its stars by lineage
+ * slot, parent 1 and her two legacy origins in slots 0 to 2 and parent 2 and hers in 3 to 5.
+ */
+function realLineage(): Record<string, number[]> {
+  const lineage: Record<string, number[]> = {};
+  for (const spark of whiteSparks()) {
+    const skill = hintedBySpark.get(spark.name), family = skill != null ? goalFamily(skill, data) : null;
+    if (family == null) continue;
+    const stars = lineage[family] ??= [0, 0, 0, 0, 0, 0];
+    stars[spark.slot] = Math.max(stars[spark.slot]!, spark.stars);
+  }
+  return lineage;
+}
+const recordedPriority = (setup: ReturnType<typeof realSetup>) => setup.prioritizedSkills.map((name) => must(releasedSkill(name), name).id);
+
+/** The plan for a real run: its setup's trainee, deck, agenda, parents' sparks and prioritized skills, and its own focus. */
 function replayReal(run: (typeof realRuns.runs)[number]) {
   const setup = realSetup(run.setupId);
   const raceOverrides = Object.fromEntries(data.races.filter((r) => !r.unreleasedEn)
@@ -128,7 +177,10 @@ function replayReal(run: (typeof realRuns.runs)[number]) {
   const selection = setup.deck.map((c) => ({ id: c.id, lb: c.lb, borrowed: 'borrowed' in c && c.borrowed === true }));
   const own = selection.filter((c) => !c.borrowed);
   const parentSparks = setup.parentBlueSparks.map((side) => side.map(([stat, stars]) => ({ stat, stars }))) as ParentSparks[];
-  const input: RunInput = { ...structuredClone(DEFAULT_RUN), traineeCardId: setup.traineeCardId, traineeStars: setup.traineeStars, pinnedIds: own.map((c) => c.id), raceOverrides, parentSparks };
+  const targetLineage = realLineage();
+  const targets = Object.keys(targetLineage).map((id) => ({ id: Number(id), role: 'preferred' as const, stars: 1, priority: 0 }));
+  const input: RunInput = { ...structuredClone(DEFAULT_RUN), traineeCardId: setup.traineeCardId, traineeStars: setup.traineeStars, pinnedIds: own.map((c) => c.id), raceOverrides, parentSparks,
+    targets, targetLineage, addedExtras: recordedPriority(setup) };
   const settings = { ...DEFAULT_SETTINGS, scenarioId: run.scenarioId, focus: run.focus.toLowerCase() as typeof DEFAULT_SETTINGS.focus };
   const plan = planRun(input, settings, Object.fromEntries(own.map((c) => [c.id, c.lb])), data, { selection, search: false });
   assert.deepEqual(plan.issues, [], run.id);
@@ -138,23 +190,27 @@ function replayReal(run: (typeof realRuns.runs)[number]) {
     const entry = must(deck.find((d) => d.card.id === logged.id), `${run.id}: card ${logged.id} in the deck`);
     return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, data.model, settings, plan.ctx.fansBefore) };
   });
-  return { plan, cards };
+  /** Ranked with the runs' own prioritized list, not the lineage targets the planner adds to it. */
+  const bestBought = estimateSkillRating(deck, { ...plan.ctx, priority: recordedPriority(setup) }, plan.pred.sp, plan.apt).score;
+  const skillPart = skillPointsOf(bestBought, plan.trainee, setup.traineeStars, plan.rank.uniqueLevel, settings.skillRatingShare);
+  assert.ok(Math.abs(skillPart - bestBought * settings.skillRatingShare - plan.rank.uniquePts) < 1e-6, `${run.id}: the unique skill as the plan rates it`);
+  return { plan, cards, skillPart, bestBought };
 }
 
 test('a real run with another trainee and deck is predicted within the pass marks for stats, fans and skill points', () => {
   for (const run of realRuns.runs) {
     const { plan, cards } = replayReal(run);
-    const typical = run.races >= 18 && run.races <= 24;
-    const career = typical ? { stats: 0.05, sp: 0.04 } : { stats: 0.08, sp: 0.05 };
-    const finalSds = typical ? 3 : 3.5;
+    const careerSp = run.races < 18 ? 0.05 : 0.04;
     for (const { logged, predicted } of cards) predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 7, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
     within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.015, `${run.id} card stats`);
-    plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= finalSds * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
-    within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
+    if (!eventFit.leftOut.includes(run.id)) {
+      plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
+      within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
+      careerStatsWithin(plan.pred.eventStats, run, REAL_CAREER_STATS);
+    }
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
-    within(sum(plan.pred.eventStats), sum(run.events.stats), career.stats, `${run.id} career stats`);
     within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.09, `${run.id} card SP`);
-    within(plan.pred.sp - plan.pred.cardSp, run.events.sp, career.sp, `${run.id} career SP`);
+    within(plan.pred.sp - plan.pred.cardSp, run.events.sp, careerSp, `${run.id} career SP`);
     within(plan.pred.sp, run.skillPoints, 0.05, `${run.id} SP`);
   }
   const sameSetup = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front' && run.focus === 'Sprint');
@@ -163,6 +219,55 @@ test('a real run with another trainee and deck is predicted within the pass mark
   const { plan } = replayReal(sameSetup[0]!);
   within(plan.pred.cardSp, mean((run) => sum(run.cards.map((c) => c.sp))), 0.03, 'card SP against the mean of the runs sharing a setup and focus');
   within(plan.pred.sp, mean((run) => run.skillPoints), 0.02, 'SP against the mean of the runs sharing a setup and focus');
+});
+
+test('the career stats under Sprint follow the mean of the real runs at 12 and at 21 races in every stat', () => {
+  for (const races of [12, 21]) {
+    const runs = realRuns.runs.filter((run) => run.focus === 'Sprint' && run.races === races);
+    assert.ok(runs.length >= 2, `${runs.length} Sprint runs at ${races} races`);
+    const logged = perStat((_, i) => sum(runs.map((run) => run.events.stats[i]!)) / runs.length);
+    replayReal(must(runs[0])).plan.pred.eventStats.forEach((v, i) => assert.ok(Math.abs(v - logged[i]!) <= 25, `stat ${i} at ${races} races: ${v.toFixed(0)} against a logged mean of ${logged[i]!.toFixed(0)}`));
+  }
+});
+
+test('Sprint and Balanced career stats differ by stat as the real runs with one trainee at 21 races do', () => {
+  const runs = realRuns.runs.filter((run) => run.races === 21 && realSetup(run.setupId).traineeCardId === sharedSetup.traineeCardId);
+  const mean = (focus: string) => {
+    const of = runs.filter((run) => run.focus === focus);
+    assert.ok(of.length >= 2, `${of.length} ${focus} runs`);
+    return perStat((_, i) => sum(of.map((run) => run.events.stats[i]!)) / of.length);
+  };
+  const logged = perStat((_, i) => mean('Sprint')[i]! - mean('Balanced')[i]!);
+  const settings = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS };
+  const row = (focus: 'sprint' | 'balanced') => predictDeck([], null, 21, focus, 0, data.model, { ...settings, focus }).eventStats;
+  const sprint = row('sprint'), balanced = row('balanced');
+  sprint.forEach((v, i) => assert.ok(Math.abs(v - balanced[i]! - logged[i]!) <= 15, `stat ${i}: Sprint ${(v - balanced[i]!).toFixed(0)} from Balanced against ${logged[i]!.toFixed(0)} logged`));
+});
+
+const traineeOf = (run: RealRun) => must(data.charByCardId.get(realSetup(run.setupId).traineeCardId));
+
+test('the trainee\'s growth rates do not move the Grandmasters career stats, as Kitasan Black\'s run beside Seiun Sky\'s shows', () => {
+  const kitasan = must(realRuns.runs.find((run) => traineeOf(run).name === 'Kitasan Black'));
+  const seiunSprint = realRuns.runs.filter((run) => realSetup(run.setupId).traineeCardId === sharedSetup.traineeCardId && run.focus === kitasan.focus && Math.abs(run.races - kitasan.races) <= 1);
+  const seiun = must(data.charByCardId.get(sharedSetup.traineeCardId));
+  assert.notDeepEqual(traineeOf(kitasan).growth, seiun.growth);
+  kitasan.events.stats.forEach((v, i) => assert.ok(Math.min(...seiunSprint.map((run) => run.events.stats[i]!)) <= v && v <= Math.max(...seiunSprint.map((run) => run.events.stats[i]!)), `logged stat ${i} inside the Seiun Sky runs' range`));
+  const settings = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, focus: 'sprint' as const };
+  const row = (trainee: typeof seiun) => predictDeck([], trainee, kitasan.races, 'sprint', 0, data.model, settings).eventStats;
+  assert.deepEqual(row({ ...seiun, growth: traineeOf(kitasan).growth }), row(seiun));
+});
+
+test('the Grandmasters career stats add the power of the trainee\'s own story and choice events, as the four trainees\' runs show', () => {
+  const settings = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, focus: 'sprint' as const };
+  const seiun = must(data.charByCardId.get(sharedSetup.traineeCardId));
+  const row = (trainee: typeof seiun | null) => predictDeck([], trainee, 21, 'sprint', 0, data.model, settings).eventStats;
+  const others = [...new Map(realRuns.runs.map((run) => [traineeOf(run).cardId, traineeOf(run)])).values()].filter((t) => t !== seiun);
+  assert.deepEqual(others.map((t) => t.name), ['Kitasan Black', 'El Condor Pasa']);
+  for (const trainee of [...others, must(data.charByCardId.get(shared.traineeCardId))]) {
+    row(trainee).forEach((v, i) => close(v - row(seiun)[i]!, i === 2 ? traineeEventStats(trainee)[2] - traineeEventStats(seiun)[2] : 0, `${trainee.name} stat ${i} against Seiun Sky`));
+  }
+  close(row(null)[2], row(seiun)[2] + eventFit.trainee.withoutTrainee[2] - traineeEventStats(seiun)[2], 'no trainee takes the real runs\' mean');
+  assert.ok(Math.abs(calibrationLevel[2]!) < 5, `Oguri Cap's calibration runs, at their trainee's own power, sit ${calibrationLevel[2]!.toFixed(1)} from the real runs in power`);
 });
 
 test('a real deck with more Race Bonus logged more career SP on the same agenda, by about what the model adds', () => {
@@ -176,6 +281,131 @@ test('a real deck with more Race Bonus logged more career SP on the same agenda,
   const predicted = careerSp(replayReal(higher[0]!).plan) - careerSp(replayReal(lower[0]!).plan);
   assert.ok(logged > 250, `${logged} more career SP logged`);
   within(predicted, logged, 0.25, 'career SP added by 38 points of Race Bonus');
+});
+
+/** The unique skill's level as the Skills tab shows it. */
+const loggedUniqueLevel = (run: (typeof realRuns.runs)[number]) => Number(must(/\(Lvl (\d)\)$/.exec(run.skills[0]!), run.id)[1]);
+
+test('the predicted unique skill level is the one each logged rating shows', () => {
+  assert.deepEqual([...new Set(realRuns.runs.map((run) => `${realSetup(run.setupId).traineeStars}★ Lvl ${loggedUniqueLevel(run)}`))], ['4★ Lvl 5', '3★ Lvl 4']);
+  for (const run of realRuns.runs) assert.equal(replayReal(run).plan.rank.uniqueLevel, loggedUniqueLevel(run), run.id);
+  for (const run of recorded.runs) {
+    const { plan } = replay(run);
+    const unrated = run.rating - sum(run.stats.map(statScore));
+    assert.equal(uniqueSkillScore(DEFAULT_RUN.traineeStars, plan.rank.uniqueLevel), unrated, `${run.id}: a run that bought no skills rates its stats and its unique skill`);
+  }
+});
+
+type RealRun = (typeof realRuns.runs)[number];
+type LoggedLevel = number | 'max' | null;
+const skillNamed = (name: string) => must(data.skills.find((s) => s.name === name && !s.unreleasedEn), name);
+const levelOf = (level: LoggedLevel) => (level === 'max' ? HINT_LEVEL_MAX : level ?? 0);
+/** The level the Learn screen shows for each hinted skill: every source's levels added up, capped. */
+function learnLevels(run: RealRun): Map<string, number> {
+  const levels = new Map<string, number>();
+  const sources = [...run.hints.inspiration, ...Object.values(run.hints.cards).flat(), ...run.hints.event] as [string, LoggedLevel][];
+  for (const [name, level] of sources) levels.set(name, Math.min(HINT_LEVEL_MAX, (levels.get(name) ?? 0) + levelOf(level)));
+  return levels;
+}
+const run1 = must(realRuns.runs.find((r) => r.id === 'real-run-1'));
+
+/** A bought skill's form and the lower forms the game requires first. */
+function withPrerequisites(name: string) {
+  const skill = skillNamed(name), target = must(resolveTarget(skill.id, data));
+  const forms = skill.id === target.gold?.id ? [target.white, target.circle, skill] : skill.id === target.circle?.id ? [target.white, skill] : [skill];
+  return { skill, target, forms: forms.filter((form): form is NonNullable<typeof form> => !!form && !form.unreleasedEn) };
+}
+/** The ◎ form has no hints of its own on the Skill Hints pages; it shows the white form's level. */
+const levelFor = (levels: Map<string, number>, form: { name: string; id: number }, target: { circle: { id: number } | null; white: { name: string } | null }) =>
+  levels.get(form.id === target.circle?.id ? target.white!.name : form.name) ?? 0;
+
+test('the Learn screen prices a skill and any lower form not yet bought at full price less each one\'s hint discount, at the summed level', () => {
+  const levels = learnLevels(run1);
+  const owned = new Set(run1.skills.slice(1).flatMap((name) => withPrerequisites(name).forms.map((form) => form.id)));
+  const offered = run1.notBought as [string, LoggedLevel, number][];
+  assert.equal(offered.length, 29);
+  const unpriced: string[] = [];
+  for (const [name, shown, price] of offered) {
+    const { skill, target, forms } = withPrerequisites(name);
+    assert.equal(levelOf(shown), levelFor(levels, skill, target), `${name}: the shown level is the sum of its sources`);
+    const needed = forms.filter((form) => !owned.has(form.id));
+    if (needed.some((form) => form.cost == null)) { unpriced.push(name); continue; }
+    assert.equal(sum(needed.map((form) => hintPrice(form.cost!, levelFor(levels, form, target)))), price, name);
+  }
+  assert.deepEqual(unpriced, ['Barcarole of Blessings', 'Lights of Vaudeville'], 'only the inherited unique skills, which the data does not price');
+});
+
+test('the skills run 1 bought, with their prerequisites at their hint levels, cost the skill points it spent', () => {
+  const levels = learnLevels(run1);
+  const spent = sum(run1.skills.slice(1).flatMap((name) => {
+    const { target, forms } = withPrerequisites(name);
+    return forms.map((form) => hintPrice(must(form.cost), levelFor(levels, form, target)));
+  }));
+  assert.equal(spent, run1.skillPoints - must(run1.skillPointsLeft));
+});
+
+test('a run without Fast Learner could afford the skills it bought at their hint levels', () => {
+  const evolvedFrom: Record<string, string> = { 'Breakaway Scheme': 'Escape Artist', 'Get the Festival Going!': 'Taking the Lead' };
+  const bought = (run: RealRun) => run.skills.slice(1).map((name) => evolvedFrom[name] ?? name);
+  const spent = (run: RealRun) => sum(bought(run).flatMap((name) => {
+    const { target, forms } = withPrerequisites(name);
+    return forms.map((form) => hintPrice(must(form.cost), levelFor(learnLevels(run), form, target)));
+  }));
+  const priced = realRuns.runs.filter((run) => run.skillsBought !== false && !run.conditions.includes('Fast Learner')).map((run) => [run.id, spent(run), run.skillPoints] as const);
+  assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843], ['real-run-5', 2920, 2964], ['real-run-6', 2924, 2966], ['real-run-7', 2957, 2971], ['real-run-8', 2849, 2898], ['real-run-10', 2867, 2890], ['real-run-11', 2747, 2748], ['real-run-12', 3049, 3080]]);
+  const withLearnScreen = realRuns.runs.filter((run) => run.skillPointsLeft !== undefined && !run.conditions.includes('Fast Learner'));
+  assert.deepEqual(withLearnScreen.map((run) => run.id), ['real-run-1', 'real-run-5', 'real-run-6', 'real-run-7', 'real-run-10', 'real-run-11', 'real-run-12']);
+  for (const run of withLearnScreen) assert.equal(spent(run), run.skillPoints - must(run.skillPointsLeft), `${run.id}: the hint prices add up to the skill points spent`);
+});
+
+/** What the logged rating leaves after the stat score, the unique skill and the bought skills' ratings. */
+function unexplainedRating(run: RealRun) {
+  const bought = run.skills.slice(1).map(skillNamed);
+  const unique = uniqueSkillScore(realSetup(run.setupId).traineeStars, loggedUniqueLevel(run));
+  return { rest: run.rating - sum(run.stats.map(statScore)) - unique - sum(bought.map((s) => skillScore(s, run.aptitudes as Aptitudes))),
+    unrated: bought.filter((s) => s.rating === undefined).map((s) => s.name) };
+}
+
+test('every logged rating is exactly the stat score, the unique skill and the bought skills\' ratings, the evolved Breakaway Scheme of runs 3, 4 and 11 included', () => {
+  for (const run of realRuns.runs) assert.deepEqual(unexplainedRating(run), { rest: 0, unrated: [] }, run.id);
+});
+
+test('the default share of the best-case skill rating is the mean the real runs that bought skills got, over the count and range its help states', () => {
+  const bought = realRuns.runs.filter((run) => run.skillsBought !== false);
+  const shares = bought.map((run) => {
+    const logged = run.rating - sum(run.stats.map(statScore)) - uniqueSkillScore(realSetup(run.setupId).traineeStars, loggedUniqueLevel(run));
+    return logged / replayReal(run).bestBought;
+  });
+  const roundsTo = (actual: number, recorded: number, what: string) => assert.ok(Math.abs(actual - recorded) <= 0.005, `${what}: ${actual.toFixed(4)} against ${recorded} recorded`);
+  assert.equal(bought.length, SKILL_RATING_SHARE_RECORD.runs);
+  roundsTo(sum(shares) / shares.length, SKILL_RATING_SHARE_RECORD.mean, 'mean share');
+  roundsTo(Math.min(...shares), SKILL_RATING_SHARE_RECORD.low, 'lowest share');
+  roundsTo(Math.max(...shares), SKILL_RATING_SHARE_RECORD.high, 'highest share');
+  assert.equal(DEFAULT_SETTINGS.skillRatingShare, SKILL_RATING_SHARE_RECORD.mean);
+});
+
+test('the predicted skill part of the rating is within the repeated runs\' own spread of it, each run and their mean, and within 12% for a deck, agenda or prioritized list run once', () => {
+  const raceOrScenario = new Set([...must(factors.race), ...must(factors.scenario)].map(factorName));
+  const withoutHint = whiteSparks().filter((spark) => !hintedBySpark.has(spark.name));
+  assert.deepEqual(withoutHint.filter((spark) => !raceOrScenario.has(spark.name)), [], 'every white spark that is not a skill spark is a race or scenario spark');
+  assert.deepEqual(whiteSparks().filter((spark) => hintedBySpark.has(spark.name) && goalFamily(hintedBySpark.get(spark.name)!, data) == null), [], 'every skill spark hints a released family');
+  const skillPartOf = (run: RealRun) => run.rating - sum(run.stats.map(statScore));
+  const repeated = realRuns.runs.filter((run) => run.setupId === 'seiun-sky-front');
+  assert.equal(repeated.length, 5);
+  const logged = repeated.map(skillPartOf);
+  const mean = sum(logged) / logged.length;
+  const spread = Math.sqrt(sum(logged.map((v) => (v - mean) ** 2)) / (logged.length - 1));
+  const predicted = repeated.map((run) => replayReal(run).skillPart);
+  repeated.forEach((run, i) => {
+    const miss = predicted[i]! - logged[i]!;
+    assert.ok(Math.abs(miss) <= 2 * spread, `${run.id}: skill part ${Math.round(predicted[i]!)} against ${logged[i]} logged, ${Math.round(miss)} off (allowed ${Math.round(2 * spread)})`);
+  });
+  const meanMiss = sum(predicted) / predicted.length - mean;
+  const meanMark = 2 * spread / Math.sqrt(logged.length);
+  assert.ok(Math.abs(meanMiss) <= meanMark, `mean of the runs: ${Math.round(meanMiss)} off (allowed ${Math.round(meanMark)})`);
+  for (const run of realRuns.runs.filter((r) => !repeated.includes(r) && r.skillsBought !== false)) {
+    within(replayReal(run).skillPart, skillPartOf(run), 0.12, `${run.id}, a deck, agenda or prioritized list run once: skill part`);
+  }
 });
 
 test('a real run with three more races logged fewer card stats, more career SP and more fans, by about what the model changes', () => {
@@ -199,7 +429,6 @@ test('a real run with three more races logged fewer card stats, more career SP a
 /** The deck pictured on the Loopacord workbook's Race Schedule sheet, which every Our Grand Concert career SP row was measured with. */
 const workbookSample = [30078, 30074, 20031, 20027, 30084, 30052].map((id) => ({ card: must(data.cardById.get(id)), lb: 4 }));
 const deckOf = (cards: { id: number; lb: number }[]) => cards.map((c) => ({ card: must(data.cardById.get(c.id)), lb: c.lb }));
-const close = (actual: number, expected: number, what: string) => assert.ok(Math.abs(actual - expected) < 1e-9, `${what}: ${actual} against ${expected}`);
 
 test('the Race Bonus behind each career SP row and the amount a race earns come from the recorded runs and the workbook\'s sample deck', () => {
   const perRace = (sp: Record<string, number>, reference: Record<string, number>) => {

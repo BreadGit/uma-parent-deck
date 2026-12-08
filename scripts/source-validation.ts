@@ -14,13 +14,6 @@ const equal = (actual: unknown, expected: unknown, label: string) => assert.deep
 function check(valid: unknown, label: string): asserts valid { assert.ok(valid, `Source validation: ${label}`); }
 const numeric = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
 
-/** Validate successful HTTP bodies before a download replaces its cached source file. */
-export function parseSourceDownload(text: string, shape: 'array' | 'object', source: string): unknown {
-  const payload: unknown = JSON.parse(text);
-  check(shape === 'array' ? Array.isArray(payload) : isPlainObject(payload), `${source} did not return the expected JSON ${shape}`);
-  return payload;
-}
-
 function uniqueRows(rows: Row[], key: string, label: string): void {
   check(Array.isArray(rows), `${label} must be an array`);
   const seen = new Set();

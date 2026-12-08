@@ -3,9 +3,9 @@ import json
 import pathlib
 import tempfile
 import unittest
-from scenario_calibration import PUBLIC_ROWS, calibrate, deck_race_bonus, event_sp_race_bonus, fitted_unlinked, interpolate, load_runs, race_scale
+from scenario_calibration import PUBLIC_ROWS, ROOT, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, interpolate, load_event_runs, load_runs, race_scale, trainee_event_stats
 
-TURNS, REFERENCE, GROWTH_EFFECT = 72.0, 28, 0.5
+TURNS, REFERENCE = 72.0, 28
 REFERENCES = {(1, 4): ([100, 20, 40, 20, 20], 200), (2, 4): ([20, 100, 20, 40, 20], 100)}
 LINK, CARD_STATS, UNLINKED = 9, 0.9, 0.5
 CARD_SP = {8: 1.4, 28: 0.8}
@@ -26,7 +26,7 @@ def run(run_id, races, linked, events=([110, 200, 300, 400, 500], 1000), scenari
 
 class ScenarioCalibrationTests(unittest.TestCase):
     def calibrate(self, runs, public_rows=()):
-        return calibrate(runs, 5, {LINK}, REFERENCES, {7: [20, 0, 0, 0, 0]}, TURNS, REFERENCE, GROWTH_EFFECT, lambda r: r['raceBonus'], public_rows)
+        return calibrate(runs, 5, {LINK}, REFERENCES, TURNS, REFERENCE, lambda r: r['raceBonus'], public_rows)
 
     def test_recovers_the_multipliers_the_runs_were_built_from(self):
         runs = [run('a', 28, True), run('b', 8, True), run('c', 28, False, ([220, 0, 0, 0, 0], 3000)), run('other', 28, True, scenario=3)]
@@ -36,8 +36,6 @@ class ScenarioCalibrationTests(unittest.TestCase):
         self.assertAlmostEqual(result['unlinked']['stats'], UNLINKED)
         self.assertAlmostEqual(result['unlinked']['sp'], UNLINKED)
         self.assertEqual(result['runs'], dict(linked=2, unlinked=1, events=3))
-        # Events are averaged per race count over every run of the scenario, with the trainee's growth divided out.
-        self.assertEqual([round(v, 9) for v in result['eventBase']['28']], [150, 100, 150, 200, 250])
         self.assertEqual(result['eventSp'], {'8': 1000, '28': 2000})
         [row] = result['linkedCardRows']
         self.assertEqual((row['cardId'], row['lb'], row['runs'], row['source']), (LINK, 0, 2, 'user runs'))
@@ -49,9 +47,107 @@ class ScenarioCalibrationTests(unittest.TestCase):
                 run('b', 8, True, race_bonus=30), run('d', 28, False, ([440, 200, 300, 400, 500], 9000), lower_grades=True)]
         result = self.calibrate(runs)
         self.assertEqual(result['eventSp'], {'8': 1000, '28': 1500})
-        self.assertAlmostEqual(result['eventBase']['28'][0], 200, msg='Events stats still use every run')
         self.assertEqual(result['eventSpRaceBonus']['reference'], {'8': 30, '28': 45})
         self.assertAlmostEqual(result['eventSpRaceBonus']['perRace'], 500 / (28 * 1.45 - 8 * 1.3))
+
+    def test_events_stats_recover_a_line_in_race_count_with_a_focus_offset(self):
+        line = lambda races, focus: [800 - 10 * races + (30 if focus == 'sprint' else 0), 200, 400 + races, 250, 300]
+        runs = [dict(id=f'{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, focus), real=True)
+                for focus, counts in [('balanced', (9, 28, 53)), ('sprint', (12, 21))] for races in counts]
+        runs.append(dict(id='other', scenarioId=3, races=28, focus='balanced', stats=[0, 0, 0, 0, 0], real=True))
+        fit = fit_event_stats(runs, 5)
+        self.assertEqual(fit['races'], [9, 53])
+        self.assertEqual(fit['runs'], {'balanced': 3, 'sprint': 2})
+        self.assertEqual((fit['realRuns'], fit['calibrationLevel'], fit['leftOut']), (5, [0.0] * 5, []))
+        self.assertNotIn('stamina', fit['focus'])
+        for got, want in zip([*fit['intercept'], *fit['perRace'], *fit['focus']['sprint']], [800, 200, 400, 250, 300, -10, 0, 1, 0, 0, 30, 0, 0, 0, 0]):
+            self.assertAlmostEqual(got, want)
+        for races, held in [(5, 9), (30, 30), (70, 53)]:
+            for got, want in zip(event_stats_at(fit, races, 'sprint'), line(held, 'sprint')):
+                self.assertAlmostEqual(got, want)
+
+    def test_calibration_runs_carry_their_own_level_and_a_focus_in_one_run_stays_out(self):
+        line = lambda races, focus: [800 - 10 * races + (-30 if focus == 'sprint' else 0), 200, 400, 250, 300]
+        runs = [dict(id=f'real-{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, focus), real=True)
+                for focus, counts in [('balanced', (21, 24)), ('sprint', (12, 21))] for races in counts]
+        runs += [dict(id=f'calibration{races}', scenarioId=5, races=races, focus='balanced', stats=[v + d for v, d in zip(line(races, 'balanced'), [-80, 10, 0, 0, 0])], real=False)
+                 for races in (9, 28, 53)]
+        runs.append(dict(id='stamina-once', scenarioId=5, races=28, focus='stamina', stats=[9999] * 5, real=True))
+        fit = fit_event_stats(runs, 5)
+        self.assertEqual(fit['leftOut'], ['stamina-once'])
+        self.assertNotIn('stamina', fit['focus'])
+        self.assertEqual(fit['realRuns'], 4)
+        for got, want in zip([*fit['intercept'], *fit['calibrationLevel'], *fit['focus']['sprint']], [800, 200, 400, 250, 300, -80, 10, 0, 0, 0, -30, 0, 0, 0, 0]):
+            self.assertAlmostEqual(got, want)
+
+    def test_one_level_is_shared_when_no_real_run_used_the_balanced_focus(self):
+        line = lambda races, focus: [900 - 10 * races + (-30 if focus == 'sprint' else 0), 200, 400, 250 + races, 300]
+        runs = [dict(id=f'real{races}', scenarioId=5, races=races, focus='sprint', stats=line(races, 'sprint'), real=True) for races in (12, 21)]
+        runs += [dict(id=f'calibration{races}', scenarioId=5, races=races, focus='balanced', stats=line(races, 'balanced'), real=False) for races in (9, 28)]
+        fit = fit_event_stats(runs, 5)
+        self.assertEqual(fit['calibrationLevel'], [0.0] * 5)
+        for got, want in zip([*fit['intercept'], *fit['perRace'], *fit['focus']['sprint']], [900, 200, 400, 250, 300, -10, 0, 0, 1, 0, -30, 0, 0, 0, 0]):
+            self.assertAlmostEqual(got, want)
+
+    def test_a_trainees_own_events_enter_on_the_fitted_stats_with_a_coefficient_of_one(self):
+        own = {1: [50, 0, 100, 0, 0], 2: [0, 40, 20, 0, 0]}
+        line = lambda races, trainee: [800 - 10 * races, 200, 400 + own[trainee][2], 250, 300]
+        runs = [dict(id=f'{trainee}-{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, trainee), real=True, traineeCardId=trainee)
+                for trainee, focus, races in [(1, 'balanced', 9), (2, 'balanced', 28), (2, 'balanced', 21), (1, 'sprint', 12), (2, 'sprint', 21)]]
+        fit = fit_event_stats(runs, 5, own)
+        self.assertEqual(fit['trainee']['stats'], ['power'])
+        self.assertEqual(fit['trainee']['events'], {'1': [0, 0, 100, 0, 0], '2': [0, 0, 20, 0, 0]})
+        for got, want in zip(fit['trainee']['withoutTrainee'], [0, 0, (2 * 100 + 3 * 20) / 5, 0, 0]):
+            self.assertAlmostEqual(got, want)
+        for got, want in zip([*fit['intercept'], *fit['perRace']], [800, 200, 400, 250, 300, -10, 0, 0, 0, 0]):
+            self.assertAlmostEqual(got, want, msg="the speed and stamina the trainees' events give stay out of the fit")
+        for got, want in zip(event_stats_at(fit, 21, 'balanced', 1)[2:], line(21, 1)[2:]):
+            self.assertAlmostEqual(got, want)
+        self.assertEqual(fit_event_stats(runs, 5)['trainee'], dict(stats=[], events={}, withoutTrainee=[0.0] * 5))
+
+    def test_a_trainees_event_stats_take_each_story_and_choice_events_top_option(self):
+        character = dict(events=[
+            dict(kind='story', choices=[dict(outcomes=[[dict(t='po', v='+10'), dict(t='5s', v='+5')], [dict(t='po', v='+30'), dict(t='pt', v='+20'), dict(t='rr', v=[1, 5], d='goal_g1')]])]),
+            dict(kind='choice', choices=[dict(outcomes=[[dict(t='sp', v='+5/+20'), dict(t='en', v='-10')]]), dict(outcomes=[[dict(t='in', v='+50')]])]),
+            dict(kind='choice', choices=[dict(outcomes=[[]]), dict(outcomes=[[dict(t='st', v='+50')]])]),
+            dict(kind='outing', choices=[dict(outcomes=[[dict(t='gu', v='+10')]])]),
+            dict(kind='secret', choices=[dict(outcomes=[[dict(t='gu', v='+20')]])]),
+            dict(kind='story', choices=[])])
+        self.assertEqual(trainee_event_stats(character), [2.5 + 12.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5])
+
+    def test_the_trainees_own_power_predicts_each_trainees_runs_left_out_of_the_fit(self):
+        characters = {c['cardId']: c for c in json.loads((ROOT / 'data/characters.json').read_text())}
+        runs = [r for r in load_event_runs() if r['scenarioId'] == 5]
+        own = {cid: trainee_event_stats(characters[cid]) for cid in {r['traineeCardId'] for r in runs}}
+        self.assertEqual(len(own), 4)
+
+        def power_errors(trainee, with_events):
+            fit = fit_event_stats([r for r in runs if r['traineeCardId'] != trainee], 5, own if with_events else None)
+            offset = own[trainee][2] if with_events else fit['trainee']['withoutTrainee'][2]
+            level = lambda r: 0 if r['real'] else fit['calibrationLevel'][2]
+            return [fit['intercept'][2] + fit['perRace'][2] * min(max(r['races'], fit['races'][0]), fit['races'][1]) + fit['focus'][r['focus']][2]
+                    + offset + level(r) - r['stats'][2] for r in runs if r['traineeCardId'] == trainee]
+
+        rms = lambda errors: (sum(e * e for e in errors) / len(errors)) ** 0.5
+        for trainee in own:
+            self.assertLess(rms(power_errors(trainee, True)), rms(power_errors(trainee, False)), characters[trainee]['name'])
+        [condor] = power_errors(101401, True)
+        [condor_before] = power_errors(101401, False)
+        self.assertLess(abs(condor), 25)
+        self.assertGreater(abs(condor_before), 75)
+
+    def test_events_stats_need_balanced_runs_at_two_race_counts(self):
+        with self.assertRaises(ValueError):
+            fit_event_stats([dict(id='a', scenarioId=5, races=21, focus='balanced', stats=[1] * 5, real=True), dict(id='b', scenarioId=5, races=21, focus='balanced', stats=[2] * 5, real=True)], 5)
+        with self.assertRaises(ValueError):
+            fit_event_stats([dict(id='a', scenarioId=5, races=12, focus='sprint', stats=[1] * 5, real=True), dict(id='b', scenarioId=5, races=21, focus='sprint', stats=[2] * 5, real=True)], 5)
+
+    def test_every_logged_run_enters_the_events_stats_with_its_focus(self):
+        runs = load_event_runs()
+        self.assertEqual({r['focus'] for r in runs} - {'balanced', 'sprint', 'stamina'}, set())
+        self.assertEqual(len({r['id'] for r in runs}), len(runs), 'run ids are unique across the records')
+        grandmasters = [r for r in runs if r['scenarioId'] == 5]
+        self.assertTrue(any(r['races'] == 53 for r in grandmasters) and any(r['id'].startswith('real-run') for r in grandmasters))
 
     def test_the_race_amount_comes_from_the_two_highest_race_counts(self):
         bonus = event_sp_race_bonus({9: 1000, 18: 1470, 28: 2086}, {9: 35, 18: 35, 28: 35})

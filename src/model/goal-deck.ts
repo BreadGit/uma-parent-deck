@@ -1,5 +1,5 @@
 import type { Card } from '../types.ts';
-import { chooseGoal, type GoalScore } from './goal-objective.ts';
+import { chooseDeck, chooseGoal, type GoalScore } from './goal-objective.ts';
 import { DECK_SIZE } from './rules.ts';
 import { screenGoalDecks, SCREENED_DECKS, SEARCH_FINALISTS } from './goal-population.ts';
 
@@ -16,6 +16,8 @@ export interface GoalSearchOptions<T> {
   ownedOrders: GoalDeckEntry[][];
   borrowOrders: GoalDeckEntry[][];
   seeds?: GoalDeckEntry[][];
+  /** Decks evaluated after the search, past its budget, so they compete without changing where it explores. */
+  candidates?: GoalDeckEntry[][];
   pinnedIds: number[];
   borrowFromAll: boolean;
   traineeId: number | null;
@@ -63,14 +65,42 @@ export function goalDeckConstraints(options: Pick<GoalSearchOptions<unknown>, 'o
   if (!legalSeeds.length) return null;
   const bestPins = legalSeeds.map(pinProfile).sort((a, b) => profileOrder(b, a))[0]!;
   const legal = (entries: GoalDeckEntry[]) => basicLegal(entries) && profileOrder(pinProfile(entries), bestPins) === 0;
-  return { size, ownedSlots, owned, borrows, ownById, borrowById, pins, fill, legalSeeds, bestPins, legal };
+  return { size, ownedSlots, owned, borrows, ownById, borrowById, pins, borrowFromAll: options.borrowFromAll, fill, legalSeeds, bestPins, legal };
+}
+
+/**
+ * Calls `visit` with each legal deck under `rules` until it returns true or the choices tried pass `nodeLimit`.
+ * Returns whether it visited every legal deck.
+ */
+export function eachLegalDeck(rules: NonNullable<ReturnType<typeof goalDeckConstraints>>, visit: (deck: GoalDeckEntry[]) => boolean, nodeLimit = EXHAUSTIVE_NODE_LIMIT): boolean {
+  const { ownedSlots, owned, borrows, ownById, pins, borrowFromAll, bestPins, legal } = rules;
+  let nodes = 0, stopped = false;
+  const chooseOwned = (entries: GoalDeckEntry[], pool: GoalDeckEntry[], count: number, done: (entries: GoalDeckEntry[]) => void, from = 0) => {
+    if (stopped || ++nodes > nodeLimit) return;
+    if (!count) { done(entries); return; }
+    for (let i = from; i <= pool.length - count; i++) {
+      const e = pool[i]!;
+      if (!entries.some((x) => x.card.charId === e.card.charId)) chooseOwned([...entries, { ...e, borrowed: false }], pool, count - 1, done, i + 1);
+      if (stopped || nodes > nodeLimit) break;
+    }
+  };
+  for (const b of borrows.length ? borrows : [undefined]) {
+    const borrowedPin = Number(!!b && pins.has(b.card.id) && (!ownById.has(b.card.id) || !borrowFromAll));
+    if (bestPins[1] + borrowedPin !== bestPins[0]) continue;
+    const eligible = owned.filter((e) => e.card.charId !== b?.card.charId);
+    chooseOwned(b ? [{ ...b, borrowed: true }] : [], eligible.filter((e) => pins.has(e.card.id)), bestPins[1], (entries) => {
+      chooseOwned(entries, eligible.filter((e) => !pins.has(e.card.id)), ownedSlots - bestPins[1], (deck) => { if (legal(deck) && visit(deck)) stopped = true; });
+    });
+    if (stopped || nodes > nodeLimit) break;
+  }
+  return !stopped && nodes <= nodeLimit;
 }
 
 /** Deterministic complete-deck search, exhaustive for small pools and bounded for normal inventories. */
 export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
   const constraints = goalDeckConstraints(options);
   if (!constraints) return null;
-  const { size, ownedSlots, owned, borrows, ownById, borrowById, pins, fill, legalSeeds, bestPins, legal } = constraints;
+  const { size, owned, borrows, ownById, borrowById, pins, fill, legalSeeds, legal } = constraints;
   const budget = options.budget ?? DEFAULT_BUDGET;
   const evaluated = new Map<string, GoalCandidate<T>>();
   const evaluate = (entries: GoalDeckEntry[], limit = budget) => {
@@ -100,26 +130,7 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
   let exhaustive = false;
   {
     const all: GoalDeckEntry[][] = [];
-    let nodes = 0;
-    const chooseOwned = (entries: GoalDeckEntry[], pool: GoalDeckEntry[], count: number, done: (entries: GoalDeckEntry[]) => void, from = 0) => {
-      if (all.length > budget || ++nodes > EXHAUSTIVE_NODE_LIMIT) return;
-      if (!count) { done(entries); return; }
-      for (let i = from; i <= pool.length - count; i++) {
-        const e = pool[i]!;
-        if (!entries.some((x) => x.card.charId === e.card.charId)) chooseOwned([...entries, { ...e, borrowed: false }], pool, count - 1, done, i + 1);
-        if (all.length > budget || nodes > EXHAUSTIVE_NODE_LIMIT) break;
-      }
-    };
-    for (const b of borrows.length ? borrows : [undefined]) {
-      const borrowedPin = Number(!!b && pins.has(b.card.id) && (!ownById.has(b.card.id) || !options.borrowFromAll));
-      if (bestPins[1] + borrowedPin !== bestPins[0]) continue;
-      const eligible = owned.filter((e) => e.card.charId !== b?.card.charId);
-      chooseOwned(b ? [{ ...b, borrowed: true }] : [], eligible.filter((e) => pins.has(e.card.id)), bestPins[1], (entries) => {
-        chooseOwned(entries, eligible.filter((e) => !pins.has(e.card.id)), ownedSlots - bestPins[1], (deck) => { if (legal(deck)) all.push(deck); });
-      });
-      if (all.length > budget || nodes > EXHAUSTIVE_NODE_LIMIT) break;
-    }
-    if (nodes <= EXHAUSTIVE_NODE_LIMIT && all.length <= budget) { all.forEach((entries) => evaluate(entries)); exhaustive = true; }
+    if (eachLegalDeck(constraints, (deck) => { all.push(deck); return all.length > budget; })) { all.forEach((entries) => evaluate(entries)); exhaustive = true; }
   }
   if (!exhaustive) {
     for (const seed of options.seeds ?? []) { evaluate(seed); explore(seed); }
@@ -169,9 +180,10 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
       remaining.splice(remaining.indexOf(best), 1);
     }
   }
-  const result = (): GoalSearchResult<T> => {
+  /** The search steers by the best chance; only the deck it returns takes stats into account between tied chances. */
+  const result = (choose = chooseGoal): GoalSearchResult<T> => {
     const candidates = [...evaluated.values()];
-    return { best: chooseGoal(candidates, options.tolerance), candidates, exhaustive, evaluated: candidates.length, screened: screenedKeys.size };
+    return { best: choose(candidates, options.tolerance), candidates, exhaustive, evaluated: candidates.length, screened: screenedKeys.size };
   };
   if (!exhaustive && options.screen) {
     const initial = result();
@@ -218,5 +230,6 @@ export function searchGoalDeck<T>(options: GoalSearchOptions<T>) {
       remaining.splice(remaining.indexOf(best), 1);
     }
   }
-  return { ...result(), legal };
+  for (const entries of options.candidates ?? []) evaluate(entries, Infinity);
+  return { ...result(chooseDeck), legal };
 }

@@ -686,6 +686,32 @@ other 27.
 - Calm and Collected and Clairvoyance, two of the skills from the trainee's potential levels,
   carry an Evo mark on the Learn screen, Clairvoyance with a "Ready to evolve!" label; neither was bought.
 
+## Unique skill level and the rating
+
+The rating is the stat score, the bought skills' ratings and the unique skill's level-based
+rating ([UmaTools' tables](umatools-rating-tables.md)). The logged runs fit that split as follows.
+
+- The real runs show the unique skill at Lvl 5 for a 4★ trainee: the initial level 2 and all
+  three fan checks, including the April check that needs the chairperson bond. Run 10 shows Lvl 4
+  for a 3★ trainee: the initial level 1 and the same three checks.
+- Calibration runs 1, 2, 3, 5 and 6 (9 to 28 races, both scenarios) bought no skills
+  (`skillsBought` is false in [their records](../grandmasters-calibration-runs.json)). Each logs a
+  rating exactly 680 above the stat score of its final stats, 4 × 170: unique level 4 for a 3★
+  trainee, the initial level 1 and all three checks. Fan run 2 (53 races,
+  [records](../grandmasters-independent-training-runs.json)) records no skills and its rating is
+  also 680 above its stat score, which leaves nothing for bought skills; fan run 1 logs no rating.
+  The fan runs record Oguri Cap at 3★; the calibration runs do not record her stars.
+- With the unique skill at its logged level and each bought skill's top form rated for the logged
+  aptitudes ([the game's values](skill-evaluation.md#umamusuwikis-skill-values)), every real run's
+  logged rating is exactly the stat score, the unique skill and the bought skills' ratings. Run 9
+  bought none and its rating is the first two alone. The other eleven all
+  bought Divine Speed and a goddess's gold skill (Wisdom of the Sun, or Wisdom of the Sea in run 7),
+  633 each, and runs 3, 4 and 11 hold the evolved skill
+  Breakaway Scheme in place of Escape Artist: 633, or 696 with Seiun Sky's front runner A. Run 10
+  holds the evolved Get the Festival Going! in place of Taking the Lead. Counted
+  at the tool's fallbacks instead (508 for a gold skill, 200 for an evolved one), runs 1, 2 and 5
+  to 8 come out 250 below their logs and runs 3 and 4 726 below.
+
 ## Race Bonus and the Events skill points
 
 The Events row's skill points against the deck's Race Bonus, the sum of the cards' Race Bonus at

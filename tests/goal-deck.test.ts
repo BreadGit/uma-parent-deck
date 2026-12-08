@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
-import { chooseGoal, scoreGoal, type GoalScore } from '../src/model/goal-objective.ts';
+import { GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE, chooseDeck, chooseGoal, scoreGoal, type GoalScore } from '../src/model/goal-objective.ts';
 import { searchGoalDeck, goalDeckKey, type GoalDeckEntry } from '../src/model/goal-deck.ts';
 import { goalRankBands, type GoalRankBands, type GoalStats } from '../src/model/goal.ts';
 import { projectForms, subsetGeneration, type FormDistribution } from '../src/model/goal-skills.ts';
@@ -122,7 +122,57 @@ test('fallback subset scoring does not spend the relative tie window before deck
   assert.equal(result.comparison, .10005);
 });
 
+test('between decks whose parent goal chances are within 0.1 points, the one with more stats is chosen', () => {
+  assert.deepEqual([GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE], [.001, .002]);
+  const deck = (key: string, p: number, statPower: number, preferred = 0, upper = p) => ({ key, score: { ...score(p, preferred), upperProbability: upper }, statPower });
+  const pair = [deck('chance', .50624, 100), deck('stats', .50607, 600)];
+  for (const order of [pair, [...pair].reverse()]) {
+    assert.equal(chooseGoal(order, .02).key, 'chance');
+    assert.equal(chooseDeck(order, .02).key, 'stats');
+  }
+  assert.equal(chooseDeck([deck('chance', .5072, 100), deck('stats', .5061, 600)], .02).key, 'chance', 'more than 0.1 points apart, the chance decides');
+  assert.equal(chooseDeck([deck('chance', .50624, 600), deck('stats', .50607, 600)], .02).key, 'chance', 'equal stats keep the better chance');
+  assert.equal(chooseDeck([deck('chance', .50624, 100), deck('stats', .50607, 600, 0, .6)], .02).key, 'chance', 'an upper bound more than 0.1 points away is not a tie');
+  assert.equal(chooseDeck([deck('preferred', .50607, 100, 1), deck('stats', .50624, 600)], .02).key, 'preferred', 'preferred sparks still decide before stats');
+  const chain = [deck('best', .5070, 100), deck('near', .5063, 300), deck('far', .5057, 900)];
+  for (const order of [chain, [...chain].reverse()]) assert.equal(chooseDeck(order, 0).key, 'near', 'ties are anchored to the best chance, not chained');
+  assert.equal(chooseDeck([{ key: 'short', score: score(.5, 0, 1), statPower: 900 }, deck('full', .4995, 100)], .02).key, 'full', 'a deck meeting fewer goal parts does not tie');
+  assert.equal(chooseDeck([deck('chance', .004, 100), deck('stats', .0035, 600)], .02).key, 'chance', 'a rare goal ties only within 0.2% of the chance itself');
+  assert.equal(chooseDeck([deck('chance', .004, 100), deck('stats', .003995, 600)], .02).key, 'stats');
+  const traded = [deck('best', .5, 100), deck('preferred', .49, 100, 1), deck('below', .4891, 900, 1)];
+  for (const order of [traded, [...traded].reverse()]) assert.equal(chooseDeck(order, .02).key, 'preferred', 'stats do not take a deck below the preferred-spark window of the best chance');
+  const level = [deck('best', .5, 100), deck('b', .4998, 110), deck('a', .4999, 110)];
+  for (const order of [level, [...level].reverse(), [level[1]!, level[0]!, level[2]!]]) assert.equal(chooseDeck(order, .02).key, 'a', 'equal stats fall back to the better chance, whatever the order');
+  const equal = [deck('first', .5, 100), deck('second', .5, 100)];
+  for (const order of [equal, [...equal].reverse()]) assert.equal(chooseDeck(order, .02).key, chooseGoal(order, .02).key, 'with nothing to separate them the goal pick stands');
+});
+
 const card = (id: number, charId = id): GoalDeckEntry => ({ card: { ...data.cards[0]!, id, charId } as Card, lb: 4 });
+test('the deck search shows the deck with more stats among fully evaluated decks within 0.1 points of the best chance', () => {
+  const owned = [card(1), card(2), card(3)];
+  const chance = (entries: GoalDeckEntry[]) => entries.some((e) => e.card.id === 3) ? .50607 : .50624;
+  const find = (gap: number) => searchGoalDeck({ owned, borrows: [], ownedOrders: [owned], borrowOrders: [], pinnedIds: [1], borrowFromAll: false, traineeId: null, size: 2, tolerance: 0,
+    evaluate: (entries) => ({ score: score(chance(entries) + (entries.some((e) => e.card.id === 3) ? 0 : gap)), statPower: entries.some((e) => e.card.id === 3) ? 600 : 100, value: null }) })!;
+  assert.ok(find(0).best.entries.some((e) => e.card.id === 3), 'within 0.1 points the stronger deck is shown');
+  assert.ok(find(.002).best.entries.some((e) => e.card.id === 2), 'past 0.1 points the better chance is shown');
+});
+
+test('stats between tied chances do not change which decks a bounded search evaluates', () => {
+  const owned = Array.from({ length: 6 }, (_, i) => card(i + 1));
+  const chances: Record<string, number> = { '1,2': .2165, '1,3': .2019, '1,4': .4995, '1,5': .3814, '1,6': .254, '2,3': .1563, '2,4': .3801, '2,5': .2364, '2,6': .1018,
+    '3,4': .182, '3,5': .9, '3,6': .2738, '4,5': .5, '4,6': .2023, '5,6': .2247 };
+  const ids = (entries: GoalDeckEntry[]) => entries.map((e) => e.card.id).sort((a, b) => a - b).join(',');
+  const run = (pulled: boolean) => {
+    const at = (entries: GoalDeckEntry[]) => ({ score: score(must(chances[ids(entries)])), statPower: pulled && ids(entries) === '1,4' ? 900 : 100 });
+    return searchGoalDeck({ owned, borrows: [], ownedOrders: [owned], borrowOrders: [], pinnedIds: [], borrowFromAll: false, traineeId: null, size: 2, tolerance: 0, budget: 1, screenBudget: 9,
+      evaluate: (entries) => ({ ...at(entries), value: null }), explore: at, screen: at })!;
+  };
+  const flat = run(false), pulled = run(true);
+  assert.ok(!flat.exhaustive, 'the fixture is larger than the search budget');
+  assert.deepEqual(pulled.candidates.map((c) => c.key).sort(), flat.candidates.map((c) => c.key).sort(), 'a stronger deck tied with an interim best does not redirect the search');
+  assert.deepEqual([ids(flat.best.entries), ids(pulled.best.entries)], ['3,5', '3,5']);
+});
+
 test('small search matches independent exhaustive enumeration and respects borrow and pin constraints', () => {
   const owned = [card(1), card(2), card(3), card(4)], borrows = [card(5), card(6), card(7, 1)];
   const value = (entries: GoalDeckEntry[]) => entries.reduce((n, e) => n + e.card.id, 0) + (entries.some((e) => e.card.id === 2) && entries.some((e) => e.card.id === 3) ? 10 : 0);
@@ -406,4 +456,17 @@ test('preferred priorities weight any-star appearances without changing required
   const huge = scoreGoal({ ...g, preferred: g.preferred.map((p) => ({ ...p, priority: Number.MAX_SAFE_INTEGER })) }, sources, basis, pink, settings);
   assert.equal(huge.preferred, 0);
   assert.equal(huge.probability, original.probability);
+});
+
+test('candidate decks are evaluated after a bounded search and win by its own rule, without changing where it explores', () => {
+  const owned = [1, 2, 3, 4, 5, 6].map((id) => card(id));
+  const target = [4, 5, 6];
+  const value = (entries: GoalDeckEntry[]) => target.every((id) => entries.some((e) => e.card.id === id)) ? 1 : entries.reduce((n, e) => n + e.card.id, 0) / 100;
+  const run = (candidates?: GoalDeckEntry[][]) => searchGoalDeck({ owned, borrows: [], ownedOrders: [owned], borrowOrders: [], pinnedIds: [], borrowFromAll: false,
+    traineeId: null, size: 3, tolerance: 0, budget: 1, candidates, evaluate: (entries) => ({ score: score(value(entries)), statPower: 0, value: null }) })!;
+  const alone = run();
+  assert.ok(!alone.exhaustive && alone.best.score.comparison < 1, 'the bounded search does not reach the target deck by itself');
+  const withCandidate = run([target.map((id) => ({ ...card(id), borrowed: false }))]);
+  assert.equal(withCandidate.best.score.comparison, 1);
+  assert.equal(withCandidate.evaluated, alone.evaluated + 1, 'the candidate is counted with the evaluated decks');
 });
