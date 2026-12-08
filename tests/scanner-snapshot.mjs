@@ -24,7 +24,16 @@ try {
   const page = await browser.newPage();
   await page.goto(new URL('scanner.html', base).href);
   await assertServesThisTree(base);
-  const actual = await page.evaluate(async names => {
+  // The dev server reloads every open page when a file of the build version changes, which ends an evaluation under way.
+  const acrossReload = async run => {
+    for (let reloads = 0; ; reloads++) {
+      try { return await run(); } catch (error) {
+        if (reloads === 2 || !/Execution context was destroyed/.test(String(error))) throw error;
+        await page.waitForLoadState('load');
+      }
+    }
+  };
+  const actual = await acrossReload(() => page.evaluate(async names => {
     const load = path => import(/* @vite-ignore */ path).catch(error => {
       throw new Error(`could not import ${path}; the snapshot needs the Vite dev server (${error})`);
     });
@@ -42,7 +51,7 @@ try {
       })) };
     }
     return result;
-  }, names);
+  }, names));
   for (const [name, cards] of Object.entries(labelled)) for (const [id, lb] of cards) {
     assert.ok(actual[name].detections.some(d => d.cardId === id && d.lb === lb && d.confident), `${name}: ${id} at ${lb}LB is read with confidence`);
   }
