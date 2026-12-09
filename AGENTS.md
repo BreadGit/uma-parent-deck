@@ -47,6 +47,8 @@ code simpler.
 
 This tool prioritizes useful estimates and convenient data entry. Support partial input where the
 model can produce a meaningful result, and make consequential assumptions or limitations clear.
+Improve rank estimates using the inputs the planner already has. Avoid adding parent white-spark
+entry or screenshot reading for rank estimation.
 
 Estimates should hold across the race counts a parent run can have, because agendas differ widely
 between runs. Measure or check a change to the stat, skill point or fan model at low, typical and

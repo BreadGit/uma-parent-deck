@@ -306,9 +306,10 @@ Run 9 used the first deck with the game's default agenda of eight G1 races, 12 l
 Run 10 used the first deck with a third trainee (Kitasan Black at 3★, front runner) on 17 G1 races and one G2, 22 logged.
 Run 11 repeated run 9 and bought skills.
 Run 12 used the first deck with a fourth trainee (El Condor Pasa at 4★, pace chaser) on 22 G1 races, one G2 and one G3, 28 logged.
-Runs 1 to 3, 5 to 7 and 9 to 12 used the Sprint focus and runs 4 and 8 the Balanced focus. The
-Predicted columns are the current model's, which `tests/calibration.test.ts` reproduces from the
-record. The parents' blue sparks given to the planner match their screenshots, and the replay
+Runs 1 to 3, 5 to 7 and 9 to 12 used the Sprint focus and runs 4 and 8 the Balanced focus.
+`tests/calibration.test.ts` reproduces these predictions from the record. The rating columns use
+the base share before the [Grandmasters race-count adjustment](#skill-purchases-and-rating).
+The parents' blue sparks given to the planner match their screenshots, and the replay
 enters the skill sparks of both parents and their legacy origins (35 skill families) as lineage
 and ranks skills with each setup's prioritized list (Wet Conditions ○, and Wisdom of the Sea in
 run 7), as the runs did. The planner, given the same lineage, would also list two lineage families
@@ -887,6 +888,17 @@ races as well as for rating, and the estimate misses skills they held
 estimate buys. After it the prediction is 16 above the logged skill parts on average, with a
 standard deviation of 350 over the eleven runs and a root mean square of 334, against the 400 the
 skill-score spread setting assumes, so that setting stays.
+
+Grandmasters also adjusts the share by total races, including the finales. The fit uses the same
+eleven runs with their recorded prioritized skills and blue sparks and with white-spark lineage
+left blank. Fit a line to the logged purchased rating divided by the modeled purchased rating at the
+base share. Apply that multiplier to the base share, using the nearest measured race count outside
+the fitted range. `GRANDMASTERS_SKILL_RATING_BY_RACES` defines the fit in `src/settings.ts`, and
+`tests/calibration.test.ts` recomputes it. Leaving out each setup in turn reduces purchased-rating
+root mean square error from 351 to 310 points. Ten runs used the same deck, and there is one
+skill-buying run at each endpoint. The fit measures the combined effect of hints, prices, and
+buying choices on the mean. Repeated runs with the same setup are needed to estimate the spread
+separately.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are

@@ -55,6 +55,16 @@ export interface Settings {
  */
 export const SKILL_RATING_SHARE_RECORD = { runs: 11, mean: 0.96, low: 0.86, high: 1.1 } as const;
 
+export const GRANDMASTERS_SKILL_RATING_BY_RACES = { min: 12, max: 28, multiplierAtMin: 1.16155, multiplierPerRace: -0.01447 } as const;
+
+export function skillRatingShareForRun(settings: Pick<Settings, 'scenarioId' | 'skillRatingShare'>, races: number): number {
+  const { scenarioId, skillRatingShare } = settings;
+  if (scenarioId !== GRANDMASTERS) return skillRatingShare;
+  const { min, max, multiplierAtMin, multiplierPerRace } = GRANDMASTERS_SKILL_RATING_BY_RACES;
+  const withinFit = Math.max(min, Math.min(max, races));
+  return skillRatingShare * (multiplierAtMin + multiplierPerRace * (withinFit - min));
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   goalTieTolerance: 0.02,
   winThreshold: 0.8,
@@ -212,11 +222,11 @@ const aprilBond = (fansCounted: string, evidence: string) => `The unique skill g
 function skillRatingShareHelp(): PerScenario {
   const { runs, mean, low, high } = SKILL_RATING_SHARE_RECORD;
   const percent = (share: number) => `${Math.round(share * 100)}%`;
-  const what = 'The part of the best-case rating of bought skills that a run is expected to get, as a fraction. The best case spends all estimated SP on the skills that add the most rating per SP; a run also buys skills for its races. The unique skill\'s rating is not scaled, and 1 gives the best case.';
+  const what = 'Scales the modeled rating from purchased skills. The model spends estimated SP on the best value it finds, and actual hints, prices and purchases vary. The unique skill is scored separately.';
   const measured = (logged: string) => `The default, ${mean}, is the mean over ${runs} of the user's logged ${logged} that bought skills, which got ${percent(low)} to ${percent(high)} of the best case for their setup.`;
   return {
     [OUR_GRAND_CONCERT]: `${what} ${measured('runs in another scenario')} ${concertUnmeasured}`,
-    [GRANDMASTERS]: `${what} ${measured('Grandmasters runs')}`,
+    [GRANDMASTERS]: `${what} ${measured('Grandmasters runs')} The final share also varies with total races, including finales. The adjustment uses replays of the same runs with white-spark lineage blank and holds at the nearest measured count outside ${GRANDMASTERS_SKILL_RATING_BY_RACES.min} to ${GRANDMASTERS_SKILL_RATING_BY_RACES.max} races.`,
   };
 }
 

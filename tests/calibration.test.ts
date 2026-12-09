@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { DEFAULT_SETTINGS, SKILL_RATING_SHARE_RECORD } from '../src/settings.ts';
+import { DEFAULT_SETTINGS, GRANDMASTERS_SKILL_RATING_BY_RACES, SKILL_RATING_SHARE_RECORD, skillRatingShareForRun } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { estimateSkillRating, hintPrice } from '../src/model/skill-purchases.ts';
+import { goalRankBands } from '../src/model/goal.ts';
 import { goalFamily } from '../src/model/goal-input.ts';
+import { prepareRunSources } from '../src/model/run-sources.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import type { Aptitudes } from '../src/model/races.ts';
 import { perStat } from '../src/types.ts';
@@ -382,6 +384,58 @@ test('the default share of the best-case skill rating is the mean the real runs 
   roundsTo(Math.min(...shares), SKILL_RATING_SHARE_RECORD.low, 'lowest share');
   roundsTo(Math.max(...shares), SKILL_RATING_SHARE_RECORD.high, 'highest share');
   assert.equal(DEFAULT_SETTINGS.skillRatingShare, SKILL_RATING_SHARE_RECORD.mean);
+});
+
+test('the bounded Grandmasters skill rating fit improves predictions with each setup held out', () => {
+  const rows = realRuns.runs.filter((r) => r.skillsBought !== false).map((run) => {
+    const { plan } = replayReal(run);
+    const ctx: typeof plan.ctx = { ...plan.ctx, priority: recordedPriority(realSetup(run.setupId)), lineage: new Map() };
+    ctx.sources = prepareRunSources(ctx);
+    const predicted = estimateSkillRating(plan.deckResult.deck, ctx, plan.pred.sp, plan.apt).score * DEFAULT_SETTINGS.skillRatingShare;
+    const logged = run.rating - sum(run.stats.map(statScore)) - plan.rank.uniquePts;
+    return { setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted };
+  });
+  const mean = (values: number[]) => sum(values) / values.length;
+  const fit = (sample: typeof rows) => {
+    const averageRaces = mean(sample.map((row) => row.races));
+    const averageRatio = mean(sample.map((row) => row.ratio));
+    const multiplierPerRace = sum(sample.map((row) => (row.races - averageRaces) * (row.ratio - averageRatio)))
+      / sum(sample.map((row) => (row.races - averageRaces) ** 2));
+    const min = Math.min(...sample.map((row) => row.races)), max = Math.max(...sample.map((row) => row.races));
+    return { min, max, multiplierAtMin: averageRatio + multiplierPerRace * (min - averageRaces), multiplierPerRace };
+  };
+  const fitted = fit(rows);
+  const rounded = (x: number) => Number(x.toFixed(5));
+  assert.deepEqual({ ...fitted, multiplierAtMin: rounded(fitted.multiplierAtMin), multiplierPerRace: rounded(fitted.multiplierPerRace) }, GRANDMASTERS_SKILL_RATING_BY_RACES);
+  const before = sum(rows.map((row) => (row.predicted - row.logged) ** 2));
+  const after = sum(rows.map((row) => {
+    const heldOut = fit(rows.filter((other) => other.setup !== row.setup));
+    const races = Math.max(heldOut.min, Math.min(heldOut.max, row.races));
+    const multiplier = heldOut.multiplierAtMin + heldOut.multiplierPerRace * (races - heldOut.min);
+    return (row.predicted * multiplier - row.logged) ** 2;
+  }));
+  assert.ok(after < before, `held-out rating RMSE ${Math.sqrt(after / rows.length)} against ${Math.sqrt(before / rows.length)}`);
+});
+
+test('Grandmasters total races adjust both the displayed rating and the SS odds', () => {
+  const share = (races: number) => skillRatingShareForRun(DEFAULT_SETTINGS, races);
+  assert.equal(share(9), share(12));
+  assert.ok(share(12) > share(18) && share(18) > share(28));
+  assert.equal(share(28), share(40));
+  assert.equal(skillRatingShareForRun({ ...DEFAULT_SETTINGS, skillRatingShare: 0 }, 9), 0);
+  assert.equal(skillRatingShareForRun({ ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT }, 18), DEFAULT_SETTINGS.skillRatingShare);
+
+  for (const id of ['real-run-11', 'real-run-1', 'real-run-12']) {
+    const { plan } = replayReal(must(realRuns.runs.find((run) => run.id === id)));
+    const expectedShare = share(plan.ctx.races);
+    assert.equal(plan.rank.purchasedShare, expectedShare);
+    const skillPoints = plan.rank.uniquePts + plan.skillRating.score * expectedShare;
+    close(plan.rank.skillPts, skillPoints, id);
+    const stats = { rawMean: plan.rawFinalMean, sd: plan.rawFinalSd, caps: plan.statCaps?.cap, rawUnits: true, skillPoints, skillSd: DEFAULT_SETTINGS.skillScoreSd };
+    const expected = goalRankBands(stats, DEFAULT_RUN.goal, plan.rank.ssMin).pSS;
+    close(plan.rank.pSS, expected, id);
+    close(plan.goalEstimate.pSS, expected, id);
+  }
 });
 
 test('the predicted skill part of the rating is within the repeated runs\' own spread of it, each run and their mean, and within 12% for a deck, agenda or prioritized list run once', () => {
