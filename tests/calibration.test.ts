@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { DEFAULT_SETTINGS, GRANDMASTERS_SKILL_RATING_BY_RACES, SKILL_RATING_SHARE_RECORD, skillRatingShareForRun } from '../src/settings.ts';
+import { DEFAULT_SETTINGS, GRANDMASTERS_SKILL_RATING_BY_RACES, SKILL_RATING_SHARE_RECORD, SKILL_SCORE_SD_RECORD, skillRatingShareForRun } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
@@ -386,35 +386,59 @@ test('the default share of the best-case skill rating is the mean the real runs 
   assert.equal(DEFAULT_SETTINGS.skillRatingShare, SKILL_RATING_SHARE_RECORD.mean);
 });
 
-test('the bounded Grandmasters skill rating fit improves predictions with each setup held out', () => {
-  const rows = realRuns.runs.filter((r) => r.skillsBought !== false).map((run) => {
+/**
+ * Each real run that bought skills, with its purchased rating as the planner models it at the base share, white-spark
+ * lineage left blank, beside the logged one, and its stat score as the planner predicts it beside the logged one.
+ */
+const purchasedRows = (() => {
+  let rows: { id: string; setup: string; races: number; predicted: number; logged: number; ratio: number; statMiss: number; statVariance: number }[] | undefined;
+  return () => rows ??= realRuns.runs.filter((r) => r.skillsBought !== false).map((run) => {
     const { plan } = replayReal(run);
     const ctx: typeof plan.ctx = { ...plan.ctx, priority: recordedPriority(realSetup(run.setupId)), lineage: new Map() };
     ctx.sources = prepareRunSources(ctx);
     const predicted = estimateSkillRating(plan.deckResult.deck, ctx, plan.pred.sp, plan.apt).score * DEFAULT_SETTINGS.skillRatingShare;
-    const logged = run.rating - sum(run.stats.map(statScore)) - plan.rank.uniquePts;
-    return { setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted };
+    const loggedStats = sum(run.stats.map(statScore));
+    const logged = run.rating - loggedStats - plan.rank.uniquePts;
+    return { id: run.id, setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted,
+      statMiss: loggedStats - plan.rank.statPts, statVariance: plan.rank.sd ** 2 - DEFAULT_SETTINGS.skillScoreSd ** 2 };
   });
-  const mean = (values: number[]) => sum(values) / values.length;
-  const fit = (sample: typeof rows) => {
-    const averageRaces = mean(sample.map((row) => row.races));
-    const averageRatio = mean(sample.map((row) => row.ratio));
-    const multiplierPerRace = sum(sample.map((row) => (row.races - averageRaces) * (row.ratio - averageRatio)))
-      / sum(sample.map((row) => (row.races - averageRaces) ** 2));
-    const min = Math.min(...sample.map((row) => row.races)), max = Math.max(...sample.map((row) => row.races));
-    return { min, max, multiplierAtMin: averageRatio + multiplierPerRace * (min - averageRaces), multiplierPerRace };
-  };
-  const fitted = fit(rows);
+})();
+type PurchasedRow = ReturnType<typeof purchasedRows>[number];
+const mean = (values: number[]) => sum(values) / values.length;
+function raceFit(sample: PurchasedRow[]) {
+  const averageRaces = mean(sample.map((row) => row.races));
+  const averageRatio = mean(sample.map((row) => row.ratio));
+  const multiplierPerRace = sum(sample.map((row) => (row.races - averageRaces) * (row.ratio - averageRatio)))
+    / sum(sample.map((row) => (row.races - averageRaces) ** 2));
+  const min = Math.min(...sample.map((row) => row.races)), max = Math.max(...sample.map((row) => row.races));
+  return { min, max, multiplierAtMin: averageRatio + multiplierPerRace * (min - averageRaces), multiplierPerRace };
+}
+/** The purchased rating the race-count fit gives a run when its own setup is left out of the fit. */
+function heldOutPurchased(row: PurchasedRow, rows: PurchasedRow[]): number {
+  const heldOut = raceFit(rows.filter((other) => other.setup !== row.setup));
+  const races = Math.max(heldOut.min, Math.min(heldOut.max, row.races));
+  return row.predicted * (heldOut.multiplierAtMin + heldOut.multiplierPerRace * (races - heldOut.min));
+}
+
+test('the bounded Grandmasters skill rating fit improves predictions with each setup held out', () => {
+  const rows = purchasedRows();
+  const fitted = raceFit(rows);
   const rounded = (x: number) => Number(x.toFixed(5));
   assert.deepEqual({ ...fitted, multiplierAtMin: rounded(fitted.multiplierAtMin), multiplierPerRace: rounded(fitted.multiplierPerRace) }, GRANDMASTERS_SKILL_RATING_BY_RACES);
   const before = sum(rows.map((row) => (row.predicted - row.logged) ** 2));
-  const after = sum(rows.map((row) => {
-    const heldOut = fit(rows.filter((other) => other.setup !== row.setup));
-    const races = Math.max(heldOut.min, Math.min(heldOut.max, row.races));
-    const multiplier = heldOut.multiplierAtMin + heldOut.multiplierPerRace * (races - heldOut.min);
-    return (row.predicted * multiplier - row.logged) ** 2;
-  }));
+  const after = sum(rows.map((row) => (heldOutPurchased(row, rows) - row.logged) ** 2));
   assert.ok(after < before, `held-out rating RMSE ${Math.sqrt(after / rows.length)} against ${Math.sqrt(before / rows.length)}`);
+});
+
+test('the skill-score spread makes the real runs\' rating misses, with each setup held out of the purchase fit, one predicted standard deviation on average', () => {
+  const rows = purchasedRows();
+  const misses = rows.map((row) => ({ miss: row.statMiss + row.logged - heldOutPurchased(row, rows), statVariance: row.statVariance }));
+  const zRms = (skillSd: number) => Math.sqrt(mean(misses.map(({ miss, statVariance }) => miss ** 2 / (statVariance + skillSd ** 2))));
+  let low = 0, high = 2000;
+  for (let i = 0; i < 50; i++) { const mid = (low + high) / 2; if (zRms(mid) > 1) low = mid; else high = mid; }
+  assert.equal(rows.length, SKILL_SCORE_SD_RECORD.runs);
+  assert.equal(Math.round(low / 10) * 10, SKILL_SCORE_SD_RECORD.sd, `fitted skill-score spread ${low.toFixed(1)}`);
+  assert.equal(DEFAULT_SETTINGS.skillScoreSd, SKILL_SCORE_SD_RECORD.sd);
 });
 
 test('Grandmasters total races adjust both the displayed rating and the SS odds', () => {

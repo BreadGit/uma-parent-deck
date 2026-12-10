@@ -886,8 +886,7 @@ from the record and fails when the setting's source figures differ. The runs bou
 races as well as for rating, and the estimate misses skills they held
 ([real runs](#real-runs)), so the share holds both on average. It does not change which skills the
 estimate buys. After it the prediction is 16 above the logged skill parts on average, with a
-standard deviation of 350 over the eleven runs and a root mean square of 334, against the 400 the
-skill-score spread setting assumes, so that setting stays.
+standard deviation of 350 over the eleven runs and a root mean square of 334.
 
 Grandmasters also adjusts the share by total races, including the finales. The fit uses the same
 eleven runs with their recorded prioritized skills and blue sparks and with white-spark lineage
@@ -899,6 +898,19 @@ root mean square error from 351 to 310 points. Ten runs used the same deck, and 
 skill-buying run at each endpoint. The fit measures the combined effect of hints, prices, and
 buying choices on the mean. Repeated runs with the same setup are needed to estimate the spread
 separately.
+
+The skill-score spread (`skillScoreSd`, `SKILL_SCORE_SD_RECORD` in `src/settings.ts`) is added to the
+stat score's spread for the rank's standard deviation and the SS chance. It was a placeholder of 400
+until the rating misses were checked as a whole. Each run's miss is its stat-score miss plus its
+purchased-rating miss with its setup left out of the race-count fit. The default is the spread that
+makes those misses one predicted standard deviation by root mean square over the eleven runs, 240
+when rounded to ten; `tests/calibration.test.ts` recomputes it. With 400, the misses averaged 0.8
+standard deviations, and the SS chances were too cautious on both sides of the threshold. The stat
+score's own spread, about 316 at these stats, stays as the stat model gives it, so the total is about
+390 rather than 500. Runs repeated with one setup spread less than that: runs 1 to 3 have a standard
+deviation of 170 in rating. The rest of the predicted spread is the model's error for a setup it has
+not seen. The fit is in sample for the stat model and the base share, and ten of the eleven runs used one
+deck, so it is a rough calibration.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are
