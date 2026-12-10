@@ -244,9 +244,10 @@ test('the dialog names the parent goal chance an edit changes', () => {
 });
 
 test('a goal chance change asks only when the headline the page shows changes', () => {
-  const s = setup(SWEEP, [['Maverick ○', 'required']]), blue = { ...s, input: { ...s.input, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 } } };
+  const fixedSpread = { ...gm, skillScoreSd: 240 };
+  const s = setup(SWEEP, [['Maverick ○', 'required']], [], fixedSpread), blue = { ...s, input: { ...s.input, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 } } };
   const plan = planOf(blue), exactly = (c: ChanceRange) => `${c.low} ${c.high}`;
-  const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, gm), { ...SHOWN, chance: exactly }), page: actionOutcome(plan, blue.input, a, onDeck(plan, gm), SHOWN) }));
+  const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, fixedSpread), { ...SHOWN, chance: exactly }), page: actionOutcome(plan, blue.input, a, onDeck(plan, fixedSpread), SHOWN) }));
   assert.ok(adds.some(({ exact }) => exact.effects.some((e) => e.kind === 'goal-chance')), 'listing an extra moves the chance through the rank estimate');
   for (const { page } of adds) for (const e of page.effects) if (e.kind === 'goal-chance') assert.notEqual(shown(e.before), shown(e.after));
   assert.ok(adds.some(({ exact, page }) => exact.asks && !page.asks), 'an add that only moves the chance below the headline\'s precision applies at once');

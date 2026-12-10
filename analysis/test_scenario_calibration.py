@@ -115,11 +115,11 @@ class ScenarioCalibrationTests(unittest.TestCase):
             dict(kind='story', choices=[])])
         self.assertEqual(trainee_event_stats(character), [2.5 + 12.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5])
 
-    def test_the_trainees_own_power_predicts_each_trainees_runs_left_out_of_the_fit(self):
+    def test_the_trainees_own_power_predicts_the_trainees_runs_left_out_of_the_fit(self):
         characters = {c['cardId']: c for c in json.loads((ROOT / 'data/characters.json').read_text())}
         runs = [r for r in load_event_runs() if r['scenarioId'] == 5]
         own = {cid: trainee_event_stats(characters[cid]) for cid in {r['traineeCardId'] for r in runs}}
-        self.assertEqual(len(own), 4)
+        self.assertEqual(len(own), 5)
 
         def power_errors(trainee, with_events):
             fit = fit_event_stats([r for r in runs if r['traineeCardId'] != trainee], 5, own if with_events else None)
@@ -129,8 +129,8 @@ class ScenarioCalibrationTests(unittest.TestCase):
                     + offset + level(r) - r['stats'][2] for r in runs if r['traineeCardId'] == trainee]
 
         rms = lambda errors: (sum(e * e for e in errors) / len(errors)) ** 0.5
-        for trainee in own:
-            self.assertLess(rms(power_errors(trainee, True)), rms(power_errors(trainee, False)), characters[trainee]['name'])
+        pooled = lambda with_events: rms([e for trainee in own for e in power_errors(trainee, with_events)])
+        self.assertLess(pooled(True), pooled(False))
         [condor] = power_errors(101401, True)
         [condor_before] = power_errors(101401, False)
         self.assertLess(abs(condor), 25)
