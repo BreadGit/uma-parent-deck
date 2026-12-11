@@ -291,10 +291,10 @@ Concert run is not used in any fit.
 
 ### Real runs
 
-Fifteen runs by the user with trainees other than the calibration runs' Oguri Cap
+Seventeen runs by the user with trainees other than the calibration runs' Oguri Cap
 ([the record](umamusume/grandmasters-real-runs.json)): Seiun Sky at 4★, front runner, in ten of
 them, Kitasan Black in run 10, El Condor Pasa in run 12 and Kitasan Black [Crane's Ambition] in
-runs 13 to 15. Their Events stats are part of the
+runs 13 to 17. Their Events stats are part of the
 Grandmasters career stats fit ([scenario calibration](#scenario-calibration)), so the Events rows
 below are in-sample; [the Events row](#the-events-row) gives each run's error with that run, its
 setup or its trainee left out of the fit. Their card rows, skill points, fans and ratings are not
@@ -309,13 +309,14 @@ Run 11 repeated run 9 and bought skills.
 Run 12 used the first deck with a fourth trainee (El Condor Pasa at 4★, pace chaser) on 22 G1 races, one G2 and one G3, 28 logged.
 Runs 13 and 14 used a third deck, four power cards, one speed card and Progenitors and Guides with no guts card, for a fifth trainee (Kitasan Black [Crane's Ambition] at 3★, front runner) on 18 G1 races and one G2, 23 logged.
 Run 15 repeated runs 13 and 14 on the first deck, with Progenitors and Guides at limit break 1.
-Runs 1 to 3, 5 to 7 and 9 to 15 used the Sprint focus and runs 4 and 8 the Balanced focus.
+Runs 16 and 17 repeated runs 13 and 14 with Shinko Windy, a guts card, for Hishi Amazon, a power card.
+Runs 1 to 3, 5 to 7 and 9 to 17 used the Sprint focus and runs 4 and 8 the Balanced focus.
 `tests/calibration.test.ts` reproduces these predictions from the record. The rating columns use
 the base share before the [Grandmasters race-count adjustment](#skill-purchases-and-rating).
 The parents' blue sparks given to the planner match their screenshots, and the replay
 enters the skill sparks of both parents and their legacy origins (35 skill families) as lineage
 and ranks skills with each setup's prioritized list (Wet Conditions ○, Wisdom of the Sea as well in
-run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13 to 15), as the runs did. The planner, given the same lineage, would also list two lineage families
+run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13 to 17), as the runs did. The planner, given the same lineage, would also list two lineage families
 for their events, which the replay leaves out. Race sparks that hint a skill are left out: the
 planner has no input for them, and they activate at a third of a white spark's rate
 ([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
@@ -435,8 +436,8 @@ Values are speed/stamina/power/guts/wit; percentages are the prediction against 
 | Rating | 17,725 ± 502 | 17,437 (+1.7%) |
 
 Final stats and fans are inside the marks set before the runs (2.5% on the stat total, 2% on fans)
-in runs 1 to 12 and 15; runs 13 and 14 are inside on fans and 3.2% and 3.0% low on the stat total. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9, 10, 12, 13 and 15, 3.5% low in run 3,
-4.3% low in run 7, 3.2% low in run 11 and 3.8% low in run 14, and 1.1% below the mean of runs 1 to 3.
+in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0% low on the stat total. Skill points are inside the 3% mark in runs 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 15 and 17, 3.5% low in run 3,
+4.3% low in run 7, 3.2% low in run 11, 3.8% low in run 14 and 3.1% high in run 16, and 1.1% below the mean of runs 1 to 3.
 
 | | Predicted, Kitasan Black [Crane's Ambition] | Run 13 | Run 14 |
 |---|---|---|---|
@@ -475,8 +476,9 @@ in runs 1 to 12 and 15; runs 13 and 14 are inside on fans and 3.2% and 3.0% low 
   [Crane's Ambition]'s runs by 18 in power by root mean square, against 12 without the term, the one
   trainee it does not help; over the five trainees' runs it is 26 against 34.
 - Adding runs 13 and 14 to the career stats fit raised the Sprint row by about 18 stats in total,
-  mostly stamina, guts and wit, which puts run 7's Events row 4.1% above its log; the test's mark
-  for career stats is 4.5%, and runs 13 and 14 have wider marks of their own.
+  mostly stamina, guts and wit, and runs 16 and 17 raised it by 6 more, which puts run 7's Events
+  row 4.7% above its log; the test's mark for career stats is 5%, and the Crane deck's setups have
+  wider marks of their own.
 - The hint prices of what runs 14 and 15 bought add up to the 3,173 skill points run 14 spent
   exactly and to 2,930 of run 15's 2,937, with the evolved skills priced as the skills they evolve
   from: Introducing the Victor! from Taking the Lead and Leap Ahead to the Future from Escape Artist.
@@ -501,6 +503,38 @@ in runs 1 to 12 and 15; runs 13 and 14 are inside on fans and 3.2% and 3.0% low 
 - Its card rows are within 5 of the prediction in every stat, where the same cards on the Crane deck
   logged 1 to 3 more each. With the run left out, its Events row is within 40 of the prediction in
   every stat and 16 in total.
+
+| | Predicted | Run 16 | Run 17 |
+|---|---|---|---|
+| Logged races, wins | 23, 22.2 | 23, 23 | 23, 22 |
+| Final stats | 1281/616/1176/660/636 | 1301/635/1194/700/648 (-2.4%) | 1312/599/1175/678/676 (-1.6%) |
+| Card rows, summed | 301/331/588/278/188 | 305/343/594/287/189 (-1.9%) | 305/343/594/287/189 (-1.9%) |
+| Events row | 779/165/386/289/351 | 807/166/407/325/359 (-4.6%) | 825/145/392/270/391 (-2.6%) |
+| Inspiration line, with the spark allowance | 183/35/116/11/1 | 192/41/105/6/4 (-0.6%) | 195/26/101/39/0 (-4.2%) |
+| Stat cap increases | 64/12/42/0/0 | 68/17/48/0/8 | 66/15/44/0/5 |
+| Card skill points | 1,188 | 1,168 (+1.7%) | 1,154 (+2.9%) |
+| Events skill points | 1,775 | 1,706 (+4.0%) | 1,730 (+2.6%) |
+| Skill points | 2,964 | 2,874 (+3.1%) | 2,884 (+2.8%) |
+| Fans | 605,600 | 616,863 (-1.8%) | 606,337 (-0.1%) |
+| Rating | 18,093 ± 450 | 18,355 (-1.4%) | 18,210 (-0.6%) |
+
+- Runs 16 and 17 tested whether the Crane deck's excess comes from where its cards train: the guts
+  card puts one card on guts and takes one off power. Logged before they joined any fit, they were
+  predicted at 18,061 ± 473, 294 and 149 below their ratings. Their stats are worth 12,503 and
+  12,383 against 11,930 predicted, and their skill parts 5,852 and 5,827 against 6,131: both took
+  front runner to S rather than medium distance.
+- Their card rows are 1.9% low, the Crane deck's pattern, and the guts card did not move the Events
+  row's guts: the two runs' mean Events row is 816/156/400/298/375, total 2,043, against
+  782/194/394/325/374, total 2,067, on the Crane deck. So stats left untrained by cards do not
+  explain the excess.
+- Runs 16 and 17's deck differs from run 15's only in Marvelous Sunday for Maruzensky, and their
+  Events rows hold about 100 more stats than run 15's 736/158/401/285/364, 80 of them speed. The
+  excess follows either Marvelous Sunday or the deck having one speed card fewer. Marvelous
+  Sunday's effects carry no event effectiveness, and run 5, at 63% Race Bonus, logged no more, so
+  Race Bonus does not explain it. The first deck with Marvelous Sunday for Shinko Windy would
+  separate the two: it keeps two speed cards.
+- The hint prices of what they bought add up to 2,866 of run 16's 2,874 skill points and 2,873 of
+  run 17's 2,884, the rest being left unspent.
 
 - Run 12 tested the high end of the race count with a fourth trainee: El Condor Pasa as a pace
   chaser on 22 G1 races, six of them on dirt, a G2 and a G3, 28 logged. With the run left out of
@@ -669,11 +703,11 @@ in runs 1 to 12 and 15; runs 13 and 14 are inside on fans and 3.2% and 3.0% low 
 `npm run fit` fits the Grandmasters career stats on the logged runs
 ([scenario calibration](#scenario-calibration)) and prints the fitted rows at 9, 18, 28 and 53
 races for each focus, with the real runs' mean trainee term, the trainees' own events it takes,
-the calibration runs' level and any run left out. That is 21 runs: 8 Balanced (calibration runs 1,
-2, 3 and 5, the two 53-race runs, and real runs 4 and 8) and 13 Sprint (the other real runs). Each
+the calibration runs' level and any run left out. That is 23 runs: 8 Balanced (calibration runs 1,
+2, 3 and 5, the two 53-race runs, and real runs 4 and 8) and 15 Sprint (the other real runs). Each
 stat has four fitted numbers: the real runs' level, the change a race, the Sprint offset and the
 calibration runs' level. The rest of this section, its tables included, was measured on the fit
-before runs 13 to 15 joined it; [real runs](#real-runs) gives their errors, and how they moved the
+before runs 13 to 17 joined it; [real runs](#real-runs) gives their errors, and how they moved the
 others'. Leaving one run out moves its own prediction by at most 31 in a stat, in
 runs 4 and 8, the only real Balanced runs: without one of them the other alone sets the Balanced
 level.
@@ -949,8 +983,8 @@ setting (`skillRatingShare` in `src/settings.ts`); the unique skill is not scale
 default is the mean, as a whole percentage, of what the user's real runs that bought skills got:
 each run's logged rating less its stat score and unique skill, over the best case the estimate buys
 for its setup and prioritized list (`replayReal` in `tests/calibration.test.ts`). That is 0.967,
-0.942, 1.017, 0.953, 0.900, 0.859, 0.943, 1.021, 0.936, 1.096, 0.909, 1.023, 0.980 and 0.981 for
-runs 1 to 8 and 10 to 15, mean 0.966, so 0.97; run 9 bought no skills. The test recomputes the count, mean and range
+0.942, 1.017, 0.953, 0.900, 0.859, 0.943, 1.021, 0.936, 1.096, 0.909, 1.023, 0.980, 0.981, 0.930
+and 0.926 for runs 1 to 8 and 10 to 17, mean 0.961, so 0.96; run 9 bought no skills. The test recomputes the count, mean and range
 from the record and fails when the setting's source figures differ. The runs bought skills for their
 races as well as for rating, and the estimate misses skills they held
 ([real runs](#real-runs)), so the share holds both on average. It does not change which skills the
@@ -959,12 +993,12 @@ parts on average, with a standard deviation of 350 over those eleven runs and a 
 334.
 
 Grandmasters also adjusts the share by total races, including the finales. The fit uses the same
-fourteen runs with their recorded prioritized skills and blue sparks and with white-spark lineage
+sixteen runs with their recorded prioritized skills and blue sparks and with white-spark lineage
 left blank. Fit a line to the logged purchased rating divided by the modeled purchased rating at the
 base share. Apply that multiplier to the base share, using the nearest measured race count outside
 the fitted range. `GRANDMASTERS_SKILL_RATING_BY_RACES` defines the fit in `src/settings.ts`, and
 `tests/calibration.test.ts` recomputes it. Leaving out each setup in turn reduces purchased-rating
-root mean square error from 330 to 307 points. Eleven runs used the first deck, and there is one
+root mean square error from 331 to 290 points. Eleven runs used the first deck, and there is one
 skill-buying run at each endpoint. The fit measures the combined effect of hints, prices, and
 buying choices on the mean. Repeated runs with the same setup are needed to estimate the spread
 separately.
@@ -973,18 +1007,19 @@ The skill-score spread (`skillScoreSd`, `SKILL_SCORE_SD_RECORD` in `src/settings
 stat score's spread for the rank's standard deviation and the SS chance. Each run's miss is its
 stat-score miss plus its purchased-rating miss with its setup left out of the race-count fit. The
 default is the spread that makes those misses one predicted standard deviation by root mean square
-over the fourteen runs, 360 when rounded to ten; `tests/calibration.test.ts` recomputes it. Runs 13
-and 14, the one setup with the third deck, miss by 1,053 and 637, 2.3 and 1.4 standard deviations
-at 360; without them the spread would be 170, and at 240 the misses of all fourteen average 1.21
-standard deviations. Counting each setup once instead of each run gives 355, and the spread that
-makes the median miss that of a normal spread gives 280. So the spread is mostly the model's error
+over the sixteen runs, 330 when rounded to ten; `tests/calibration.test.ts` recomputes it. Runs 13
+and 14, on the Crane deck, miss by 1,019 and 603, 2.3 and 1.4 standard deviations at 330, and runs
+16 and 17, on its variant with Shinko Windy, by 408 and 263, 0.9 and 0.6; without those four the
+spread would be 180, and at 240 the misses of all sixteen average 1.16 standard deviations.
+Counting each setup once instead of each run gives 340, and the spread that makes the median miss
+that of a normal spread gives 260. So the spread is mostly the model's error
 for a deck it has not seen, which the Crane deck's runs show can lie on one side for a whole deck
 ([real runs](#real-runs)); repeated runs with one setup spread less, runs 1 to 3 by a standard
 deviation of 170 in rating. The stat score's own spread, about 290 to 320 at these stats, stays as
-the stat model gives it, so the total is about 460. A wider spread lowers the SS chance of a build
-predicted above the threshold, and thirteen of the fourteen runs reached SS, so scoring the spreads
+the stat model gives it, so the total is about 450. A wider spread lowers the SS chance of a build
+predicted above the threshold, and fifteen of the sixteen runs reached SS, so scoring the spreads
 by whether each run reached SS cannot tell them apart. The fit is in sample for the stat model and
-the base share, and eleven of the fourteen runs used one deck, so it is a rough calibration.
+the base share, and eleven of the sixteen runs used one deck, so it is a rough calibration.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are

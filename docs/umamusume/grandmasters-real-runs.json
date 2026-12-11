@@ -1287,6 +1287,49 @@
     }
    ],
    "deckNote": "The kitasan-black-crane-front deck with Shinko Windy for Hishi Amazon and Maruzensky for Marvelous Sunday, which makes it the seiun-sky-front deck with Progenitors and Guides at limit break 1. Levels from the Career Info tab."
+  },
+  "kitasan-black-crane-front-shinko": {
+   "sameAs": "kitasan-black-crane-front",
+   "deck": [
+    {
+     "id": 30117,
+     "name": "Shinko Windy [Onwards, Demon Queen Lackeys!]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 20009,
+     "name": "Mihono Bourbon [Pal-Assisted Training]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 20005,
+     "name": "Agnes Digital [Digital's Recharge Station]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 30074,
+     "name": "Marvelous Sunday [Dazzling Day in the Snow]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 30137,
+     "name": "Progenitors and Guides [Chasing Eternal Glory]",
+     "lb": 1,
+     "level": 35
+    },
+    {
+     "id": 30078,
+     "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+     "lb": 4,
+     "level": 50,
+     "borrowed": true
+    }
+   ],
+   "deckNote": "The kitasan-black-crane-front deck with Shinko Windy for Hishi Amazon: one guts card added and one power card removed, to test how the deck's stat types move the Events row."
   }
  },
  "runs": [
@@ -10588,6 +10631,1404 @@
      ]
     ]
    }
+  },
+  {
+   "id": "real-run-16",
+   "date": "2026-12-11",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "kitasan-black-crane-front-shinko",
+   "focus": "Sprint",
+   "races": 23,
+   "wins": 23,
+   "losses": [],
+   "fans": 616863,
+   "stats": [
+    1301,
+    635,
+    1194,
+    700,
+    648
+   ],
+   "skillPoints": 2874,
+   "rank": "SS",
+   "rating": 18355,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "E",
+    "mile": "C",
+    "medium": "A",
+    "long": "A",
+    "front": "S",
+    "pace": "B",
+    "late": "C",
+    "end": "G"
+   },
+   "aptitudeChange": "Front A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    192,
+    41,
+    105,
+    6,
+    4
+   ],
+   "inspirationCapIncrease": [
+    68,
+    17,
+    48,
+    0,
+    8
+   ],
+   "cards": [
+    {
+     "id": 30074,
+     "stats": [
+      21,
+      98,
+      109,
+      21,
+      21
+     ],
+     "sp": 137
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      60,
+      126,
+      24,
+      24
+     ],
+     "sp": 176
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      60,
+      135,
+      26,
+      26
+     ],
+     "sp": 254
+    },
+    {
+     "id": 30117,
+     "stats": [
+      73,
+      24,
+      69,
+      122,
+      24
+     ],
+     "sp": 176
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      42,
+      71,
+      35,
+      35
+     ],
+     "sp": 239
+    },
+    {
+     "id": 30078,
+     "stats": [
+      119,
+      59,
+      84,
+      59,
+      59
+     ],
+     "sp": 186
+    }
+   ],
+   "events": {
+    "stats": [
+     807,
+     166,
+     407,
+     325,
+     359
+    ],
+    "sp": 1706
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Angling and Scheming",
+      2
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Oi Racecourse ○",
+      1
+     ],
+     [
+      "Feature Act",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Takarazuka Kinen",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      3
+     ],
+     [
+      "Maverick ○",
+      2
+     ],
+     [
+      "Early Lead",
+      2
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Ignited Spirit WIT",
+      2
+     ],
+     [
+      "Yasuda Kinen",
+      1
+     ],
+     [
+      "Takarazuka Kinen",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Speed",
+     "stars": 2
+    },
+    {
+     "kind": "pink",
+     "name": "Turf",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Bring on the Banquet!",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Victoria Mile",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Tenno Sho (Autumn)",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Queen Elizabeth II Cup",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Asahi Hai F.S.",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Hopeful S.",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Straightaway Adept",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Front Runner Straightaways ○",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Groundwork",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Ignited Spirit WIT",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Bring on the Banquet! (Lvl 4)",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Straightaway Adept",
+    "Prudent Positioning",
+    "Introducing the Victor!",
+    "Leap Ahead to the Future",
+    "Up-Tempo",
+    "Medium Straightaways ○",
+    "Front Runner Straightaways ◎",
+    "Dodging Danger",
+    "Leader's Pride",
+    "Groundwork",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "learnScreen": [
+    [
+     "Lights of Vaudeville",
+     "max",
+     120
+    ],
+    [
+     "Barcarole of Blessings",
+     "max",
+     120
+    ],
+    [
+     "Angling and Scheming",
+     3,
+     140
+    ],
+    [
+     "Tokyo Racecourse ○",
+     1,
+     81
+    ],
+    [
+     "Oi Racecourse ○",
+     2,
+     72
+    ],
+    [
+     "Firm Course Menace",
+     1,
+     257
+    ],
+    [
+     "Firm Conditions ○",
+     3,
+     63
+    ],
+    [
+     "Wet Conditions ○",
+     4,
+     58
+    ],
+    [
+     "Spring Runner ○",
+     "max",
+     54
+    ],
+    [
+     "Summer Runner ○",
+     2,
+     72
+    ],
+    [
+     "Snowy Days ○",
+     3,
+     63
+    ],
+    [
+     "Maverick ○",
+     1,
+     81
+    ],
+    [
+     "Straightaway Adept",
+     2,
+     136
+    ],
+    [
+     "Prudent Positioning",
+     2,
+     96
+    ],
+    [
+     "Ramp Up",
+     1,
+     153
+    ],
+    [
+     "Calm in a Crowd",
+     "max",
+     102
+    ],
+    [
+     "In Body and Mind",
+     1,
+     323
+    ],
+    [
+     "Homestretch Haste",
+     null,
+     170
+    ],
+    [
+     "Taking the Lead",
+     null,
+     198
+    ],
+    [
+     "Early Lead",
+     4,
+     78
+    ],
+    [
+     "Escape Artist",
+     null,
+     360
+    ],
+    [
+     "Fast-Paced",
+     null,
+     180
+    ],
+    [
+     "Productive Plan",
+     1,
+     144
+    ],
+    [
+     "Rosy Outlook",
+     null,
+     160
+    ],
+    [
+     "Up-Tempo",
+     2,
+     128
+    ],
+    [
+     "Steadfast",
+     1,
+     144
+    ],
+    [
+     "Deep Breaths",
+     1,
+     144
+    ],
+    [
+     "Trick (Rear)",
+     1,
+     126
+    ],
+    [
+     "Frenzied End Closers",
+     1,
+     117
+    ],
+    [
+     "Hesitant Front Runners",
+     1,
+     117
+    ],
+    [
+     "Countermeasure",
+     1,
+     144
+    ],
+    [
+     "Mile Straightaways ○",
+     "max",
+     60
+    ],
+    [
+     "Medium Straightaways ○",
+     2,
+     80
+    ],
+    [
+     "Soft Step",
+     2,
+     128
+    ],
+    [
+     "Keeping the Lead",
+     2,
+     128
+    ],
+    [
+     "Front Runner Straightaways ○",
+     1,
+     117
+    ],
+    [
+     "Dodging Danger",
+     null,
+     110
+    ],
+    [
+     "Leader's Pride",
+     4,
+     117
+    ],
+    [
+     "Moxie",
+     1,
+     162
+    ],
+    [
+     "A Small Breather",
+     2,
+     144
+    ],
+    [
+     "Uma Stan",
+     1,
+     144
+    ],
+    [
+     "Groundwork",
+     null,
+     100
+    ],
+    [
+     "Playtime's Over!",
+     "max",
+     96
+    ],
+    [
+     "All I've Got",
+     1,
+     144
+    ],
+    [
+     "Feature Act",
+     3,
+     112
+    ],
+    [
+     "Full Tilt",
+     1,
+     162
+    ],
+    [
+     "Down in the Dirt ○",
+     4,
+     104
+    ],
+    [
+     "Oppression",
+     "max",
+     108
+    ],
+    [
+     "Firm Resolve",
+     1,
+     162
+    ],
+    [
+     "Divine Speed",
+     3,
+     340
+    ],
+    [
+     "High Speed",
+     null,
+     200
+    ],
+    [
+     "Ignited Spirit WIT",
+     "max",
+     120
+    ],
+    [
+     "Wisdom of the Sun",
+     3,
+     320
+    ],
+    [
+     "Sun's Blessing",
+     1,
+     180
+    ]
+   ],
+   "learnScreenNote": "The whole Learn screen at 2,874 skill points, from Lights of Vaudeville to Sun's Blessing; 8 skill points remained after buying.",
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      "max"
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Angling and Scheming",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      "max"
+     ],
+     [
+      "Feature Act",
+      3
+     ],
+     [
+      "Spring Runner ○",
+      3
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Oi Racecourse ○",
+      2
+     ],
+     [
+      "Summer Runner ○",
+      2
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      "max"
+     ],
+     [
+      "Firm Conditions ○",
+      2
+     ],
+     [
+      "Early Lead",
+      4
+     ],
+     [
+      "Tokyo Racecourse ○",
+      1
+     ]
+    ],
+    "cards": {
+     "30074": [
+      [
+       "Straightaway Adept",
+       1
+      ],
+      [
+       "Hesitant Front Runners",
+       1
+      ],
+      [
+       "Ramp Up",
+       1
+      ]
+     ],
+     "20009": [
+      [
+       "Snowy Days ○",
+       3
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Calm in a Crowd",
+       "max"
+      ],
+      [
+       "Mile Straightaways ○",
+       "max"
+      ]
+     ],
+     "30117": [
+      [
+       "Oppression",
+       "max"
+      ],
+      [
+       "Wet Conditions ○",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "Trick (Rear)",
+       1
+      ],
+      [
+       "A Small Breather",
+       2
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Keeping the Lead",
+      2
+     ],
+     [
+      "Firm Resolve",
+      1
+     ],
+     [
+      "Moxie",
+      1
+     ],
+     [
+      "Steadfast",
+      1
+     ],
+     [
+      "Soft Step",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Medium Straightaways ○",
+      2
+     ],
+     [
+      "Frenzied End Closers",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Leader's Pride",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 8
+  },
+  {
+   "id": "real-run-17",
+   "date": "2026-12-11",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "kitasan-black-crane-front-shinko",
+   "focus": "Sprint",
+   "races": 23,
+   "wins": 22,
+   "losses": [
+    {
+     "race": "Victoria Mile",
+     "slot": 56,
+     "place": 2
+    }
+   ],
+   "fans": 606337,
+   "stats": [
+    1312,
+    599,
+    1175,
+    678,
+    676
+   ],
+   "skillPoints": 2884,
+   "rank": "SS",
+   "rating": 18210,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "E",
+    "mile": "C",
+    "medium": "A",
+    "long": "A",
+    "front": "S",
+    "pace": "B",
+    "late": "C",
+    "end": "G"
+   },
+   "aptitudeChange": "Front A to S",
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "scenarioRaces": [
+    [
+     "Classic Year Late Dec",
+     "WBC",
+     "Hanshin Turf 2200m"
+    ],
+    [
+     "Senior Year Late Dec",
+     "SWBC",
+     "Hanshin Turf 2000m"
+    ],
+    [
+     "Late Jan GM",
+     "Grandmasters",
+     "Tokyo Turf 2000m"
+    ]
+   ],
+   "itemsObtained": "Shoes x2, x8, x24 and x8, 10 of a crystal item, 31,200 monies, 360 of a card item, a silver figurine x2, and two trophies for each agenda G1 won (four for Arima Kinen, won twice); none for St. Lite Kinen, a G2, or for Victoria Mile.",
+   "inspirationStats": [
+    195,
+    26,
+    101,
+    39,
+    0
+   ],
+   "inspirationCapIncrease": [
+    66,
+    15,
+    44,
+    0,
+    5
+   ],
+   "cards": [
+    {
+     "id": 30074,
+     "stats": [
+      21,
+      98,
+      109,
+      21,
+      21
+     ],
+     "sp": 135
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      60,
+      126,
+      24,
+      24
+     ],
+     "sp": 174
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      60,
+      135,
+      26,
+      26
+     ],
+     "sp": 251
+    },
+    {
+     "id": 30117,
+     "stats": [
+      73,
+      24,
+      69,
+      122,
+      24
+     ],
+     "sp": 174
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      42,
+      71,
+      35,
+      35
+     ],
+     "sp": 236
+    },
+    {
+     "id": 30078,
+     "stats": [
+      119,
+      59,
+      84,
+      59,
+      59
+     ],
+     "sp": 184
+    }
+   ],
+   "events": {
+    "stats": [
+     825,
+     145,
+     392,
+     270,
+     391
+    ],
+    "sp": 1730
+   },
+   "activatedSparks": {
+    "junior": [
+     "Attribute Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ]
+    ],
+    "classic": [
+     "Attribute Sparks",
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Winter Runner ○",
+      1
+     ],
+     [
+      "Prudent Positioning",
+      1
+     ],
+     [
+      "Ramp Up",
+      3
+     ],
+     [
+      "Fast-Paced",
+      2
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Osaka Hai",
+      2
+     ],
+     [
+      "Hopeful S.",
+      1
+     ],
+     [
+      "Our Grand Concert",
+      2
+     ]
+    ],
+    "senior": [
+     "Attribute Sparks",
+     "Aptitude Sparks",
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Preferred Position",
+      2
+     ],
+     [
+      "Front Runner Corners ○",
+      2
+     ],
+     [
+      "Dodging Danger",
+      2
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Groundwork",
+      2
+     ],
+     [
+      "Racing Spirit: Stamina",
+      1
+     ],
+     [
+      "Racing Spirit: Stamina",
+      2
+     ],
+     [
+      "Osaka Hai",
+      2
+     ]
+    ]
+   },
+   "ownSparks": [
+    {
+     "kind": "blue",
+     "name": "Speed",
+     "stars": 2
+    },
+    {
+     "kind": "pink",
+     "name": "Front Runner",
+     "stars": 2
+    },
+    {
+     "kind": "green",
+     "name": "Bring on the Banquet!",
+     "stars": 3
+    },
+    {
+     "kind": "white",
+     "name": "Osaka Hai",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Standard Distance ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Firm Conditions ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Spring Runner ○",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Early Lead",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Fast-Paced",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Leader's Pride",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Groundwork",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Playtime's Over!",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Firm Resolve",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "High Speed",
+     "stars": 1
+    },
+    {
+     "kind": "white",
+     "name": "Racing Spirit: Stamina",
+     "stars": 2
+    },
+    {
+     "kind": "white",
+     "name": "Sun's Blessing",
+     "stars": 2
+    }
+   ],
+   "skills": [
+    "Bring on the Banquet! (Lvl 4)",
+    "Standard Distance ◎",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Sunny Days ○",
+    "Prudent Positioning",
+    "Introducing the Victor!",
+    "Leap Ahead to the Future",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ◎",
+    "Dodging Danger",
+    "Leader's Pride",
+    "Groundwork",
+    "Tail Held High",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Racing Spirit: Stamina",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      4
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Winter Runner ○",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      "max"
+     ],
+     [
+      "Ramp Up",
+      4
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Groundwork",
+      "max"
+     ],
+     [
+      "Fast-Paced",
+      1
+     ],
+     [
+      "Standard Distance ○",
+      2
+     ],
+     [
+      "Focus",
+      "max"
+     ],
+     [
+      "Preferred Position",
+      2
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Dodging Danger",
+      3
+     ],
+     [
+      "Racing Spirit: Stamina",
+      4
+     ],
+     [
+      "Front Runner Corners ○",
+      4
+     ]
+    ],
+    "cards": {
+     "30074": [
+      [
+       "Ramp Up",
+       1
+      ],
+      [
+       "Straightaway Adept",
+       1
+      ],
+      [
+       "Tail Held High",
+       1
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Corners ○",
+       1
+      ],
+      [
+       "Front Runner Straightaways ○",
+       3
+      ]
+     ],
+     "20005": [
+      [
+       "Lay Low",
+       "max"
+      ],
+      [
+       "Late Surger Straightaways ○",
+       "max"
+      ]
+     ],
+     "30117": [
+      [
+       "Full Tilt",
+       4
+      ],
+      [
+       "Prepared to Pass",
+       "max"
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ]
+     ],
+     "30137": [],
+     "30078": [
+      [
+       "Triple 7s",
+       2
+      ],
+      [
+       "Calm in a Crowd",
+       1
+      ]
+     ]
+    },
+    "event": [
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Keeping the Lead",
+      2
+     ],
+     [
+      "Firm Resolve",
+      1
+     ],
+     [
+      "Moxie",
+      1
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Soft Step",
+      2
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Sunny Days ○",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Corner Adept ○",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Leader's Pride",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 11,
+   "notBought": [
+    [
+     "Lights of Vaudeville",
+     4,
+     130
+    ],
+    [
+     "Barcarole of Blessings",
+     "max",
+     120
+    ]
+   ]
   }
  ],
  "unknowns": [

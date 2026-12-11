@@ -314,14 +314,6 @@ test('saves holding the placeholder skill-score spread take the fitted default, 
   assert.equal(migrate({ settings: { version: 3, skillScoreSd: 400 } }, data).settings.skillScoreSd, DEFAULT_SETTINGS.skillScoreSd, 'legacy blobs too');
 });
 
-test('saves holding the earlier default skill buying share take the refitted one, and an edited share stays', () => {
-  assert.notEqual(DEFAULT_SETTINGS.skillRatingShare, 0.96);
-  const saved = (version: number, skillRatingShare: number) => migrate({ current: { version, settings: { skillRatingShare } } }, data).settings.skillRatingShare;
-  assert.equal(saved(28, 0.96), DEFAULT_SETTINGS.skillRatingShare);
-  assert.equal(saved(28, 0.9), 0.9, 'an edited value is the user\'s');
-  assert.equal(saved(STATE_VERSION, 0.96), 0.96, 'a value entered after the change is the user\'s');
-});
-
 test('saves holding the placeholder April bond rate take the measured default, and an edited rate stays', () => {
   assert.notEqual(DEFAULT_SETTINGS.uniqueAprilBondRate, 0.5);
   const saved = (version: number, uniqueAprilBondRate: number) => migrate({ current: { version, settings: { uniqueAprilBondRate } } }, data).settings.uniqueAprilBondRate;

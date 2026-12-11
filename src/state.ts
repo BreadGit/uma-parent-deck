@@ -173,10 +173,9 @@ function adoptMeasuredAprilBondRate(state: AppState): void {
   if (state.settings.uniqueAprilBondRate === PLACEHOLDER_APRIL_BOND_RATE) state.settings.uniqueAprilBondRate = DEFAULT_SETTINGS.uniqueAprilBondRate;
 }
 
-const PLACEHOLDER_SKILL_SCORE_SD = 400, EARLIER_SKILL_RATING_SHARE = 0.96;
-function adoptFittedSkillScore(state: AppState): void {
+const PLACEHOLDER_SKILL_SCORE_SD = 400;
+function adoptFittedSkillScoreSd(state: AppState): void {
   if (state.settings.skillScoreSd === PLACEHOLDER_SKILL_SCORE_SD) state.settings.skillScoreSd = DEFAULT_SETTINGS.skillScoreSd;
-  if (state.settings.skillRatingShare === EARLIER_SKILL_RATING_SHARE) state.settings.skillRatingShare = DEFAULT_SETTINGS.skillRatingShare;
 }
 
 export function migrate(saved: { current?: unknown; state?: unknown; settings?: unknown; inventory?: unknown; theme?: unknown }, data: Data, fallbackInventory: Inventory = {}): AppState {
@@ -205,7 +204,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
     if (c.version < 25) keepLegacyOwnership(state, settings.defaultLb, data);
     if (c.version < 27) adoptMeasuredBlueRolls(state);
     if (c.version < 28) adoptMeasuredAprilBondRate(state);
-    if (c.version < 29) adoptFittedSkillScore(state);
+    if (c.version < 29) adoptFittedSkillScoreSd(state);
     return state;
   }
   const settings = isPlainObject(saved.settings) ? sanitizeSettings(saved.settings) : base.settings;
@@ -225,7 +224,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
   }
   adoptMeasuredBlueRolls(state);
   adoptMeasuredAprilBondRate(state);
-  adoptFittedSkillScore(state);
+  adoptFittedSkillScoreSd(state);
   return state;
 }
 const isTheme = (v: unknown): v is Theme => v === 'system' || v === 'light' || v === 'dark';
