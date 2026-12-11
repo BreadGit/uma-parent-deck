@@ -294,12 +294,42 @@ Concert run is not used in any fit.
 
 ### Rating checks with runs held out
 
+Run `npm run evaluate:rating` for the Grandmasters scorecard. It also runs as part of `npm test`.
+The primary measure is the continuous ranked probability score (CRPS) with each setup held out.
+Lower scores reward a forecast that gets both the location and the spread of the ratings right.
+A forecast with only one possible rating scores its absolute error. For a distribution, CRPS is
+the average distance from a draw to the actual rating minus half the average distance between
+two independent draws. The calculation uses the same capped stat samples as the planner's SS
+probability and integrates the normal skill spread for each sample. CRPS and RMSE both use
+rating points but have different scales.
+
 `tests/calibration.test.ts` uses `analysis/held_out_runs.py` to exclude one group at a time from
 the card rates and Events fit. It excludes the same runs from the purchase correction and replays
 the planner with the recorded agenda, blue sparks and prioritized skills, leaving white lineage
 blank. The calibration decks and workbook stay fixed. Run 9 contributes no purchase result.
-The 16 other runs each count once per comparison. Both versions of Kitasan Black belong to one
-character. Deck groups use card IDs regardless of limit break.
+Both versions of Kitasan Black belong to one character. Deck groups use card IDs regardless of
+limit break.
+
+Each of the 16 purchasing runs gets one forecast per comparison. Average CRPS within each
+setup and training focus, then give each of those 11 plans equal weight. Use the same weights
+for the absolute error of plan averages and signed bias (forecast minus actual). The stat and
+total rating RMSEs count each run equally so large misses on individual runs stay visible.
+
+The [fixed benchmark](../tests/fixtures/grandmasters-rating.json) records the same runs under
+`97b0936`. Percentage improvement is 100 times the decrease in setup-held-out CRPS divided by
+the benchmark CRPS. The scorecard also drops each setup in turn, including all its focuses,
+from both sets of results and reports the smallest remaining improvement. This checks whether
+one setup accounts for the entire gain.
+
+The tests compare all three CRPS values and the absolute error of plan averages to the benchmark
+at whole-point precision. They also check that the smallest remaining gain rounds to zero or
+better and retain the individual-run RMSE checks below. A setup-held-out CRPS below 225 is a
+milestone. Reusing the same runs to select changes limits what these scores can establish
+about future runs.
+
+#### Earlier comparison of card and Events fits
+
+The following comparison covers `c2beaed` through `97b0936`.
 
 | Held out | Previous stat rating RMSE | Revised stat rating RMSE | Previous total rating RMSE | Revised total rating RMSE |
 | --- | ---: | ---: | ---: | ---: |

@@ -1,0 +1,21 @@
+{
+  "commit": "97b0936",
+  "purchasingRuns": ["real-run-1", "real-run-2", "real-run-3", "real-run-4", "real-run-5", "real-run-6", "real-run-7", "real-run-8",
+    "real-run-10", "real-run-11", "real-run-12", "real-run-13", "real-run-14", "real-run-15", "real-run-16", "real-run-17"],
+  "setup": {
+    "seiun-sky-front/Sprint": 161.771347,
+    "seiun-sky-front/Balanced": 268.467478,
+    "seiun-sky-front-race-bonus/Sprint": 280.182018,
+    "seiun-sky-front-more-races/Sprint": 178.271957,
+    "seiun-sky-front-sea/Sprint": 403.35865,
+    "kitasan-black-front/Sprint": 184.948485,
+    "seiun-sky-front-career-goals/Sprint": 449.064224,
+    "el-condor-pasa-pace/Sprint": 159.987123,
+    "kitasan-black-crane-front/Sprint": 358.685802,
+    "kitasan-black-crane-front-seiun-deck/Sprint": 146.279982,
+    "kitasan-black-crane-front-shinko/Sprint": 125.678163
+  },
+  "character": 240.679844,
+  "deck": 305.174566,
+  "meanError": 360.163243
+}

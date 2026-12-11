@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { compareRatings, ratingCrps, ratingMetrics } from './rating-metrics.ts';
+import benchmark from './fixtures/grandmasters-rating.json' with { type: 'json' };
 import { runPython } from './python.ts';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
@@ -10,7 +12,7 @@ import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { estimateSkillRating, hintPrice } from '../src/model/skill-purchases.ts';
-import { goalRankBands } from '../src/model/goal.ts';
+import { goalRankBands, rankSamples } from '../src/model/goal.ts';
 import { goalFamily } from '../src/model/goal-input.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import type { Aptitudes } from '../src/model/races.ts';
@@ -449,23 +451,48 @@ test('Grandmasters rating accuracy when each setup, character or deck is exclude
   type Fold = { group: string; held: string[]; fit: Pick<ScenarioModel, 'cardTurns' | 'cardStatRates' | 'eventStats'> };
   const folds: Fold[] = JSON.parse(output);
   const rows = purchasedRows();
+  assert.deepEqual(rows.map((row) => row.id), benchmark.purchasingRuns, 'Compare both models on the same purchasing runs');
   const scenario = must(scenarioModel(data.model, GRANDMASTERS));
   const previousRmse = { setup: { stats: 344, total: 495 }, character: { stats: 382, total: 537 }, deck: { stats: 397, total: 585 } };
-  for (const [group, previous] of Object.entries(previousRmse)) {
+  const results = [];
+  for (const group of ['setup', 'character', 'deck'] as const) {
+    const previous = previousRmse[group];
     const errors = folds.filter((fold) => fold.group === group).flatMap(({ held, fit }) => {
       const model = { ...data.model, scenarios: { ...data.model.scenarios, [GRANDMASTERS]: { ...scenario, ...fit } } };
       const training = rows.filter((row) => !held.includes(row.id));
       return rows.filter((row) => held.includes(row.id)).map((row) => {
         const { plan } = replayReal(row.run, false, model);
         const stats = plan.rank.statPts - sum(row.run.stats.map(statScore));
-        return { id: row.id, stats, total: stats + heldOutPurchased(row, training) - row.logged };
+        const skillMean = plan.rank.uniquePts + heldOutPurchased(row, training);
+        const skillSd = plan.ctx.settings.skillScoreSd;
+        const { scores } = rankSamples({ rawMean: plan.rawFinalMean, sd: plan.rawFinalSd, caps: plan.statCaps?.cap,
+          rawUnits: true, skillPoints: 0, skillSd });
+        return { id: row.id, setup: row.setup, focus: row.run.focus, stats, error: plan.rank.statPts + skillMean - row.run.rating,
+          crps: ratingCrps(scores, skillMean, skillSd, row.run.rating) };
       });
     });
     assert.deepEqual(errors.map((r) => r.id).sort(), rows.map((r) => r.id).sort());
-    const rms = (key: 'stats' | 'total') => Math.sqrt(mean(errors.map((r) => r[key] ** 2)));
-    t.diagnostic(`${group} held out, rating RMSE for stats ${rms('stats').toFixed(1)}, total ${rms('total').toFixed(1)}`);
-    for (const key of ['stats', 'total'] as const) {
-      assert.ok(rms(key) < previous[key], `${group} held out, ${key} RMSE ${rms(key)} against ${previous[key]}`);
+    const metrics = ratingMetrics(errors);
+    const statRmse = Math.sqrt(mean(errors.map((r) => r.stats ** 2)));
+    const comparison = group === 'setup' ? compareRatings(metrics.plans, benchmark.setup) : null;
+    const reference = group === 'setup' ? must(comparison).reference : benchmark[group];
+    t.diagnostic(`${group} held out · CRPS ${metrics.crps.toFixed(2)} (benchmark ${reference.toFixed(2)}) · rating RMSE ${metrics.rmse.toFixed(1)} · stat RMSE ${statRmse.toFixed(1)}`);
+    if (comparison) {
+      const signed = (v: number) => Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '') + v.toFixed(1);
+      const percent = Math.round(comparison.skill * 10_000) / 100;
+      t.diagnostic(`${errors.length} runs, ${metrics.plans.length} plans · CRPS improvement vs ${benchmark.commit} ${percent.toFixed(2)}% · target <225 ${metrics.crps < 225 ? 'met' : 'not met'}`);
+      t.diagnostic(`MAE of plan means ${metrics.meanError.toFixed(1)} · bias (forecast − actual) ${signed(metrics.bias)}`);
+      t.diagnostic(`Smallest CRPS gain after dropping one setup ${signed(comparison.remainingGain)} (omitted ${comparison.omitted})`);
+    }
+    results.push({ group, previous, reference, statRmse, metrics, comparison });
+  }
+  for (const { group, previous, reference, statRmse, metrics, comparison } of results) {
+    assert.ok(statRmse < previous.stats, `${group} held out, stat RMSE ${statRmse} against ${previous.stats}`);
+    assert.ok(metrics.rmse < previous.total, `${group} held out, total RMSE ${metrics.rmse} against ${previous.total}`);
+    assert.ok(Math.round(metrics.crps) <= Math.round(reference), `${group} held out, CRPS ${metrics.crps} against ${reference}`);
+    if (comparison) {
+      assert.ok(Math.round(metrics.meanError) <= Math.round(benchmark.meanError), `MAE of plan means ${metrics.meanError} against ${benchmark.meanError}`);
+      assert.ok(Math.round(comparison.remainingGain) >= 0, `CRPS regressed outside ${comparison.omitted}`);
     }
   }
 });

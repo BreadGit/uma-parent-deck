@@ -18,10 +18,11 @@ function pythonUnavailable(): string | null {
 }
 
 export function runPython(t: TestContext, args: string[]) {
-  assert.ok(!process.env.CI || !process.env.SKIP_ANALYSIS, 'CI must run the analysis tests');
+  const required = process.env.CI || process.env.npm_lifecycle_event === 'evaluate:rating';
+  assert.ok(!required || !process.env.SKIP_ANALYSIS, 'This check requires Python analysis');
   if (process.env.SKIP_ANALYSIS) return t.skip('SKIP_ANALYSIS is set (npm run test:quick)');
   const reason = pythonUnavailable();
-  if (process.env.CI) assert.equal(reason, null, 'CI requires Python analysis dependencies');
+  if (required && reason) assert.fail(reason);
   if (reason) return t.skip(reason);
   const result = spawnSync('python3', args, { encoding: 'utf8' });
   assert.equal(result.status, 0, result.error?.message ?? `${result.stdout}\n${result.stderr}`);
