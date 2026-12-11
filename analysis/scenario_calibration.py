@@ -164,7 +164,8 @@ def card_stat_rates(runs, total_turns):
 
 def fit_event_stats(runs, scenario_id, trainee_events=None, trainee_stats=STATS):
     """
-    The Events stats by race count R and focus f, fitted per stat by least squares over the scenario's runs:
+    The Events stats by race count R and focus f, fitted by weighted least squares per stat.
+    Each run has weight 1 / (card turns - R). The fitted row is
     intercept + perRace * R + focus[f] + the run's trainee offset, with focus[balanced] = 0. trainee_events maps each
     run's trainee card id to `trainee_event_stats`; the offset is those stats on `trainee_stats`, with a coefficient of
     one, and `trainee.withoutTrainee` is the real runs' mean offset. Without trainee_events no stat takes an offset.
@@ -194,8 +195,12 @@ def fit_event_stats(runs, scenario_id, trainee_events=None, trainee_stats=STATS)
         return np.add(offsets[run['traineeCardId']], trainee_offset(run.get('raceStats', [0.0] * len(STATS)), stats))
 
     Y = np.array([np.subtract(r['stats'], offset(r)) for r in runs], float)
-    coef, *_ = np.linalg.lstsq(X, Y, rcond=None)
     races = [r['races'] for r in runs]
+    training_turns = CARD_TURNS[scenario_id] - np.array(races)
+    if np.any(training_turns <= 0):
+        raise ValueError(f'scenario {scenario_id} has a run with no training turns')
+    scale = np.sqrt(training_turns[:, None])
+    coef, *_ = np.linalg.lstsq(X / scale, Y / scale, rcond=None)
     real = [r for r in runs if r['real']] or runs
     return dict(races=[min(races), max(races)], intercept=coef[0].tolist(), perRace=coef[1].tolist(),
                 focus={BASE_FOCUS: [0.0] * len(STATS), **{f: coef[2 + i].tolist() for i, f in enumerate(focuses)}},

@@ -100,6 +100,15 @@ class ScenarioCalibrationTests(unittest.TestCase):
             for got, want in zip(event_stats_at(fit, races, 'sprint'), line(held, 'sprint')):
                 self.assertAlmostEqual(got, want)
 
+    def test_event_fit_weights_rows_inversely_to_non_racing_turns(self):
+        runs = [dict(id=str(turns), scenarioId=5, races=CARD_TURNS[5] - turns, focus='balanced', real=True, stats=[gain] * 5)
+                for turns, gain in [(60, 100), (40, 100), (20, 112)]]
+        fit = fit_event_stats(runs, 5)
+        for row, expected in zip(runs, [97, 104, 111]):
+            self.assertAlmostEqual(event_stats_at(fit, row['races'], 'balanced')[0], expected)
+        with self.assertRaisesRegex(ValueError, 'no training turns'):
+            fit_event_stats([*runs, dict(runs[0], races=CARD_TURNS[5])], 5)
+
     def test_calibration_runs_carry_their_own_level_and_a_focus_in_one_run_stays_out(self):
         line = lambda races, focus: [800 - 10 * races + (-30 if focus == 'sprint' else 0), 200, 400, 250, 300]
         runs = [dict(id=f'real-{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, focus), real=True)

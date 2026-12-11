@@ -768,6 +768,16 @@ the calibration runs' level and any run left out. That is 23 runs: 8 Balanced (c
 stat has four fitted numbers: the real runs' level, the change a race, the Sprint offset and the
 calibration runs' level.
 
+The weighted fit assumes that random gains accumulate across non-racing turns and that their
+variance grows in proportion to the number of those turns. A run with R logged races therefore
+gets weight `1 / (76 − R)`. This gives the two 53-race records more influence on the slope.
+The data are too sparse to verify the variance assumption directly.
+
+Against the unweighted fit in the [rating benchmark](#rating-checks-with-runs-held-out), this
+improved setup-held-out CRPS for 9 of 11 plans. The eight plans from runs 1 to 12 improved
+from 260.8 to 257.1. The three from runs 13 to 17 worsened from 210.2 to 210.8. Both groups
+influenced the choice of weights.
+
 The fit removes the listed stat rewards of story events, power from choice events, and the
 [bonuses for winning a set of races](umamusume/refs/independent-training-scenarios.md#grandmasters-training-turns-and-trainee-events)
 from the logged Events row before regression. It counts the first option and averages its
