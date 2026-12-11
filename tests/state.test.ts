@@ -305,13 +305,11 @@ test('saves holding the old midpoint blue spark rolls take the measured defaults
   assert.deepEqual(migrate({ settings: { version: 3, blueInspirationGainMean: midpoints } }, data).settings.blueInspirationGainMean, DEFAULT_SETTINGS.blueInspirationGainMean, 'legacy blobs too');
 });
 
-test('saves holding the placeholder skill-score spread take the fitted default, and an edited spread stays', () => {
-  assert.notEqual(DEFAULT_SETTINGS.skillScoreSd, 400);
-  const saved = (version: number, skillScoreSd: number) => migrate({ current: { version, settings: { skillScoreSd } } }, data).settings.skillScoreSd;
-  assert.equal(saved(28, 400), DEFAULT_SETTINGS.skillScoreSd);
-  assert.equal(saved(28, 300), 300, 'an edited value is the user\'s');
-  assert.equal(saved(STATE_VERSION, 400), 400, 'a placeholder entered after the change is the user\'s');
-  assert.equal(migrate({ settings: { version: 3, skillScoreSd: 400 } }, data).settings.skillScoreSd, DEFAULT_SETTINGS.skillScoreSd, 'legacy blobs too');
+test('the 400-point spread remains the default and existing spread choices survive migration', () => {
+  assert.equal(DEFAULT_SETTINGS.skillScoreSd, 400);
+  for (const skillScoreSd of [0, 300, 330, 400]) {
+    assert.equal(migrate({ current: { version: 28, settings: { skillScoreSd } } }, data).settings.skillScoreSd, skillScoreSd);
+  }
 });
 
 test('saves holding the placeholder April bond rate take the measured default, and an edited rate stays', () => {

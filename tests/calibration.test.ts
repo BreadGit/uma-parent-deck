@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
-import { DEFAULT_SETTINGS, GRANDMASTERS_SKILL_RATING_BY_RACES, SKILL_RATING_SHARE_RECORD, SKILL_SCORE_SD_RECORD, skillRatingShareForRun } from '../src/settings.ts';
+import { DEFAULT_SETTINGS, GRANDMASTERS_SKILL_RATING_BY_RACES, SKILL_RATING_SHARE_RECORD, skillRatingShareForRun } from '../src/settings.ts';
 import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
@@ -11,7 +11,6 @@ import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, H
 import { estimateSkillRating, hintPrice } from '../src/model/skill-purchases.ts';
 import { goalRankBands } from '../src/model/goal.ts';
 import { goalFamily } from '../src/model/goal-input.ts';
-import { prepareRunSources } from '../src/model/run-sources.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import type { Aptitudes } from '../src/model/races.ts';
 import { perStat } from '../src/types.ts';
@@ -172,14 +171,14 @@ function realLineage(): Record<string, number[]> {
 const recordedPriority = (setup: ReturnType<typeof realSetup>) => setup.prioritizedSkills.map((name) => must(releasedSkill(name), name).id);
 
 /** The plan for a real run: its setup's trainee, deck, agenda, parents' sparks and prioritized skills, and its own focus. */
-function replayReal(run: (typeof realRuns.runs)[number]) {
+function replayReal(run: (typeof realRuns.runs)[number], withLineage = true) {
   const setup = realSetup(run.setupId);
   const raceOverrides = Object.fromEntries(data.races.filter((r) => !r.unreleasedEn)
     .map((r) => [r.calendarId, setup.agenda.some(([slot, name]) => slot === slotOf(r) && name === r.name)]));
   const selection = setup.deck.map((c) => ({ id: c.id, lb: c.lb, borrowed: 'borrowed' in c && c.borrowed === true }));
   const own = selection.filter((c) => !c.borrowed);
   const parentSparks = setup.parentBlueSparks.map((side) => side.map(([stat, stars]) => ({ stat, stars }))) as ParentSparks[];
-  const targetLineage = realLineage();
+  const targetLineage = withLineage ? realLineage() : {};
   const targets = Object.keys(targetLineage).map((id) => ({ id: Number(id), role: 'preferred' as const, stars: 1, priority: 0 }));
   const input: RunInput = { ...structuredClone(DEFAULT_RUN), traineeCardId: setup.traineeCardId, traineeStars: setup.traineeStars, pinnedIds: own.map((c) => c.id), raceOverrides, parentSparks,
     targets, targetLineage, addedExtras: recordedPriority(setup) };
@@ -394,23 +393,14 @@ test('the default share of the best-case skill rating is the mean the real runs 
   assert.equal(DEFAULT_SETTINGS.skillRatingShare, SKILL_RATING_SHARE_RECORD.mean);
 });
 
-/**
- * Each real run that bought skills, with its purchased rating as the planner models it at the base share, white-spark
- * lineage left blank, beside the logged one, and its stat score as the planner predicts it beside the logged one.
- */
-const purchasedRows = (() => {
-  let rows: { id: string; setup: string; races: number; predicted: number; logged: number; ratio: number; statMiss: number; statVariance: number }[] | undefined;
-  return () => rows ??= realRuns.runs.filter((r) => r.skillsBought !== false).map((run) => {
-    const { plan } = replayReal(run);
-    const ctx: typeof plan.ctx = { ...plan.ctx, priority: recordedPriority(realSetup(run.setupId)), lineage: new Map() };
-    ctx.sources = prepareRunSources(ctx);
-    const predicted = estimateSkillRating(plan.deckResult.deck, ctx, plan.pred.sp, plan.apt).score * DEFAULT_SETTINGS.skillRatingShare;
-    const loggedStats = sum(run.stats.map(statScore));
-    const logged = run.rating - loggedStats - plan.rank.uniquePts;
-    return { id: run.id, setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted,
-      statMiss: loggedStats - plan.rank.statPts, statVariance: plan.rank.sd ** 2 - DEFAULT_SETTINGS.skillScoreSd ** 2 };
+function purchasedRows() {
+  return realRuns.runs.filter((r) => r.skillsBought !== false).map((run) => {
+    const { plan } = replayReal(run, false);
+    const predicted = plan.skillRating.score * DEFAULT_SETTINGS.skillRatingShare;
+    const logged = run.rating - sum(run.stats.map(statScore)) - plan.rank.uniquePts;
+    return { id: run.id, setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted };
   });
-})();
+}
 type PurchasedRow = ReturnType<typeof purchasedRows>[number];
 const mean = (values: number[]) => sum(values) / values.length;
 function raceFit(sample: PurchasedRow[]) {
@@ -436,17 +426,6 @@ test('the bounded Grandmasters skill rating fit improves predictions with each s
   const before = sum(rows.map((row) => (row.predicted - row.logged) ** 2));
   const after = sum(rows.map((row) => (heldOutPurchased(row, rows) - row.logged) ** 2));
   assert.ok(after < before, `held-out rating RMSE ${Math.sqrt(after / rows.length)} against ${Math.sqrt(before / rows.length)}`);
-});
-
-test('the skill-score spread makes the real runs\' rating misses, with each setup held out of the purchase fit, one predicted standard deviation on average', () => {
-  const rows = purchasedRows();
-  const misses = rows.map((row) => ({ miss: row.statMiss + row.logged - heldOutPurchased(row, rows), statVariance: row.statVariance }));
-  const zRms = (skillSd: number) => Math.sqrt(mean(misses.map(({ miss, statVariance }) => miss ** 2 / (statVariance + skillSd ** 2))));
-  let low = 0, high = 2000;
-  for (let i = 0; i < 50; i++) { const mid = (low + high) / 2; if (zRms(mid) > 1) low = mid; else high = mid; }
-  assert.equal(rows.length, SKILL_SCORE_SD_RECORD.runs);
-  assert.equal(Math.round(low / 10) * 10, SKILL_SCORE_SD_RECORD.sd, `fitted skill-score spread ${low.toFixed(1)}`);
-  assert.equal(DEFAULT_SETTINGS.skillScoreSd, SKILL_SCORE_SD_RECORD.sd);
 });
 
 test('Grandmasters total races adjust both the displayed rating and the SS odds', () => {

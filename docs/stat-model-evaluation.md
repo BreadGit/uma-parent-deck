@@ -295,10 +295,9 @@ Seventeen runs by the user with trainees other than the calibration runs' Oguri 
 ([the record](umamusume/grandmasters-real-runs.json)): Seiun Sky at 4★, front runner, in ten of
 them, Kitasan Black in run 10, El Condor Pasa in run 12 and Kitasan Black [Crane's Ambition] in
 runs 13 to 17. Their Events stats are part of the
-Grandmasters career stats fit ([scenario calibration](#scenario-calibration)), so the Events rows
+Grandmasters career stats fit ([scenario calibration](#scenario-calibration)), so the refitted Events rows
 below are in-sample; [the Events row](#the-events-row) gives each run's error with that run, its
-setup or its trainee left out of the fit. Their card rows, skill points, fans and ratings are not
-part of any fit. Runs 1 to 4 share a deck with two of the calibration deck's cards (Agnes Digital
+setup or its trainee left out of the fit. Their purchased ratings inform the [skill calibration](#skill-purchases-and-rating). Runs 1 to 4 share a deck with two of the calibration deck's cards (Agnes Digital
 and Progenitors and Guides) and 25% Race Bonus.
 Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
 Run 7 repeated the first deck and agenda with Wisdom of the Sea as a second prioritized skill.
@@ -311,13 +310,12 @@ Runs 13 and 14 used a third deck, four power cards, one speed card and Progenito
 Run 15 repeated runs 13 and 14 on the first deck, with Progenitors and Guides at limit break 1.
 Runs 16 and 17 repeated runs 13 and 14 with Shinko Windy, a guts card, for Hishi Amazon, a power card.
 Runs 1 to 3, 5 to 7 and 9 to 17 used the Sprint focus and runs 4 and 8 the Balanced focus.
-`tests/calibration.test.ts` reproduces these predictions from the record. The rating columns use
-the base share before the [Grandmasters race-count adjustment](#skill-purchases-and-rating).
-The parents' blue sparks given to the planner match their screenshots, and the replay
-enters the skill sparks of both parents and their legacy origins (35 skill families) as lineage
+The tables below are snapshots at the time each batch was logged. The earlier tables use the
+base share. Runs 13–17 include the race adjustment and the planner's full list of priorities.
+The separate race adjustment fit leaves white-spark lineage blank from the start.
+The full-lineage replay uses the parents' blue sparks from their screenshots and enters the skill sparks of both parents and their legacy origins (35 skill families) as lineage
 and ranks skills with each setup's prioritized list (Wet Conditions ○, Wisdom of the Sea as well in
-run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13 to 17), as the runs did. The planner, given the same lineage, would also list two lineage families
-for their events, which the replay leaves out. Race sparks that hint a skill are left out: the
+run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13 to 17), as the runs did. The base-share check leaves out two lineage families the planner would add for their events. Race sparks that hint a skill are left out: the
 planner has no input for them, and they activate at a third of a white spark's rate
 ([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
@@ -465,8 +463,7 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
 - The Events row is 6.6% and 3.9% low, and with the setup left out of the fit 7.6% and 4.9% low:
   772/162/382/280/342, 40 and 24 below in stamina, 45 and 44 in guts and 27 and 37 in wit. The
   deck's card events give 43/0/12/20/7 less than the first deck's, so they do not explain the excess.
-- The deck causes the excess, not the trainee: run 15, the same trainee, agenda and parents on the
-  first deck, is predicted within 1% throughout (below). Against run 15 the Crane deck's Events rows
+- Run 15 is the only control. It used the same trainee, agenda and parents on the first deck. Against run 15 the Crane deck's Events rows
   have 45 more speed, 36 more stamina, 40 more guts and 10 more wit, where it has one speed card
   fewer, no guts card and two power cards more. Stats from training with no card present may be
   logged in the Events row, and a deck with its cards on fewer stats leaves more of them; stamina
@@ -499,7 +496,7 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
 
 - Run 15 was logged after the fit through run 14 was made, so its first column is a prediction the
   run did not inform. Its stats are worth 11,907 against 11,922 predicted, and its skill part 6,110
-  against 6,094. Its miss in the skill-score spread fit below is 155.
+  against 6,094.
 - Its card rows are within 5 of the prediction in every stat, where the same cards on the Crane deck
   logged 1 to 3 more each. With the run left out, its Events row is within 40 of the prediction in
   every stat and 16 in total.
@@ -520,19 +517,16 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
 
 - Runs 16 and 17 tested whether the Crane deck's excess comes from where its cards train: the guts
   card puts one card on guts and takes one off power. Logged before they joined any fit, they were
-  predicted at 18,061 ± 473, 294 and 149 below their ratings. Their stats are worth 12,503 and
+  predicted at 18,061 ± 473 with full lineage. The shared inputs and recorded agenda gave 17,908,
+  447 and 302 below their ratings. Their stats are worth 12,503 and
   12,383 against 11,930 predicted, and their skill parts 5,852 and 5,827 against 6,131: both took
   front runner to S rather than medium distance.
-- Their card rows are 1.9% low, the Crane deck's pattern, and the guts card did not move the Events
-  row's guts: the two runs' mean Events row is 816/156/400/298/375, total 2,043, against
-  782/194/394/325/374, total 2,067, on the Crane deck. So stats left untrained by cards do not
-  explain the excess.
+- Their card rows are 1.9% low, the Crane deck's pattern, and Events guts fell by 27 on average: the two runs' mean Events row is 816/156/400/298/375, total 2,043, against
+  782/194/394/325/374, total 2,067, on the Crane deck. Guts ranged from 270 to 325 on the new deck. The effect of the swap is uncertain.
 - Runs 16 and 17's deck differs from run 15's only in Marvelous Sunday for Maruzensky, and their
-  Events rows hold about 100 more stats than run 15's 736/158/401/285/364, 80 of them speed. The
-  excess follows either Marvelous Sunday or the deck having one speed card fewer. Marvelous
+  Events rows hold about 100 more stats than run 15's 736/158/401/285/364, 80 of them speed. Run 15 also logged Migraine. The comparison cannot isolate a card effect. Marvelous
   Sunday's effects carry no event effectiveness, and run 5, at 63% Race Bonus, logged no more, so
-  Race Bonus does not explain it. The first deck with Marvelous Sunday for Shinko Windy would
-  separate the two: it keeps two speed cards.
+  Race Bonus does not explain it.
 - The hint prices of what they bought add up to 2,866 of run 16's 2,874 skill points and 2,873 of
   run 17's 2,884, the rest being left unspent.
 
@@ -1003,23 +997,14 @@ skill-buying run at each endpoint. The fit measures the combined effect of hints
 buying choices on the mean. Repeated runs with the same setup are needed to estimate the spread
 separately.
 
-The skill-score spread (`skillScoreSd`, `SKILL_SCORE_SD_RECORD` in `src/settings.ts`) is added to the
-stat score's spread for the rank's standard deviation and the SS chance. Each run's miss is its
-stat-score miss plus its purchased-rating miss with its setup left out of the race-count fit. The
-default is the spread that makes those misses one predicted standard deviation by root mean square
-over the sixteen runs, 330 when rounded to ten; `tests/calibration.test.ts` recomputes it. Runs 13
-and 14, on the Crane deck, miss by 1,019 and 603, 2.3 and 1.4 standard deviations at 330, and runs
-16 and 17, on its variant with Shinko Windy, by 408 and 263, 0.9 and 0.6; without those four the
-spread would be 180, and at 240 the misses of all sixteen average 1.16 standard deviations.
-Counting each setup once instead of each run gives 340, and the spread that makes the median miss
-that of a normal spread gives 260. So the spread is mostly the model's error
-for a deck it has not seen, which the Crane deck's runs show can lie on one side for a whole deck
-([real runs](#real-runs)); repeated runs with one setup spread less, runs 1 to 3 by a standard
-deviation of 170 in rating. The stat score's own spread, about 290 to 320 at these stats, stays as
-the stat model gives it, so the total is about 450. A wider spread lowers the SS chance of a build
-predicted above the threshold, and fifteen of the sixteen runs reached SS, so scoring the spreads
-by whether each run reached SS cannot tell them apart. The fit is in sample for the stat model and
-the base share, and eleven of the sixteen runs used one deck, so it is a rough calibration.
+The skill-score spread (`skillScoreSd` in `src/settings.ts`) allows for both purchase variation
+and error in the predicted mean. The planner adds its variance to the stat rating variance.
+Fitting that allowance to rating errors while excluding each setup only from the purchase
+fit lets each setup influence its own Events prediction. Before the card scaling change this
+gave 330 points, compared with 392 when excluding each setup from both fits. With all five
+Crane runs excluded together for their predictions, the estimate rose to 441. The default
+stays at 400. Only one of the sixteen purchasing runs fell below SS, so these runs give little
+evidence about which spread best predicts the probability of reaching SS.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are
