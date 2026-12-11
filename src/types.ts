@@ -183,6 +183,8 @@ export interface EventStatFit {
 
 /** Measurements of a scenario other than the one the card model is fitted on, from logged runs with a known deck. */
 export interface ScenarioModel {
+  cardTurns: number;
+  cardStatRates: Record<string, StatValues>;
   cardStats: number;                        // card stats against the fitted reference rows, with the scenario's linked card in the deck
   cardSp: Record<string, number>;           // card SP against the fitted reference rows, by logged races
   eventStats: EventStatFit;

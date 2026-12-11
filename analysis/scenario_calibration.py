@@ -1,11 +1,8 @@
 """Scenario adjustments to the fitted card model, measured from logged runs whose deck is known.
 
-A run's card rows are compared with the reference rows the stat model is fitted on, so a card counts only
-when it has a reference at the limit break it was run at. Card stats are assumed to follow the model's race
-scaling; card skill points and the Events skill points are tabulated by race count instead. The Events skill
-points also carry the Race Bonus of the decks they were logged with, so the planner can move them to another
-deck's. The Events stats are a line in the race count with an offset per training focus, fitted on every run, at
-the level of the real runs, plus the power the trainee's own events give.
+Card stats use per-turn rates where available and scaled reference rows elsewhere. Card and Events
+skill points are tabulated by race count, with the measured Race Bonus for the Events rows. Events
+stats use a line in race count, an offset per training focus and the trainee's event rewards.
 """
 import collections
 import json
@@ -18,14 +15,14 @@ RUN_FILES = ['docs/umamusume/grandmasters-calibration-runs.json', 'docs/umamusum
 REAL_RUN_FILE = 'docs/umamusume/grandmasters-real-runs.json'
 BASE_FOCUS = 'balanced'
 MIN_FOCUS_RUNS = 2
+CARD_TURNS = {5: 76}
 PUBLIC_ROWS = 'docs/umamusume/fujikiseki-scenarios-2026-12-03/cards.json'
 PUBLIC_VIEW = {5: 'grand-masters'}
 FITTED_NO_PAL_VIEW = 'our-grand-concert-no-pal'
-INPUT_FILES = [*RUN_FILES, REAL_RUN_FILE, PUBLIC_ROWS, 'analysis/scenario_calibration.py']
+INPUT_FILES = [*RUN_FILES, REAL_RUN_FILE, PUBLIC_ROWS, 'data/races.json', 'analysis/scenario_calibration.py']
 STATS = ['speed', 'stamina', 'power', 'guts', 'wit']
 RACE_BONUS = 15
 TRAINEE_EVENT_KINDS = ('story', 'choice')
-TRAINEE_EVENT_STATS = ('power',)
 STAT_REWARDS = {'sp': 'speed', 'st': 'stamina', 'po': 'power', 'gu': 'guts', 'in': 'wit'}
 EVERY_STAT_REWARD = '5s'
 
@@ -67,70 +64,105 @@ def event_sp_race_bonus(event_sp, reference):
                 reference={str(races): reference[races] for races in sorted(event_sp)})
 
 
-def trainee_event_stats(character):
-    """
-    The stats a trainee's own story and choice events give, from each event's top option, the one a run takes unless a
-    prioritized skill is on another, with the option's outcomes counted as equally likely, as are the amounts of a
-    reward such as "+5/+20".
-    """
+def trainee_event_stats(character, wins=None):
+    """Story and choice rewards by default, or only the win-all bonuses earned by a recorded agenda."""
     total = [0.0] * len(STATS)
     for event in character['events']:
-        if event['kind'] not in TRAINEE_EVENT_KINDS or not event['choices']:
+        if not event['choices']:
             continue
+        if wins is None:
+            if event['kind'] not in TRAINEE_EVENT_KINDS:
+                continue
+        else:
+            conditions = event.get('conditions', [])
+            if event['kind'] != 'secret' or len(conditions) != 1 or conditions[0]['type'] != 'win_all':
+                continue
+            if not all((race['raceId'], race.get('year')) in wins for race in conditions[0]['races']):
+                continue
         outcomes = event['choices'][0]['outcomes']
         for outcome in outcomes:
             for reward in outcome:
                 stats = STATS if reward['t'] == EVERY_STAT_REWARD else [STAT_REWARDS[reward['t']]] if reward['t'] in STAT_REWARDS else []
                 for stat in stats:
+                    if event['kind'] == 'choice' and stat != 'power':
+                        continue
                     total[STATS.index(stat)] += mean(float(v) for v in reward['v'].split('/')) / len(outcomes)
     return total
 
 
-def trainee_offset(event_stats, stats=TRAINEE_EVENT_STATS):
+def trainee_offset(event_stats, stats):
     """A trainee's event stats on the stats the Events fit takes from them, zero on the others."""
     return [v if s in stats else 0.0 for s, v in zip(STATS, event_stats)]
 
 
-def load_runs(root=ROOT):
-    """Every logged run as one flat record: scenario, races, deck rows with limit breaks, and the Events row."""
+def load_runs(root=ROOT, include_real=False):
+    """Flatten the Training Log records with limit breaks and setup information."""
     runs = []
-    for name in RUN_FILES:
+    files = [*RUN_FILES, REAL_RUN_FILE] if include_real else RUN_FILES
+    if include_real:
+        characters = {c['cardId']: c for c in json.loads((root / 'data/characters.json').read_text())}
+        races = {((r['year'] - 1) * 24 + (r['month'] - 1) * 2 + r['half'] - 1, r['name']): r
+                 for r in json.loads((root / 'data/races.json').read_text()) if not r.get('unreleasedEn')}
+    for name in files:
         doc = json.loads((root / name).read_text())
-        shared = doc['shared']
-        deck_lb = {c['id']: c['lb'] for c in [*shared.get('fixedDeck', []), *shared.get('ownDeck', [])] if 'lb' in c}
-        if 'lb' in shared.get('borrowed', {}):
-            deck_lb[shared['borrowed']['id']] = shared['borrowed']['lb']
+        shared = doc.get('shared', {})
+        setups = doc.get('setups', {})
+
+        def setup(key):
+            entry = setups[key]
+            return {**setup(entry['sameAs']), **entry} if 'sameAs' in entry else entry
+
         for run in doc['runs']:
-            lbs = dict(deck_lb)
-            if 'fifthCard' in run:
-                lbs[run['fifthCard']['id']] = run['fifthCard']['lb']
-            runs.append(dict(id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
-                             traineeCardId=shared['traineeCardId'], lowerGradeRaces=shared.get('lowerGradeRaces', False),
+            config = setup(run['setupId']) if 'setupId' in run else shared
+            deck = [*config.get('deck', []), *config.get('fixedDeck', []), *config.get('ownDeck', []),
+                    config.get('borrowed', {}), run.get('fifthCard', {})]
+            lbs = {c['id']: c['lb'] for c in deck if 'lb' in c}
+            race_stats = [0.0] * len(STATS)
+            if name == REAL_RUN_FILE:
+                losses = {loss['slot'] for loss in run.get('losses', [])}
+                won = [races[slot, race] for slot, race in config['agenda'] if slot not in losses and (slot, race) in races]
+                wins = {(r['raceId'], year) for r in won for year in (None, r['year'])}
+                race_stats = trainee_event_stats(characters[config['traineeCardId']], wins)
+            runs.append(dict(raceStats=race_stats, id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
+                             traineeCardId=config['traineeCardId'], lowerGradeRaces=shared.get('lowerGradeRaces', False),
+                             setup=run.get('setupId'), real=name == REAL_RUN_FILE,
+                             focus=run.get('focus', shared.get('focus', BASE_FOCUS)).lower(), stats=run['events']['stats'],
+                             conditions=run.get('conditions', []),
                              cards=[dict(id=c['id'], lb=lbs.get(c['id']), stats=c['stats'], sp=c['sp']) for c in run['cards']],
                              events=run['events']))
     return runs
 
 
 def load_event_runs(root=ROOT):
-    """
-    Every logged run's Events stats with its scenario, race count, training focus and whether it is a real run, from
-    the calibration, 53-race and real-run records. A run without a recorded focus counts as Balanced.
-    """
-    runs = []
-    for name in [*RUN_FILES, REAL_RUN_FILE]:
-        doc = json.loads((root / name).read_text())
-        shared = doc.get('shared', {})
-        setups = doc.get('setups', {})
-        setup = lambda key: {**setup(setups[key]['sameAs']), **setups[key]} if 'sameAs' in setups[key] else setups[key]
-        for run in doc['runs']:
-            trainee = setup(run['setupId'])['traineeCardId'] if 'setupId' in run else shared['traineeCardId']
-            runs.append(dict(id=run['id'], scenarioId=run.get('scenarioId', shared.get('scenarioId')), races=run['races'],
-                             focus=run.get('focus', shared.get('focus', BASE_FOCUS)).lower(), stats=run['events']['stats'],
-                             real=name == REAL_RUN_FILE, traineeCardId=trainee))
-    return runs
+    return load_runs(root, include_real=True)
 
 
-def fit_event_stats(runs, scenario_id, trainee_events=None, trainee_stats=TRAINEE_EVENT_STATS):
+def missed_training_turns(run):
+    return int(any(c in ('Skin Outbreak (removed)', 'Migraine (removed)') for c in run.get('conditions', [])))
+
+
+def card_stat_rates(runs, total_turns):
+    """Intersect the rate intervals that produce each integer Training Log entry after flooring."""
+    rows = collections.defaultdict(list)
+    for run in runs:
+        turns = total_turns - run['races'] - missed_training_turns(run)
+        if turns <= 0:
+            raise ValueError(f"{run['id']}: no training turns")
+        for card in run['cards']:
+            if card['lb'] is not None:
+                rows[card['id'], card['lb']].append((turns, card['stats']))
+    rates = {}
+    for (card, lb), samples in sorted(rows.items()):
+        if len({turns for turns, _ in samples}) < 2:
+            continue
+        bounds = [(max(stats[i] / turns for turns, stats in samples),
+                   min((stats[i] + 1) / turns for turns, stats in samples)) for i in range(len(STATS))]
+        if all(low < high for low, high in bounds):
+            rates[f'{card}:{lb}'] = [(low + high) / 2 for low, high in bounds]
+    return rates
+
+
+def fit_event_stats(runs, scenario_id, trainee_events=None, trainee_stats=STATS):
     """
     The Events stats by race count R and focus f, fitted per stat by least squares over the scenario's runs:
     intercept + perRace * R + focus[f] + the run's trainee offset, with focus[balanced] = 0. trainee_events maps each
@@ -155,7 +187,12 @@ def fit_event_stats(runs, scenario_id, trainee_events=None, trainee_stats=TRAINE
     X = design(two_levels)
     stats = tuple(trainee_stats) if trainee_events is not None else ()
     offsets = {cid: trainee_offset(trainee_events[cid], stats) for cid in sorted({r['traineeCardId'] for r in runs})} if stats else {}
-    offset = lambda run: offsets.get(run.get('traineeCardId'), [0.0] * len(STATS))
+
+    def offset(run):
+        if not stats:
+            return [0.0] * len(STATS)
+        return np.add(offsets[run['traineeCardId']], trainee_offset(run.get('raceStats', [0.0] * len(STATS)), stats))
+
     Y = np.array([np.subtract(r['stats'], offset(r)) for r in runs], float)
     coef, *_ = np.linalg.lstsq(X, Y, rcond=None)
     races = [r['races'] for r in runs]
@@ -166,6 +203,14 @@ def fit_event_stats(runs, scenario_id, trainee_events=None, trainee_stats=TRAINE
                 calibrationLevel=coef[-1].tolist() if two_levels else [0.0] * len(STATS), minFocusRuns=MIN_FOCUS_RUNS, leftOut=left_out,
                 trainee=dict(stats=list(stats), events={str(cid): v for cid, v in offsets.items()},
                              withoutTrainee=np.mean([offset(r) for r in real], axis=0).tolist()))
+
+
+def fit_run_stats(runs, scenario_id, link_cards, trainee_events):
+    """Scenario inputs fitted with the real runs, including the card rates for linked decks."""
+    linked = [r for r in runs if r['scenarioId'] == scenario_id and any(c['id'] in link_cards for c in r['cards'])]
+    turns = CARD_TURNS[scenario_id]
+    return dict(cardTurns=turns, cardStatRates=card_stat_rates(linked, turns),
+                eventStats=fit_event_stats(runs, scenario_id, trainee_events))
 
 
 def event_stats_at(fit, races, focus, trainee_card_id=None):
@@ -199,7 +244,7 @@ def calibrate(runs, scenario_id, link_card_ids, references, total_turns, referen
     if not with_link:
         raise ValueError(f'scenario {scenario_id} has no run with its linked card and a referenced card')
 
-    card_stats = mean(measured[r['id']][0] / scale(r['races']) for r in with_link)
+    card_stats = mean(measured[r['id']][0] / scale(r['races'] + missed_training_turns(r)) for r in with_link)
     card_sp = {races: mean(measured[r['id']][1] for r in with_link if r['races'] == races)
                for races in sorted({r['races'] for r in with_link})}
 
@@ -223,12 +268,12 @@ def calibrate(runs, scenario_id, link_card_ids, references, total_turns, referen
 
     # The linked card has no reference in the fitted scenario, so its own rows are normalized to the reference race count.
     sp_at_reference = interpolate(card_sp, reference_races)
-    to_reference = lambda stats, sp, races: ([v / scale(races) for v in stats], sp * sp_at_reference / interpolate(card_sp, races))
+    to_reference = lambda stats, sp, races, missed=0: ([v / scale(races + missed) for v in stats], sp * sp_at_reference / interpolate(card_sp, races))
     logged = collections.defaultdict(list)
     for r in with_link:
         for c in r['cards']:
             if c['id'] in link_card_ids:
-                logged[(c['id'], c['lb'])].append(to_reference(c['stats'], c['sp'], r['races']))
+                logged[(c['id'], c['lb'])].append(to_reference(c['stats'], c['sp'], r['races'], missed_training_turns(r)))
     linked_rows = [dict(cardId=card_id, lb=lb, source='user runs', runs=len(rows),
                         stats=[mean(row[0][i] for row in rows) for i in range(len(STATS))], sp=mean(row[1] for row in rows))
                    for (card_id, lb), rows in sorted(logged.items())]

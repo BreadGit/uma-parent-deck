@@ -216,7 +216,7 @@ const blueRollPhrase = `${blueRolls.slice(0, -1).join(', ')}, and ${blueRolls.at
 type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 5 of 5 logged runs gave ${event}.`;
 const concertUnmeasured = 'Nobody has measured it in Our Grand Concert.';
-const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
+const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the scenario's default for cards. An override also changes the number of turns used to estimate training hints. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
 const aprilBond = (fansCounted: string, evidence: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in ${evidence} whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
 
 function skillRatingShareHelp(): PerScenario {

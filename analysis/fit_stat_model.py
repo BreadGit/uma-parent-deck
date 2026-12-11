@@ -13,7 +13,7 @@ Model (per card, per stat s, at R races and a training focus):
   raceScale(R) = (T - R) / (T - 28), T fitted from the 28 vs 23 race decks.
 Event stats (deck independent), in the fitted scenario: eventBase[s] at R races * (1 + growthEffect * growth[s]/100),
 scaled per training focus. In another scenario with logged runs: a line in R per stat with an offset per logged focus
-and the power of the trainee's own events (scenario_calibration.fit_event_stats), with no growth term.
+and the trainee's event rewards (scenario_calibration.fit_run_stats), with no growth term.
 """
 import json, collections, hashlib
 import numpy as np
@@ -21,7 +21,7 @@ import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
 from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
-from scenario_calibration import INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, load_event_runs, load_runs, public_link_rows, trainee_event_stats
+from scenario_calibration import CARD_TURNS, INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_run_stats, fitted_unlinked, load_event_runs, load_runs, public_link_rows, trainee_event_stats
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
 cards = json.load(open(ROOT / 'data/cards.json'))
@@ -177,10 +177,10 @@ for scenario in json.load(open(ROOT / 'data/scenarios.json')):
     if scenario['id'] == FITTED_SCENARIO or not any(r['scenarioId'] == scenario['id'] for r in scenario_runs): continue
     linked_chars = {c['charId'] for c in scenario['linkedChars']}
     link_cards = {c['id'] for c in cards if c['charId'] in linked_chars}
-    result = calibrate(scenario_runs, scenario['id'], link_cards, references, T, RACES_REF,
+    result = calibrate(scenario_runs, scenario['id'], link_cards, references, CARD_TURNS[scenario['id']], RACES_REF,
                        lambda run: deck_race_bonus([(c['id'], c['lb']) for c in run['cards']], card_by_id),
                        public_link_rows(scenario['id'], link_cards))
-    result['eventStats'] = fit_event_stats(event_runs, scenario['id'], {c['cardId']: trainee_event_stats(c) for c in chars})
+    result.update(fit_run_stats(event_runs, scenario['id'], link_cards, {c['cardId']: trainee_event_stats(c) for c in chars}))
     scenarios[str(scenario['id'])] = result
     fitted = result['eventStats']
     print(f"{scenario['name']} Events stats from " + ', '.join(f'{n} {focus}' for focus, n in fitted['runs'].items())

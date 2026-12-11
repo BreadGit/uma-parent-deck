@@ -103,7 +103,7 @@ test('prediction: in Our Grand Concert focus multiplies the split and growth rai
   balanced.mean.forEach((v, i) => assert.ok(Math.abs(v - penalised.mean[i]! - 100 / 5) < 1e-9, 'each expected loss removes lossPenalty points spread over five stats'));
 });
 
-test('a trainee\'s event stats take each story and choice event\'s top option, its outcomes and a reward\'s amounts equally likely, as the fit reads them', () => {
+test('story stats and choice power use the top option and average outcomes and reward amounts', () => {
   const r = (t: string, v: string) => ({ t, v });
   const events: Character['events'] = [
     { kind: 'story', index: 1, choices: [{ outcomes: [[r('po', '+10'), r('5s', '+5')], [r('po', '+30'), r('pt', '+20'), { t: 'rr', v: [1, 5] as unknown as string, d: 'goal_g1' as unknown as number }]] }] },
@@ -113,7 +113,7 @@ test('a trainee\'s event stats take each story and choice event\'s top option, i
     { kind: 'secret', index: 1, choices: [{ outcomes: [[r('gu', '+20')]] }] },
     { kind: 'story', index: 2, choices: [] },
   ];
-  assert.deepEqual(traineeEventStats({ ...characters[0]!, events }), [2.5 + 12.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5], 'the case analysis/test_scenario_calibration.py gives the fit');
+  assert.deepEqual(traineeEventStats({ ...characters[0]!, events }), [2.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5], 'the case analysis/test_scenario_calibration.py gives the fit');
 });
 
 test('event interpolation uses its measured race counts rather than fixed 23/28 anchors', () => {

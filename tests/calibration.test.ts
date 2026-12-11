@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runPython } from './python.ts';
 import { must, realSetup } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, GRANDMASTERS_SKILL_RATING_BY_RACES, SKILL_RATING_SHARE_RECORD, skillRatingShareForRun } from '../src/settings.ts';
@@ -13,7 +14,7 @@ import { goalRankBands } from '../src/model/goal.ts';
 import { goalFamily } from '../src/model/goal-input.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import type { Aptitudes } from '../src/model/races.ts';
-import { perStat } from '../src/types.ts';
+import { perStat, type ScenarioModel } from '../src/types.ts';
 import { displayedStat, rawStat } from '../src/model/stat-outcomes.ts';
 import { deckRaceBonus, eventSp, predictDeck, runContribution, scenarioModel, traineeEventStats } from '../src/model/stats.ts';
 import { skillPointsOf, skillScore, statScore, uniqueSkillScore } from '../src/model/rank.ts';
@@ -64,12 +65,21 @@ const careerStatsWithin = (predicted: readonly number[], run: { id: string; even
   predicted.forEach((v, i) => assert.ok(Math.abs(v - run.events.stats[i]!) <= mark.perStat, `${run.id} career stat ${i}: ${v.toFixed(0)} against ${run.events.stats[i]} (allowed ${mark.perStat})`));
   within(sum(predicted), sum(run.events.stats), mark.total, `${run.id} career stats`);
 };
-const CALIBRATION_CAREER_STATS = { perStat: 105, total: 0.04 }, REAL_CAREER_STATS = { perStat: 75, total: 0.05 };
+const CALIBRATION_CAREER_STATS = { perStat: 105, total: 0.04 }, REAL_CAREER_STATS = { perStat: 75, total: 0.04 };
 const eventFit = must(scenarioModel(data.model, GRANDMASTERS)).eventStats, calibrationLevel = eventFit.calibrationLevel;
 /** A calibration run as it would have logged at the real runs' level, which the planner predicts: its Events row and final stats less the fitted calibration level. */
 const atRealLevel = <R extends { events: { stats: number[] }; stats: number[] }>(run: R): R => ({ ...run,
   events: { ...run.events, stats: run.events.stats.map((v, i) => v - calibrationLevel[i]!) },
   stats: run.stats.map((v, i) => displayedStat(rawStat(v) - calibrationLevel[i]!)) });
+
+function checkCardStats(run: { id: string; races: number; conditions: readonly string[] }, cards: ReturnType<typeof replay>['cards'], tolerance: number) {
+  const lostTurn = run.conditions.some((c) => c === 'Migraine (removed)' || c === 'Skin Outbreak (removed)');
+  const turns = must(scenarioModel(data.model, GRANDMASTERS)).cardTurns - run.races;
+  const logged = sum(cards.flatMap((c) => c.logged.stats));
+  const predicted = sum(cards.flatMap((c) => c.predicted.stats));
+  within(predicted * (lostTurn ? (turns - 1) / turns : 1), logged, tolerance, `${run.id} card stats at the logged training turns`);
+  if (lostTurn) assert.ok(predicted > logged && predicted - logged < predicted * 1.25 / turns, `${run.id} forecast within one turn plus rounding`);
+}
 
 const grandmasters = recorded.runs.filter((r) => r.scenarioId === GRANDMASTERS);
 const concert = recorded.runs.filter((r) => r.scenarioId === OUR_GRAND_CONCERT);
@@ -88,7 +98,7 @@ test('every Grandmasters run is reproduced card by card, in skill points, career
       predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 3, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
       within(predicted.sp, logged.sp, 0.04, `${run.id} card ${logged.id} SP`);
     }
-    within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), 0.01, `${run.id} card stats`);
+    checkCardStats(run, cards, 0.01);
     within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), 0.005, `${run.id} card SP`);
     careerStatsWithin(plan.pred.eventStats, run, CALIBRATION_CAREER_STATS);
     within(plan.pred.sp - plan.pred.cardSp, run.events.sp, 0.01, `${run.id} career SP`);
@@ -171,7 +181,7 @@ function realLineage(): Record<string, number[]> {
 const recordedPriority = (setup: ReturnType<typeof realSetup>) => setup.prioritizedSkills.map((name) => must(releasedSkill(name), name).id);
 
 /** The plan for a real run: its setup's trainee, deck, agenda, parents' sparks and prioritized skills, and its own focus. */
-function replayReal(run: (typeof realRuns.runs)[number], withLineage = true) {
+function replayReal(run: (typeof realRuns.runs)[number], withLineage = true, model = data.model) {
   const setup = realSetup(run.setupId);
   const raceOverrides = Object.fromEntries(data.races.filter((r) => !r.unreleasedEn)
     .map((r) => [r.calendarId, setup.agenda.some(([slot, name]) => slot === slotOf(r) && name === r.name)]));
@@ -183,13 +193,13 @@ function replayReal(run: (typeof realRuns.runs)[number], withLineage = true) {
   const input: RunInput = { ...structuredClone(DEFAULT_RUN), traineeCardId: setup.traineeCardId, traineeStars: setup.traineeStars, pinnedIds: own.map((c) => c.id), raceOverrides, parentSparks,
     targets, targetLineage, addedExtras: recordedPriority(setup) };
   const settings = { ...DEFAULT_SETTINGS, scenarioId: run.scenarioId, focus: run.focus.toLowerCase() as typeof DEFAULT_SETTINGS.focus };
-  const plan = planRun(input, settings, Object.fromEntries(own.map((c) => [c.id, c.lb])), data, { selection, search: false });
+  const plan = planRun(input, settings, Object.fromEntries(own.map((c) => [c.id, c.lb])), { ...data, model }, { selection, search: false });
   assert.deepEqual(plan.issues, [], run.id);
   assert.equal(plan.ctx.races, run.races, `${run.id}: the agenda logs the recorded race count`);
   const deck = plan.deckResult.deck.map((d) => ({ card: d.card, lb: d.lb }));
   const cards = run.cards.map((logged) => {
     const entry = must(deck.find((d) => d.card.id === logged.id), `${run.id}: card ${logged.id} in the deck`);
-    return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, data.model, settings, plan.ctx.fansBefore) };
+    return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, model, settings, plan.ctx.fansBefore) };
   });
   /** Ranked with the runs' own prioritized list, not the lineage targets the planner adds to it. */
   const bestBought = estimateSkillRating(deck, { ...plan.ctx, priority: recordedPriority(setup) }, plan.pred.sp, plan.apt).score;
@@ -198,27 +208,19 @@ function replayReal(run: (typeof realRuns.runs)[number], withLineage = true) {
   return { plan, cards, skillPart, bestBought };
 }
 
-const REAL_RUN_MARKS: { cardStat: number; cardStats: number; finalTotal: number; careerStats: typeof REAL_CAREER_STATS; cardSp: number; careerSp?: number } = { cardStat: 7, cardStats: 0.015, finalTotal: 0.025, careerStats: REAL_CAREER_STATS, cardSp: 0.09 };
-/** Setups whose logged stats sit above the model's in the card rows and the Events row alike, beyond the usual marks. */
-const UNDERPREDICTED_SETUP_MARKS: Record<string, typeof REAL_RUN_MARKS> = {
-  'kitasan-black-crane-front': { cardStat: 8, cardStats: 0.025, finalTotal: 0.035, careerStats: { perStat: 75, total: 0.07 }, cardSp: 0.1 },
-  'kitasan-black-crane-front-shinko': { cardStat: 8, cardStats: 0.025, finalTotal: 0.035, careerStats: { perStat: 75, total: 0.07 }, cardSp: 0.09, careerSp: 0.045 },
-};
-
 test('a real run with another trainee and deck is predicted within the pass marks for stats, fans and skill points', () => {
   for (const run of realRuns.runs) {
     const { plan, cards } = replayReal(run);
-    const marks = UNDERPREDICTED_SETUP_MARKS[run.setupId] ?? REAL_RUN_MARKS;
-    const careerSp = marks.careerSp ?? (run.races < 18 ? 0.05 : 0.04);
-    for (const { logged, predicted } of cards) predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= marks.cardStat, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
-    within(sum(cards.flatMap((c) => c.predicted.stats)), sum(cards.flatMap((c) => c.logged.stats)), marks.cardStats, `${run.id} card stats`);
+    const careerSp = run.races < 18 ? 0.05 : run.setupId === 'kitasan-black-crane-front-shinko' ? 0.045 : 0.04;
+    for (const { logged, predicted } of cards) predicted.stats.forEach((v, i) => assert.ok(Math.abs(v - logged.stats[i]!) <= 7, `${run.id} card ${logged.id} stat ${i}: ${v.toFixed(1)} against ${logged.stats[i]}`));
+    checkCardStats(run, cards, 0.015);
     if (!eventFit.leftOut.includes(run.id)) {
       plan.finalMean.forEach((v, i) => assert.ok(Math.abs(v - run.stats[i]!) <= 2 * plan.finalSd[i]!, `${run.id} final stat ${i}: ${v.toFixed(0)} ±${plan.finalSd[i]!.toFixed(0)} against ${run.stats[i]}`));
-      within(sum(plan.finalMean), sum(run.stats), marks.finalTotal, `${run.id} final stat total`);
-      careerStatsWithin(plan.pred.eventStats, run, marks.careerStats);
+      within(sum(plan.finalMean), sum(run.stats), 0.025, `${run.id} final stat total`);
+      careerStatsWithin(plan.pred.eventStats, run, REAL_CAREER_STATS);
     }
     within(plan.fans.total, run.fans, 0.02, `${run.id} fans`);
-    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), marks.cardSp, `${run.id} card SP`);
+    within(plan.pred.cardSp, sum(cards.map((c) => c.logged.sp)), run.setupId === 'kitasan-black-crane-front' ? 0.1 : 0.09, `${run.id} card SP`);
     within(plan.pred.sp - plan.pred.cardSp, run.events.sp, careerSp, `${run.id} career SP`);
     within(plan.pred.sp, run.skillPoints, 0.05, `${run.id} SP`);
   }
@@ -266,17 +268,30 @@ test('the trainee\'s growth rates do not move the Grandmasters career stats, as 
   assert.deepEqual(row({ ...seiun, growth: traineeOf(kitasan).growth }), row(seiun));
 });
 
-test('the Grandmasters career stats add the power of the trainee\'s own story and choice events, as the five trainees\' runs show', () => {
+test('Grandmasters adds the selected trainee event gains to the fitted baseline', () => {
   const settings = { ...DEFAULT_SETTINGS, scenarioId: GRANDMASTERS, focus: 'sprint' as const };
   const seiun = must(data.charByCardId.get(sharedSetup.traineeCardId));
   const row = (trainee: typeof seiun | null) => predictDeck([], trainee, 21, 'sprint', 0, data.model, settings).eventStats;
   const others = [...new Map(realRuns.runs.map((run) => [traineeOf(run).cardId, traineeOf(run)])).values()].filter((t) => t !== seiun);
   assert.deepEqual(others.map((t) => t.name), ['Kitasan Black', 'El Condor Pasa', 'Kitasan Black']);
   for (const trainee of [...others, must(data.charByCardId.get(shared.traineeCardId))]) {
-    row(trainee).forEach((v, i) => close(v - row(seiun)[i]!, i === 2 ? traineeEventStats(trainee)[2] - traineeEventStats(seiun)[2] : 0, `${trainee.name} stat ${i} against Seiun Sky`));
+    row(trainee).forEach((v, i) => close(v - row(seiun)[i]!, traineeEventStats(trainee)[i]! - traineeEventStats(seiun)[i]!, `${trainee.name} stat ${i} against Seiun Sky`));
   }
   close(row(null)[2], row(seiun)[2] + eventFit.trainee.withoutTrainee[2] - traineeEventStats(seiun)[2], 'no trainee takes the real runs\' mean');
   assert.ok(Math.abs(calibrationLevel[2]!) < 5, `Oguri Cap's calibration runs, at their trainee's own power, sit ${calibrationLevel[2]!.toFixed(1)} from the real runs in power`);
+});
+
+test('the planned Triple Crown bonus follows all three projected wins and only affects Grandmasters stats', () => {
+  const crane = must(data.charByCardId.get(106802));
+  const wins = new Map([['1005|2', 1], ['1010|2', 0.5], ['1015|2', 0.8]]);
+  const row = (scenarioId: number, agenda?: Map<string, number>) =>
+    predictDeck([], crane, 23, 'sprint', 0, data.model, { ...DEFAULT_SETTINGS, scenarioId }, undefined, agenda).eventStats;
+  const baseline = row(GRANDMASTERS);
+  row(GRANDMASTERS, wins).forEach((value, i) => close(value - baseline[i]!, 4, `40% of 10 in stat ${i}`));
+  assert.deepEqual(row(GRANDMASTERS, new Map([...wins].slice(1))), baseline);
+  assert.deepEqual(row(OUR_GRAND_CONCERT, wins), row(OUR_GRAND_CONCERT));
+  const { plan } = replayReal(must(realRuns.runs.find((r) => r.id === 'real-run-13')), false);
+  plan.pred.eventStats.forEach((value, i) => close(value - baseline[i]!, 10, `planned bonus in stat ${i}`));
 });
 
 test('a real deck with more Race Bonus logged more career SP on the same agenda, by about what the model adds', () => {
@@ -398,7 +413,7 @@ function purchasedRows() {
     const { plan } = replayReal(run, false);
     const predicted = plan.skillRating.score * DEFAULT_SETTINGS.skillRatingShare;
     const logged = run.rating - sum(run.stats.map(statScore)) - plan.rank.uniquePts;
-    return { id: run.id, setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted };
+    return { run, id: run.id, setup: run.setupId, races: run.races, predicted, logged, ratio: logged / predicted };
   });
 }
 type PurchasedRow = ReturnType<typeof purchasedRows>[number];
@@ -411,9 +426,9 @@ function raceFit(sample: PurchasedRow[]) {
   const min = Math.min(...sample.map((row) => row.races)), max = Math.max(...sample.map((row) => row.races));
   return { min, max, multiplierAtMin: averageRatio + multiplierPerRace * (min - averageRaces), multiplierPerRace };
 }
-/** The purchased rating the race-count fit gives a run when its own setup is left out of the fit. */
-function heldOutPurchased(row: PurchasedRow, rows: PurchasedRow[]): number {
-  const heldOut = raceFit(rows.filter((other) => other.setup !== row.setup));
+/** Purchased rating with the race-count correction fitted only on the training rows. */
+function heldOutPurchased(row: PurchasedRow, training: PurchasedRow[]): number {
+  const heldOut = raceFit(training);
   const races = Math.max(heldOut.min, Math.min(heldOut.max, row.races));
   return row.predicted * (heldOut.multiplierAtMin + heldOut.multiplierPerRace * (races - heldOut.min));
 }
@@ -424,8 +439,35 @@ test('the bounded Grandmasters skill rating fit improves predictions with each s
   const rounded = (x: number) => Number(x.toFixed(5));
   assert.deepEqual({ ...fitted, multiplierAtMin: rounded(fitted.multiplierAtMin), multiplierPerRace: rounded(fitted.multiplierPerRace) }, GRANDMASTERS_SKILL_RATING_BY_RACES);
   const before = sum(rows.map((row) => (row.predicted - row.logged) ** 2));
-  const after = sum(rows.map((row) => (heldOutPurchased(row, rows) - row.logged) ** 2));
+  const after = sum(rows.map((row) => (heldOutPurchased(row, rows.filter((other) => other.setup !== row.setup)) - row.logged) ** 2));
   assert.ok(after < before, `held-out rating RMSE ${Math.sqrt(after / rows.length)} against ${Math.sqrt(before / rows.length)}`);
+});
+
+test('Grandmasters rating accuracy when each setup, character or deck is excluded from all real-run fits', (t) => {
+  const output = runPython(t, ['analysis/held_out_runs.py']);
+  if (output === undefined) return;
+  type Fold = { group: string; held: string[]; fit: Pick<ScenarioModel, 'cardTurns' | 'cardStatRates' | 'eventStats'> };
+  const folds: Fold[] = JSON.parse(output);
+  const rows = purchasedRows();
+  const scenario = must(scenarioModel(data.model, GRANDMASTERS));
+  const previousRmse = { setup: { stats: 344, total: 495 }, character: { stats: 382, total: 537 }, deck: { stats: 397, total: 585 } };
+  for (const [group, previous] of Object.entries(previousRmse)) {
+    const errors = folds.filter((fold) => fold.group === group).flatMap(({ held, fit }) => {
+      const model = { ...data.model, scenarios: { ...data.model.scenarios, [GRANDMASTERS]: { ...scenario, ...fit } } };
+      const training = rows.filter((row) => !held.includes(row.id));
+      return rows.filter((row) => held.includes(row.id)).map((row) => {
+        const { plan } = replayReal(row.run, false, model);
+        const stats = plan.rank.statPts - sum(row.run.stats.map(statScore));
+        return { id: row.id, stats, total: stats + heldOutPurchased(row, training) - row.logged };
+      });
+    });
+    assert.deepEqual(errors.map((r) => r.id).sort(), rows.map((r) => r.id).sort());
+    const rms = (key: 'stats' | 'total') => Math.sqrt(mean(errors.map((r) => r[key] ** 2)));
+    t.diagnostic(`${group} held out, rating RMSE for stats ${rms('stats').toFixed(1)}, total ${rms('total').toFixed(1)}`);
+    for (const key of ['stats', 'total'] as const) {
+      assert.ok(rms(key) < previous[key], `${group} held out, ${key} RMSE ${rms(key)} against ${previous[key]}`);
+    }
+  }
 });
 
 test('Grandmasters total races adjust both the displayed rating and the SS odds', () => {

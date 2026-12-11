@@ -3,7 +3,7 @@ import json
 import pathlib
 import tempfile
 import unittest
-from scenario_calibration import PUBLIC_ROWS, ROOT, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, interpolate, load_event_runs, load_runs, race_scale, trainee_event_stats
+from scenario_calibration import CARD_TURNS, PUBLIC_ROWS, ROOT, calibrate, card_stat_rates, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_event_stats, fitted_unlinked, interpolate, load_event_runs, load_runs, race_scale, trainee_event_stats
 
 TURNS, REFERENCE = 72.0, 28
 REFERENCES = {(1, 4): ([100, 20, 40, 20, 20], 200), (2, 4): ([20, 100, 20, 40, 20], 100)}
@@ -27,6 +27,40 @@ def run(run_id, races, linked, events=([110, 200, 300, 400, 500], 1000), scenari
 class ScenarioCalibrationTests(unittest.TestCase):
     def calibrate(self, runs, public_rows=()):
         return calibrate(runs, 5, {LINK}, REFERENCES, TURNS, REFERENCE, lambda r: r['raceBonus'], public_rows)
+
+    def test_card_rates_require_consistent_rows_at_distinct_training_counts_and_the_same_limit_break(self):
+        def sample(n, value, lb=4, conditions=()):
+            return dict(races=n, conditions=conditions, cards=[dict(id=10, lb=lb, stats=[value] * 5)])
+        rows = [sample(20, 56), sample(20, 56), sample(23, 60, 3)]
+        self.assertEqual(card_stat_rates(rows, 76), {})
+        rows.append(sample(21, 54, conditions=['Migraine (removed)']))
+        self.assertEqual(set(card_stat_rates(rows, 76)), {'10:4'})
+        self.assertEqual(card_stat_rates([*rows, sample(21, 45)], 76), {})
+
+    def test_linked_card_rates_predict_other_race_counts_without_using_the_held_out_conditions(self):
+        runs = [r for r in load_event_runs() if r['scenarioId'] == 5 and any(c['id'] == 30137 for c in r['cards'])]
+        turns = CARD_TURNS[5]
+        errors = []
+        for races in {r['races'] for r in runs}:
+            rates = card_stat_rates([r for r in runs if r['races'] != races], turns)
+            for r in runs:
+                if r['races'] == races:
+                    for c in r['cards']:
+                        key = f"{c['id']}:{c['lb']}"
+                        if key in rates:
+                            errors.extend(abs(int(rate * (turns - races)) - v) for rate, v in zip(rates[key], c['stats']))
+        self.assertGreaterEqual(len(errors), 500)
+        self.assertLess(sum(errors) / len(errors), 0.5)
+        self.assertLessEqual(max(errors), 4)
+
+    def test_story_choice_and_won_races_contribute_separately(self):
+        event = dict(kind='secret', choices=[dict(outcomes=[[dict(t='5s', v='+10')]])],
+                     conditions=[dict(type='win_all', races=[dict(raceId=1, year=2), dict(raceId=2)])])
+        character = dict(events=[event])
+        self.assertEqual(trainee_event_stats(character), [0] * 5)
+        self.assertEqual(trainee_event_stats(character, {(1, 3), (2, None)}), [0] * 5)
+        self.assertEqual(trainee_event_stats(character, {(1, 2), (2, None)}), [10] * 5)
+        self.assertEqual(trainee_event_stats(dict(events=[dict(event, conditions=[])]), set()), [0] * 5)
 
     def test_recovers_the_multipliers_the_runs_were_built_from(self):
         runs = [run('a', 28, True), run('b', 8, True), run('c', 28, False, ([220, 0, 0, 0, 0], 3000)), run('other', 28, True, scenario=3)]
@@ -94,7 +128,7 @@ class ScenarioCalibrationTests(unittest.TestCase):
         line = lambda races, trainee: [800 - 10 * races, 200, 400 + own[trainee][2], 250, 300]
         runs = [dict(id=f'{trainee}-{focus}{races}', scenarioId=5, races=races, focus=focus, stats=line(races, trainee), real=True, traineeCardId=trainee)
                 for trainee, focus, races in [(1, 'balanced', 9), (2, 'balanced', 28), (2, 'balanced', 21), (1, 'sprint', 12), (2, 'sprint', 21)]]
-        fit = fit_event_stats(runs, 5, own)
+        fit = fit_event_stats(runs, 5, own, ('power',))
         self.assertEqual(fit['trainee']['stats'], ['power'])
         self.assertEqual(fit['trainee']['events'], {'1': [0, 0, 100, 0, 0], '2': [0, 0, 20, 0, 0]})
         for got, want in zip(fit['trainee']['withoutTrainee'], [0, 0, (2 * 100 + 3 * 20) / 5, 0, 0]):
@@ -113,7 +147,7 @@ class ScenarioCalibrationTests(unittest.TestCase):
             dict(kind='outing', choices=[dict(outcomes=[[dict(t='gu', v='+10')]])]),
             dict(kind='secret', choices=[dict(outcomes=[[dict(t='gu', v='+20')]])]),
             dict(kind='story', choices=[])])
-        self.assertEqual(trainee_event_stats(character), [2.5 + 12.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5])
+        self.assertEqual(trainee_event_stats(character), [2.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5])
 
     def test_the_trainees_own_power_predicts_the_trainees_runs_left_out_of_the_fit(self):
         characters = {c['cardId']: c for c in json.loads((ROOT / 'data/characters.json').read_text())}
@@ -126,7 +160,7 @@ class ScenarioCalibrationTests(unittest.TestCase):
             offset = own[trainee][2] if with_events else fit['trainee']['withoutTrainee'][2]
             level = lambda r: 0 if r['real'] else fit['calibrationLevel'][2]
             return [fit['intercept'][2] + fit['perRace'][2] * min(max(r['races'], fit['races'][0]), fit['races'][1]) + fit['focus'][r['focus']][2]
-                    + offset + level(r) - r['stats'][2] for r in runs if r['traineeCardId'] == trainee]
+                    + offset + (r['raceStats'][2] if with_events else 0) + level(r) - r['stats'][2] for r in runs if r['traineeCardId'] == trainee]
 
         rms = lambda errors: (sum(e * e for e in errors) / len(errors)) ** 0.5
         pooled = lambda with_events: rms([e for trainee in own for e in power_errors(trainee, with_events)])

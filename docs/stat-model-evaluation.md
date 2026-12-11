@@ -209,11 +209,16 @@ logged runs whose deck, agenda and trainee are known: `analysis/scenario_calibra
 the result to `scenarios` in `data/stat-model.json`. The evidence and the per-run tables are in
 [independent training across scenarios](umamusume/refs/independent-training-scenarios.md).
 
-A card row counts only when the card has a reference row at the limit break it was run at.
-
-- Card stats are one factor on the reference rows, averaged over the runs that carried the
-  scenario's linked card after dividing out the race scaling. The race scaling itself stays the
-  fitted one: the runs at 9, 18 and 28 races follow it within 1%.
+- Grandmasters uses the [observed turn pattern](umamusume/refs/independent-training-scenarios.md#grandmasters-training-turns-and-trainee-events)
+  for card stats. For a logged gain `v` over `n` training turns, a rate rounded down after
+  multiplication lies in `[v/n, (v+1)/n)`. Intersect these intervals separately for each stat of
+  a card at a given limit break in linked decks. Use the midpoint only if all five intersections
+  exist and at least two different turn counts contributed. Eleven card and limit-break pairs
+  qualify. The forecast assumes no turns lost to conditions. An override changes the slope while
+  preserving the 28-race reference. Skill points and hints retain their separate estimates.
+- Other cards use the linked card's own rows or a common multiplier on Our Grand Concert
+  references. Only exact limit-break matches enter the multiplier, averaged over linked
+  calibration decks after dividing out the Grandmasters race scaling.
 - Card skill points do not follow the race scaling, so they are a table by logged race count,
   interpolated between measured counts.
 - A deck without the linked card keeps a measured share of every card's stats and skill points,
@@ -222,8 +227,8 @@ A card row counts only when the card has a reference row at the limit break it w
 - The Events stats are fitted per stat on every logged run of the scenario, the
   [real runs](umamusume/grandmasters-real-runs.json) included (`fit_event_stats` in
   `analysis/scenario_calibration.py`): a straight line in the logged race count, plus an offset
-  for each training focus at least two runs used, plus the power the trainee's own story and
-  choice events give, at a coefficient of one ([the Events row](#the-events-row)). The calibration
+  for each training focus at least two runs used, plus the trainee's story rewards, choice-event
+  power and projected rewards for winning a required set of races ([the Events row](#the-events-row)). The calibration
   and 53-race runs, with Oguri Cap and other decks, carry a level of their own, and the prediction
   is at the real runs' level. So they inform the change with race count, which they cover from 9
   to 53 races, and the focus offsets come from the real runs, where one setup was run under both
@@ -281,23 +286,54 @@ give 0.67 for stats and 0.68 for skill points, against the share's 0.69. If the 
 understates cards at 43 races, the share is a few percent too high; one card cannot settle that.
 
 `tests/calibration.test.ts` replays every recorded run through `planRun` and compares card rows,
-skill points, career rewards, final stats and fans with the log. The Grandmasters runs are the
-ones the calibration is fitted on, so that comparison guards against regressions; it is not an
-accuracy estimate for a new deck or trainee. The same holds for the real runs' Events rows, which
-the career stats are fitted on; their errors with each run, setup or trainee left out of the fit
-are in [the Events row](#the-events-row). The calibration runs' Events rows and final stats are compared
+skill points, career rewards, final stats and fans with the log. These comparisons check the fitted records for regressions.
+The [held-out comparisons](#rating-checks-with-runs-held-out) estimate accuracy on other setups.
+The calibration runs' Events rows and final stats are compared
 after taking out their own level, since the page predicts at the real runs' level. The Our Grand
 Concert run is not used in any fit.
+
+### Rating checks with runs held out
+
+`tests/calibration.test.ts` uses `analysis/held_out_runs.py` to exclude one group at a time from
+the card rates and Events fit. It excludes the same runs from the purchase correction and replays
+the planner with the recorded agenda, blue sparks and prioritized skills, leaving white lineage
+blank. The calibration decks and workbook stay fixed. Run 9 contributes no purchase result.
+The 16 other runs each count once per comparison. Both versions of Kitasan Black belong to one
+character. Deck groups use card IDs regardless of limit break.
+
+| Held out | Previous stat rating RMSE | Revised stat rating RMSE | Previous total rating RMSE | Revised total rating RMSE |
+| --- | ---: | ---: | ---: | ---: |
+| Setup | 344 | 246 | 495 | 410 |
+| Character | 382 | 238 | 537 | 401 |
+| Deck | 397 | 273 | 585 | 508 |
+
+The comparison uses the same purchase correction on both sides. The previous fit (`c2beaed`)
+used the common card scaling and only the trainee's own power. Changing just the card estimates
+gave 472 points of total rating error by setup. The Events change lowered that to 410. When
+each race count was withheld, the 530 card stat entries with qualifying rates missed by 0.31
+points on average in absolute value, at most 4. This check includes the 9, 18 and 28 race agendas.
+
+Fitting only on runs 1 to 12 and the calibration records, then predicting runs 13 to 17 together,
+reduced mean absolute rating error from 654 to 327 points. This replay used the recorded agendas
+and blank white lineage. The five runs still influenced which formulas were tested.
+
+Three characters and four decks
+give little evidence about unfamiliar setups. Eleven purchasing runs share the most common deck.
+With that deck excluded the purchase fit has only five runs at two race counts. Purchased rating
+error across the deck groups is 405 points, compared with 290 across setup groups. A correction
+for card SP by race count, bounded to the training range, improved total rating error by only
+one or two points. Adjustments for counts of speed or power cards failed to improve predictions
+consistently across groups.
 
 ### Real runs
 
 Seventeen runs by the user with trainees other than the calibration runs' Oguri Cap
 ([the record](umamusume/grandmasters-real-runs.json)): Seiun Sky at 4★, front runner, in ten of
 them, Kitasan Black in run 10, El Condor Pasa in run 12 and Kitasan Black [Crane's Ambition] in
-runs 13 to 17. Their Events stats are part of the
-Grandmasters career stats fit ([scenario calibration](#scenario-calibration)), so the refitted Events rows
-below are in-sample; [the Events row](#the-events-row) gives each run's error with that run, its
-setup or its trainee left out of the fit. Their purchased ratings inform the [skill calibration](#skill-purchases-and-rating). Runs 1 to 4 share a deck with two of the calibration deck's cards (Agnes Digital
+runs 13 to 17. Both card and Events rows inform the [scenario fit](#scenario-calibration).
+See [rating checks with runs held out](#rating-checks-with-runs-held-out) for the current comparison.
+The purchases inform the [skill calibration](#skill-purchases-and-rating).
+Runs 1 to 4 share a deck with two of the calibration deck's cards (Agnes Digital
 and Progenitors and Guides) and 25% Race Bonus.
 Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
 Run 7 repeated the first deck and agenda with Wisdom of the Sea as a second prioritized skill.
@@ -474,8 +510,8 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
   trainee it does not help; over the five trainees' runs it is 26 against 34.
 - Adding runs 13 and 14 to the career stats fit raised the Sprint row by about 18 stats in total,
   mostly stamina, guts and wit, and runs 16 and 17 raised it by 6 more, which puts run 7's Events
-  row 4.7% above its log; the test's mark for career stats is 5%, and the Crane deck's setups have
-  wider marks of their own.
+  row 4.7% above its log in that fit. The revised fit meets the same career stat limits for all
+  real runs, including the Crane decks.
 - The hint prices of what runs 14 and 15 bought add up to the 3,173 skill points run 14 spent
   exactly and to 2,930 of run 15's 2,937, with the evolved skills priced as the skills they evolve
   from: Introducing the Victor! from Taking the Lead and Leap Ahead to the Future from Escape Artist.
@@ -700,9 +736,23 @@ races for each focus, with the real runs' mean trainee term, the trainees' own e
 the calibration runs' level and any run left out. That is 23 runs: 8 Balanced (calibration runs 1,
 2, 3 and 5, the two 53-race runs, and real runs 4 and 8) and 15 Sprint (the other real runs). Each
 stat has four fitted numbers: the real runs' level, the change a race, the Sprint offset and the
-calibration runs' level. The rest of this section, its tables included, was measured on the fit
-before runs 13 to 17 joined it; [real runs](#real-runs) gives their errors, and how they moved the
-others'. Leaving one run out moves its own prediction by at most 31 in a stat, in
+calibration runs' level.
+
+The fit removes the listed stat rewards of story events, power from choice events, and the
+[bonuses for winning a set of races](umamusume/refs/independent-training-scenarios.md#grandmasters-training-turns-and-trainee-events)
+from the logged Events row before regression. It counts the first option and averages its
+outcomes and alternative reward amounts equally. For a secret event it requires exactly one
+`win_all` condition. Fitting uses recorded wins, excluding lost races. Prediction adds back
+the same rewards using the product of the required races' projected win probabilities. An
+unscheduled race gives zero. With no trainee selected the planner uses the mean contribution
+across real runs. The estimate assumes those events award the listed stats in independent
+training. Taking every choice reward on all five stats raised setup-held-out rating RMSE from
+410 to 426.
+
+#### Earlier power-only fit
+
+The following analysis and tables describe the power-only fit before runs 13 to 17 joined it.
+The [real runs](#real-runs) section covers the next five runs and their effect on that fit. Leaving one run out moves its own prediction by at most 31 in a stat, in
 runs 4 and 8, the only real Balanced runs: without one of them the other alone sets the Balanced
 level.
 

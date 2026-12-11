@@ -848,8 +848,8 @@ test('a goal note for part of the parent goal names how many parts it covers', (
   assert.ok(plan.deckResult.steps.some((s) => /chance of meeting \d of \d parent goal parts/.test(s)), plan.deckResult.steps.join('\n'));
 });
 
-test('a deck option the bounded search does not reach is still weighed by it', () => {
-  const scenario = { ...settings, scenarioId: GRANDMASTERS, focus: 'balanced' as const };
+test('a deck option outside the bounded search can win on preferred sparks within the goal tolerance', () => {
+  const scenario = { ...settings, scenarioId: GRANDMASTERS, focus: 'balanced' as const, goalTieTolerance: 0.03 };
   const input = { ...empty, traineeCardId: 100101, targets: preferredTargets(['Speed Eater', 'Final Push', 'Slipstream']) };
   const suggested = planRun(input, scenario, inventory, data, { search: false });
   const searched = planRun(input, scenario, inventory, data, { budget: 1 });

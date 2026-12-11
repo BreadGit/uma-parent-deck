@@ -1,4 +1,4 @@
-import type { AptKey, Character, Grade, Race } from '../types.ts';
+import type { AptKey, Character, Grade, Race, RaceRef } from '../types.ts';
 import { DISTANCE_PENALTY, FAN_PAYOUT_BY_PLACE, LOSS_PLACE_BY_WIN_CHANCE, RACE_WIN_BASE, SLOT_COUNT, SLOTS_PER_YEAR, STREAK_PENALTY, SURFACE_PENALTY } from './rules.ts';
 
 /** Race distance category by metres, the same bands the game uses for distance aptitude. */
@@ -163,6 +163,8 @@ export function buildSchedule(races: Race[], apt: Aptitudes, threshold: number, 
  */
 export type RaceWins = Map<string, number>;
 export const raceWinKey = (raceId: number, year?: number) => year != null ? `${raceId}|${year}` : String(raceId);
+export const winAllChance = (races: RaceRef[], wins: RaceWins) =>
+  races.reduce((p, r) => p * (wins.get(raceWinKey(r.raceId, r.year)) ?? 0), 1);
 export function raceWinChances(sched: ScheduledRace[]): RaceWins {
   const out: RaceWins = new Map();
   for (const s of sched) {

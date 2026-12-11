@@ -250,6 +250,12 @@ test('model coefficients, reference conditions and observed provenance are usabl
   }
   assert.deepEqual(Object.keys(m.eventSp).sort(), Object.keys(m.eventBase).sort(), 'event stats and SP are measured at the same race counts');
   for (const [id, scenario] of Object.entries(m.scenarios ?? {})) {
+    assert.ok(Number.isInteger(scenario.cardTurns) && scenario.cardTurns > m.races.reference);
+    for (const [key, rates] of Object.entries(scenario.cardStatRates)) {
+      const [id, lb] = key.split(':').map(Number);
+      assert.ok(data.cardById.has(id!) && Number.isInteger(lb) && lb! >= 0 && lb! <= 4, key);
+      assert.ok(rates.length === STATS.length && rates.every((v) => isNum(v) && v >= 0), key);
+    }
     const fit = scenario.eventStats;
     assert.ok(Number.isInteger(fit.races[0]) && fit.races[0] < fit.races[1], `scenario ${id} career stats race range`);
     for (const values of [fit.intercept, fit.perRace, fit.calibrationLevel, ...Object.values(fit.focus)]) assert.ok(values.length === STATS.length && values.every(isNum), `scenario ${id} career stats fit`);
