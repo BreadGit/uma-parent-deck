@@ -119,7 +119,7 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   const rewardHints = Object.values(GRANDMASTERS_REWARD_SKILLS).map(name);
   const prioritized = new Map(realRuns.runs.map((run) => [run.id, realSetup(run.setupId).prioritizedSkills]));
   const logs = [...grandmasters, ...fanRuns.runs, ...realRuns.runs].map((run) => ({ id: run.id, cardIds: run.cards.map((c) => c.id), hints: new Map(run.hints.event.map(([skill, level]) => [skill, level])) }));
-  assert.equal(logs.length, 20);
+  assert.equal(logs.length, 21);
   const chosen = logs.map((run) => {
     const goddess = goddesses.find((g) => prioritized.get(run.id)?.includes(g.gold)) ?? goddesses[0]!;
     assert.deepEqual([run.hints.get(goddess.gold), run.hints.get(goddess.white)], [3, 1], `${run.id}: ${goddess.gold} and ${goddess.white}`);
@@ -130,7 +130,7 @@ test('every logged Grandmasters run shows the scenario hints the model gives, an
   assert.deepEqual([...new Set(chosen)], ['Wisdom of the Sun', 'Wisdom of the Sea']);
 
   const withGroupCard = logs.flatMap((run) => run.cardIds.map((id) => must(data.cardById.get(id))).filter((card) => card.type === 'group').map((card) => ({ run, card })));
-  assert.equal(withGroupCard.length, 17);
+  assert.equal(withGroupCard.length, 18);
   for (const { run, card } of withGroupCard) {
     const outingHints = card.recreationEvents.flatMap((event) => event.choices.flatMap((choice) => choice.outcomes.flat())).flatMap((reward) => reward.t === 'sk' && typeof reward.d === 'number' ? [name(reward.d)] : []);
     assert.ok(outingHints.length >= 7, `${card.name} has outing hints`);
@@ -361,7 +361,7 @@ test('a run without Fast Learner could afford the skills it bought at their hint
     return forms.map((form) => hintPrice(must(form.cost), levelFor(learnLevels(run), form, target)));
   }));
   const priced = realRuns.runs.filter((run) => run.skillsBought !== false && !run.conditions.includes('Fast Learner')).map((run) => [run.id, spent(run), run.skillPoints] as const);
-  assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843], ['real-run-5', 2920, 2964], ['real-run-6', 2924, 2966], ['real-run-7', 2957, 2971], ['real-run-8', 2849, 2898], ['real-run-10', 2867, 2890], ['real-run-11', 2747, 2748], ['real-run-12', 3049, 3080], ['real-run-14', 3173, 3191]]);
+  assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843], ['real-run-5', 2920, 2964], ['real-run-6', 2924, 2966], ['real-run-7', 2957, 2971], ['real-run-8', 2849, 2898], ['real-run-10', 2867, 2890], ['real-run-11', 2747, 2748], ['real-run-12', 3049, 3080], ['real-run-14', 3173, 3191], ['real-run-15', 2930, 2937]]);
   const withLearnScreen = realRuns.runs.filter((run) => run.skillPointsLeft !== undefined && !run.conditions.includes('Fast Learner'));
   assert.deepEqual(withLearnScreen.map((run) => run.id), ['real-run-1', 'real-run-5', 'real-run-6', 'real-run-7', 'real-run-10', 'real-run-11', 'real-run-12', 'real-run-14']);
   for (const run of withLearnScreen) assert.equal(spent(run), run.skillPoints - must(run.skillPointsLeft), `${run.id}: the hint prices add up to the skill points spent`);
