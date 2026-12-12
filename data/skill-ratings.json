@@ -4,7 +4,7 @@
  "license": "CC BY-SA 4.0",
  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
  "value": "skill_data.grade_value from the game database, as umamusu.wiki publishes it",
- "fetchedAt": "2026-12-06T22:13:50.576Z",
+ "fetchedAt": "2026-12-12T12:17:10.651Z",
  "ratings": {
   "10071": {
    "base": 240,
