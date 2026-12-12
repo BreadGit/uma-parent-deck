@@ -1,52 +1,37 @@
-# Comparing decks and estimating affordable parent goals
+# Recommending one deck for the Parent goal
 
-The question for a deck swap is whether it helps the parent you want, what you give up and
-whether the answer holds under plausible changes in spending. Start with the existing estimates.
-A useful comparison does not have to wait for a new rating model.
+The user enters a trainee and inventory and gets one Suggested deck they can use. They can
+refine the goal, add or remove skills and change priorities from the existing controls.
+The planner evaluates alternatives internally. Keep the current pin, ignore and borrowing
+controls for users who want them. No deck comparison screen, reference deck or new inputs
+are needed.
 
-## Proposed delivery order
+## Delivery order
 
-| Step | Deliverable | When to move on |
-| --- | --- | --- |
-| 1 | Matched comparisons in the rating replay | Both decks are scored by the same held-out fit and repeated runs have the right weight. |
-| 2 | Compare decks using the current planner | Each side agrees with planning that deck alone and comparison leaves the active plan intact. |
-| 3 | Replay purchases for a fixed deck offline | Costs reconcile with the logs and the evaluator passes exact small cases. |
-| 4 | Calculate affordable Parent goal chances and test sensitivity | The same purchases explain affordability, rating and spark odds. Differences due to assumptions are distinguishable from simulation noise. |
-| 5 | Evaluate finalists with the new model | Search quality, accuracy and performance checks pass before recommendations change. |
+1. Add checks for how well the planner ranks alternatives using the existing runs. These
+   checks are for development only.
+2. Replay purchases offline for a fixed deck. Check which skills are bought and how much
+   SP remains before judging the resulting rating.
+3. Use those same purchases to estimate Parent goal success. Check whether different
+   plausible purchases change which deck wins and whether repeated calculations agree.
+4. Once validated, use affordability in both deck selection and the displayed Parent goal
+   odds. Until then keep the current recommendations and estimates together.
 
-Steps 1 and 2 can ship independently. Steps 3 and 4 share one model. If step 5 fails,
-ship only the comparison and diagnostics with the current search.
+## What the user sees
 
-## Proposed experience
-
-These are design recommendations pending confirmation. The main choices are whether to
-compare one reference or several alternatives, whether sensitivity should affect selection,
-how to spend limited SP and whether affordability should change the headline estimate.
-
-Use one reference deck and the current Suggested deck. Keep the reference for the current
-tab, with the card IDs, limit breaks and borrowed slot. Recalculate both with the current
-trainee, agenda, focus, legacy, goal, priorities and settings. A saved plan comparison would
-answer a different question when several inputs change together.
-
-- Show changed cards, Parent goal chance and any existing range, Required availability,
-  Preferred score, SS or better, expected rating with spread and SP. Express probability
-  differences in percentage points. Explain which target, event choice or purchase changed.
-  A higher rating alone does not establish a better parent.
-- Use [fixed selections](../src/model/run.ts) with search disabled. Changing the reference
-  must not pin cards, change the user's inventory, launch a second search or change a
-  [share code](sharing.md). Check reference eligibility separately from search pins and
-  ignores so you can still compare a card you just replaced. Flag the conflict. If the deck
-  can no longer be evaluated, retain the selection and explain why. Never substitute another
-  deck silently.
-- Compare the lists each deck would actually show. Respect the difference between search,
-  which excludes user-added extras, and the display, where extras can change event choices.
-  Distinguish unavailable targets from targets that were available but could not be bought.
-  Keep the existing full-price cost as a conservative planning check.
-- Preserve the [Parent goal ordering](../src/model/goal-objective.ts). Test the leading
-  alternatives using the same inputs under lower and higher SP and less or more favorable
-  hint outcomes. Derive perturbations from training-fold errors or label them as hypothetical.
-  Hold the deck fixed. Explain which assumption changes the winner and retain the original
-  suggestion. Scenario counts do not measure confidence in the winner.
+- Keep Target coverage and the chance that all Required skills are available. A skill can
+  be available yet go unbought. Keep the full-price cost as a conservative planning check.
+- Calculate Parent goal odds from the forms actually bought in each modeled outcome. If the
+  deck makes two Required families available together but the run can afford only one, that
+  outcome contributes to availability and contributes zero to the complete goal.
+- Preserve the [existing selection rules](../src/model/goal-objective.ts) for close results.
+  Use the Required goal first, Preferred sparks within the user's tolerance and the existing
+  tie-breaks to return one deck. Test sensitivity internally. A close result never requires
+  the user to pick between cards.
+- Recalculate after the user edits skills. Respect the [Prioritized skills list](GLOSSARY.md)
+  when resolving event choices. User-added extras stay outside deck search. Recalculate
+  the displayed estimates with the extras the user will actually enter. Preserve the
+  existing edit and confirmation rules.
 
 ## Measure decisions before changing predictions
 
@@ -60,7 +45,7 @@ forecast checks, including CRPS for the full rating distribution, error of plan 
 individual misses and sensitivity to dropping one setup. Compare the candidate directly with
 the starting model as well as keeping the older fixed regression benchmark.
 
-For deck comparisons, resolve inherited setups with [realSetup](../tests/helpers.ts). Match
+For the internal replay, resolve inherited setups with [realSetup](../tests/helpers.ts). Match
 trainee and variant, stars, scenario, running style, agenda, parents, focus and event priorities.
 Change only the deck, including limit breaks. Predict the whole group with one fit that excluded
 the character. This keeps both decks out of the training data used for the comparison.
@@ -73,7 +58,7 @@ The three Kitasan comparisons share runs. They cannot establish a general deck w
 
 - Report predicted and observed rating differences, absolute error in the difference and
   direction agreement. Count ties separately. A small predicted advantage can get the order
-  right while missing most of the difference. For example, the character-held-out replay
+  right while missing most of the difference. For example, holding Kitasan Black out of the fit
   at `bf11f56` put runs 13–14 about 16 points above 15. Their recorded mean was 678 points
   higher. One run on the second deck cannot tell us the true gap.
 - Measure rating regret once per group as the highest observed mean minus the observed mean
@@ -92,7 +77,7 @@ Keep sparse comparisons descriptive. Do not tune the model to the four recorded 
 ## Model what a run can buy
 
 Build a pure evaluator alongside the current [skill spending estimate](stat-model-evaluation.md#skill-purchases-and-rating).
-Start with a fixed legal deck, no search and no saved-state changes. Give it the same planned
+Start with one legal deck, with search disabled and no saved-state changes. Give it the same planned
 inputs as [planRun](../src/model/run.ts). No new game runs, screenshots or lineage fields are
 needed. Keep recorded results out of the forecast path.
 
@@ -126,23 +111,46 @@ not a complete history of what the player intended to buy. Test spending decisio
 examples as well as logged outcomes. Keep unusual conditions separate where the data cannot
 support a rate.
 
-### Proposed spending rule
+### Model how players choose skills
 
-The [Prioritized skills list](GLOSSARY.md) steers events. It does not specify a shopping
-order. For the first experiment, buy the cheapest eligible form of each obtainable Required
-family before upgrades. If the budget cannot cover all, maximize the number covered and use
-the existing subset rules to resolve alternatives. Do not count a successful subset as a
-complete goal. Use the remaining budget to weigh upgrades and Preferred families against
-the rank gained by other purchases. Compare the expected Parent goal chance first, then
-the existing Preferred score within the tie tolerance, then rating for equivalent purchases.
-A purchase decision can use the final stats, prices and skills visible at purchase time.
-It must never use the result of a later spark roll.
+Use the [purchase preferences](../AGENTS.md#product-principles) to model the player's choices.
+Separate event priorities, purchase choices and the resulting rating. The event list affects
+which skills and discounts appear. The purchasing model uses the visible offers, prices,
+remaining SP and player goals. Only after the choices are made should the planner apply
+[skill rating values](../src/model/rank.ts). Neither those values nor the eventual spark
+roll may decide what gets bought.
 
-For small fixtures enumerate affordable baskets as a reference. For realistic lists, start
-from the cheapest qualifying basket and compare one upgrade or substitution at a time.
-Prune dominated choices within a family only when cost, rating and goal contribution all
-justify it. Check the loss against enumeration before using the shortcut for suggestions.
-A rank-first policy is a useful sensitivity test when it sacrifices a preferred purchase.
+- Favor gold skills. Include the cost of any missing prerequisites when deciding whether
+  a gold skill fits. Skip unaffordable upgrades and consider the lower form separately.
+- Among generally useful skills, start with straightaway and corner families. Use stable
+  family IDs and applicability to the planned run. Treat these as examples of a preference,
+  not an exhaustive definition of useful skills. Avoid tuning an individual skill's weight
+  to match a logged purchase.
+- Treat an unspent balance as a possible outcome. Never credit hypothetical purchases at
+  a reference rate in the simulated results. Keep the existing best-case spending calculation
+  as a benchmark.
+
+Before fixing an order for a tight budget, test two decisions separately. Does the player
+set aside SP for a Required family before an unrelated gold purchase? After gold purchases,
+how often does a Preferred target take precedence over another useful skill? Keep these
+choices separate from how the planner ranks decks. Use controlled examples where the
+decisions produce different purchases.
+
+### Check buying behavior independently of rating
+
+At `bf11f56`, all 16 runs with purchases include a gold skill and a straightaway or corner
+skill. Ten report SP left. The recorded final lists establish what was bought. They do not
+reveal the order of purchases or every alternative the player considered.
+
+Check gold counts, purchased families, upgrades, SP spent and SP left where recorded, as
+well as rating. Map evolved skills back to their purchase prerequisites for pricing. Count
+each family once. A missing list of declined skills is missing evidence. A skill that was
+never offered tells us nothing about willingness to buy it.
+
+Test two equally priced, eligible skills where the preferred choice gives fewer rating
+points. Changing only the hidden rating values must leave the purchases unchanged and
+update the predicted rating. Also check an expensive gold upgrade, a heavily discounted
+white skill, a target with no affordable form and a budget too small for any purchase.
 
 ## Keep search responsive
 
@@ -164,7 +172,6 @@ A rank-first policy is a useful sensitivity test when it sacrifices a preferred 
   invalidate outstanding work. Keep search results keyed by [planningKey](../src/recommendation.ts)
   and build version. Display calculations also need the actual selection and any extra skills
   excluded from that search key. Never persist simulations or reuse a stale result in a dialog.
-  Preserve the existing edit and confirmation rules for Prioritized skills.
 
 Measure the current and candidate versions on the same hardware with the same fixtures, one
 job at a time. Include a fixed deck, a small exhaustive pool, a normal inventory, a large goal
@@ -172,16 +179,15 @@ with interacting sources, and the [search quality cases](../tests/search-quality
 Record time to the first estimate, final answer, number of detailed evaluations and peak memory.
 Use low CPU priority and a memory ceiling below 1 GB. Proposed limits are no new simulation
 on the main thread and at most 20% additional median search time on the normal cases. If a
-limit is missed, keep detailed evaluation on demand until profiling identifies a cheaper path.
+limit is missed, keep detailed evaluation offline and profile the slow cases before rollout.
 
 ### From a fixed deck to recommendations
 
-Keep the existing immediate result while the worker runs. First compare the current winner
-with the reference on demand. Then test the detailed scorer offline on the best few distinct
-finalists from [deck search](../src/model/goal-deck.ts), including the existing winner, a
-strong Required alternative and a cheaper way to cover the targets. Deduplicate with
-`goalDeckKey`. Reconsider competing event orders for each finalist. Return the same list
-choice and score to the display when there are no added extras.
+Keep the existing immediate result while the worker runs. Test the detailed scorer offline
+on a small set of distinct finalists from [deck search](../src/model/goal-deck.ts). Include
+the current winner, a strong Required alternative and a cheaper way to cover the targets.
+Deduplicate with `goalDeckKey`. Reconsider competing event orders for each finalist. Return
+the same list choice and score to the display when there are no added extras.
 
 A deck discarded in screening cannot win later. Compare the shortlist against all legal
 decks in small inventories and an expanded shortlist on the existing large fixtures.
@@ -190,15 +196,14 @@ For close cases, check the set that qualifies under the existing tie rules. Doub
 count and check whether the winning deck or the displayed odds change at display precision.
 If good inexpensive decks disappear early, use a cheap affordability bound in screening
 before increasing the number of detailed evaluations. Retain rare or uncertain cases.
-Do not claim exhaustive scoring when only the first pass covered every deck. If one contender has unresolved
-odds, avoid comparing its old score against another deck's budget-adjusted score. Use the
-same model for all contenders and explain any fallback.
+Only claim exhaustive scoring when every legal deck received the detailed evaluation.
+If a finalist has unresolved odds, use the same fallback model for all finalists and the
+display. Explain how this limits the estimate for the suggested deck.
 
-Switch Parent goal odds and the search objective together only after validation. Keep the
-existing [goal selection and fallback rules](../src/model/goal-objective.ts), and change
-their inputs to account for which skills can be bought. Keep manual focus selection and
-the user's tie tolerance. An assumption that changes the winner should be visible without
-silently changing those preferences.
+Vary SP and hint outcomes within ranges supported by the training folds. Keep both the
+deck and the user's choices fixed when testing an assumption. Record which changes reverse
+the order of the finalists. If the winner changes when only sample precision changes, refine
+those finalists before applying the existing tie rules. Keep this diagnostic internal.
 
 ## What must pass before rollout
 
@@ -212,13 +217,15 @@ silently changing those preferences.
    change to the rating model, require lower setup CRPS, a gain after dropping the most
    favorable setup and no whole-point regression on unseen characters, decks or the error
    of plan means. Inspect bias and individual misses. If gains are marginal or depend on one
-   group, keep the current rating model. A correct budget check can still be useful without
-   a better rating forecast.
+   group, keep the current rating model and investigate the discrepancy offline. Do not
+   mix a simulated purchasing decision for Parent goal with an incompatible rank estimate.
 3. **Search and display.** Extend [repeatability](../tests/search-repeatability.test.ts),
    [recommendation caching](../tests/recommendation.test.ts) and [worker checks](../tests/browser-search.mjs).
    Check reordered cards, undo, rapid edits, stale replies, inventory changes, failed workers
    and rejection of a saved recommendation from an older build. The same deck with the same list
-   should produce the same result across the worker, preview and saved plan.
+   should produce the same result across the worker, preview and saved plan. Test a change
+   in skill priority that changes the winning deck. The planner must select one legal deck
+   without asking the user to choose between alternatives.
 4. **Coverage.** Use Grandmasters at 9, 18 and 28 logged races. Check Our Grand Concert
    separately and keep Grandmasters-only fits out of it. Include the existing goal templates
    and a budget-constrained example. Follow the [project checks](../AGENTS.md#working-rules-for-this-repo)

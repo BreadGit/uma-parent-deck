@@ -48,6 +48,16 @@ code simpler.
 This tool prioritizes useful estimates and convenient data entry. Support partial input where the
 model can produce a meaningful result, and make consequential assumptions or limitations clear.
 
+Recommend one usable deck from the trainee, inventory and goal. The planner weighs alternatives
+internally. Let the user refine the result through the existing settings and skill list without
+asking them to compare decks or resolve close calls. Preserve manual card controls.
+
+Model skill purchases using choices the player can make on the Learn screen. Favor gold skills
+for white sparks, then generally useful skills such as straightaway and corner skills. Calculate
+rating from those purchases without assuming the player can optimize hidden rating values.
+Once validated, use affordability in both Parent goal odds and deck selection. Keep skill
+availability separate from what the run can afford.
+
 Estimates should hold across the race counts a parent run can have, because agendas differ widely
 between runs. Measure or check a change to the stat, skill point or fan model at low, typical and
 high G1 counts, for example 9, 18 and 28 logged races. Agendas of G2 and G3 races are outside what
