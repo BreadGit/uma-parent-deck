@@ -37,6 +37,13 @@ const SORT_KEYS: Record<string, (x: CardScore) => number> = {
   stats: (x) => x.statPower, sp: (x) => x.sp,
   speed: (x) => x.stats[0]!, stamina: (x) => x.stats[1]!, power: (x) => x.stats[2]!, guts: (x) => x.stats[3]!, wit: (x) => x.stats[4]!,
 };
+const activeSortKey = (key: string) => Object.hasOwn(SORT_KEYS, key) ? key : 'score';
+function selectSort(key: string) {
+  update(({ ui }) => {
+    ui.sortDirection = activeSortKey(ui.sortKey) === key && ui.sortDirection === 'descending' ? 'ascending' : 'descending';
+    ui.sortKey = key;
+  });
+}
 const sortLabel = (key: string) => key === 'score' ? 'Target spark chances' : key === 'stats' ? 'Total' : key === 'sp' ? 'SP' : key;
 const SHOWN_TARGETS = 4;
 const targetLabel = (x: TargetSparkChance) => `${x.target.name}${x.role === 'required' ? ` ${x.stars}★+` : ''}`;
@@ -76,14 +83,18 @@ function row(c: RunPlan, x: CardScore, chances: TargetSparkChance[]) {
 }
 
 export function renderRanking(c: RunPlan) {
-  const fn = SORT_KEYS[store.ui.sortKey];
-  const sortKey = fn ? store.ui.sortKey : 'score';
+  const sortKey = activeSortKey(store.ui.sortKey);
+  const fn = SORT_KEYS[sortKey];
+  const { sortDirection } = store.ui;
+  const ascending = sortDirection === 'ascending';
   const chances = new Map(c.ranking.map((x) => [x.card.id, cardTargetChances(x, store.run.targets, c.ctx)]));
   const focusMul = cardFocusMultipliers(store.settings.focus, data.model, store.settings.scenarioId);
-  const { rows, fixedCount } = rankingRows(c.ranking.filter((x) => store.ui.showUnowned || !c.unowned.has(x.card.id)), store.run.pinnedIds, deckOrder(c), (a, b) =>
-    fn ? fn(b) - fn(a) : compareTargetChances(chances.get(a.card.id)!, chances.get(b.card.id)!));
-  // A native button makes each header sortable from the keyboard; the info tip stays beside it, outside the button.
-  const th = (k: string, help?: string, cls = 'num') => html`<th class=${cls} aria-sort=${sortKey === k ? 'descending' : 'none'}><button type="button" class="sort-button" data-sort="${k}" @click=${() => update((s) => { s.ui.sortKey = k; })}>${sortLabel(k)}${sortKey === k ? html`<span aria-hidden="true"> ▾</span>` : nothing}</button>${help ? tip(help) : nothing}</th>`;
+  const compare = (a: CardScore, b: CardScore) => fn ? fn(b) - fn(a) : compareTargetChances(chances.get(a.card.id)!, chances.get(b.card.id)!);
+  const { rows, fixedCount } = rankingRows(c.ranking.filter((x) => store.ui.showUnowned || !c.unowned.has(x.card.id)), store.run.pinnedIds, deckOrder(c),
+    (a, b) => ascending ? compare(b, a) : compare(a, b));
+  const th = (k: string, help?: string, cls = 'num') => html`<th class=${cls} aria-sort=${sortKey === k ? sortDirection : 'none'}>
+    <button type="button" class="sort-button" data-sort=${k} @click=${() => selectSort(k)}>${sortLabel(k)}${sortKey === k ? html`<span aria-hidden="true"> ${ascending ? '▴' : '▾'}</span>` : nothing}</button>${help ? tip(help) : nothing}
+  </th>`;
   const alone = `Each card is estimated on its own, as if the scenario's linked card is in the deck.`;
   const totalTip = `What the card adds to the final stats at ${c.ctx.races} races${focusMul
     ? ` under the ${store.settings.focus} focus: each stat column carries that focus's multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}) and Total is their sum.`
@@ -95,11 +106,11 @@ export function renderRanking(c: RunPlan) {
   const hint = fixedCount ? 'pins and deck first' : 'click a header to sort';
   const subtitle = fixedCount === rows.length ? count : `${count} · ${hint}`;
   const divider = html`<tr data-ranking-divider><td colspan=${7 + STATS.length} class="ranking-divider">
-    <span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <span><svg class=${ascending ? 'ascending' : nothing} width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M2 3h7M2 7h5M2 11h3M12 3v10m-3-3 3 3 3-3"/>
     </svg>Sorted by <b>${sortLabel(sortKey)}</b></span>
   </td></tr>`;
-  return panel({ title: TITLE.ranking, kind: 'result', subtitle, tip: 'Every Global support card scored against your targets. Set the limit break of the cards you own here (or mark them not owned); the deck and the predictions follow. Pinned cards and the suggested deck stay on top whatever the sort; each row\'s buttons pin the card or ignore it for this run.', actions, cls: 'panel-live' }, html`
+  return panel({ title: TITLE.ranking, kind: 'result', subtitle, tip: 'Every Global support card scored against your targets. Set the limit break of the cards you own here (or mark them not owned); the deck and the predictions follow. Select a header to sort highest first. Select it again to reverse the order. Pinned cards and the suggested deck stay on top. Use the buttons in each row to pin or ignore a card for this run.', actions, cls: 'panel-live' }, html`
     <div class="scroll"><table class="ranking-table"><thead><tr><th></th><th>Card</th><th>LB</th>${th('score', TARGET_TIP, '')}${STATS.map((s) => th(s))}${th('stats', totalTip)}${th('sp', spTip)}<th>${LABEL.basisColumn}${tip(basisColumnTip)}</th></tr></thead><tbody>
       ${repeat(rows, (x) => x.card.id, (x, i) => html`
         ${i > 0 && i === fixedCount ? divider : nothing}

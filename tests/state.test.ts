@@ -48,7 +48,7 @@ test('nothing saved, or garbage in every slot, gives the defaults: Grandmasters 
   assert.equal(data.cardById.get(s.run.pinnedIds[0]!)?.charName, 'Progenitors and Guides');
   assert.deepEqual(s.settings, DEFAULT_SETTINGS);
   assert.deepEqual(s.inventory, {});
-  assert.deepEqual(s.ui, { sortKey: 'score', theme: 'system', showUnowned: true, inputsHidden: false });
+  assert.deepEqual(s.ui, { sortKey: 'score', sortDirection: 'descending', theme: 'system', showUnowned: true, inputsHidden: false });
   assert.deepEqual(migrate({ current: 'nope', state: 42, settings: [1], inventory: 'x', theme: 'neon' }, data), s);
 });
 
@@ -151,9 +151,18 @@ test('legacy settings blobs: version bumps apply and invalid values are dropped'
 
 test('the current shape round-trips and wins over legacy keys', () => {
   const cur = migrate({}, data);
-  cur.run.targets = [{ id: 201601, role: 'preferred', stars: 2, priority: 0 }]; cur.settings.winThreshold = 0.6; cur.inventory = { '30028': 2, '30052': null }; cur.ui = { sortKey: 'sp', theme: 'dark', showUnowned: false, inputsHidden: true };
+  cur.run.targets = [{ id: 201601, role: 'preferred', stars: 2, priority: 0 }]; cur.settings.winThreshold = 0.6; cur.inventory = { '30028': 2, '30052': null }; cur.ui = { sortKey: 'sp', sortDirection: 'ascending', theme: 'dark', showUnowned: false, inputsHidden: true };
   const back = migrate({ current: JSON.parse(JSON.stringify(cur)), state: { targets: [999] }, settings: { winThreshold: 0.1 }, inventory: { '1': 1 }, theme: 'light' }, data);
   assert.deepEqual(back, cur);
+});
+
+test('old saves and invalid sort directions keep the selected column highest first', () => {
+  for (const sortDirection of [undefined, 'up', true, null]) {
+    const { ui } = migrate({ current: { version: STATE_VERSION, ui: { sortKey: 'stats', sortDirection } } }, data);
+    assert.equal(ui.sortKey, 'stats');
+    assert.equal(ui.sortDirection, 'descending');
+  }
+  assert.equal(migrate({ state: { sortKey: 'stats' } }, data).ui.sortDirection, 'descending');
 });
 
 test('ranking visibility moves from saved settings to UI state without losing the saved choice', () => {

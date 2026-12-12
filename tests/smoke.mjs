@@ -173,7 +173,7 @@ assert.ok((await page.$$eval('.deck .slot .name', (n) => n.map((x) => x.textCont
 const runState = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).run, STATE_KEY);
 const deckIds = () => page.$$eval('.deck .slot button[data-action="toggle-card-pin"]', (els) => els.map((el) => Number(el.dataset.id)));
 const rankingIds = () => page.$$eval('[data-ranking-row]', (rows) => rows.map((r) => Number(r.dataset.rankingRow)));
-const assertOrdering = async (where) => {
+const assertOrdering = async (where, direction = 'descending') => {
   const st = await runState(), deck = await deckIds();
   const pins = st.pinnedIds.filter((id) => deck.includes(id));
   assert.deepEqual(deck.slice(0, pins.length), pins, `pinned cards take the first slots in pin order ${where}: ${deck}`);
@@ -187,28 +187,43 @@ const assertOrdering = async (where) => {
   assert.equal(await divider.count(), Number(split), `mark the start of sorted cards ${where}`);
   if (split) {
     assert.equal(await divider.evaluate((tr) => tr.sectionRowIndex), top.length, `divider follows the visible pins and deck ${where}`);
-    const label = await page.locator('.ranking-table [aria-sort="descending"] button').innerText();
-    assert.equal((await divider.textContent()).trim(), `Sorted by ${label.replace('▾', '').trim()}`);
+    const active = page.locator('.ranking-table th:not([aria-sort="none"]) [data-sort]');
+    assert.equal(await active.count(), 1);
+    assert.equal(await active.evaluate((button) => button.closest('th').ariaSort), direction);
+    assert.equal(await divider.locator('svg').evaluate((svg) => getComputedStyle(svg).transform !== 'none'), direction === 'ascending');
+    const label = await active.innerText();
+    assert.ok(label.endsWith(direction === 'ascending' ? '▴' : '▾'));
+    assert.equal((await divider.textContent()).trim(), `Sorted by ${label.slice(0, -1).trim()}`);
   }
   assert.ok(deck.every((id) => !st.ignoredIds.includes(id)), `no ignored card is in the deck ${where}`);
 };
 await assertOrdering('after pinning by search');
 assert.deepEqual((await deckIds()).slice(0, 2), [defaultPin, 30028], `${defaultPinName} was pinned first, Kitasan second`);
-for (const key of ['stats', 'sp', ...STATS]) {
+for (const key of ['stats', 'sp', ...STATS, 'score']) {
   const header = page.locator(`[data-sort="${key}"]`);
-  await header.click();
-  await savedState(`st.ui.sortKey === "${key}"`);
-  await assertOrdering(`sorted by ${key}`);
   const column = await header.evaluate((button) => button.closest('th').cellIndex);
-  const values = await page.$$eval('[data-ranking-divider] ~ [data-ranking-row]', (rows, i) => rows.map((row) => Number(row.cells[i].textContent)), column);
-  assert.ok(values.length > 1);
-  for (let i = 1; i < values.length; i++) {
-    assert.ok(values[i - 1] >= values[i], `${key} should descend below the divider, got ${values[i - 1]} then ${values[i]}`);
+  let descending;
+  for (const direction of ['descending', 'ascending']) {
+    await header.click();
+    const ui = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).ui, STATE_KEY);
+    assert.equal(ui.sortKey, key);
+    assert.equal(ui.sortDirection, direction);
+    await assertOrdering(`sorted by ${key} ${direction}`, direction);
+    const values = await page.$$eval('[data-ranking-divider] ~ [data-ranking-row]', (rows, { key, column }) =>
+      rows.map((row) => Number((key === 'score' ? row.querySelector('[data-card-stat-total]') : row.cells[column]).textContent)), { key, column });
+    assert.ok(values.length > 1);
+    if (direction === 'descending') {
+      descending = values;
+      if (key !== 'score') assert.deepEqual(values, values.toSorted((a, b) => b - a), `${key} starts highest first`);
+    } else {
+      assert.deepEqual(values, descending.toReversed(), `${key} reverses below the divider, including Total tie-breaks`);
+    }
+    await assertFieldsMatchState(page, `after sorting by ${key} ${direction}`);
   }
-  await assertFieldsMatchState(page, `after sorting by ${key}`);
 }
 await page.click('[data-sort="score"]');
-await savedState('st.ui.sortKey === "score"');
+await assertOrdering('after restoring descending target chances');
+await assertFieldsMatchState(page, 'after restoring descending target chances');
 // The deck slot's button unpins too.
 await deckPin.click();
 await savedState('!st.run.pinnedIds.includes(30028)');

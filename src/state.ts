@@ -11,7 +11,13 @@ import { clampStars } from './model/trainee.ts';
 import { defaultMissionState, type MissionState } from './model/missions.ts';
 
 export type Theme = 'system' | 'light' | 'dark';
-export interface UiState { sortKey: string; theme: Theme; showUnowned: boolean; inputsHidden: boolean }
+export interface UiState {
+  sortKey: string;
+  sortDirection: 'descending' | 'ascending';
+  theme: Theme;
+  showUnowned: boolean;
+  inputsHidden: boolean;
+}
 export interface AppState { version: number; run: RunInput; settings: Settings; inventory: Inventory; ui: UiState; missions: MissionState; recommendation?: SavedRecommendation }
 
 export const STATE_VERSION = 28;
@@ -26,7 +32,7 @@ export const DEFAULT_RUN: RunInput = {
   targets: [], targetLineage: {}, addedExtras: [], traineeCardId: null, traineeStars: 3,
   aptOverrides: {}, raceOverrides: {}, pinnedIds: [], borrowFromAll: false, ignoredIds: [], borrowIgnored: false, parentSparks: [defaultParentSparks(), defaultParentSparks()],
 };
-export const DEFAULT_UI: UiState = { sortKey: 'score', theme: 'system', showUnowned: true, inputsHidden: false };
+export const DEFAULT_UI: UiState = { sortKey: 'score', sortDirection: 'descending', theme: 'system', showUnowned: true, inputsHidden: false };
 
 /** The scenario's linked cards, highest rarity first. */
 export function scenarioLinkCardIds(data: Data, scenarioId: number): number[] {
@@ -190,6 +196,7 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
       missions: migrateMissions(c.missions),
       ui: {
         sortKey: typeof ui.sortKey === 'string' ? ui.sortKey : DEFAULT_UI.sortKey,
+        sortDirection: ui.sortDirection === 'ascending' ? 'ascending' : DEFAULT_UI.sortDirection,
         theme: isTheme(ui.theme) ? ui.theme : DEFAULT_UI.theme,
         showUnowned: typeof ui.showUnowned === 'boolean' ? ui.showUnowned
           : typeof settings.showUnowned === 'boolean' ? settings.showUnowned : DEFAULT_UI.showUnowned,
@@ -208,10 +215,13 @@ export function migrate(saved: { current?: unknown; state?: unknown; settings?: 
     settings,
     inventory: sanitizeInventory(saved.inventory === undefined ? fallbackInventory : saved.inventory),
     missions: base.missions,
-    ui: { sortKey: isPlainObject(saved.state) && typeof saved.state.sortKey === 'string' ? saved.state.sortKey : DEFAULT_UI.sortKey, theme: isTheme(saved.theme) ? saved.theme : DEFAULT_UI.theme,
+    ui: {
+      ...base.ui,
+      sortKey: isPlainObject(saved.state) && typeof saved.state.sortKey === 'string' ? saved.state.sortKey : DEFAULT_UI.sortKey,
+      theme: isTheme(saved.theme) ? saved.theme : DEFAULT_UI.theme,
       showUnowned: isPlainObject(saved.settings) && typeof saved.settings.version === 'number' && saved.settings.version >= 3
         && typeof saved.settings.showUnowned === 'boolean' ? saved.settings.showUnowned : DEFAULT_UI.showUnowned,
-      inputsHidden: DEFAULT_UI.inputsHidden },
+    },
   };
   if ([saved.state, saved.settings, saved.inventory].some(isPlainObject)) {
     keepLegacyOwnership(state, isPlainObject(saved.settings) ? legacyBlobDefaultLb(saved.settings) : undefined, data);

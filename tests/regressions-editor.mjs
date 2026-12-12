@@ -307,9 +307,16 @@ suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TE
     assert.equal((await state(page)).ui.sortKey, 'speed');
     assert.equal(await page.locator('th:has([data-sort="speed"])').getAttribute('aria-sort'), 'descending');
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-sort')), 'speed', 'focus stays on the header');
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('th:has([data-sort="speed"])').getAttribute('aria-sort'), 'ascending');
+    await assertFieldsMatchState(page, 'after reversing from the keyboard');
+    await page.reload();
+    await page.waitForSelector('[data-sort="speed"]');
+    assert.equal(await page.locator('th:has([data-sort="speed"])').getAttribute('aria-sort'), 'ascending');
     await page.focus('[data-sort="sp"]');
     await page.keyboard.press('Space');
     assert.equal((await state(page)).ui.sortKey, 'sp');
+    assert.equal((await state(page)).ui.sortDirection, 'descending');
     await assertFieldsMatchState(page, 'after sorting from the keyboard');
   });
 
