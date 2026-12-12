@@ -51,8 +51,9 @@ export function deckDisplayOrder<T extends { card: Pick<Card, 'id'>; borrowed?: 
 }
 
 /** Pins and the deck stay on top whatever the sort, so a card edited in the inventory stays near the rows being worked on. */
-export function rankingRows<T extends { card: Pick<Card, 'id'> }>(ranking: T[], pinnedIds: number[], deckOrder: { card: Pick<Card, 'id'> }[], compare: (a: T, b: T) => number): T[] {
+export function rankingRows<T extends { card: Pick<Card, 'id'> }>(ranking: T[], pinnedIds: number[], deckOrder: { card: Pick<Card, 'id'> }[], compare: (a: T, b: T) => number) {
   const top = [...pinnedIds, ...deckOrder.map((e) => e.card.id).filter((id) => !pinnedIds.includes(id))];
-  const position = (e: T) => { const i = top.indexOf(e.card.id); return i < 0 ? top.length : i; };
-  return ranking.slice().sort((a, b) => position(a) - position(b) || compare(a, b));
+  const fixed = ranking.filter((e) => top.includes(e.card.id)).sort((a, b) => top.indexOf(a.card.id) - top.indexOf(b.card.id));
+  const sorted = ranking.filter((e) => !top.includes(e.card.id)).sort(compare);
+  return { rows: [...fixed, ...sorted], fixedCount: fixed.length };
 }

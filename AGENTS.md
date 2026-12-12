@@ -70,6 +70,9 @@ help icon and the same pin and close behavior for every tooltip. Prevent invalid
 removing shortcuts or accessibility features to avoid mistakes. Merges and rewrites keep the behavior
 of both sides; report any behavior removed.
 
+Keep the cards being worked on together when sorting Card ranking. Show pins and the suggested
+deck first, then clearly mark where the selected sort begins for the remaining cards.
+
 An action's label and tooltip describe the current plan and what the action does; they do not forecast its
 side effects. Make each action one edit to saved state. On click, take the latest save and work out what
 the edit changes in the action's scope. Estimates that follow from that scope change without a dialog and

@@ -4,6 +4,7 @@ import { applyAction, assertFieldsMatchState, BASE_URL as url, launchBrowser, op
 import { holdSearch, releaseSearch } from './browser-search.mjs';
 import { scenarioLinkCardIds, STATE_KEY } from '../src/state.ts';
 import { loadData } from '../src/data.ts';
+import { STATS } from '../src/types.ts';
 import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { checkMissions } from './missions-browser.mjs';
 import { otherScenarioWording, SCENARIO_ONLY_WORDING } from './helpers.ts';
@@ -171,7 +172,7 @@ assert.ok((await page.$$eval('.deck .slot .name', (n) => n.map((x) => x.textCont
 // Pins take the leftmost slots in pin order and the top ranking rows, then the rest of the deck, whatever the sort.
 const runState = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).run, STATE_KEY);
 const deckIds = () => page.$$eval('.deck .slot button[data-action="toggle-card-pin"]', (els) => els.map((el) => Number(el.dataset.id)));
-const rankingIds = () => page.$$eval('.ranking-table tbody tr', (rows) => rows.map((r) => Number(r.dataset.rankingRow)));
+const rankingIds = () => page.$$eval('[data-ranking-row]', (rows) => rows.map((r) => Number(r.dataset.rankingRow)));
 const assertOrdering = async (where) => {
   const st = await runState(), deck = await deckIds();
   const pins = st.pinnedIds.filter((id) => deck.includes(id));
@@ -181,13 +182,31 @@ const assertOrdering = async (where) => {
   const rows = await rankingIds();
   const top = [...st.pinnedIds, ...deck.filter((id) => !st.pinnedIds.includes(id))].filter((id) => rows.includes(id));
   assert.deepEqual(rows.slice(0, top.length), top, `pins then the deck lead the ranking ${where}`);
+  const divider = page.locator('[data-ranking-divider]');
+  const split = top.length > 0 && rows.length > top.length;
+  assert.equal(await divider.count(), Number(split), `mark the start of sorted cards ${where}`);
+  if (split) {
+    assert.equal(await divider.evaluate((tr) => tr.sectionRowIndex), top.length, `divider follows the visible pins and deck ${where}`);
+    const label = await page.locator('.ranking-table [aria-sort="descending"] button').innerText();
+    assert.equal(await divider.innerText(), `Other cards · sorted by ${label.replace('▾', '').trim()}`);
+  }
   assert.ok(deck.every((id) => !st.ignoredIds.includes(id)), `no ignored card is in the deck ${where}`);
 };
 await assertOrdering('after pinning by search');
 assert.deepEqual((await deckIds()).slice(0, 2), [defaultPin, 30028], `${defaultPinName} was pinned first, Kitasan second`);
-await page.click('[data-sort="sp"]');
-await savedState('st.ui.sortKey === "sp"');
-await assertOrdering('sorted by SP');
+for (const key of ['stats', 'sp', ...STATS]) {
+  const header = page.locator(`[data-sort="${key}"]`);
+  await header.click();
+  await savedState(`st.ui.sortKey === "${key}"`);
+  await assertOrdering(`sorted by ${key}`);
+  const column = await header.evaluate((button) => button.closest('th').cellIndex);
+  const values = await page.$$eval('[data-ranking-divider] ~ [data-ranking-row]', (rows, i) => rows.map((row) => Number(row.cells[i].textContent)), column);
+  assert.ok(values.length > 1);
+  for (let i = 1; i < values.length; i++) {
+    assert.ok(values[i - 1] >= values[i], `${key} should descend below the divider, got ${values[i - 1]} then ${values[i]}`);
+  }
+  await assertFieldsMatchState(page, `after sorting by ${key}`);
+}
 await page.click('[data-sort="score"]');
 await savedState('st.ui.sortKey === "score"');
 // The deck slot's button unpins too.
@@ -196,8 +215,8 @@ await savedState('!st.run.pinnedIds.includes(30028)');
 assert.equal(await rankingPin.getAttribute('aria-pressed'), 'false');
 await assertFieldsMatchState(page, 'after unpinning from the deck slot');
 // Pin directly from the ranking, then unpin with the keyboard.
-assert.equal(await page.locator('.ranking-table button[data-action="toggle-card-pin"]').count(), await page.locator('.scroll tbody tr').count(), 'every ranked card has a pin button');
-assert.equal(await page.locator('.ranking-table button[data-action="toggle-card-ignore"]').count(), await page.locator('.scroll tbody tr').count(), 'every ranked card has an ignore button');
+assert.equal(await page.locator('.ranking-table button[data-action="toggle-card-pin"]').count(), await page.locator('[data-ranking-row]').count(), 'every ranked card has a pin button');
+assert.equal(await page.locator('.ranking-table button[data-action="toggle-card-ignore"]').count(), await page.locator('[data-ranking-row]').count(), 'every ranked card has an ignore button');
 await rankingPin.click();
 assert.equal(await page.locator('#tooltip.show').count(), 0, 'clicking a button with a tip closes the tip');
 await assertFieldsMatchState(page, 'with immediate deck estimates');
@@ -368,12 +387,12 @@ const summary = await page.evaluate(() => ({
   pSS: document.querySelector('.stat.outcome .pill')?.textContent,
   wishlist: [...document.querySelectorAll('ol li')].slice(0, 10).map((n) => n.textContent.trim().slice(0, 80)),
   races: document.querySelector('section.panel:has([data-agenda]) [data-panel-sub]')?.textContent,
-  rankingRows: document.querySelectorAll('section.panel:last-child tbody tr').length,
-  top3: [...document.querySelectorAll('section.panel:last-child tbody tr')].slice(0, 3).map((r) => r.children[1].textContent.trim().split('\n')[0]),
+  rankingRows: document.querySelectorAll('[data-ranking-row]').length,
+  top3: [...document.querySelectorAll('[data-ranking-row]')].slice(0, 3).map((r) => r.children[1].textContent.trim().split('\n')[0]),
 }));
 console.log(JSON.stringify(summary, null, 1));
 // the ranking's five stat cells, with the focus multipliers wherever the scenario applies them, add up to the Total cell (within rounding)
-const rowSums = await page.evaluate(() => [...document.querySelectorAll('section.panel:last-child tbody tr')].slice(0, 5).map((r) => {
+const rowSums = await page.evaluate(() => [...document.querySelectorAll('[data-ranking-row]')].slice(0, 5).map((r) => {
   const stats = [...r.querySelectorAll('[data-card-stat]')].map((td) => Number(td.textContent.trim()));
   return { sum: stats.reduce((a, b) => a + b, 0), total: Number(r.querySelector('[data-card-stat-total]').textContent.trim()) };
 }));

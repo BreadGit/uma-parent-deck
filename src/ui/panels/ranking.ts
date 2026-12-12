@@ -37,6 +37,7 @@ const SORT_KEYS: Record<string, (x: CardScore) => number> = {
   stats: (x) => x.statPower, sp: (x) => x.sp,
   speed: (x) => x.stats[0]!, stamina: (x) => x.stats[1]!, power: (x) => x.stats[2]!, guts: (x) => x.stats[3]!, wit: (x) => x.stats[4]!,
 };
+const sortLabel = (key: string) => key === 'score' ? 'Target spark chances' : key === 'stats' ? 'Total' : key === 'sp' ? 'SP' : key;
 const SHOWN_TARGETS = 4;
 const targetLabel = (x: TargetSparkChance) => `${x.target.name}${x.role === 'required' ? ` ${x.stars}★+` : ''}`;
 const sourceDetails = (x: TargetSparkChance) => x.sources.length
@@ -79,10 +80,10 @@ export function renderRanking(c: RunPlan) {
   const sortKey = fn ? store.ui.sortKey : 'score';
   const chances = new Map(c.ranking.map((x) => [x.card.id, cardTargetChances(x, store.run.targets, c.ctx)]));
   const focusMul = cardFocusMultipliers(store.settings.focus, data.model, store.settings.scenarioId);
-  const rows = rankingRows(c.ranking.filter((x) => store.ui.showUnowned || !c.unowned.has(x.card.id)), store.run.pinnedIds, deckOrder(c), (a, b) =>
+  const { rows, fixedCount } = rankingRows(c.ranking.filter((x) => store.ui.showUnowned || !c.unowned.has(x.card.id)), store.run.pinnedIds, deckOrder(c), (a, b) =>
     fn ? fn(b) - fn(a) : compareTargetChances(chances.get(a.card.id)!, chances.get(b.card.id)!));
   // A native button makes each header sortable from the keyboard; the info tip stays beside it, outside the button.
-  const th = (k: string, label: string, help?: string, cls = 'num') => html`<th class=${cls} aria-sort=${sortKey === k ? 'descending' : 'none'}><button type="button" class="sort-button" data-sort="${k}" @click=${() => update((s) => { s.ui.sortKey = k; })}>${label}${sortKey === k ? html`<span aria-hidden="true"> ▾</span>` : nothing}</button>${help ? tip(help) : nothing}</th>`;
+  const th = (k: string, help?: string, cls = 'num') => html`<th class=${cls} aria-sort=${sortKey === k ? 'descending' : 'none'}><button type="button" class="sort-button" data-sort="${k}" @click=${() => update((s) => { s.ui.sortKey = k; })}>${sortLabel(k)}${sortKey === k ? html`<span aria-hidden="true"> ▾</span>` : nothing}</button>${help ? tip(help) : nothing}</th>`;
   const alone = `Each card is estimated on its own, as if the scenario's linked card is in the deck.`;
   const totalTip = `What the card adds to the final stats at ${c.ctx.races} races${focusMul
     ? ` under the ${store.settings.focus} focus: each stat column carries that focus's multiplier (${focusMul.map((m) => m.toFixed(2)).join(' / ')}) and Total is their sum.`
@@ -90,9 +91,15 @@ export function renderRanking(c: RunPlan) {
   const spTip = `What the card adds to the run's SP at ${c.ctx.races} races: its own SP, and the career SP its Race Bonus adds. ${alone}`;
   const basisColumnTip = `Where each card's stat and SP estimates come from: community results at the shown limit break, an observation adjusted from a nearby limit break, or the formula alone. Each label's info icon gives the source and the effects the formula leaves out. The model uses ${data.model.races.reference} races as its reference, then scales card stats and SP to your ${c.ctx.races}-race schedule; ${focusMul ? 'the training focus adjusts stats only' : 'the training focus changes neither'}.`;
   const actions = html`<label class="row"><span class="row-k">Show not owned</span><input type="checkbox" data-setting="showUnowned" .checked=${live(store.ui.showUnowned)} @change=${(e: Event) => update((s) => { s.ui.showUnowned = isChecked(e); })} /></label>`;
-  return panel({ title: TITLE.ranking, kind: 'result', subtitle: `${rows.length} cards · pins and the suggested deck first, then click a header to sort`, tip: 'Every Global support card scored against your targets. Set the limit break of the cards you own here (or mark them not owned); the deck and the predictions follow. Pinned cards and the suggested deck stay on top whatever the sort; each row\'s buttons pin the card or ignore it for this run.', actions, cls: 'panel-live' }, html`
-    <div class="scroll"><table class="ranking-table"><thead><tr><th></th><th>Card</th><th>LB</th>${th('score', 'Target spark chances', TARGET_TIP, '')}${STATS.map((s) => th(s, s))}${th('stats', 'Total', totalTip)}${th('sp', 'SP', spTip)}<th>${LABEL.basisColumn}${tip(basisColumnTip)}</th></tr></thead><tbody>
-      ${repeat(rows, (x) => x.card.id, (x) => row(c, x, chances.get(x.card.id)!.targets))}
+  const count = rows.length === 1 ? '1 card' : `${rows.length} cards`;
+  const hint = fixedCount ? 'pins and suggested deck first · click a header to sort the rest' : 'click a header to sort';
+  const subtitle = fixedCount === rows.length ? count : `${count} · ${hint}`;
+  const divider = html`<tr data-ranking-divider><td colspan=${7 + STATS.length} class="ranking-divider"><span>Other cards · sorted by ${sortLabel(sortKey)}</span></td></tr>`;
+  return panel({ title: TITLE.ranking, kind: 'result', subtitle, tip: 'Every Global support card scored against your targets. Set the limit break of the cards you own here (or mark them not owned); the deck and the predictions follow. Pinned cards and the suggested deck stay on top whatever the sort; each row\'s buttons pin the card or ignore it for this run.', actions, cls: 'panel-live' }, html`
+    <div class="scroll"><table class="ranking-table"><thead><tr><th></th><th>Card</th><th>LB</th>${th('score', TARGET_TIP, '')}${STATS.map((s) => th(s))}${th('stats', totalTip)}${th('sp', spTip)}<th>${LABEL.basisColumn}${tip(basisColumnTip)}</th></tr></thead><tbody>
+      ${repeat(rows, (x) => x.card.id, (x, i) => html`
+        ${i > 0 && i === fixedCount ? divider : nothing}
+        ${row(c, x, chances.get(x.card.id)!.targets)}`)}
     </tbody></table></div>
     ${about(SCORING_ABOUT, SCORING_METHOD)}`);
 }

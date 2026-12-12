@@ -203,6 +203,8 @@ table.coverage td.src-list { width: 55%; }
 .ranking-table th:first-child, .ranking-table td:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
 .ranking-table th:nth-child(2), .ranking-table td:nth-child(2) { position: sticky; left: 48px; background: var(--panel); z-index: 1; }
 .ranking-table th:first-child, .ranking-table th:nth-child(2) { z-index: 3; }
+.ranking-table td.ranking-divider { position: static; background: var(--soft); border-top: 2px solid var(--accent); font-weight: 600; }
+.ranking-divider span { position: sticky; left: 6px; }
 .ranking-card { display: flex; align-items: center; gap: 10px; }
 .ranking-card-name { flex: 1; }
 tr.ignored td:not(:first-child):not(:nth-child(2)) { opacity: .45; }

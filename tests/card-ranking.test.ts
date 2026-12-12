@@ -94,10 +94,16 @@ test('ranking rows keep every pin on top in pin order, then the rest of the deck
   const byValue = (a: { value: number }, b: { value: number }) => b.value - a.value;
   const ranking = [entry(1, 10), entry(2, 9), entry(3, 8), entry(4, 7), entry(5, 6), entry(6, 5), entry(7, 4)];
   const deck = [{ card: { id: 6 } }, { card: { id: 2 } }, { card: { id: 7 } }];
-  assert.deepEqual(rankingRows(ranking, [7, 5], deck, byValue).map((e) => e.card.id), [7, 5, 6, 2, 1, 3, 4]);
-  assert.deepEqual(rankingRows(ranking, [], deck, byValue).map((e) => e.card.id), [6, 2, 7, 1, 3, 4, 5]);
-  assert.deepEqual(rankingRows(ranking, [4], [], byValue).map((e) => e.card.id), [4, 1, 2, 3, 5, 6, 7]);
-  assert.deepEqual(rankingRows(ranking, [99], deck, byValue).map((e) => e.card.id), [6, 2, 7, 1, 3, 4, 5], 'a pin hidden from the ranking leaves no gap');
-  const reversed = (a: { value: number }, b: { value: number }) => a.value - b.value;
-  assert.deepEqual(rankingRows(ranking, [7, 5], deck, reversed).map((e) => e.card.id), [7, 5, 6, 2, 4, 3, 1], 'only the rows below the deck follow the sort');
+  const order = (pins: number[], cards: typeof deck, compare = byValue) => {
+    const { rows, fixedCount } = rankingRows(ranking, pins, cards, compare);
+    const ids = rows.map((e) => e.card.id);
+    return [ids.slice(0, fixedCount), ids.slice(fixedCount)];
+  };
+  assert.deepEqual(order([7, 5], deck), [[7, 5, 6, 2], [1, 3, 4]]);
+  assert.deepEqual(order([], deck), [[6, 2, 7], [1, 3, 4, 5]]);
+  assert.deepEqual(order([4], []), [[4], [1, 2, 3, 5, 6, 7]]);
+  assert.deepEqual(order([99], deck), [[6, 2, 7], [1, 3, 4, 5]], 'a hidden pin does not shift the divider');
+  assert.deepEqual(order([], []), [[], [1, 2, 3, 4, 5, 6, 7]]);
+  assert.deepEqual(order([1, 3, 4, 5], deck), [[1, 3, 4, 5, 6, 2, 7], []]);
+  assert.deepEqual(order([7, 5], deck, (a, b) => a.value - b.value), [[7, 5, 6, 2], [4, 3, 1]], 'only the rows below the deck follow the sort');
 });
