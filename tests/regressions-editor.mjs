@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { test, suite } from 'node:test';
 import { defaultState } from '../src/state.ts';
-import { assertFieldsMatchState } from './browser-fields.mjs';
+import { assertFieldsMatchState, settled } from './browser-fields.mjs';
 import { data, browser, fresh, editor, state, target, openDetails, fujiState } from './browser-fixtures.mjs';
 
 suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TEST_CONCURRENCY ?? 2) }, () => {
@@ -293,6 +293,21 @@ suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TE
     assert.ok((await names('#card-search-list')).some((text) => text.includes('Light Hello')), 'card search');
     await page.fill('#trainee-search', 'week special');
     assert.ok((await names('#trainee-search-list')).some((text) => text.includes('Special Week')), 'trainee search');
+  });
+
+
+  test('ranking headers keep the table scroll position when reversing and switching columns', async (t) => {
+    const page = await editor(t);
+    const scroll = page.locator('.scroll:has(.ranking-table)');
+    await page.locator('[data-sort="stats"]').press('Enter');
+    await scroll.evaluate((el) => { el.scrollTop = 1000; });
+    await settled(page);
+    for (const key of ['stats', 'sp']) {
+      await page.locator(`[data-sort="${key}"]`).press('Enter');
+      await settled(page);
+      assert.equal(await scroll.evaluate((el) => el.scrollTop), 1000, key);
+      await assertFieldsMatchState(page, `after sorting by ${key} while scrolled`);
+    }
   });
 
 

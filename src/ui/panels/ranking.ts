@@ -38,11 +38,14 @@ const SORT_KEYS: Record<string, (x: CardScore) => number> = {
   speed: (x) => x.stats[0]!, stamina: (x) => x.stats[1]!, power: (x) => x.stats[2]!, guts: (x) => x.stats[3]!, wit: (x) => x.stats[4]!,
 };
 const activeSortKey = (key: string) => Object.hasOwn(SORT_KEYS, key) ? key : 'score';
-function selectSort(key: string) {
+function selectSort(key: string, event: Event) {
+  const scroll = (event.currentTarget as HTMLElement).closest<HTMLElement>('.scroll')!;
+  const { scrollTop } = scroll;
   update(({ ui }) => {
     ui.sortDirection = activeSortKey(ui.sortKey) === key && ui.sortDirection === 'descending' ? 'ascending' : 'descending';
     ui.sortKey = key;
   });
+  scroll.scrollTop = scrollTop;
 }
 const sortLabel = (key: string) => key === 'score' ? 'Target spark chances' : key === 'stats' ? 'Total' : key === 'sp' ? 'SP' : key;
 const SHOWN_TARGETS = 4;
@@ -93,7 +96,7 @@ export function renderRanking(c: RunPlan) {
   const { rows, fixedCount } = rankingRows(c.ranking.filter((x) => store.ui.showUnowned || !c.unowned.has(x.card.id)), store.run.pinnedIds, deckOrder(c),
     (a, b) => ascending ? compare(b, a) : compare(a, b));
   const th = (k: string, help?: string, cls = 'num') => html`<th class=${cls} aria-sort=${sortKey === k ? sortDirection : 'none'}>
-    <button type="button" class="sort-button" data-sort=${k} @click=${() => selectSort(k)}>${sortLabel(k)}${sortKey === k ? html`<span aria-hidden="true"> ${ascending ? '▴' : '▾'}</span>` : nothing}</button>${help ? tip(help) : nothing}
+    <button type="button" class="sort-button" data-sort=${k} @click=${(e: Event) => selectSort(k, e)}>${sortLabel(k)}${sortKey === k ? html`<span aria-hidden="true"> ${ascending ? '▴' : '▾'}</span>` : nothing}</button>${help ? tip(help) : nothing}
   </th>`;
   const alone = `Each card is estimated on its own, as if the scenario's linked card is in the deck.`;
   const totalTip = `What the card adds to the final stats at ${c.ctx.races} races${focusMul

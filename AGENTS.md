@@ -73,7 +73,8 @@ of both sides; report any behavior removed.
 Keep the cards being worked on together when sorting Card ranking. Show pins and the suggested
 deck first, then mark where sorting begins with a small sort label and a thin line. Reserve the
 accent rule for the panel itself. Selecting the same header reverses the order. Each newly
-selected column starts highest first, even when the last one was ascending.
+selected column starts highest first, even when the last one was ascending. Keep the table at
+the same scroll position when reversing the order or switching columns.
 
 An action's label and tooltip describe the current plan and what the action does; they do not forecast its
 side effects. Make each action one edit to saved state. On click, take the latest save and work out what
