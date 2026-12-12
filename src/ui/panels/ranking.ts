@@ -92,9 +92,13 @@ export function renderRanking(c: RunPlan) {
   const basisColumnTip = `Where each card's stat and SP estimates come from: community results at the shown limit break, an observation adjusted from a nearby limit break, or the formula alone. Each label's info icon gives the source and the effects the formula leaves out. The model uses ${data.model.races.reference} races as its reference, then scales card stats and SP to your ${c.ctx.races}-race schedule; ${focusMul ? 'the training focus adjusts stats only' : 'the training focus changes neither'}.`;
   const actions = html`<label class="row"><span class="row-k">Show not owned</span><input type="checkbox" data-setting="showUnowned" .checked=${live(store.ui.showUnowned)} @change=${(e: Event) => update((s) => { s.ui.showUnowned = isChecked(e); })} /></label>`;
   const count = rows.length === 1 ? '1 card' : `${rows.length} cards`;
-  const hint = fixedCount ? 'pins and suggested deck first · click a header to sort the rest' : 'click a header to sort';
+  const hint = fixedCount ? 'pins and deck first' : 'click a header to sort';
   const subtitle = fixedCount === rows.length ? count : `${count} · ${hint}`;
-  const divider = html`<tr data-ranking-divider><td colspan=${7 + STATS.length} class="ranking-divider"><span>Other cards · sorted by ${sortLabel(sortKey)}</span></td></tr>`;
+  const divider = html`<tr data-ranking-divider><td colspan=${7 + STATS.length} class="ranking-divider">
+    <span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 3h7M2 7h5M2 11h3M12 3v10m-3-3 3 3 3-3"/>
+    </svg>Sorted by <b>${sortLabel(sortKey)}</b></span>
+  </td></tr>`;
   return panel({ title: TITLE.ranking, kind: 'result', subtitle, tip: 'Every Global support card scored against your targets. Set the limit break of the cards you own here (or mark them not owned); the deck and the predictions follow. Pinned cards and the suggested deck stay on top whatever the sort; each row\'s buttons pin the card or ignore it for this run.', actions, cls: 'panel-live' }, html`
     <div class="scroll"><table class="ranking-table"><thead><tr><th></th><th>Card</th><th>LB</th>${th('score', TARGET_TIP, '')}${STATS.map((s) => th(s))}${th('stats', totalTip)}${th('sp', spTip)}<th>${LABEL.basisColumn}${tip(basisColumnTip)}</th></tr></thead><tbody>
       ${repeat(rows, (x) => x.card.id, (x, i) => html`

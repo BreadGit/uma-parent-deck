@@ -186,7 +186,8 @@ th { color: var(--muted); font-weight: 600; font-size: var(--fs-sm); background:
 .scroll th { position: sticky; top: 0; z-index: 2; }
 /* the sort control is a native button that reads as the header text */
 th .sort-button { padding: 0; border: none; border-radius: 0; background: none; color: inherit; font-weight: inherit; text-align: inherit; }
-th .sort-button:hover { color: var(--text); }
+th .sort-button:hover, th[aria-sort="descending"] .sort-button { color: var(--text); }
+th[aria-sort="descending"] .sort-button span { color: var(--accent); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tr.dim { color: var(--muted); }
 tr.dim img { opacity: .5; }
@@ -203,8 +204,16 @@ table.coverage td.src-list { width: 55%; }
 .ranking-table th:first-child, .ranking-table td:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
 .ranking-table th:nth-child(2), .ranking-table td:nth-child(2) { position: sticky; left: 48px; background: var(--panel); z-index: 1; }
 .ranking-table th:first-child, .ranking-table th:nth-child(2) { z-index: 3; }
-.ranking-table td.ranking-divider { position: static; background: var(--soft); border-top: 2px solid var(--accent); font-weight: 600; }
-.ranking-divider span { position: sticky; left: 6px; }
+.ranking-table tr:has(+ [data-ranking-divider]) td { border-bottom: 0; }
+.ranking-table td.ranking-divider {
+  position: static; padding: 6px 0; border: 0;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat;
+}
+.ranking-divider span {
+  position: sticky; left: 0; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  padding: 0 10px 0 6px; background: var(--panel); color: var(--muted); font-weight: 500;
+}
+.ranking-divider b { color: var(--text); font-weight: 600; }
 .ranking-card { display: flex; align-items: center; gap: 10px; }
 .ranking-card-name { flex: 1; }
 tr.ignored td:not(:first-child):not(:nth-child(2)) { opacity: .45; }

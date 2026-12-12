@@ -188,7 +188,7 @@ const assertOrdering = async (where) => {
   if (split) {
     assert.equal(await divider.evaluate((tr) => tr.sectionRowIndex), top.length, `divider follows the visible pins and deck ${where}`);
     const label = await page.locator('.ranking-table [aria-sort="descending"] button').innerText();
-    assert.equal(await divider.innerText(), `Other cards · sorted by ${label.replace('▾', '').trim()}`);
+    assert.equal((await divider.textContent()).trim(), `Sorted by ${label.replace('▾', '').trim()}`);
   }
   assert.ok(deck.every((id) => !st.ignoredIds.includes(id)), `no ignored card is in the deck ${where}`);
 };
