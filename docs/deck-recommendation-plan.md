@@ -120,21 +120,23 @@ remaining SP and player goals. Only after the choices are made should the planne
 [skill rating values](../src/model/rank.ts). Neither those values nor the eventual spark
 roll may decide what gets bought.
 
-- Favor gold skills. Include the cost of any missing prerequisites when deciding whether
-  a gold skill fits. Skip unaffordable upgrades and consider the lower form separately.
-- Among generally useful skills, start with straightaway and corner families. Use stable
-  family IDs and applicability to the planned run. Treat these as examples of a preference,
-  not an exhaustive definition of useful skills. Avoid tuning an individual skill's weight
-  to match a logged purchase.
-- Treat an unspent balance as a possible outcome. Never credit hypothetical purchases at
-  a reference rate in the simulated results. Keep the existing best-case spending calculation
-  as a benchmark.
+Apply the spending order separately to each outcome, using its actual hint discounts.
 
-Before fixing an order for a tight budget, test two decisions separately. Does the player
-set aside SP for a Required family before an unrelated gold purchase? After gold purchases,
-how often does a Preferred target take precedence over another useful skill? Keep these
-choices separate from how the planner ranks decks. Use controlled examples where the
-decisions produce different purchases.
+1. **Reserve SP for Required families.** For each obtainable family, cover the cheapest
+   eligible form including prerequisites. If the combined cost exceeds the budget, the
+   complete goal fails for this outcome. Still model affordable purchases for the rating.
+2. **Buy gold skills.** Protect the reserve for every other Required family. A gold
+   upgrade can use the reserve for its own family. Charge only the additional cost against
+   the remaining SP. If the upgrade does not fit, keep the covered form.
+3. **Buy remaining Preferred targets.** Follow [Parent goal priority](../src/model/goal-input.ts),
+   highest priority first. Skip families already covered by gold purchases. If a target
+   is unaffordable, continue to the next one.
+4. **Spend remaining SP on generally useful skills.** Start with straightaway and corner
+   families that apply to the planned run. Use stable family IDs and avoid fitting individual
+   skill preferences to the recorded purchases.
+
+Allow SP to remain unspent. Keep the existing best-case spending calculation as a benchmark.
+Give no rating credit for SP left over in a simulated outcome.
 
 ### Check buying behavior independently of rating
 
@@ -146,6 +148,13 @@ Check gold counts, purchased families, upgrades, SP spent and SP left where reco
 well as rating. Map evolved skills back to their purchase prerequisites for pricing. Count
 each family once. A missing list of declined skills is missing evidence. A skill that was
 never offered tells us nothing about willingness to buy it.
+
+Test a 300 SP budget with a Required skill costing 120 SP. An unrelated gold skill costing
+200 SP must be skipped. A gold upgrade in the Required family costing 280 SP including
+the base skill fits and leaves 20 SP. In a separate case, leave enough SP after gold
+purchases for just one of two equally priced Preferred targets or a useful non-target.
+Swapping the two priorities should swap the purchase. With neither target available,
+the useful non-target should be bought.
 
 Test two equally priced, eligible skills where the preferred choice gives fewer rating
 points. Changing only the hidden rating values must leave the purchases unchanged and

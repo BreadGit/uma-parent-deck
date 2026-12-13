@@ -52,9 +52,11 @@ Recommend one usable deck from the trainee, inventory and goal. The planner weig
 internally. Let the user refine the result through the existing settings and skill list without
 asking them to compare decks or resolve close calls. Preserve manual card controls.
 
-Model skill purchases using choices the player can make on the Learn screen. Favor gold skills
-for white sparks, then generally useful skills such as straightaway and corner skills. Calculate
-rating from those purchases without assuming the player can optimize hidden rating values.
+Model skill purchases using choices the player can make on the Learn screen. Reserve enough SP
+to cover each obtainable Required family. Spend the remaining SP on gold skills first, then
+Preferred targets in priority order, then generally useful skills such as straightaway and
+corner skills. Calculate rating from those purchases without assuming the player can optimize
+hidden rating values.
 Once validated, use affordability in both Parent goal odds and deck selection. Keep skill
 availability separate from what the run can afford.
 
