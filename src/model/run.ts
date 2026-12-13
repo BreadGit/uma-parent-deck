@@ -6,7 +6,7 @@ import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimat
 import { builderChoice, deckOptions, deckStatPower, describeDeck, evaluate as evaluateSources, linkedNote, rankCards, withNote, type DeckOption, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry, type WishlistEvent } from './deck.ts';
 import { GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE, chooseDeck, chooseGoal, goalChanceTied, goalSources, scoreGoal, type GoalScore } from './goal-objective.ts';
 import { EXPLORE_SAMPLES, SCREENED_DECKS, SCREEN_SAMPLES } from './goal-population.ts';
-import { eachLegalDeck, goalDeckConstraints, goalDeckKey, searchGoalDeck, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
+import { eachLegalDeck, goalDeckConstraints, goalDeckKey, searchGoalDeck, type GoalCandidate, type GoalDeckEntry, type GoalSearchResult } from './goal-deck.ts';
 import { chooseOption, defaultOption, lineageCount, resolveTarget, type ChainExit, type Lineage, type Offer, type Target } from './sparks.ts';
 import { BLUE_STAR_BANDS, hasLinkedCard, predictDeck, totalTurns, unlinkedShare, type Prediction } from './stats.ts';
 import { buildSchedule, goalRaces, racePopularity, raceWinChances, scheduleSummary, traineeAptitudes, type Aptitudes, type ScheduledRace } from './races.ts';
@@ -84,7 +84,12 @@ export interface GoalSearchSummary {
   unavailableWhiteIds: number[];
 }
 export type DeckSelection = { id: number; lb: number; borrowed?: boolean }[];
+export type SearchFinalist = GoalCandidate<{
+  orders: { ctx: Ctx; goalStats: GoalStats; prediction: ReturnType<typeof predictCandidate>; sources: ReturnType<typeof goalSources> }[];
+}>;
+
 export interface RunOptions {
+  inspectFinalists?: (finalists: SearchFinalist[]) => void;
   search?: boolean;
   selection?: DeckSelection;
   previous?: DeckSelection;              // retain a legal displayed deck only when search is disabled
@@ -1016,6 +1021,11 @@ export function planRun(input: RunInput, settings: Settings, inventory: Inventor
       screen: (entries) => { const { score, statPower } = evaluateCandidate(entries, SCREEN_SAMPLES); return { score, statPower }; },
       screenBudget: options.budget === undefined ? SCREENED_DECKS : options.budget * 8,
     });
+    if (found && options.inspectFinalists) {
+      options.inspectFinalists(found.candidates.map(({ entries, key, score, statPower }) => ({
+        entries, key, score, statPower, value: { orders: evaluateOrders(entries, FINAL_GOAL_SAMPLES).evaluated.map((order) => order.value) },
+      })));
+    }
     // Re-evaluate with the user's extras (display).
     if (found) { chosen = evaluateDisplay(found.best.value.entries); search = summarize(found); }
   }

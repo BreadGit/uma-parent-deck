@@ -327,6 +327,72 @@ better and retain the individual-run RMSE checks below. A setup-held-out CRPS be
 milestone. Reusing the same runs to select changes limits what these scores can establish
 about future runs.
 
+#### Budgeted purchases and deck decisions
+
+The [recommendation plan](deck-recommendation-plan.md) sets the checks for using purchases
+in Parent goal. The budget model runs offline. The planner still uses the
+[existing spending estimate](#skill-purchases-and-rating) and assumes obtainable target
+forms are purchased when calculating spark odds.
+
+`npm run evaluate:rating` also reports matched decisions and a second, simulated forecast.
+Each matched group changes only one input, compares the average of repeated runs and uses
+a fit that excluded the trainee. The two deck groups have equal weight. All four deck
+pairs agreed in direction, with a mean absolute error of 519 points in the gaps. The three
+Kitasan Black pairs share runs, and the observed gaps include run luck.
+
+The [purchase replay](../tests/calibration.test.ts) draws offers and discounts together and
+uses the [purchase policy](../tests/purchase-policy.ts). The logs contain event priorities,
+so the replay assumes no Required or Preferred targets. Within a purchase tier it favors
+lower incremental prices, with stable family IDs breaking ties. After Preferred targets
+it buys applicable straightaway and corner skills, then other basic forms and remaining ◎
+upgrades. It treats B or better in each relevant aptitude group as applicable. The game
+ratings enter only after purchases. It prices evolved skills through the prerequisites
+on the Learn screen but does not forecast evolutions or Fast Learner.
+
+On the 14 purchasing runs without Fast Learner the model bought 6.1 gold skills per run
+against 3.4 observed. With the recorded hints and the projected SP it bought 6.3. Those
+hints include inspiration, which the blank-lineage forecast lacks. Using them reduced
+raw purchase rating MAE from 328 to 252 points. Substituting only the actual budget
+reduced it to 303. Neither substitution enters model selection. The ten recorded final
+balances match exactly when replaying the observed purchases at their logged discounts.
+
+For the forecast, each training fold fits an additive correction against race count,
+bounded to the training range. The [remaining variance](../tests/purchase-fit.ts) excludes
+the variance already simulated. Pair each purchased rating with a stat draw and integrate
+the residual spread in [CRPS](../tests/rating-metrics.ts). The 16-run replay produced the
+following scores, where lower is better.
+
+| Measure | Planner | Simulated purchases |
+| --- | ---: | ---: |
+| Setup held out, CRPS | 244.51 | 280.68 |
+| Character held out, CRPS | 238.87 | 306.29 |
+| Deck held out, CRPS | 302.15 | 397.47 |
+| Setup held out, MAE of plan means | 355.8 | 393.6 |
+
+`npm run evaluate:purchases` runs the [search experiment](../tests/purchase-search.ts).
+It estimates the cost of scoring finalists in the same process as the search. Times exclude
+browser rendering and worker messaging. It uses the full Grandmasters fit for sensitivity
+checks only. Our Grand Concert uses raw simulated purchases without a fitted correction
+or residual spread. Its results test the search procedure and do not validate accuracy.
+The experiment keeps a complete goal's probability separate from any fallback score used
+to rank partial goals. An unresolved cost or missed rare success sends the whole shortlist
+back to the planner's scores.
+
+The five-deck Grandmasters pools returned the same winner after shortlisting at 9, 18
+and 28 races. Screening all finalists with 128 purchase draws before refining up to four
+decks at 2,048 draws also recovered the expanded winner on the Front Runner lite fixture.
+The ordinary shortlist missed it because both decks showed 5.1% but earned different
+Preferred scores. Screening and refining added a median 3.4% across that fixture and the
+three [Our Grand Concert cases](../tests/search-fixtures.ts) in one low-priority laptop
+run. The five-deck searches were much shorter and took roughly twice as long with that
+extra work.
+
+The expanded Maruzensky fixture changed winners and displayed odds when going from
+2,048 to 4,096 draws. On the Grandmasters Front Runner godly shortlist, varying the
+budget by the observed SP RMSE of 68 changed the winning deck in both directions.
+These are sensitivity checks, not observed success rates. The forecast errors and
+instability both rule out switching the live estimates and search.
+
 #### Earlier comparison of card and Events fits
 
 The following comparison covers `c2beaed` through `97b0936`.

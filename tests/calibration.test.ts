@@ -60,7 +60,7 @@ function replay(run: Recorded) {
     const entry = must(deck.find((d) => d.card.id === logged.id), `${run.id}: card ${logged.id} in the deck`);
     return { logged, predicted: runContribution(entry.card, entry.lb, deck, plan.ctx.races, data.model, settings, plan.ctx.fansBefore) };
   });
-  return { plan, cards };
+  return { plan, cards, run: input, settings, inventory: Object.fromEntries(own.map((c) => [c.id, c.lb])), selection };
 }
 
 /**
@@ -735,4 +735,13 @@ test('career SP between rows measured at different Race Bonus blends the moved r
   const at40 = moved(data.model, 23, 60) + (moved(data.model, 28, 60) - moved(data.model, 23, 60)) * (40 - 23) / (28 - 23);
   close(eventSp(60, 43, data.model, OUR_GRAND_CONCERT), at40, 'Our Grand Concert at 43 races and 60%');
   assert.equal(Math.round(at40), 3421);
+});
+
+if (process.env.npm_lifecycle_event === 'evaluate:purchases') test('Purchase search experiments', async () => {
+  const { benchmarkSearch } = await import('./purchase-search.ts');
+  const sample = purchasedRows().map(purchaseReplay);
+  const calibration = fitPurchaseResidual(sample);
+  const spError = Math.sqrt(mean(sample.map((s) => (s.run.skillPoints - s.sp) ** 2)));
+  const plans = [9, 18, 28].map((races) => replay(must(grandmasters.find((r) => r.races === races))));
+  await benchmarkSearch(data, plans, calibration, spError, (line) => console.log(line));
 });

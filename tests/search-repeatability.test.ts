@@ -48,3 +48,32 @@ test('the shared run is independent of previous recommendations and card order',
     assert.equal(reversed.goalEstimate.probability, forward.goalEstimate.probability);
   }
 });
+
+test('inspecting finalists keeps event extras out of search and leaves the selected deck replayable', () => {
+  const saved = defaultState(data, OUR_GRAND_CONCERT);
+  saved.run.traineeCardId = 100101;
+  saved.settings.inventoryOverrides = { R: null, SR: null, SSR: null };
+  const ids = [20009, 30052, 30101, 20020, 30016];
+  saved.inventory = Object.fromEntries(ids.map((id) => [id, 2]));
+  saved.run.pinnedIds = ids;
+  saved.run.ignoredIds = data.cards.filter((c) => !ids.includes(c.id) && ![30078, 20005, 30074].includes(c.id)).map((c) => c.id);
+  saved.run.targets = [{ id: 200352, role: 'required', stars: 3, priority: 0 }];
+  const run = (addedExtras: number[]) => {
+    const orders: unknown[] = [];
+    const result = planRun({ ...saved.run, addedExtras }, saved.settings, saved.inventory, data, {
+      inspectFinalists: (pool) => {
+        for (const c of pool) orders.push([c.key, c.score, c.value.orders.map((o) => o.ctx.priority)]);
+      },
+    });
+    assert.ok(orders.length > 1 && result.search?.exhaustive);
+    return { orders, result };
+  };
+  const { orders, result } = run([]);
+  const extra = run([201252, 201601]);
+  assert.deepEqual(extra.orders, orders);
+  assert.deepEqual(extra.result.search, result.search);
+  const selection = result.deckResult.deck.map(({ card, lb, borrowed }) => ({ id: card.id, lb, borrowed }));
+  const fixed = planRun(saved.run, saved.settings, saved.inventory, data, { selection: selection.reverse(), search: false });
+  assert.equal(result.search!.score.probability, fixed.goalEstimate.probability);
+  assert.deepEqual(result.ctx.priority, fixed.ctx.priority);
+});

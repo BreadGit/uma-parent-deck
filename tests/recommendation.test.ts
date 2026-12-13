@@ -114,3 +114,15 @@ test('a dev server reports its build version through the virtual module and a pr
   assert.equal(parseBuildVersion(''), null);
   assert.equal(parseBuildVersion('export const BUILD_VERSION = "not-a-hash";'), null);
 });
+
+test('Preferred ordering invalidates a deck while extra event choices preserve its search key', () => {
+  const goal = structuredClone(state);
+  goal.run.targets = [201601, 200452].map((id, priority) => ({ id, role: 'preferred', stars: 1, priority }));
+  const original = keyOf(goal);
+  goal.run.addedExtras = [201252];
+  assert.equal(keyOf(goal), original);
+  goal.run.targets[0]!.priority = 2;
+  assert.notEqual(keyOf(goal), original);
+  goal.run.targets[0]!.priority = 0;
+  assert.equal(keyOf(goal), original);
+});

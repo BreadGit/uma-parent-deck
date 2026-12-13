@@ -149,6 +149,11 @@ test('rare shared rewards count once, with Preferred sparks conditional on succe
   assert.equal(low.score!.preferred, 0);
 });
 
+function unrelatedSources(x: PurchaseGoal) {
+  for (let id = 3; id < 14; id++) x.coverage.set(id, [{ kind: 'hint', detail: '', gold: false, circle: false,
+    skillId: id, pObtain: .5, isChoice: false }]);
+}
+
 test('a fixed purchase reproduces the rank and blue calculation with or without Required whites', () => {
   const x = fixedGoal(180);
   x.stats.sd = [50, 60, 70, 80, 90];
@@ -157,14 +162,15 @@ test('a fixed purchase reproduces the rank and blue calculation with or without 
   x.goal.blueStars = 2;
   const expected = statGoalMoments({ ...x.stats, skillPoints: 1300 }, x.goal, x.ssMin);
   close(purchaseGoal(x, 2048).probability!, expected.blueAllWhiteStars * DEFAULT_SETTINGS.whiteSparkRate ** 2);
+  unrelatedSources(x);
+  close(purchaseGoal(x, 2048).probability!, expected.blueAllWhiteStars * DEFAULT_SETTINGS.whiteSparkRate ** 2);
   x.goal.required = [];
   close(purchaseGoal(x, 2048).probability!, expected.blue);
 });
 
 test('sampled purchases preserve rare shared rewards and leave unsampled successes unresolved', () => {
   const x = fixedGoal(180, .00001);
-  for (let id = 3; id < 14; id++) x.coverage.set(id, [{ kind: 'hint', detail: '', gold: false, circle: false,
-    skillId: id, pObtain: .5, isChoice: false }]);
+  unrelatedSources(x);
   const result = purchaseGoal(x, 128);
   close(result.probability!, .00001 * DEFAULT_SETTINGS.whiteSparkRate ** 2);
   close(result.affordable!, result.available);
@@ -193,4 +199,24 @@ test('a costly gold outcome contributes its own rank and spark odds to the same 
   assert.notEqual(quality(150), quality(3650));
   close(joint.probability!, (white + gold) / 2);
   close(joint.score!.preferred, x.settings.whiteSparkRate * gold / (white + gold));
+});
+
+test('the same Preferred edit changes the winning deck, and unresolved costs fall back for the entire pool', async () => {
+  const { rerank } = await import('./purchase-search.ts');
+  const base = fixedGoal(90);
+  base.goal.required = [];
+  base.goal.preferred = [{ id: 1, priority: 0 }, { id: 2, priority: 1 }];
+  const baseline = purchaseGoal(base, 128).score!;
+  const candidates = [1, 2].map((id) => ({
+    key: String(id), statPower: 0, score: { ...baseline, preferred: id === 1 ? 1 : 0 },
+    orders: [{ ...base, coverage: new Map([[id, base.coverage.get(id)!]]) }],
+  }));
+  const winner = () => rerank(candidates, .02, 128);
+  assert.equal(winner().best.key, '1');
+  base.goal.preferred = [{ id: 2, priority: 0 }, { id: 1, priority: 1 }];
+  assert.equal(winner().best.key, '2');
+  assert.ok(!winner().fallback);
+  base.targets[0]!.white!.cost = null;
+  assert.ok(winner().fallback);
+  assert.equal(winner().best.key, '1');
 });
