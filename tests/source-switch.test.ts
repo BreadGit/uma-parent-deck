@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GAMETORA, GAMETORA_MANIFEST, requestOnce } from '../scripts/source-request.ts';
@@ -226,6 +226,31 @@ test('a clean run leaves a switch-off record it did not write in place', async (
   assert.equal((await readLocalSwitch(file))!.since, '2026-12-06T00:00:00.001Z');
   assert.equal(await second.finish(), true);
   assert.equal(await readLocalSwitch(file), undefined);
+});
+
+test('a run refused while another is running never changes how the other leaves the switch', async (t) => {
+  const { dir } = await temp(t);
+  const turns = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(setImmediate); };
+  for (let round = 0; round < 300; round++) {
+    const file = join(dir, `${round}.json`);
+    const fails = round % 2 === 1;
+    const attempt = async () => {
+      const run = await SourceRun.start({ file, now: () => NOW });
+      await turns(round % 12);
+      if (fails) await run.fail('GameTora asked to wait', NOW + 3 * DAY_MS);
+      return run.finish();
+    };
+    const results = await Promise.allSettled([attempt(), turns(round % 7).then(() => SourceRun.start({ file, now: () => NOW }))]);
+    const [first, second] = results;
+    if (first.status === 'fulfilled' && second.status === 'fulfilled') continue; // the first finished before the second started
+    const refused = results.find((r) => r.status === 'rejected')!;
+    assert.ok(refused.reason instanceof SwitchOff, `round ${round}: ${refused.reason}`);
+    if (first.status === 'rejected') continue;
+    assert.equal(first.value, !fails, `round ${round}: the running fetch finishes as it would alone`);
+    const off = await readLocalSwitch(file);
+    assert.deepEqual(off && [off.reason, off.retryAfter], fails ? ['GameTora asked to wait', '2026-12-09T00:00:00.000Z'] : undefined, `round ${round}`);
+  }
+  assert.deepEqual((await readdir(dir)).filter((name) => name.endsWith('.tmp')), []);
 });
 
 test('resume waits a day from the failure, or for a later Retry-After, and an unknown failure time counts from now', async (t) => {

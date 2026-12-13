@@ -6,7 +6,8 @@
 //
 // Usage: node scripts/source-switch.ts [--resume]
 
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { link, mkdir, open, readFile, rename, rm, type FileHandle } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { errorMessage, isPlainObject } from '../src/types.ts';
@@ -62,38 +63,66 @@ export async function readLocalSwitch(file = localSwitchFile()): Promise<Off | u
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw new Error(`the switch ${file} cannot be read (${errorMessage(error)})`);
   }
+  return parseLocal(file, text);
+}
+function parseLocal(file: string, text: string): Off {
   try { return validateOff(JSON.parse(text)); }
   catch (error) { throw new Error(`the switch ${file} cannot be read (${errorMessage(error)})`); }
 }
 
-async function writeDurably(file: string, text: string, flag: 'wx' | 'w') {
-  const handle = await open(file, flag);
-  try { await handle.writeFile(text); await handle.sync(); }
-  finally { await handle.close(); }
+const recordText = (off: Off) => `${JSON.stringify(off, null, 1)}\n`;
+/** Writes `off` to a temporary file and has `place` put it at `file`, so the switch is never seen partly written. */
+async function writeLocal(file: string, off: Off, place: (temp: string, file: string) => Promise<void>) {
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    const handle = await open(temp, 'wx');
+    try { await handle.writeFile(recordText(off)); await handle.sync(); }
+    finally { await handle.close(); }
+    await place(temp, file);
+  } finally {
+    await rm(temp, { force: true });
+  }
   const dir = await open(path.dirname(file), 'r');
   try { await dir.sync(); } finally { await dir.close(); }
 }
-const recordText = (off: Off) => `${JSON.stringify(off, null, 1)}\n`;
+/** Creates the local switch-off record; fails with EEXIST when there is one. */
+const createLocal = (file: string, off: Off) => writeLocal(file, off, link);
 /** Replaces the local switch-off record; the file exists throughout, so the switch never reads as on. */
-async function rewriteLocal(file: string, off: Off) {
-  const temp = `${file}.${process.pid}.tmp`;
-  await writeDurably(temp, recordText(off), 'w');
-  await rename(temp, file);
-}
+const rewriteLocal = (file: string, off: Off) => writeLocal(file, off, rename);
 
 /**
- * The local switch while it is off, with its failure time recorded: a record without one, from a run that never
- * finished, gets `now`, and a file that cannot be read becomes such a record. Recording is attempted, not required.
+ * The local switch while it is off, with its failure time recorded, or undefined when it is on: a record without one,
+ * from a run that never finished, gets `now`, and a file that cannot be read becomes such a record. Recording is
+ * attempted, not required. The run that wrote the record may still be going, so the time is written into the file that
+ * was read: a switch that run removes or replaces meanwhile stays as that run left it.
  */
-async function offWithFailure(file: string, now: number): Promise<Off & { failedAt: string }> {
-  let off: Off | undefined;
-  try { off = await readLocalSwitch(file); }
-  catch (error) { off = { since: iso(now), reason: errorMessage(error) }; }
-  if (!off) throw new Error(`the switch ${file} is on`);
-  if (off.failedAt) return off as Off & { failedAt: string };
-  const recorded = { ...off, failedAt: iso(now) };
-  await rewriteLocal(file, recorded).catch(() => {});
-  return recorded;
+async function offWithFailure(file: string, now: number): Promise<Off & { failedAt: string } | undefined> {
+  let handle: FileHandle;
+  try { handle = await open(file, 'r+'); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    const recorded = { since: iso(now), reason: `the switch ${file} cannot be read (${errorMessage(error)})`, failedAt: iso(now) };
+    await rewriteLocal(file, recorded).catch(() => {});
+    return recorded;
+  }
+  try {
+    let off: Off;
+    try { off = parseLocal(file, await handle.readFile('utf8')); }
+    catch (error) { off = { since: iso(now), reason: errorMessage(error) }; }
+    if (off.failedAt) return off as Off & { failedAt: string };
+    const recorded = { ...off, failedAt: iso(now) };
+    const bytes = Buffer.from(recordText(recorded));
+    await handle.write(bytes, 0, bytes.length, 0).then(() => handle.truncate(bytes.length)).then(() => handle.sync()).catch(() => {});
+    return recorded;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The error for a run refused because of the switch at `file`, whose failure time it records; `on` is the message when the switch is on by now. */
+async function refusal(file: string, now: number, on: string): Promise<SwitchOff> {
+  const off = await offWithFailure(file, now);
+  return new SwitchOff(off ? offMessage(off, LOCAL_RESUME) : oneLine(on));
 }
 
 /** Whether `off` is the record `run` wrote. */
@@ -133,10 +162,10 @@ export class SourceRun {
     try { await mkdir(path.dirname(file), { recursive: true }); }
     catch (error) { throw unwritable(error); }
     try {
-      await writeDurably(file, recordText(off), 'wx');
+      await createLocal(file, off);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw unwritable(error);
-      throw new SwitchOff(offMessage(await offWithFailure(file, now()), LOCAL_RESUME));
+      throw await refusal(file, now(), 'Another fetch was running and has just finished, so this one sent no request. Run it again.');
     }
     return new SourceRun(file, now, off);
   }
@@ -148,8 +177,7 @@ export class SourceRun {
     catch { throw new SwitchOff(`${HELD_RUN} does not hold a switch-off record, so no request is sent.`); }
     const off = await readLocalSwitch(file).catch(() => null);
     if (isRecord(off, record)) return new SourceRun(file, now, record, true);
-    if (off === undefined) throw new SwitchOff(oneLine(`The switch ${file} was switched on during the run that started this process, so no request is sent.`));
-    throw new SwitchOff(offMessage(await offWithFailure(file, now()), LOCAL_RESUME));
+    throw await refusal(file, now(), `The switch ${file} was switched on during the run that started this process, so no request is sent.`);
   }
 
   /** The environment under which a child process's source run joins this run. */
@@ -226,10 +254,8 @@ export async function holdSourceRun<T>(body: (env: Record<string, string>) => Pr
  * message to show and whether requests may now be sent.
  */
 export async function resumeLocal({ file = localSwitchFile(), now = Date.now }: { file?: string; now?: () => number } = {}): Promise<{ on: boolean; message: string }> {
-  let off: Off | undefined;
-  try { off = await readLocalSwitch(file); } catch { off = { since: iso(now()), reason: 'unreadable' }; }
-  if (!off) return { on: true, message: 'Requests to GameTora and umamusu.wiki are already on.' };
   const recorded = await offWithFailure(file, now());
+  if (!recorded) return { on: true, message: 'Requests to GameTora and umamusu.wiki are already on.' };
   if (now() < resumeAt(recorded)) {
     return { on: false, message: oneLine(`Not resumed: ${offMessage(recorded, 'Resume')}`) };
   }
