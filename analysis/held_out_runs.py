@@ -1,12 +1,14 @@
 """Produce Grandmasters fits excluding the same setups, characters or decks for the planner replay."""
 import json
+import sys
 from scenario_calibration import ROOT, fit_run_stats, load_event_runs, trainee_event_stats
 
 SCENARIO = 5
 
 
-def held_out_runs():
-    runs = [r for r in load_event_runs() if r['scenarioId'] == SCENARIO]
+def held_out_runs(real_ids=None):
+    runs = [r for r in load_event_runs() if r['scenarioId'] == SCENARIO
+            and (real_ids is None or not r['real'] or r['id'] in real_ids)]
     characters = {c['cardId']: c for c in json.loads((ROOT / 'data/characters.json').read_text())}
     events = {cid: trainee_event_stats(characters[cid]) for cid in {r['traineeCardId'] for r in runs}}
     scenario = next(s for s in json.loads((ROOT / 'data/scenarios.json').read_text()) if s['id'] == SCENARIO)
@@ -22,4 +24,4 @@ def held_out_runs():
 
 
 if __name__ == '__main__':
-    print(json.dumps(list(held_out_runs())))
+    print(json.dumps(list(held_out_runs(set(sys.argv[1:]) or None))))

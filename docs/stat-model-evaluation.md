@@ -279,7 +279,7 @@ the result to `scenarios` in `data/stat-model.json`. The evidence and the per-ru
   for card stats. For a logged gain `v` over `n` training turns, a rate rounded down after
   multiplication lies in `[v/n, (v+1)/n)`. Intersect these intervals separately for each stat of
   a card at a given limit break in linked decks. Use the midpoint only if all five intersections
-  exist and at least two different turn counts contributed. Eleven card and limit-break pairs
+  exist and at least two different turn counts contributed. Twelve card and limit-break pairs
   qualify. The forecast assumes no turns lost to conditions. An override changes the slope while
   preserving the 28-race reference. Skill points and hints retain their separate estimates.
 - Other cards use the linked card's own rows or a common multiplier on Our Grand Concert
@@ -376,22 +376,108 @@ blank. The calibration decks and workbook stay fixed. Run 9 contributes no purch
 Both versions of Kitasan Black belong to one character. Deck groups use card IDs regardless of
 limit break.
 
-Each of the 16 purchasing runs gets one forecast per comparison. Average CRPS within each
-setup and training focus, then give each of those 11 plans equal weight. Use the same weights
-for the absolute error of plan averages and signed bias (forecast minus actual). The stat and
-total rating RMSEs count each run equally so large misses on individual runs stay visible.
+Each purchasing run gets one forecast per comparison. Average CRPS within each setup and
+training focus, then weight the plans equally. Use the same weights for the absolute error of
+plan averages and signed bias (forecast minus actual). The stat and total rating RMSEs count
+each run equally so large misses on individual runs stay visible.
 
-The [fixed benchmark](../tests/fixtures/grandmasters-rating.json) records the same runs under
-`97b0936`. Percentage improvement is 100 times the decrease in setup-held-out CRPS divided by
+The scorecard runs twice. The [original reference](../tests/fixtures/grandmasters-rating.json)
+covers 16 purchasing runs across 11 plans under `97b0936`. The replay excludes the six newer
+runs from every fit and still scores 244.51 for setup CRPS. The
+[expanded reference](../tests/fixtures/grandmasters-rating-expanded.json) applies the method at
+`a66fc1e` to 22 purchasing runs across 13 plans, fitting each fold on its own training data.
+Compare methods within a sample. The change in sample alone changes the difficulty of the test.
+
+Percentage improvement is 100 times the decrease in setup-held-out CRPS divided by
 the benchmark CRPS. The scorecard also drops each setup in turn, including all its focuses,
 from both sets of results and reports the smallest remaining improvement. This checks whether
 one setup accounts for the entire gain.
 
 The tests compare all three CRPS values and the absolute error of plan averages to the benchmark
 at whole-point precision. They also check that the smallest remaining gain rounds to zero or
-better and retain the individual-run RMSE checks below. A setup-held-out CRPS below 225 is a
-milestone. Reusing the same runs to select changes limits what these scores can establish
-about future runs.
+better. The original sample keeps the [earlier RMSE limits](#earlier-comparison-of-card-and-events-fits).
+The expanded sample caps stat and total RMSE at the next whole point above each reference
+result. A setup-held-out CRPS below 225 is a milestone. Reusing the same runs to select changes
+limits what these scores can establish about future runs.
+
+#### Six new careers and their frozen forecasts
+
+The forecasts below use the planner at `a66fc1e`, before fitting anything to runs 18–23.
+They use the same inputs as the scorecard. Each ± value is one predicted standard deviation.
+Averaging CRPS across the three plans gives 275.98. This checks six new outcomes, including
+a repeat of run 15's plan. It does not measure how well a refit predicts an unfamiliar trainee.
+
+| Run | Trainee | Races | Forecast | Rating | SS or better | SP forecast | SP earned |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 18 | Kitasan Black | 23 | 18,241 ± 502 | 18,081 | 93% | 3,032 | 3,013 |
+| 19 | Kitasan Black | 23 | 18,241 ± 502 | 19,164 | 93% | 3,032 | 2,986 |
+| 20 | Kitasan Black | 23 | 18,217 ± 512 | 18,536 | 92% | 2,926 | 3,030 |
+| 21 | El Condor Pasa | 28 | 17,492 ± 499 | 17,472 | 49% | 3,152 | 3,026 |
+| 22 | El Condor Pasa | 28 | 17,492 ± 499 | 16,775 | 49% | 3,152 | 2,899 |
+| 23 | El Condor Pasa | 28 | 17,492 ± 499 | 17,468 | 49% | 3,152 | 3,122 |
+
+Run 19 had Fast Learner. Pricing each prerequisite separately with an extra ten percentage
+points off gives 2,935 SP spent and 51 left. Hint discounts alone give 3,345. Keep all Fast
+Learner runs in the pre-run estimate because the condition is unknown when choosing a plan.
+
+On runs 21–23 the model overpredicted stat rating by 441 points on average and underpredicted
+skill rating by 187, leaving a 254-point overprediction overall. Run 22 alone missed by 717.
+It had Skin Outbreak removed and its card stats fit one fewer training turn. All 28 races
+were wins. The evidence does not identify the cause of the full shortfall.
+
+The forecast overestimated card SP by 67 and Events SP by 70 on average, or 137 SP in total.
+Run 12 used the same trainee and agenda at a different Progenitors and Guides level. Its
+forecast was 61 high for card SP and 6 low for Events SP. All four 28-race runs with
+purchases share this trainee and agenda, so they cannot isolate an effect of race count.
+
+#### Checks on the expanded sample
+
+Each column below holds out whole groups. The first line uses the existing method, with all
+real-run fits rebuilt on each training subset. The other lines test alternative fits on the same splits.
+The SP correction fits a line to actual minus predicted SP by race count on training runs,
+holds it at the training endpoints, then recalculates purchases and refits the skill adjustment.
+
+| Method | Setup CRPS | Character CRPS | Deck CRPS |
+|---|---:|---:|---:|
+| Existing method | 249.22 | 269.70 | 326.14 |
+| Fit total SP correction | 249.20 | 270.64 | 326.50 |
+| Divide Events weights by runs per plan | 250.10 | 265.61 | 323.35 |
+| Weight Events by inverse squared training turns | 248.11 | 269.43 | 323.98 |
+| Divide inverse squared weights by the square root of runs per plan | 248.58 | 267.19 | 322.56 |
+| Extrapolate skill rating beyond training counts | 230.83 | 234.57 | 555.18 |
+| Leave Fast Learner out of the skill fit | 252.07 | 267.11 | 293.96 |
+| Reduce skill spread from 400 to 350 | 248.33 | 269.72 | 329.02 |
+
+The SP correction lowered setup-held-out SP RMSE from 87 to 78 but raised deck-held-out SP
+RMSE to 93. Fitting Events SP and card SP separately also failed to improve rating across
+all three checks. The inverse squared weight saved about one setup CRPS point and raised
+character-held-out stat RMSE from 341 to 343. Discounting repeat plans as well improved all
+three CRPS scores, but the setup gain was 0.64 points (0.26%) and fell to 0.13 when omitting
+one setup. That gives little reason to adopt a more complex weight.
+
+The refit keeps the existing weights, SP formulas, skill spread and race bounds. It adds
+measurements for Progenitors and Guides at level 40 across 47 and 48 training turns.
+Holding the trainee and race bonuses fixed gives the following changes. The skill share
+includes the default buying efficiency. The 9-race forecast uses the 12-race endpoint.
+
+| Races | Change in total Sprint Events stats | Previous skill share | Refit skill share |
+|---:|---:|---:|---:|
+| 9 | −4 | 111.2% | 109.6% |
+| 18 | −11 | 103.7% | 103.4% |
+| 28 | −17 | 91.1% | 93.1% |
+
+The [replay tests](../tests/calibration.test.ts) also check the full fit. They bound both RMSE
+and the worst miss across the 23 real runs. Run 22 exceeds the earlier single-run limits for
+stats and SP. The three new Kitasan Black runs miss fans by 2.6–2.8%. Run 13's Events total now
+misses by 4.47%. Oguri Cap's run 2 misses speed by 2.04 standard deviations and run 5
+misses total Events stats by 4.84%. Her fitted power offset against the real runs is 8.2 points. These checks describe
+the recorded sample. Use the held-out comparisons above to evaluate forecast changes.
+
+The SS Brier score averages the squared difference between the predicted probability and
+the observed result (1 for SS or better, 0 otherwise) across individual runs. Lower is better.
+The scores are 0.0526 by setup, 0.1004 by character and 0.1387 by deck. Only four runs with
+purchases missed SS and all four were El Condor Pasa. A separate adjustment to SS odds
+would depend on one trainee.
 
 #### Budgeted purchases and deck decisions
 
@@ -402,9 +488,10 @@ forms are purchased when calculating spark odds.
 
 `npm run evaluate:rating` also reports matched decisions and a second, simulated forecast.
 Each matched group changes only one input, compares the average of repeated runs and uses
-a fit that excluded the trainee. The two deck groups have equal weight. All four deck
-pairs agreed in direction, with a mean absolute error of 519 points in the gaps. The three
-Kitasan Black pairs share runs, and the observed gaps include run luck.
+a fit that excluded the trainee. On the original sample the two deck groups had equal weight
+and all four pairs agreed in direction. On the expanded sample six of eight agreed across three
+groups. The two reversals were run 12 against 21–23 and runs 13–14 against 18–19. These
+comparisons share runs and the observed gaps include run luck.
 
 The [purchase replay](../tests/calibration.test.ts) draws offers and discounts together and
 uses the [purchase policy](../tests/purchase-policy.ts). The logs contain event priorities,
@@ -415,7 +502,7 @@ upgrades. It treats B or better in each relevant aptitude group as applicable. T
 ratings enter only after purchases. It prices evolved skills through the prerequisites
 on the Learn screen but does not forecast evolutions or Fast Learner.
 
-On the 14 purchasing runs without Fast Learner the model bought 6.1 gold skills per run
+In the original sample of 14 purchases without Fast Learner, the model bought 6.1 gold skills per run
 against 3.4 observed. With the recorded hints and the projected SP it bought 6.3. Those
 hints include inspiration, which the blank-lineage forecast lacks. Using them reduced
 raw purchase rating MAE from 328 to 252 points. Substituting only the actual budget
@@ -426,7 +513,7 @@ For the forecast, each training fold fits an additive correction against race co
 bounded to the training range. The [remaining variance](../tests/purchase-fit.ts) excludes
 the variance already simulated. Pair each purchased rating with a stat draw and integrate
 the residual spread in [CRPS](../tests/rating-metrics.ts). The 16-run replay produced the
-following scores, where lower is better.
+following scores. The expanded replay also favored the planner in each comparison.
 
 | Measure | Planner | Simulated purchases |
 | --- | ---: | ---: |
@@ -489,10 +576,10 @@ consistently across groups.
 
 ### Real runs
 
-Seventeen runs by the user with trainees other than the calibration runs' Oguri Cap
+Twenty-three runs by the user with trainees other than the calibration runs' Oguri Cap
 ([the record](umamusume/grandmasters-real-runs.json)): Seiun Sky at 4★, front runner, in ten of
-them, Kitasan Black in run 10, El Condor Pasa in run 12 and Kitasan Black [Crane's Ambition] in
-runs 13 to 17. Both card and Events rows inform the [scenario fit](#scenario-calibration).
+them, Kitasan Black in run 10, El Condor Pasa in runs 12 and 21–23 and Kitasan Black [Crane's Ambition]
+in runs 13–20. Both card and Events rows inform the [scenario fit](#scenario-calibration).
 See [rating checks with runs held out](#rating-checks-with-runs-held-out) for the current comparison.
 The purchases inform the [skill calibration](#skill-purchases-and-rating).
 Runs 1 to 4 share a deck with two of the calibration deck's cards (Agnes Digital
@@ -507,13 +594,19 @@ Run 12 used the first deck with a fourth trainee (El Condor Pasa at 4★, pace c
 Runs 13 and 14 used a third deck, four power cards, one speed card and Progenitors and Guides with no guts card, for a fifth trainee (Kitasan Black [Crane's Ambition] at 3★, front runner) on 18 G1 races and one G2, 23 logged.
 Run 15 repeated runs 13 and 14 on the first deck, with Progenitors and Guides at limit break 1.
 Runs 16 and 17 repeated runs 13 and 14 with Shinko Windy, a guts card, for Hishi Amazon, a power card.
-Runs 1 to 3, 5 to 7 and 9 to 17 used the Sprint focus and runs 4 and 8 the Balanced focus.
+Runs 18–19 replaced Marvelous Sunday in run 13 with Maruzensky. Run 19's confirmation screen
+is missing, so its focus and priorities are assumed to match run 18. Run 20 repeated run 15's
+deck. Its individual race entries are assumed from the scheduled count and career record.
+Career Info and the owned card show level 35 for Progenitors and Guides with the cap raised
+to 40. The replay uses level 35 despite the Training Log showing 40. Runs 21–23 repeated
+run 12 with Progenitors and Guides at level 40. See the [forecasts before refitting](#six-new-careers-and-their-frozen-forecasts).
+Runs 1 to 3, 5 to 7 and 9 to 23 used the Sprint focus and runs 4 and 8 the Balanced focus.
 The tables below are snapshots at the time each batch was logged. The earlier tables use the
 base share. Runs 13–17 include the race adjustment and the planner's full list of priorities.
 The separate race adjustment fit leaves white-spark lineage blank from the start.
 The full-lineage replay uses the parents' blue sparks from their screenshots and enters the skill sparks of both parents and their legacy origins (35 skill families) as lineage
 and ranks skills with each setup's prioritized list (Wet Conditions ○, Wisdom of the Sea as well in
-run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13 to 17), as the runs did. The base-share check leaves out two lineage families the planner would add for their events. Race sparks that hint a skill are left out: the
+run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13–20), as the runs did. The base-share check leaves out two lineage families the planner would add for their events. Race sparks that hint a skill are left out: the
 planner has no input for them, and they activate at a third of a white spark's rate
 ([base inheritance rates](umamusume/refs/umaguide-parenting.md)).
 Values are speed/stamina/power/guts/wit; percentages are the prediction against the log.
@@ -895,8 +988,8 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
 `npm run fit` fits the Grandmasters career stats on the logged runs
 ([scenario calibration](#scenario-calibration)) and prints the fitted rows at 9, 18, 28 and 53
 races for each focus, with the real runs' mean trainee term, the trainees' own events it takes,
-the calibration runs' level and any run left out. That is 23 runs: 8 Balanced (calibration runs 1,
-2, 3 and 5, the two 53-race runs, and real runs 4 and 8) and 15 Sprint (the other real runs). Each
+the calibration runs' level and any run left out. The fit includes 29 runs, with 8 Balanced (calibration runs 1,
+2, 3 and 5, the two 53-race runs, and real runs 4 and 8) and 21 Sprint (the other real runs). Each
 stat has four fitted numbers: the real runs' level, the change a race, the Sprint offset and the
 calibration runs' level.
 
@@ -905,7 +998,7 @@ variance grows in proportion to the number of those turns. A run with R logged r
 gets weight `1 / (76 − R)`. This gives the two 53-race records more influence on the slope.
 The data are too sparse to verify the variance assumption directly.
 
-Against the unweighted fit in the [rating benchmark](#rating-checks-with-runs-held-out), this
+Against the unweighted fit in the [original rating benchmark](#rating-checks-with-runs-held-out), this
 improved setup-held-out CRPS for 9 of 11 plans. The eight plans from runs 1 to 12 improved
 from 260.8 to 257.1. The three from runs 13 to 17 worsened from 210.2 to 210.8. Both groups
 influenced the choice of weights.
@@ -1198,10 +1291,9 @@ The rating counts the bought skills at a share of that best case, the Skill buyi
 setting (`skillRatingShare` in `src/settings.ts`); the unique skill is not scaled. Its
 default is the mean, as a whole percentage, of what the user's real runs that bought skills got:
 each run's logged rating less its stat score and unique skill, over the best case the estimate buys
-for its setup and prioritized list (`replayReal` in `tests/calibration.test.ts`). That is 0.967,
-0.942, 1.017, 0.953, 0.900, 0.859, 0.943, 1.021, 0.936, 1.096, 0.909, 1.023, 0.980, 0.981, 0.930
-and 0.926 for runs 1 to 8 and 10 to 17, mean 0.961, so 0.96; run 9 bought no skills. The test recomputes the count, mean and range
-from the record and fails when the setting's source figures differ. The runs bought skills for their
+for its setup and prioritized list (`replayReal` in `tests/calibration.test.ts`). The 22 runs average
+0.958, giving a default of 0.96. Run 9 bought no skills. The test recomputes the count, mean
+and range from the record and fails when the setting's source figures differ. The runs bought skills for their
 races as well as for rating, and the estimate misses skills they held
 ([real runs](#real-runs)), so the share holds both on average. It does not change which skills the
 estimate buys. At 0.96, the mean of runs 1 to 12, the prediction was 16 above their logged skill
@@ -1209,15 +1301,14 @@ parts on average, with a standard deviation of 350 over those eleven runs and a 
 334.
 
 Grandmasters also adjusts the share by total races, including the finales. The fit uses the same
-sixteen runs with their recorded prioritized skills and blue sparks and with white-spark lineage
+22 purchasing runs with their recorded prioritized skills and blue sparks and with white-spark lineage
 left blank. Fit a line to the logged purchased rating divided by the modeled purchased rating at the
 base share. Apply that multiplier to the base share, using the nearest measured race count outside
 the fitted range. `GRANDMASTERS_SKILL_RATING_BY_RACES` defines the fit in `src/settings.ts`, and
 `tests/calibration.test.ts` recomputes it. Leaving out each setup in turn reduces purchased-rating
-root mean square error from 331 to 290 points. Eleven runs used the first deck, and there is one
-skill-buying run at each endpoint. The fit measures the combined effect of hints, prices, and
-buying choices on the mean. Repeated runs with the same setup are needed to estimate the spread
-separately.
+root mean square error from 326 to 286 points. One run at 12 races and four at 28 include purchases.
+The fit measures the combined effect of hints, prices, and buying choices on the mean.
+Repeated runs with the same setup are needed to estimate the spread separately.
 
 The skill-score spread (`skillScoreSd` in `src/settings.ts`) allows for both purchase variation
 and error in the predicted mean. The planner adds its variance to the stat rating variance.
@@ -1225,8 +1316,7 @@ Fitting that allowance to rating errors while excluding each setup only from the
 fit lets each setup influence its own Events prediction. Before the card scaling change this
 gave 330 points, compared with 392 when excluding each setup from both fits. With all five
 Crane runs excluded together for their predictions, the estimate rose to 441. The default
-stays at 400. Only one of the sixteen purchasing runs fell below SS, so these runs give little
-evidence about which spread best predicts the probability of reaching SS.
+stays at 400. See the [expanded checks](#checks-on-the-expanded-sample) for the spread and SS results.
 
 Remaining SP uses a reference rate: total rating divided by total cost across released, priced,
 purchasable white skills, adjusted for the trainee's aptitudes. ◎ forms are excluded, and so are

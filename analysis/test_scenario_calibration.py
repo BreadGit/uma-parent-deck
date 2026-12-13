@@ -174,10 +174,12 @@ class ScenarioCalibrationTests(unittest.TestCase):
         rms = lambda errors: (sum(e * e for e in errors) / len(errors)) ** 0.5
         pooled = lambda with_events: rms([e for trainee in own for e in power_errors(trainee, with_events)])
         self.assertLess(pooled(True), pooled(False))
-        [condor] = power_errors(101401, True)
-        [condor_before] = power_errors(101401, False)
-        self.assertLess(abs(condor), 25)
-        self.assertGreater(abs(condor_before), 75)
+        condor = power_errors(101401, True)
+        condor_before = power_errors(101401, False)
+        self.assertEqual(len(condor), 4)
+        self.assertLess(rms(condor), rms(condor_before))
+        self.assertLess(abs(condor[0]), 25)
+        self.assertGreater(abs(condor_before[0]), 75)
 
     def test_events_stats_need_balanced_runs_at_two_race_counts(self):
         with self.assertRaises(ValueError):

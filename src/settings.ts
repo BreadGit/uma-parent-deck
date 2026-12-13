@@ -53,9 +53,9 @@ export interface Settings {
  * user's Grandmasters runs that bought skills: their count, mean and range, rounded to whole percentages.
  * calibration.test.ts recomputes it.
  */
-export const SKILL_RATING_SHARE_RECORD = { runs: 16, mean: 0.96, low: 0.86, high: 1.1 } as const;
+export const SKILL_RATING_SHARE_RECORD = { runs: 22, mean: 0.96, low: 0.86, high: 1.1 } as const;
 
-export const GRANDMASTERS_SKILL_RATING_BY_RACES = { min: 12, max: 28, multiplierAtMin: 1.15849, multiplierPerRace: -0.01308 } as const;
+export const GRANDMASTERS_SKILL_RATING_BY_RACES = { min: 12, max: 28, multiplierAtMin: 1.14191, multiplierPerRace: -0.01073 } as const;
 
 export function skillRatingShareForRun(settings: Pick<Settings, 'scenarioId' | 'skillRatingShare'>, races: number): number {
   const { scenarioId, skillRatingShare } = settings;

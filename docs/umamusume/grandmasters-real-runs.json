@@ -1330,6 +1330,92 @@
     }
    ],
    "deckNote": "The kitasan-black-crane-front deck with Shinko Windy for Hishi Amazon: one guts card added and one power card removed, to test how the deck's stat types move the Events row."
+  },
+  "kitasan-black-crane-front-hishi-maru": {
+   "sameAs": "kitasan-black-crane-front",
+   "deck": [
+    {
+     "id": 20003,
+     "name": "Hishi Amazon [Reach the Top!]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 20009,
+     "name": "Mihono Bourbon [Pal-Assisted Training]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 20005,
+     "name": "Agnes Digital [Digital's Recharge Station]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 30107,
+     "name": "Maruzensky [Sentimental Flare ♪]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 30137,
+     "name": "Progenitors and Guides [Chasing Eternal Glory]",
+     "lb": 1,
+     "level": 35
+    },
+    {
+     "id": 30078,
+     "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+     "lb": 4,
+     "level": 50,
+     "borrowed": true
+    }
+   ],
+   "deckNote": "Maruzensky replaces Marvelous Sunday. Run 19 has the same Career Info deck and race log as run 18. Its focus and event priorities are assumed from run 18 because Final Confirmation is missing."
+  },
+  "el-condor-pasa-pace-guides-40": {
+   "sameAs": "el-condor-pasa-pace",
+   "deck": [
+    {
+     "id": 30117,
+     "name": "Shinko Windy [Onwards, Demon Queen Lackeys!]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 20009,
+     "name": "Mihono Bourbon [Pal-Assisted Training]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 20005,
+     "name": "Agnes Digital [Digital's Recharge Station]",
+     "lb": 4,
+     "level": 45
+    },
+    {
+     "id": 30107,
+     "name": "Maruzensky [Sentimental Flare ♪]",
+     "lb": 4,
+     "level": 50
+    },
+    {
+     "id": 30137,
+     "name": "Progenitors and Guides [Chasing Eternal Glory]",
+     "lb": 2,
+     "level": 40
+    },
+    {
+     "id": 30078,
+     "name": "Matikanefukukitaru [Touching Sleeves Is Good Luck! ♪]",
+     "lb": 4,
+     "level": 50,
+     "borrowed": true
+    }
+   ],
+   "deckNote": "The run 12 deck with Progenitors and Guides raised to level 40."
   }
  },
  "runs": [
@@ -12029,6 +12115,2240 @@
      120
     ]
    ]
+  },
+  {
+   "id": "real-run-18",
+   "date": "2026-12-12",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "kitasan-black-crane-front-hishi-maru",
+   "focus": "Sprint",
+   "races": 23,
+   "wins": 21,
+   "losses": [
+    {
+     "race": "Mile Championship",
+     "slot": 45,
+     "place": 2
+    },
+    {
+     "race": "Sprinters Stakes",
+     "slot": 65,
+     "place": 3
+    }
+   ],
+   "fans": 608240,
+   "stats": [
+    1306,
+    578,
+    1203,
+    611,
+    673
+   ],
+   "skillPoints": 3013,
+   "rank": "SS",
+   "rating": 18081,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "E",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "C",
+    "end": "G"
+   },
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    208,
+    21,
+    121,
+    40,
+    0
+   ],
+   "inspirationCapIncrease": [
+    67,
+    13,
+    49,
+    0,
+    6
+   ],
+   "cards": [
+    {
+     "id": 20003,
+     "stats": [
+      24,
+      72,
+      113,
+      24,
+      24
+     ],
+     "sp": 186
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      60,
+      126,
+      24,
+      24
+     ],
+     "sp": 186
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      60,
+      135,
+      26,
+      26
+     ],
+     "sp": 268
+    },
+    {
+     "id": 30107,
+     "stats": [
+      110,
+      28,
+      71,
+      28,
+      28
+     ],
+     "sp": 209
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      42,
+      71,
+      35,
+      35
+     ],
+     "sp": 253
+    },
+    {
+     "id": 30078,
+     "stats": [
+      119,
+      59,
+      84,
+      59,
+      59
+     ],
+     "sp": 196
+    }
+   ],
+   "events": {
+    "stats": [
+     760,
+     151,
+     397,
+     293,
+     381
+    ],
+    "sp": 1715
+   },
+   "skills": [
+    "Bring on the Banquet! (Lvl 4)",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Prudent Positioning",
+    "Introducing the Victor!",
+    "Leap Ahead to the Future",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Dodging Danger",
+    "Triple 7s",
+    "Groundwork",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Racing Spirit: Stamina",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      "max"
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Winter Runner ○",
+      3
+     ],
+     [
+      "Leader's Pride",
+      "max"
+     ],
+     [
+      "Feature Act",
+      4
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Ignited Spirit WIT",
+      3
+     ],
+     [
+      "Prudent Positioning",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      4
+     ],
+     [
+      "Maverick ○",
+      3
+     ],
+     [
+      "Racing Spirit: Stamina",
+      2
+     ],
+     [
+      "Steadfast",
+      3
+     ]
+    ],
+    "cards": {
+     "20003": [
+      [
+       "End Closer Straightaways ○",
+       1
+      ],
+      [
+       "Stamina to Spare",
+       2
+      ]
+     ],
+     "20005": [
+      [
+       "Opening Gambit",
+       "max"
+      ],
+      [
+       "Mile Straightaways ○",
+       "max"
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Corners ○",
+       2
+      ],
+      [
+       "Early Lead",
+       2
+      ]
+     ],
+     "30078": [
+      [
+       "Late Surger Corners ○",
+       2
+      ],
+      [
+       "Hakodate Racecourse ○",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Playtime's Over!",
+       1
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ],
+      [
+       "Triple 7s",
+       3
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Fall Runner ○",
+      1
+     ],
+     [
+      "Focus",
+      1
+     ],
+     [
+      "Keeping the Lead",
+      2
+     ],
+     [
+      "Firm Resolve",
+      1
+     ],
+     [
+      "Moxie",
+      1
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Soft Step",
+      2
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Masterful Gambit",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 19
+  },
+  {
+   "id": "real-run-19",
+   "date": "2026-12-12",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "kitasan-black-crane-front-hishi-maru",
+   "focus": "Sprint",
+   "races": 23,
+   "wins": 21,
+   "losses": [
+    {
+     "race": "Mile Championship",
+     "slot": 45,
+     "place": 2
+    },
+    {
+     "race": "Sprinters Stakes",
+     "slot": 65,
+     "place": 3
+    }
+   ],
+   "fans": 607240,
+   "stats": [
+    1325,
+    621,
+    1201,
+    572,
+    680
+   ],
+   "skillPoints": 2986,
+   "rank": "SS",
+   "rating": 19164,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "E",
+    "mile": "C",
+    "medium": "S",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "C",
+    "end": "G"
+   },
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Fast Learner"
+   ],
+   "inspirationStats": [
+    177,
+    29,
+    134,
+    0,
+    10
+   ],
+   "inspirationCapIncrease": [
+    65,
+    13,
+    43,
+    0,
+    2
+   ],
+   "cards": [
+    {
+     "id": 20003,
+     "stats": [
+      24,
+      72,
+      113,
+      24,
+      24
+     ],
+     "sp": 174
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      60,
+      126,
+      24,
+      24
+     ],
+     "sp": 174
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      60,
+      135,
+      26,
+      26
+     ],
+     "sp": 251
+    },
+    {
+     "id": 30107,
+     "stats": [
+      110,
+      28,
+      71,
+      28,
+      28
+     ],
+     "sp": 196
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      42,
+      71,
+      35,
+      35
+     ],
+     "sp": 237
+    },
+    {
+     "id": 30078,
+     "stats": [
+      119,
+      59,
+      84,
+      59,
+      59
+     ],
+     "sp": 184
+    }
+   ],
+   "events": {
+    "stats": [
+     830,
+     186,
+     380,
+     294,
+     378
+    ],
+    "sp": 1770
+   },
+   "skills": [
+    "Bring on the Banquet! (Lvl 4)",
+    "Nakayama Racecourse ◎",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Corner Adept ○",
+    "Straightaway Adept",
+    "Prudent Positioning",
+    "Introducing the Victor!",
+    "Leap Ahead to the Future",
+    "Medium Straightaways ○",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Dodging Danger",
+    "Top Runner",
+    "Triple 7s",
+    "Groundwork",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      2
+     ],
+     [
+      "Barcarole of Blessings",
+      4
+     ],
+     [
+      "Sprint Straightaways ○",
+      2
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Groundwork",
+      "max"
+     ],
+     [
+      "Ignited Spirit WIT",
+      "max"
+     ],
+     [
+      "Long Straightaways ○",
+      "max"
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Playtime's Over!",
+      3
+     ],
+     [
+      "Leader's Pride",
+      "max"
+     ],
+     [
+      "Prudent Positioning",
+      "max"
+     ],
+     [
+      "Ramp Up",
+      3
+     ],
+     [
+      "Nakayama Racecourse ○",
+      1
+     ]
+    ],
+    "cards": {
+     "20003": [
+      [
+       "Pace Chaser Savvy ○",
+       1
+      ],
+      [
+       "End Closer Straightaways ○",
+       1
+      ],
+      [
+       "End Closer Savvy ○",
+       1
+      ]
+     ],
+     "20005": [
+      [
+       "Opening Gambit",
+       "max"
+      ],
+      [
+       "Medium Straightaways ○",
+       3
+      ],
+      [
+       "Late Surger Straightaways ○",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Corners ○",
+       2
+      ],
+      [
+       "Snowy Days ○",
+       1
+      ],
+      [
+       "Early Lead",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "Trick (Rear)",
+       1
+      ],
+      [
+       "Late Surger Corners ○",
+       1
+      ],
+      [
+       "Triple 7s",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Front Runner Straightaways ○",
+       3
+      ],
+      [
+       "Playtime's Over!",
+       2
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Top Runner",
+      1
+     ],
+     [
+      "Keeping the Lead",
+      2
+     ],
+     [
+      "Firm Resolve",
+      1
+     ],
+     [
+      "Moxie",
+      1
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Soft Step",
+      2
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Corner Adept ○",
+      2
+     ],
+     [
+      "Masterful Gambit",
+      1
+     ],
+     [
+      "Hesitant End Closers",
+      1
+     ],
+     [
+      "Frenzied End Closers",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 51
+  },
+  {
+   "id": "real-run-20",
+   "date": "2026-12-12",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "kitasan-black-crane-front-seiun-deck",
+   "focus": "Sprint",
+   "races": 23,
+   "wins": 23,
+   "losses": [],
+   "fans": 584836,
+   "stats": [
+    1333,
+    585,
+    1186,
+    678,
+    658
+   ],
+   "skillPoints": 3030,
+   "rank": "SS",
+   "rating": 18536,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "G",
+    "sprint": "E",
+    "mile": "C",
+    "medium": "A",
+    "long": "A",
+    "front": "A",
+    "pace": "B",
+    "late": "C",
+    "end": "G"
+   },
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Practice Perfect ○"
+   ],
+   "inspirationStats": [
+    189,
+    35,
+    121,
+    7,
+    0
+   ],
+   "inspirationCapIncrease": [
+    65,
+    13,
+    51,
+    0,
+    3
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      73,
+      24,
+      69,
+      122,
+      24
+     ],
+     "sp": 186
+    },
+    {
+     "id": 20009,
+     "stats": [
+      24,
+      60,
+      126,
+      24,
+      24
+     ],
+     "sp": 186
+    },
+    {
+     "id": 20005,
+     "stats": [
+      26,
+      60,
+      135,
+      26,
+      26
+     ],
+     "sp": 269
+    },
+    {
+     "id": 30107,
+     "stats": [
+      110,
+      28,
+      71,
+      28,
+      28
+     ],
+     "sp": 209
+    },
+    {
+     "id": 30137,
+     "stats": [
+      42,
+      42,
+      71,
+      35,
+      35
+     ],
+     "sp": 253
+    },
+    {
+     "id": 30078,
+     "stats": [
+      119,
+      59,
+      84,
+      59,
+      59
+     ],
+     "sp": 196
+    }
+   ],
+   "events": {
+    "stats": [
+     784,
+     192,
+     421,
+     295,
+     366
+    ],
+    "sp": 1731
+   },
+   "skills": [
+    "Bring on the Banquet! (Lvl 4)",
+    "Standard Distance ◎",
+    "Firm Conditions ◎",
+    "Spring Runner ◎",
+    "Straightaway Adept",
+    "Prudent Positioning",
+    "Introducing the Victor!",
+    "Leap Ahead to the Future",
+    "Front Runner Straightaways ◎",
+    "Dodging Danger",
+    "Leader's Pride",
+    "Uma Stan",
+    "Groundwork",
+    "Slipstream",
+    "Playtime's Over!",
+    "Firm Resolve",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      "max"
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Groundwork",
+      4
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Firm Conditions ○",
+      4
+     ],
+     [
+      "Standard Distance ○",
+      3
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Ramp Up",
+      4
+     ],
+     [
+      "Long Straightaways ○",
+      4
+     ],
+     [
+      "Playtime's Over!",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      3
+     ],
+     [
+      "Uma Stan",
+      2
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Lay Low",
+       "max"
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Late Surger Straightaways ○",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Front Runner Straightaways ○",
+       2
+      ],
+      [
+       "Snowy Days ○",
+       2
+      ]
+     ],
+     "30078": [
+      [
+       "Calm in a Crowd",
+       1
+      ],
+      [
+       "A Small Breather",
+       1
+      ],
+      [
+       "Trick (Rear)",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Playtime's Over!",
+       2
+      ],
+      [
+       "Slipstream",
+       3
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ],
+      [
+       "Early Lead",
+       3
+      ]
+     ],
+     "30117": [
+      [
+       "Full Tilt",
+       4
+      ],
+      [
+       "Hesitant Front Runners",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ],
+      [
+       "Wet Conditions ○",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Left-Handed ○",
+      1
+     ],
+     [
+      "Keeping the Lead",
+      2
+     ],
+     [
+      "Firm Resolve",
+      1
+     ],
+     [
+      "Moxie",
+      1
+     ],
+     [
+      "Spring Runner ○",
+      2
+     ],
+     [
+      "Soft Step",
+      2
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Non-Standard Distance ○",
+      1
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Leader's Pride",
+      3
+     ]
+    ]
+   },
+   "skillPointsLeft": 34,
+   "setupNote": "The 23 wins and 19 scheduled races agree with run 15. Individual agenda entries are assumed. Career Info and the owned card show level 35, capped at 40 after the second uncap. Training Log shows level 40. The replay uses the level 35 support effects."
+  },
+  {
+   "id": "real-run-21",
+   "date": "2026-12-12",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "el-condor-pasa-pace-guides-40",
+   "focus": "Sprint",
+   "races": 28,
+   "wins": 28,
+   "losses": [],
+   "fans": 582222,
+   "stats": [
+    1276,
+    515,
+    1201,
+    632,
+    598
+   ],
+   "skillPoints": 3026,
+   "rank": "S+",
+   "rating": 17472,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "F",
+    "mile": "A",
+    "medium": "A",
+    "long": "S",
+    "front": "D",
+    "pace": "A",
+    "late": "A",
+    "end": "C"
+   },
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)"
+   ],
+   "inspirationStats": [
+    192,
+    38,
+    130,
+    9,
+    0
+   ],
+   "inspirationCapIncrease": [
+    71,
+    16,
+    49,
+    0,
+    6
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      66,
+      21,
+      63,
+      110,
+      21
+     ],
+     "sp": 162
+    },
+    {
+     "id": 20009,
+     "stats": [
+      21,
+      55,
+      114,
+      21,
+      21
+     ],
+     "sp": 162
+    },
+    {
+     "id": 20005,
+     "stats": [
+      23,
+      55,
+      122,
+      23,
+      23
+     ],
+     "sp": 234
+    },
+    {
+     "id": 30107,
+     "stats": [
+      100,
+      25,
+      64,
+      25,
+      25
+     ],
+     "sp": 182
+    },
+    {
+     "id": 30137,
+     "stats": [
+      39,
+      39,
+      68,
+      33,
+      33
+     ],
+     "sp": 234
+    },
+    {
+     "id": 30078,
+     "stats": [
+      108,
+      53,
+      76,
+      53,
+      53
+     ],
+     "sp": 171
+    }
+   ],
+   "events": {
+    "stats": [
+     703,
+     140,
+     472,
+     248,
+     315
+    ],
+    "sp": 1881
+   },
+   "skills": [
+    "Victoria por plancha ☆ (Lvl 5)",
+    "Right-Handed ◎",
+    "Standard Distance ○",
+    "Non-Standard Distance ◎",
+    "Firm Conditions ◎",
+    "Wet Conditions ◎",
+    "Competitive Spirit ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Early Lead",
+    "Up-Tempo",
+    "Medium Corners ○",
+    "Front Runner Straightaways ○",
+    "Pace Chaser Straightaways ◎",
+    "Uma Stan",
+    "Groundwork",
+    "Slipstream",
+    "Playtime's Over!",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Racing Spirit: Stamina",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      4
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Angling and Scheming",
+      1
+     ],
+     [
+      "Focus",
+      4
+     ],
+     [
+      "Sprint Straightaways ○",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      2
+     ],
+     [
+      "Standard Distance ○",
+      "max"
+     ],
+     [
+      "Steadfast",
+      3
+     ],
+     [
+      "Medium Corners ○",
+      1
+     ],
+     [
+      "Up-Tempo",
+      4
+     ],
+     [
+      "Uma Stan",
+      4
+     ],
+     [
+      "Racing Spirit: Stamina",
+      2
+     ],
+     [
+      "Winter Runner ○",
+      1
+     ],
+     [
+      "Bring on the Banquet!",
+      1
+     ],
+     [
+      "Right-Handed ○",
+      3
+     ],
+     [
+      "Feature Act",
+      3
+     ],
+     [
+      "Groundwork",
+      "max"
+     ],
+     [
+      "Ignited Spirit WIT",
+      3
+     ],
+     [
+      "Non-Standard Distance ○",
+      1
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Opening Gambit",
+       "max"
+      ],
+      [
+       "Lay Low",
+       3
+      ]
+     ],
+     "20009": [
+      [
+       "Snowy Days ○",
+       2
+      ],
+      [
+       "Early Lead",
+       2
+      ]
+     ],
+     "30078": [
+      [
+       "Calm in a Crowd",
+       1
+      ],
+      [
+       "Lucky Seven",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Playtime's Over!",
+       3
+      ],
+      [
+       "Front Runner Straightaways ○",
+       4
+      ],
+      [
+       "Slipstream",
+       3
+      ]
+     ],
+     "30117": [
+      [
+       "Competitive Spirit ○",
+       3
+      ],
+      [
+       "Muddy ○",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ],
+      [
+       "Hesitant Front Runners",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Non-Standard Distance ○",
+      1
+     ],
+     [
+      "Competitive Spirit ○",
+      2
+     ],
+     [
+      "Prepared to Pass",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Solid Steps",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      1
+     ],
+     [
+      "Front Runner Straightaways ○",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 6
+  },
+  {
+   "id": "real-run-22",
+   "date": "2026-12-12",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "el-condor-pasa-pace-guides-40",
+   "focus": "Sprint",
+   "races": 28,
+   "wins": 28,
+   "losses": [],
+   "fans": 583591,
+   "stats": [
+    1238,
+    532,
+    1133,
+    638,
+    574
+   ],
+   "skillPoints": 2899,
+   "rank": "S+",
+   "rating": 16775,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "F",
+    "mile": "A",
+    "medium": "S",
+    "long": "A",
+    "front": "D",
+    "pace": "A",
+    "late": "A",
+    "end": "C"
+   },
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Skin Outbreak (removed)"
+   ],
+   "inspirationStats": [
+    171,
+    44,
+    123,
+    7,
+    0
+   ],
+   "inspirationCapIncrease": [
+    66,
+    15,
+    44,
+    0,
+    4
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      65,
+      21,
+      61,
+      108,
+      21
+     ],
+     "sp": 147
+    },
+    {
+     "id": 20009,
+     "stats": [
+      21,
+      54,
+      112,
+      21,
+      21
+     ],
+     "sp": 147
+    },
+    {
+     "id": 20005,
+     "stats": [
+      23,
+      54,
+      119,
+      23,
+      23
+     ],
+     "sp": 212
+    },
+    {
+     "id": 30107,
+     "stats": [
+      98,
+      25,
+      63,
+      25,
+      25
+     ],
+     "sp": 165
+    },
+    {
+     "id": 30137,
+     "stats": [
+      38,
+      38,
+      67,
+      32,
+      32
+     ],
+     "sp": 212
+    },
+    {
+     "id": 30078,
+     "stats": [
+      105,
+      52,
+      75,
+      52,
+      52
+     ],
+     "sp": 155
+    }
+   ],
+   "events": {
+    "stats": [
+     656,
+     155,
+     419,
+     260,
+     293
+    ],
+    "sp": 1861
+   },
+   "skills": [
+    "Victoria por plancha ☆ (Lvl 5)",
+    "Right-Handed ◎",
+    "Standard Distance ○",
+    "Non-Standard Distance ○",
+    "Firm Conditions ○",
+    "Wet Conditions ○",
+    "Spring Runner ○",
+    "Summer Runner ○",
+    "Fall Runner ○",
+    "Competitive Spirit ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Prudent Positioning",
+    "Early Lead",
+    "Up-Tempo",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ○",
+    "Pace Chaser Straightaways ○",
+    "Triple 7s",
+    "Uma Stan",
+    "Groundwork",
+    "Playtime's Over!",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      3
+     ],
+     [
+      "Barcarole of Blessings",
+      "max"
+     ],
+     [
+      "Leader's Pride",
+      3
+     ],
+     [
+      "Non-Standard Distance ○",
+      "max"
+     ],
+     [
+      "Fall Runner ○",
+      3
+     ],
+     [
+      "Prudent Positioning",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      4
+     ],
+     [
+      "Standard Distance ○",
+      "max"
+     ],
+     [
+      "Groundwork",
+      "max"
+     ],
+     [
+      "Focus",
+      2
+     ],
+     [
+      "Preferred Position",
+      1
+     ],
+     [
+      "Front Runner Straightaways ○",
+      "max"
+     ],
+     [
+      "Medium Corners ○",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      "max"
+     ],
+     [
+      "Spring Runner ○",
+      3
+     ],
+     [
+      "Up-Tempo",
+      2
+     ],
+     [
+      "Oi Racecourse ○",
+      1
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Lay Low",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Mile Straightaways ○",
+       "max"
+      ]
+     ],
+     "20009": [
+      [
+       "Early Lead",
+       4
+      ]
+     ],
+     "30078": [
+      [
+       "Triple 7s",
+       1
+      ],
+      [
+       "Late Surger Corners ○",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Leader's Pride",
+       2
+      ],
+      [
+       "Early Lead",
+       1
+      ],
+      [
+       "Summer Runner ○",
+       3
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ]
+     ],
+     "30117": [
+      [
+       "Hesitant Front Runners",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ],
+      [
+       "Muddy ○",
+       4
+      ],
+      [
+       "Wet Conditions ○",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Prepared to Pass",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Maverick ○",
+      1
+     ],
+     [
+      "Competitive Spirit ○",
+      1
+     ],
+     [
+      "Full Tilt",
+      1
+     ],
+     [
+      "Top Pick",
+      1
+     ],
+     [
+      "Right-Handed ○",
+      1
+     ],
+     [
+      "Kyoto Racecourse ○",
+      1
+     ],
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 16
+  },
+  {
+   "id": "real-run-23",
+   "date": "2026-12-13",
+   "scenarioId": 5,
+   "scenario": "Grandmasters",
+   "setupId": "el-condor-pasa-pace-guides-40",
+   "focus": "Sprint",
+   "races": 28,
+   "wins": 27,
+   "losses": [
+    {
+     "race": "Mile Championship",
+     "slot": 45,
+     "place": 2
+    }
+   ],
+   "fans": 573234,
+   "stats": [
+    1261,
+    566,
+    1161,
+    645,
+    625
+   ],
+   "skillPoints": 3122,
+   "rank": "S+",
+   "rating": 17468,
+   "aptitudes": {
+    "turf": "A",
+    "dirt": "B",
+    "sprint": "F",
+    "mile": "A",
+    "medium": "A",
+    "long": "A",
+    "front": "D",
+    "pace": "A",
+    "late": "A",
+    "end": "C"
+   },
+   "conditions": [
+    "Pure Passion: Progenitors and Guides (removed)",
+    "Practice Perfect ○"
+   ],
+   "inspirationStats": [
+    186,
+    38,
+    121,
+    30,
+    0
+   ],
+   "inspirationCapIncrease": [
+    63,
+    13,
+    51,
+    0,
+    3
+   ],
+   "cards": [
+    {
+     "id": 30117,
+     "stats": [
+      66,
+      21,
+      63,
+      110,
+      21
+     ],
+     "sp": 171
+    },
+    {
+     "id": 20009,
+     "stats": [
+      21,
+      55,
+      114,
+      21,
+      21
+     ],
+     "sp": 171
+    },
+    {
+     "id": 20005,
+     "stats": [
+      23,
+      55,
+      122,
+      23,
+      23
+     ],
+     "sp": 247
+    },
+    {
+     "id": 30107,
+     "stats": [
+      100,
+      25,
+      64,
+      25,
+      25
+     ],
+     "sp": 193
+    },
+    {
+     "id": 30137,
+     "stats": [
+      39,
+      39,
+      68,
+      33,
+      33
+     ],
+     "sp": 247
+    },
+    {
+     "id": 30078,
+     "stats": [
+      108,
+      53,
+      76,
+      53,
+      53
+     ],
+     "sp": 181
+    }
+   ],
+   "events": {
+    "stats": [
+     680,
+     191,
+     439,
+     240,
+     342
+    ],
+    "sp": 1912
+   },
+   "skills": [
+    "Victoria por plancha ☆ (Lvl 5)",
+    "Firm Conditions ◎",
+    "Wet Conditions ◎",
+    "Competitive Spirit ◎",
+    "Straightaway Adept",
+    "Focus",
+    "Prudent Positioning",
+    "In Body and Mind",
+    "Early Lead",
+    "Up-Tempo",
+    "Medium Straightaways ○",
+    "Front Runner Straightaways ○",
+    "Front Runner Corners ◎",
+    "Pace Chaser Straightaways ○",
+    "Uma Stan",
+    "Playtime's Over!",
+    "All I've Got",
+    "Divine Speed",
+    "Ignited Spirit WIT",
+    "Racing Spirit: Stamina",
+    "Wisdom of the Sun"
+   ],
+   "hints": {
+    "inspiration": [
+     [
+      "Lights of Vaudeville",
+      "max"
+     ],
+     [
+      "Barcarole of Blessings",
+      2
+     ],
+     [
+      "Bring on the Banquet!",
+      2
+     ],
+     [
+      "Preferred Position",
+      1
+     ],
+     [
+      "Playtime's Over!",
+      3
+     ],
+     [
+      "Maverick ○",
+      2
+     ],
+     [
+      "Long Straightaways ○",
+      3
+     ],
+     [
+      "Firm Conditions ○",
+      2
+     ],
+     [
+      "Prudent Positioning",
+      2
+     ],
+     [
+      "Racing Spirit: Stamina",
+      3
+     ],
+     [
+      "Ignited Spirit WIT",
+      1
+     ],
+     [
+      "Focus",
+      2
+     ]
+    ],
+    "cards": {
+     "20005": [
+      [
+       "Lay Low",
+       3
+      ],
+      [
+       "Calm in a Crowd",
+       3
+      ],
+      [
+       "Medium Straightaways ○",
+       "max"
+      ]
+     ],
+     "20009": [
+      [
+       "Snowy Days ○",
+       1
+      ],
+      [
+       "Early Lead",
+       2
+      ],
+      [
+       "Front Runner Straightaways ○",
+       1
+      ]
+     ],
+     "30078": [
+      [
+       "Late Surger Corners ○",
+       1
+      ],
+      [
+       "Trick (Rear)",
+       1
+      ]
+     ],
+     "30107": [
+      [
+       "Playtime's Over!",
+       2
+      ],
+      [
+       "Focus",
+       3
+      ],
+      [
+       "Front Runner Straightaways ○",
+       3
+      ],
+      [
+       "Front Runner Corners ○",
+       3
+      ]
+     ],
+     "30117": [
+      [
+       "Competitive Spirit ○",
+       4
+      ],
+      [
+       "Full Tilt",
+       4
+      ],
+      [
+       "Wet Conditions ○",
+       4
+      ],
+      [
+       "Down in the Dirt ○",
+       4
+      ]
+     ],
+     "30137": []
+    },
+    "event": [
+     [
+      "Firm Course Menace",
+      1
+     ],
+     [
+      "Prepared to Pass",
+      1
+     ],
+     [
+      "Sun's Blessing",
+      1
+     ],
+     [
+      "Wisdom of the Sun",
+      3
+     ],
+     [
+      "In Body and Mind",
+      1
+     ],
+     [
+      "Straightaway Adept",
+      1
+     ],
+     [
+      "Uma Stan",
+      1
+     ],
+     [
+      "Productive Plan",
+      1
+     ],
+     [
+      "Countermeasure",
+      1
+     ],
+     [
+      "Deep Breaths",
+      1
+     ],
+     [
+      "All I've Got",
+      1
+     ],
+     [
+      "Divine Speed",
+      3
+     ],
+     [
+      "Oppression",
+      1
+     ],
+     [
+      "Sunny Sign",
+      1
+     ],
+     [
+      "Rapid Gain",
+      1
+     ],
+     [
+      "Frenzied End Closers",
+      1
+     ],
+     [
+      "Wet Conditions ○",
+      1
+     ]
+    ]
+   },
+   "skillPointsLeft": 9
   }
  ],
  "unknowns": [

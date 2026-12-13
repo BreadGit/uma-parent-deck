@@ -1,0 +1,50 @@
+{
+  "commit": "a66fc1e",
+  "purchasingRuns": [
+    "real-run-1",
+    "real-run-2",
+    "real-run-3",
+    "real-run-4",
+    "real-run-5",
+    "real-run-6",
+    "real-run-7",
+    "real-run-8",
+    "real-run-10",
+    "real-run-11",
+    "real-run-12",
+    "real-run-13",
+    "real-run-14",
+    "real-run-15",
+    "real-run-16",
+    "real-run-17",
+    "real-run-18",
+    "real-run-19",
+    "real-run-20",
+    "real-run-21",
+    "real-run-22",
+    "real-run-23"
+  ],
+  "setup": {
+    "el-condor-pasa-pace-guides-40/Sprint": 252.810959,
+    "el-condor-pasa-pace/Sprint": 116.927726,
+    "kitasan-black-crane-front-hishi-maru/Sprint": 409.648042,
+    "kitasan-black-crane-front-seiun-deck/Sprint": 179.502883,
+    "kitasan-black-crane-front-shinko/Sprint": 127.24422,
+    "kitasan-black-crane-front/Sprint": 343.861824,
+    "kitasan-black-front/Sprint": 169.259339,
+    "seiun-sky-front-career-goals/Sprint": 450.11602,
+    "seiun-sky-front-more-races/Sprint": 165.041359,
+    "seiun-sky-front-race-bonus/Sprint": 255.335462,
+    "seiun-sky-front-sea/Sprint": 369.749457,
+    "seiun-sky-front/Balanced": 229.959164,
+    "seiun-sky-front/Sprint": 170.408738
+  },
+  "character": 269.699047,
+  "deck": 326.140518,
+  "rmse": {
+    "setup": { "stats": 318, "total": 429 },
+    "character": { "stats": 342, "total": 488 },
+    "deck": { "stats": 346, "total": 578 }
+  },
+  "meanError": 318.093984
+}
