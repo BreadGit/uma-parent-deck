@@ -12,7 +12,7 @@ import type { Card, StatModel } from '../src/types.ts';
 
 const data = loadData();
 const card = (id: number) => structuredClone(must(data.cardById.get(id)));
-const plainModel: StatModel = { ...data.model, effectSlopes: {}, sp: { ...data.model.sp, effectSlopes: {} }, evaluation: undefined };
+const plainModel: StatModel = { ...data.model, neighborOffsets: undefined, effectSlopes: {}, sp: { ...data.model.sp, effectSlopes: {} }, evaluation: undefined };
 
 test('unverified skill reward flags survive into coverage and source explanations', () => {
   const support = card(30052);
@@ -123,7 +123,9 @@ test('omission explanations distinguish evaluated inputs from unevaluated inputs
   const support = card(30146);
   support.effectsByLb[4]!['29'] = 5;
   const shipped = cardEffectCoverage(support, 4, data.model);
-  assert.equal(shipped.find((e) => e.key === 'effect:19:omitted')?.reason, 'notRetained');
+  assert.deepEqual(shipped.find((e) => e.key === 'effect:19')?.outcomes, ['stats', 'sp']);
+  const withoutNeighbors = cardEffectCoverage(support, 4, { ...data.model, neighborOffsets: undefined });
+  assert.equal(withoutNeighbors.find((e) => e.key === 'effect:19:omitted')?.reason, 'notRetained');
   assert.equal(shipped.find((e) => e.key === 'effect:29')?.reason, 'insufficientData');
   assert.equal(shipped.find((e) => e.key === 'effect:17:omitted')?.reason, 'hintLevels');
   assert.equal(shipped.find((e) => e.key === 'effect:15')?.reason, 'raceBonus');

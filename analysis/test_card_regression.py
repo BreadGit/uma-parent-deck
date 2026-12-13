@@ -1,7 +1,7 @@
 """Check validation boundaries and regression behavior on independent examples."""
 import unittest
 import numpy as np
-from card_regression import fit, grouped_folds, card_errors
+from card_regression import fit, grouped_folds, card_errors, neighbor_offsets
 
 
 class CardRegressionTests(unittest.TestCase):
@@ -20,6 +20,15 @@ class CardRegressionTests(unittest.TestCase):
         changed = [{**o, 'stats': [100000] * 5, 'lb': 4 - o['lb']} for o in observations]
         for (_, a), (_, b) in zip(grouped_folds(observations), grouped_folds(changed)):
             np.testing.assert_array_equal(a, b)
+
+    def test_neighbors_count_one_level_per_card_and_only_the_same_role(self):
+        def row(cid, role, bond, value):
+            return dict(cardId=cid, role=role, y=value, initial=0, values={'bond': bond, 'specialty': 0})
+        rows = [row(1, 'speed', 20, 10), row(1, 'speed', 30, 100), row(2, 'speed', 20, 40),
+                row(3, 'wit', 20, 200), row(4, 'wit', 30, 300)]
+        fitted = fit(rows, ())
+        held = [row(5, 'speed', 20, 9999), row(5, None, 20, 9999)]
+        np.testing.assert_allclose(neighbor_offsets(rows, held, fitted), [(10 + 40 - 2 * 50) / 7, 0])
 
     def test_fit_recovers_known_bond_effect_and_uses_only_training_floor(self):
         # Independent expected relationship: base floor 3, role gain 10 + 2*bond.

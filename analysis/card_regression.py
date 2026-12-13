@@ -115,6 +115,29 @@ def fit(rows, features, share=0.7, alpha=0.0):
     return Fit(floor, roles, tuple(features), constants, slopes, share, alpha)
 
 
+def neighbor_offsets(train, test, fitted):
+    """Half the mean residual of five distinct same-role cards, shrinking smaller samples further."""
+    names = tuple(dict.fromkeys((*fitted.features, 'specialty', 'bond')))
+    def matrix(rows):
+        return np.array([[r['values'][name] for name in names] for r in rows])
+    x = matrix(train)
+    scales = x.std(axis=0)
+    residual = np.array([r['y'] for r in train]) - fitted.predict(train)
+    result = np.zeros(len(test))
+    for i, (row, point) in enumerate(zip(test, matrix(test))):
+        if row['role'] in (None, 'friend'):
+            continue
+        distance = np.sum(((x - point) / np.where(scales > 0, scales, np.inf)) ** 2, axis=1)
+        closest = {}
+        for j in np.argsort(distance, kind='stable'):
+            if train[j]['role'] == row['role']:
+                closest.setdefault(train[j]['cardId'], residual[j])
+            if len(closest) == 5:
+                break
+        result[i] = sum(closest.values()) / (len(closest) + 5)
+    return result
+
+
 def card_errors(rows, prediction):
     errors = {}
     for row, value in zip(rows, prediction):

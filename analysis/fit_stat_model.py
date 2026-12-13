@@ -20,7 +20,7 @@ import numpy as np
 import openpyxl
 from measurement_sources import extract_sources, parse_race_card_blocks, parse_race_runs, parse_focus, LB, require
 from card_effects import unique_extras, passives
-from card_regression import evaluate, records, fit, EFFECTS, STAT_BASE, SP_BASE
+from card_regression import evaluate, records, fit, neighbor_offsets, EFFECTS, STAT_BASE, SP_BASE
 from scenario_calibration import CARD_TURNS, INPUT_FILES as SCENARIO_INPUTS, calibrate, deck_race_bonus, event_sp_race_bonus, event_stats_at, fit_run_stats, fitted_unlinked, load_event_runs, load_runs, public_link_rows, trainee_event_stats
 
 ROOT = __import__('pathlib').Path(__file__).resolve().parent.parent
@@ -62,6 +62,12 @@ effect_slopes = {str(EFFECTS[key]): float(value) for key, value in zip(stat_fit.
                  if key not in STAT_BASE and abs(value) > 1e-8}
 qualifying = [o for o in observed if o['source'] == 'loopacord' and o['wellTested']]
 stat_rows = records(qualifying, passives, UNIQUE_RAMP_SHARE, 'stats')
+measured = {o['cardId'] for o in qualifying}
+unmeasured = [dict(cardId=c['id'], card=c, lb=lb, stats=[0] * 5) for c in cards
+              if c['type'] in ('speed', 'wit') and c['id'] not in measured for lb in range(5)]
+targets = records(unmeasured, passives, UNIQUE_RAMP_SHARE, 'stats')
+offsets = neighbor_offsets(stat_rows, targets, stat_fit).reshape(-1, 5)
+stat_offsets = {f"{o['cardId']}:{o['lb']}": values.round(4).tolist() for o, values in zip(unmeasured, offsets)}
 floors = [r['y'] - r['initial'] for r in stat_rows if r['role'] is None]
 active = [r for r in stat_rows if r['role'] is not None]
 pred = stat_fit.predict(active)
@@ -209,6 +215,7 @@ model = dict(
     secondary=SECONDARY,
     floor=FLOOR,
     roleConstants=consts,
+    neighborOffsets=stat_offsets,
     slopes=slopes,
     effectSlopes=effect_slopes,
     fit=dict(n=len(y), rmse=rmse, r2=float(r2), floorSd=float(np.std(floors))),

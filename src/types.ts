@@ -201,6 +201,7 @@ export interface StatModel {
   secondary: Record<string, Stat[]>;
   floor: number;
   roleConstants: Record<string, number>;
+  neighborOffsets?: Record<string, StatValues>;
   slopes: { fr: number; mo: number; te: number; sb: number };
   effectSlopes?: Record<number, number>;
   evaluation?: Partial<Record<'stats' | 'sp', {

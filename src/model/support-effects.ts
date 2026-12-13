@@ -128,9 +128,10 @@ export function uniqueExtras(card: Card, lb: number, model: StatModel, ctx: Uniq
   return out;
 }
 
-function ordinaryTreatment(id: number, card: Card, model: StatModel): Treatment {
+function ordinaryTreatment(id: number, card: Card, lb: number, model: StatModel): Treatment {
   const original = baseTreatment(id, card);
-  const stats = model.effectSlopes?.[id] && hasStatType(card);
+  const stats = (model.effectSlopes?.[id] && hasStatType(card))
+    || (id === EFFECT.specialty && model.neighborOffsets?.[`${card.id}:${lb}`]);
   const sp = spModelFor(card, model).effectSlopes?.[id];
   if (!stats && !sp) return original;
   const wasIncluded = original.status === 'calculated' || original.status === 'approximated';
@@ -166,7 +167,7 @@ export function cardEffectCoverage(card: Card, lb: number, model: StatModel): Ef
     entries.push({ key: 'events:rewardFlag', name: 'Event reward flag', description: '', status: 'unrecognized', reason: 'rewardFlag', outcomes: ['skills'], deckDependent: false });
   }
   const ordinary = (id: number, key: string, description?: string): EffectCoverage => ({
-    key, name: metadata.get(id)?.name ?? `Support effect ${id}`, description: description ?? metadata.get(id)?.description ?? '', ...ordinaryTreatment(id, card, model),
+    key, name: metadata.get(id)?.name ?? `Support effect ${id}`, description: description ?? metadata.get(id)?.description ?? '', ...ordinaryTreatment(id, card, lb, model),
   });
   const ordinaryEntries = (id: number, key: string, description?: string): EffectCoverage[] => {
     const entry = ordinary(id, key, description);
@@ -216,8 +217,8 @@ export function cardEffectCoverage(card: Card, lb: number, model: StatModel): Ef
     }
     const outputs = [...new Set(rule.outputs(effect))];
     // Compound extras are consumed by the stat/SP formula, not the ordinary hint or fan calculations.
-    const outcomes = (id: number) => ordinaryTreatment(id, card, model).outcomes.filter((outcome) => outcome === 'stats' || outcome === 'sp');
-    const included = outputs.filter((id) => ['calculated', 'approximated'].includes(ordinaryTreatment(id, card, model).status) && outcomes(id).length);
+    const outcomes = (id: number) => ordinaryTreatment(id, card, lb, model).outcomes.filter((outcome) => outcome === 'stats' || outcome === 'sp');
+    const included = outputs.filter((id) => ['calculated', 'approximated'].includes(ordinaryTreatment(id, card, lb, model).status) && outcomes(id).length);
     if (included.length) entries.push({ ...base, status: rule.status, reason: rule.reason, outcomes: [...new Set(included.flatMap(outcomes))] });
     for (const id of outputs) {
       for (const entry of ordinaryEntries(id, `${key}:${id}`, unique.text)) {

@@ -124,6 +124,40 @@ and just one card with Failure Protection or Energy Cost Reduction. Minigame Eff
 has no qualifying examples. Those cases are marked `insufficient-data`, not evidence of no
 impact. Coverage is recorded separately for stats and SP.
 
+## Similar cards
+
+For an unmeasured Speed or Wit support, the planner adds a small correction to each primary
+and secondary stat. At fit time, find the five closest distinct measured cards of the same
+type and stat role. Use the nearest limit break of each by squared distance in support effects,
+scaled by their training standard deviations. The inputs are the fitted stat attributes plus
+Specialty Priority and starting bond, counting each once. Add the sum of the neighbors' measured
+minus fitted contributions divided by the number of neighbors plus five. With five cards this
+adds half the average error. `neighborOffsets` stores the corrections by card and limit break.
+Deck search uses a lookup. Exact observations, limit-break shifts, direct Grandmasters stat
+rates and SP predictions stay unchanged.
+
+| Held-out primary and secondary stat RMSE | Cards | Additive formula | With Speed and Wit correction |
+| --- | ---: | ---: | ---: |
+| Our Grand Concert, Speed | 22 | 2.414 | 2.094 |
+| Our Grand Concert, Wit | 17 | 3.741 | 3.447 |
+| Our Grand Concert, all stat supports | 91 | 2.511 | 2.359 |
+| Grandmasters, matching cards | 12 | 4.171 | 3.956 |
+| Grandmasters, all matching real-deck cards hidden together | 9 | 3.231 | 3.080 |
+
+Both retained types improved in all five workbook folds and after dropping any one card.
+Power missed the 2% threshold. Stamina and Guts got worse. The Grandmasters check has just
+one matching Wit card. Multiplying friendship by specialty or starting bond, training by the
+matching stat bonus and SP bonus by specialty did not meet the threshold. The SP comparison
+includes the deployed pal/group fallback.
+
+The usual purchasing runs have a measurement or a stat rate for every card, so the correction
+leaves their rating scorecard unchanged. For a separate check, exclude all real-deck card IDs
+from the workbook fit and the scenario conversion fit. Substitute predictions for each matching
+card and limit break in the recorded decks, keeping unmatched slots as in the ordinary replay.
+With this partial masking, setup-held-out CRPS moved from 250.15 to 250.42 and plan mean absolute
+error from 337.91 to 336.32. The card results support better stat estimates. The rating results
+show no clear gain.
+
 ## Deck effects and observed references
 
 A team-wide starting-bond bonus can change each affected card's effective starting-bond input
@@ -134,8 +168,8 @@ at the selected limit break. Effects do not change directly observed contributio
 
 The app continues to prefer a qualifying observation at the selected limit break. Otherwise,
 it shifts a nearby observation by the model's predicted limit-break difference, or uses the
-formula alone. Stored observations lack complete deck context. They may already contain a
-unique's benefit. The app keeps those values as references and does not add guessed bonuses
+[formula with any applicable correction](#similar-cards). Stored observations lack complete deck
+context. They may already contain a unique's benefit. The app keeps those values as references and does not add guessed bonuses
 to reconstruct the original deck. More inputs do not change this priority.
 
 The event baseline comes from the workbook's `Race Schedule` sheet, which uses one sample

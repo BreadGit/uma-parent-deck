@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { loadData } from '../src/data.ts';
 import { cardContribution, modelContribution } from '../src/model/stats.ts';
-import { uniqueExtras } from '../src/model/support-effects.ts';
+import { cardEffectCoverage, uniqueExtras } from '../src/model/support-effects.ts';
 import type { StatModel } from '../src/types.ts';
 import modelJson from '../data/stat-model.json' with { type: 'json' };
 
@@ -73,4 +73,37 @@ test('pal/group SP uses the fallback formula, without the expanded coefficients'
   assert.equal(modelContribution(card, 0, model, { 14: 5 }).sp, 58);
   card.type = 'speed';
   assert.equal(modelContribution(card, 0, model, { 14: 5 }).sp, 235);
+});
+
+test('neighbor offsets reach only unmeasured Speed and Wit stats at the chosen limit break', () => {
+  const model = data.model;
+  const measured = new Set(model.observed.filter((o) => o.wellTested).map((o) => o.cardId));
+  const offsets = must(model.neighborOffsets);
+  let count = 0;
+  for (const card of data.cards) for (let lb = 0; lb <= 4; lb++) {
+    const offset = offsets[`${card.id}:${lb}`];
+    const eligible = !measured.has(card.id) && ['speed', 'wit'].includes(card.type);
+    assert.equal(!!offset, eligible, `${card.id} LB${lb}`);
+    if (!offset) continue;
+    count++;
+    const extra = uniqueExtras(card, lb, model);
+    const base = modelContribution(card, lb, model, extra);
+    const adjusted = cardContribution(card, lb, model, extra);
+    assert.equal(adjusted.sp, base.sp);
+    assert.equal(adjusted.source, 'model');
+    assert.equal(offset.length, 5);
+    offset.forEach((value, i) => {
+      assert.ok(Number.isFinite(value));
+      const stat = model.stats[i]!;
+      if (card.type !== stat && !model.secondary[card.type]!.includes(stat)) assert.equal(value, 0);
+      assert.equal(adjusted.stats[i], Math.max(0, base.stats[i]! + value));
+    });
+    if (card.effectsByLb[lb]!['19']) {
+      const effect = must(cardEffectCoverage(card, lb, model).find((e) => e.key === 'effect:19'));
+      assert.ok(effect.outcomes.includes('stats'));
+      assert.equal(effect.status, 'approximated');
+    }
+  }
+  assert.ok(count > 0);
+  assert.equal(count, Object.keys(offsets).length);
 });

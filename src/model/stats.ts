@@ -78,6 +78,8 @@ export function cardContribution(card: Card, lb: number, model: StatModel, extra
       runs: near.runs,
     };
   }
+  const offset = model.neighborOffsets?.[`${card.id}:${lb}`];
+  if (offset) m.stats = perStat((_, i) => Math.max(0, m.stats[i] + offset[i]));
   return { ...m, source: 'model' };
 }
 
