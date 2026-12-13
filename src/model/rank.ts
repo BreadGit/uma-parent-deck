@@ -41,8 +41,8 @@ export function statScore(value: number): number {
 }
 
 /** Skill tags that condition a skill on an aptitude, as GameTora tags them. */
-const TAG_APTITUDE: Record<string, AptKey> = { sho: 'sprint', mil: 'mile', med: 'medium', lng: 'long', dir: 'dirt', tur: 'turf', run: 'front', ldr: 'pace', btw: 'late', cha: 'end' };
-const APT_GROUP: Record<AptKey, string> = { turf: 'surface', dirt: 'surface', sprint: 'distance', mile: 'distance', medium: 'distance', long: 'distance', front: 'style', pace: 'style', late: 'style', end: 'style' };
+export const TAG_APTITUDE: Record<string, AptKey> = { sho: 'sprint', mil: 'mile', med: 'medium', lng: 'long', dir: 'dirt', tur: 'turf', run: 'front', ldr: 'pace', btw: 'late', cha: 'end' };
+export const APT_GROUP: Record<AptKey, string> = { turf: 'surface', dirt: 'surface', sprint: 'distance', mile: 'distance', medium: 'distance', long: 'distance', front: 'style', pace: 'style', late: 'style', end: 'style' };
 type Bucket = keyof typeof APTITUDE_BUCKET_MULTIPLIER;
 const bucketOf = (g: Grade | undefined): Bucket => (g === 'S' || g === 'A' ? 'good' : g === 'B' || g === 'C' ? 'average' : g === 'D' || g === 'E' || g === 'F' ? 'bad' : 'terrible');
 

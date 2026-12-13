@@ -70,7 +70,7 @@ interface SourceBase extends SkillForm {
 export interface PlainSource extends SourceBase { kind: 'hint' | 'innate' | 'awakening' | 'char-event' | 'lineage'; isChoice: false }
 /** Choice-gated when the skill comes from one option among several. `note` says what its event and option leave out, such as how its outcomes split. */
 export interface EventSource extends SourceBase { kind: CardEvent['kind'] | TraineeEvent['kind'] | 'scenario'; isChoice: boolean; event: EventRef; note?: string; linkedCharId?: number; chain?: ChainRef; roll?: EventRoll }
-export interface SkillReward extends SkillForm { skillId: number; share: number; rolled: boolean }
+export interface SkillReward extends SkillForm { skillId: number; share: number; rolled: boolean; hintLevels?: readonly number[] }
 /** Equally likely outcomes contain independent reward draws; skills within each draw are exclusive. `ends` marks the outcomes that end a chain. */
 export interface EventRoll { pFire: number; outcomes: SkillReward[][][]; ends?: boolean[] }
 export interface ResolvedEvent { event: EventRef; chain?: ChainRef; roll: EventRoll }
@@ -169,15 +169,18 @@ const continuingShare = (outcomes: Reward[][]): number => outcomes.length ? outc
 export function decodeEventRoll(raw: { pFire: number; outcomes: Reward[][] }, data: Data, settings: Settings): EventRoll {
   const ends = raw.outcomes.map(endsChain);
   return { pFire: raw.pFire, outcomes: raw.outcomes.map((outcome) => outcomeDraws(outcome, data, settings)
-    .map(({ shares }) => shares.map(([skillId, chance]) => ({ skillId, ...chance, ...formOf(skillId, data) })))), ...(ends.some(Boolean) ? { ends } : {}) };
+    .map(({ shares, rows }) => shares.map(([skillId, chance]) => ({
+      skillId, ...chance, ...formOf(skillId, data), hintLevels: rewardHintLevels(rows.map((r) => ({ v: rewardLevel(r, skillId), weight: 1 }))),
+    })))), ...(ends.some(Boolean) ? { ends } : {}) };
 }
+
+const rewardLevel = (reward: Reward, id: number) => reward.t === 'sk' ? reward.v : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.find((skill) => skill.d === id)?.v : undefined;
 
 /** A skill's hint level from an option's outcomes: each draw weighs by its share of the skill, its rows equally within it. */
 export function optionHintLevels(outcomes: Reward[][], id: number, data: Data, settings: Settings): number[] {
-  const levelOf = (reward: Reward) => reward.t === 'sk' ? reward.v : reward.t === 'sr' && Array.isArray(reward.d) ? reward.d.find((skill) => skill.d === id)?.v : undefined;
   return rewardHintLevels(outcomes.flatMap((outcome) => outcomeDraws(outcome, data, settings).flatMap(({ shares, rows }) => {
     const share = shares.find(([skillId]) => skillId === id)?.[1].share ?? 0;
-    return share > 0 ? rows.map((reward) => ({ v: levelOf(reward), weight: share / rows.length })) : [];
+    return share > 0 ? rows.map((reward) => ({ v: rewardLevel(reward, id), weight: share / rows.length })) : [];
   })));
 }
 

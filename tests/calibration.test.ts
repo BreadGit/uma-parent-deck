@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { offerDistribution } from './purchase-offers.ts';
+import { purchasePolicy } from './purchase-policy.ts';
+import { fitPurchaseResidual } from './purchase-fit.ts';
 import { axes, matchedDecisions } from './matched-decisions.ts';
 import { compareRatings, ratingCrps, ratingMetrics } from './rating-metrics.ts';
 import benchmark from './fixtures/grandmasters-rating.json' with { type: 'json' };
@@ -12,8 +15,8 @@ import { DEFAULT_RUN } from '../src/state.ts';
 import { slotOf } from '../src/model/races.ts';
 import { planRun, type RunInput } from '../src/model/run.ts';
 import { GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
-import { estimateSkillRating, hintPrice } from '../src/model/skill-purchases.ts';
-import { goalRankBands, rankSamples } from '../src/model/goal.ts';
+import { creditedSources, creditedTargets, estimateSkillRating, hintPrice } from '../src/model/skill-purchases.ts';
+import { FINAL_GOAL_SAMPLES, goalRankBands, rankSamples } from '../src/model/goal.ts';
 import { goalFamily } from '../src/model/goal-input.ts';
 import { resolveTarget } from '../src/model/sparks.ts';
 import type { Aptitudes } from '../src/model/races.ts';
@@ -371,9 +374,10 @@ test('the skills run 1 bought, with their prerequisites at their hint levels, co
   assert.equal(spent, run1.skillPoints - must(run1.skillPointsLeft));
 });
 
+const evolvedFrom: Record<string, string> = { 'Breakaway Scheme': 'Escape Artist', 'Get the Festival Going!': 'Taking the Lead', 'Leap Ahead to the Future': 'Escape Artist', 'Introducing the Victor!': 'Taking the Lead' };
+const bought = (run: RealRun) => run.skills.slice(1).map((name) => evolvedFrom[name] ?? name);
+
 test('a run without Fast Learner could afford the skills it bought at their hint levels', () => {
-  const evolvedFrom: Record<string, string> = { 'Breakaway Scheme': 'Escape Artist', 'Get the Festival Going!': 'Taking the Lead', 'Leap Ahead to the Future': 'Escape Artist', 'Introducing the Victor!': 'Taking the Lead' };
-  const bought = (run: RealRun) => run.skills.slice(1).map((name) => evolvedFrom[name] ?? name);
   const spent = (run: RealRun) => sum(bought(run).flatMap((name) => {
     const { target, forms } = withPrerequisites(name);
     return forms.map((form) => hintPrice(must(form.cost), levelFor(learnLevels(run), form, target)));
@@ -382,7 +386,18 @@ test('a run without Fast Learner could afford the skills it bought at their hint
   assert.deepEqual(priced, [['real-run-1', 2774, 2803], ['real-run-2', 2846, 2874], ['real-run-4', 2756, 2843], ['real-run-5', 2920, 2964], ['real-run-6', 2924, 2966], ['real-run-7', 2957, 2971], ['real-run-8', 2849, 2898], ['real-run-10', 2867, 2890], ['real-run-11', 2747, 2748], ['real-run-12', 3049, 3080], ['real-run-14', 3173, 3191], ['real-run-15', 2930, 2937], ['real-run-16', 2866, 2874], ['real-run-17', 2873, 2884]]);
   const withLearnScreen = realRuns.runs.filter((run) => run.skillPointsLeft !== undefined && !run.conditions.includes('Fast Learner'));
   assert.deepEqual(withLearnScreen.map((run) => run.id), ['real-run-1', 'real-run-5', 'real-run-6', 'real-run-7', 'real-run-10', 'real-run-11', 'real-run-12', 'real-run-14', 'real-run-16', 'real-run-17']);
-  for (const run of withLearnScreen) assert.equal(spent(run), run.skillPoints - must(run.skillPointsLeft), `${run.id}: the hint prices add up to the skill points spent`);
+  for (const run of withLearnScreen) {
+    assert.equal(spent(run), run.skillPoints - must(run.skillPointsLeft), `${run.id}: the hint prices add up to the skill points spent`);
+    const levels = learnLevels(run), offers = new Map<number, number>();
+    const targets = bought(run).map((name) => {
+      const { target, forms } = withPrerequisites(name);
+      for (const skill of forms) offers.set(skill.id, levelFor(levels, skill, target));
+      return { ...target, circle: forms.includes(target.circle!) ? target.circle : null };
+    });
+    const replay = purchasePolicy(targets, { required: [], preferred: [] }, null)(offers, run.skillPoints);
+    assert.equal(replay.left, run.skillPointsLeft, run.id);
+    assert.deepEqual([...replay.bought.values()].map((o) => o.skill.name).sort(), bought(run).sort());
+  }
 });
 
 /** What the logged rating leaves after the stat score, the unique skill and the bought skills' ratings. */
@@ -446,6 +461,67 @@ test('the bounded Grandmasters skill rating fit improves predictions with each s
   assert.ok(after < before, `held-out rating RMSE ${Math.sqrt(after / rows.length)} against ${Math.sqrt(before / rows.length)}`);
 });
 
+function purchaseReplay(row: PurchasedRow) {
+  const { run, id, logged: rating, races } = row, { plan } = replayReal(run, false);
+  const deck = plan.deckResult.deck;
+  const targets = creditedTargets(deck, plan.ctx);
+  const coverage = creditedSources(deck, plan.ctx);
+  const goal = { required: [], preferred: [] };
+  const buy = purchasePolicy(targets, goal, plan.apt);
+  const logged = bought(run).map(withPrerequisites);
+  const ids = new Set(logged.map(({ target }) => target.id));
+  const observed = { families: ids.size, gold: logged.filter(({ skill, target }) => target.gold?.id === skill.id).length,
+    circles: logged.filter(({ skill, target }) => target.circle?.id === skill.id).length };
+  const scores: number[] = [], weights: number[] = [];
+  let predicted = 0, actualBudget = 0, left = 0, gold = 0, families = 0, circles = 0, overlap = 0, unknown = 0;
+  const dist = offerDistribution(coverage);
+  assert.ok(!dist.exact);
+  dist.each(FINAL_GOAL_SAMPLES, (offers, w) => {
+    const p = buy(offers, plan.pred.sp);
+    scores.push(p.rating);
+    weights.push(w);
+    predicted += w * p.rating;
+    actualBudget += w * buy(offers, run.skillPoints).rating;
+    left += w * p.left;
+    gold += w * p.goldCount;
+    circles += w * p.circles;
+    families += w * p.bought.size;
+    unknown += w * Number(p.unknown.size > 0);
+    for (const id of ids) if (p.bought.has(id)) overlap += w;
+    assert.ok(p.left >= 0 && sum([...p.bought.values()].map((o) => o.cost)) + p.left === Math.floor(plan.pred.sp));
+  });
+  const hints = new Map<number, number>();
+  for (const source of [...coverage.values()].flat()) {
+    if (source.kind === 'innate' || source.kind === 'awakening') hints.set(source.skillId, 0);
+  }
+  const hinted = [...learnLevels(run)].flatMap(([name, level]) => {
+    const skill = releasedSkill(name);
+    if (!skill) return [];
+    hints.set(skill.id, level);
+    return resolveTarget(skill.id, data) ?? [];
+  });
+  const actualHints = purchasePolicy([...targets, ...hinted], goal, plan.apt)(hints, plan.pred.sp);
+  const variance = sum(scores.map((v, i) => weights[i]! * (v - predicted) ** 2));
+  return { scores, weights, predicted, variance, actualBudget, actualHints: actualHints.rating, hintedGold: actualHints.goldCount, observed, gold, circles, families,
+    overlap, left, unknown, sp: plan.pred.sp, id, logged: rating, races, run };
+}
+
+function reportPurchases(t: import('node:test').TestContext, sample: ReturnType<typeof purchaseReplay>[]) {
+  const regular = sample.filter((r) => !r.run.conditions.includes('Fast Learner'));
+  const known = regular.filter((r) => r.run.skillPointsLeft !== undefined);
+  const avg = <T>(rows: T[], fn: (row: T) => number) => mean(rows.map(fn)).toFixed(1);
+  for (const k of ['families', 'gold', 'circles'] as const) {
+    t.diagnostic(`${k} forecast ${avg(regular, (r) => r[k])} · observed ${avg(regular, (r) => r.observed[k])}`);
+  }
+  t.diagnostic(`${regular.length} runs without Fast Learner · overlap ${avg(regular, (r) => r.overlap)} families · unknown prices ${avg(regular, (r) => 100 * r.unknown)}% of draws`);
+  t.diagnostic(`${known.length} known balances · SP left ${avg(known, (r) => r.left)} vs ${avg(known, (r) => r.run.skillPointsLeft!)} · spent ${avg(known, (r) => Math.floor(r.sp) - r.left)} vs ${avg(known, (r) => r.run.skillPoints - r.run.skillPointsLeft!)}`);
+  t.diagnostic(`Gold with recorded hints and predicted SP ${avg(regular, (r) => r.hintedGold)}`);
+  for (const k of ['predicted', 'actualBudget', 'actualHints'] as const) {
+    t.diagnostic(`Raw purchase rating MAE (${k}) ${avg(regular, (r) => Math.abs(r[k] - r.logged))}`);
+  }
+  for (const r of sample.filter((r) => !regular.includes(r))) t.diagnostic(`${r.id} Fast Learner · raw purchase error ${(r.predicted - r.logged).toFixed(1)}`);
+}
+
 test('Grandmasters rating accuracy when each setup, character or deck is excluded from all real-run fits', (t) => {
   const output = runPython(t, ['analysis/held_out_runs.py']);
   if (output === undefined) return;
@@ -454,6 +530,8 @@ test('Grandmasters rating accuracy when each setup, character or deck is exclude
   const rows = purchasedRows();
   assert.deepEqual(rows.map((row) => row.id), benchmark.purchasingRuns, 'Compare both models on the same purchasing runs');
   const scenario = must(scenarioModel(data.model, GRANDMASTERS));
+  const simulations = rows.map(purchaseReplay);
+  reportPurchases(t, simulations);
   const previousRmse = { setup: { stats: 344, total: 495 }, character: { stats: 382, total: 537 }, deck: { stats: 397, total: 585 } };
   const results = [];
   for (const group of ['setup', 'character', 'deck'] as const) {
@@ -461,6 +539,7 @@ test('Grandmasters rating accuracy when each setup, character or deck is exclude
     const errors = folds.filter((fold) => fold.group === group).flatMap(({ held, fit }) => {
       const model = { ...data.model, scenarios: { ...data.model.scenarios, [GRANDMASTERS]: { ...scenario, ...fit } } };
       const training = rows.filter((row) => !held.includes(row.id));
+      const residual = fitPurchaseResidual(simulations.filter((r) => !held.includes(r.id)));
       return rows.filter((row) => held.includes(row.id)).map((row) => {
         const { plan } = replayReal(row.run, false, model);
         const stats = plan.rank.statPts - sum(row.run.stats.map(statScore));
@@ -468,7 +547,13 @@ test('Grandmasters rating accuracy when each setup, character or deck is exclude
         const skillSd = plan.ctx.settings.skillScoreSd;
         const { scores } = rankSamples({ rawMean: plan.rawFinalMean, sd: plan.rawFinalSd, caps: plan.statCaps?.cap,
           rawUnits: true, skillPoints: 0, skillSd });
-        return { id: row.id, setup: row.setup, focus: row.run.focus, stats, error: plan.rank.statPts + skillMean - row.run.rating,
+        const sim = must(simulations.find((s) => s.id === row.id));
+        close(sim.sp, plan.pred.sp, 'pre-run SP independent of stat fit');
+        const shift = plan.rank.uniquePts + residual.correction(row.races);
+        const joint = scores.map((v, i) => v + sim.scores[i]!);
+        const candidate = { error: plan.rank.statPts + shift + sim.predicted - row.run.rating,
+          crps: ratingCrps(joint, shift, residual.sd, row.run.rating, sim.weights) };
+        return { id: row.id, setup: row.setup, candidate, focus: row.run.focus, stats, error: plan.rank.statPts + skillMean - row.run.rating,
           crps: ratingCrps(scores, skillMean, skillSd, row.run.rating) };
       });
     });
@@ -490,6 +575,10 @@ test('Grandmasters rating accuracy when each setup, character or deck is exclude
       }
     }
     const metrics = ratingMetrics(errors);
+    const candidate = ratingMetrics(errors.map((r) => ({ ...r, ...r.candidate })));
+    const delta = compareRatings(candidate.plans, Object.fromEntries(metrics.plans.map((p) => [p.key, p.crps])));
+    t.diagnostic(`${group} simulated purchases · CRPS ${candidate.crps.toFixed(2)} · mean MAE ${candidate.meanError.toFixed(1)} · bias ${candidate.bias.toFixed(1)} · RMSE ${candidate.rmse.toFixed(1)} · worst omission gain ${delta.remainingGain.toFixed(2)}`);
+    if (group === 'setup') for (const r of errors) t.diagnostic(`${r.id} rating errors · current ${Math.round(r.error)} · simulated ${Math.round(r.candidate.error)}`);
     const statRmse = Math.sqrt(mean(errors.map((r) => r.stats ** 2)));
     const comparison = group === 'setup' ? compareRatings(metrics.plans, benchmark.setup) : null;
     const reference = group === 'setup' ? must(comparison).reference : benchmark[group];

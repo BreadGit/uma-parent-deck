@@ -44,3 +44,11 @@ test('the sensitivity check drops all focuses of the setup driving the improveme
   assert.equal(comparison.remainingGain, -4);
   assert.throws(() => compareRatings(plans, { 'A/Sprint': 16 }));
 });
+
+test('weighted fractional purchase outcomes agree with repeated draws and a fixed purchase shift', () => {
+  assert.equal(ratingCrps([.5, 100.5], 0, 0, .5, [3, 1]), 6.25);
+  const actual = ratingCrps([10.5, 11.5], 5, 30, 7, [1, 2]);
+  assert.ok(Math.abs(actual - ratingCrps([10, 11, 11], 5.5, 30, 7)) < 1e-10);
+  assert.throws(() => ratingCrps([1], 0, 0, 0, [0]));
+  assert.throws(() => ratingCrps([1, 2], 0, 0, 0, [1]));
+});

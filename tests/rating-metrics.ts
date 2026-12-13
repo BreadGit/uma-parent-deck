@@ -7,19 +7,30 @@ function expectedAbsolute(delta: number, sd: number): number {
 }
 
 /** CRPS = E|X - observed| - E|X - X'| / 2 for two independent draws from the forecast. */
-export function ratingCrps(statScores: readonly number[], skillMean: number, skillSd: number, observed: number): number {
-  const n = statScores.length;
-  if (!n || !statScores.every(Number.isSafeInteger) || ![skillMean, skillSd, observed].every(Number.isFinite) || skillSd < 0) {
-    throw new Error('Expected integer stat ratings, finite scores and a nonnegative skill spread');
+export function ratingCrps(scores: readonly number[], shift: number, sd: number, observed: number, weights?: readonly number[]): number {
+  const n = scores.length;
+  if (!n || !scores.every(Number.isFinite) || ![shift, sd, observed].every(Number.isFinite) || sd < 0) {
+    throw new Error('Expected finite scores and a nonnegative spread');
   }
-  const range = Math.max(...statScores) - Math.min(...statScores);
-  const differences = Float64Array.from({ length: range + 1 }, (_, i) => expectedAbsolute(i, Math.SQRT2 * skillSd));
-  let error = 0, pairs = n * differences[0]! / 2;
-  for (const [i, x] of statScores.entries()) {
-    error += expectedAbsolute(x + skillMean - observed, skillSd);
-    for (let j = 0; j < i; j++) pairs += differences[Math.abs(x - statScores[j]!)]!;
+  const mass = weights?.reduce((a, b) => a + b, 0) ?? n;
+  if (weights && (weights.length !== n || !weights.every((w) => w >= 0) || !Number.isFinite(mass) || mass <= 0)) {
+    throw new Error('Expected nonnegative weights with positive total mass');
   }
-  return error / n - pairs / (n * n);
+  const range = Math.max(...scores) - Math.min(...scores);
+  const pairSd = Math.SQRT2 * sd;
+  const differences = range <= 100000 && scores.every(Number.isSafeInteger)
+    ? Float64Array.from({ length: range + 1 }, (_, i) => expectedAbsolute(i, pairSd)) : null;
+  let error = 0, pairs = 0;
+  for (const [i, x] of scores.entries()) {
+    const w = weights?.[i] ?? 1;
+    error += w * expectedAbsolute(x + shift - observed, sd);
+    pairs += w * w * expectedAbsolute(0, pairSd) / 2;
+    for (let j = 0; j < i; j++) {
+      const delta = Math.abs(x - scores[j]!);
+      pairs += w * (weights?.[j] ?? 1) * (differences ? differences[delta]! : expectedAbsolute(delta, pairSd));
+    }
+  }
+  return error / mass - pairs / (mass * mass);
 }
 
 export interface RatingResult {

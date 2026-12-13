@@ -24,7 +24,7 @@ export interface Purchases {
   extrasCost: SpCost;       // the same for the listed extras the run can obtain
 }
 
-const isPurchasable = (s: Skill | null | undefined): s is Skill => !!s && !s.unreleasedEn && !isDebuff(s);
+export const isPurchasable = (s: Skill | null | undefined): s is Skill => !!s && !s.unreleasedEn && !isDebuff(s);
 /** A family's forms in purchase order; form n of a state string is the nth of these. */
 const formsOf = (t: Target) => [t.white, t.circle, t.gold] as const;
 
