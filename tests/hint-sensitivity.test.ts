@@ -17,6 +17,7 @@ test('hint sensitivity uses a complete settings export or explicitly chosen defa
   const saved = defaultState(loadData(), OUR_GRAND_CONCERT);
   saved.run.traineeCardId = 100501;
   saved.run.pinnedIds = [30028, 30052, 20031, 20005, 30017, 30078];
+  saved.inventory = Object.fromEntries(saved.run.pinnedIds.slice(0, 5).map((id) => [id, 4]));
   saved.settings.hintScale = 1.5;
   saved.settings.hintBase = .12;
   saved.settings.goalTieTolerance = .07;
@@ -42,6 +43,7 @@ test('hint sensitivity uses a complete settings export or explicitly chosen defa
   assert.equal(custom.status, 0, custom.stderr);
   const result = JSON.parse(custom.stdout);
   assert.equal(result.settingsSource, 'file');
+  assert.deepEqual(result.baselineDeck.map((c: { id: number }) => c.id).sort(), [...saved.run.pinnedIds].sort());
   assert.deepEqual(result.baselineSettings, saved.settings);
   assert.equal(result.baselineHintScale, 1.5);
   assert.deepEqual(result.results.map((r: { hintScale: number }) => r.hintScale), [.75, 1.5, 3]);
