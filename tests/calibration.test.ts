@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { axes, matchedDecisions } from './matched-decisions.ts';
 import { compareRatings, ratingCrps, ratingMetrics } from './rating-metrics.ts';
 import benchmark from './fixtures/grandmasters-rating.json' with { type: 'json' };
 import { runPython } from './python.ts';
@@ -472,6 +473,22 @@ test('Grandmasters rating accuracy when each setup, character or deck is exclude
       });
     });
     assert.deepEqual(errors.map((r) => r.id).sort(), rows.map((r) => r.id).sort());
+    if (group === 'character') {
+      const observations = errors.map(({ id, error }) => {
+        const { run } = must(rows.find((row) => row.id === id));
+        const s = realSetup(run.setupId);
+        return { id: id.replace('real-run-', ''), actual: run.rating, forecast: run.rating + error,
+          fixed: [run.scenarioId, s.traineeCardId, s.traineeStars, s.potentialLevel, s.runningStyle, s.parents, s.parentBlueSparks, s.eventBoost],
+          deck: s.deck, agenda: s.agenda, priorities: s.prioritizedSkills, focus: run.focus };
+      });
+      for (const axis of axes) {
+        const result = must(matchedDecisions(observations, axis), axis);
+        t.diagnostic(`${axis} · matched groups ${result.comparisons.length} · mean absolute gap error ${result.gapError.toFixed(1)} · rating regret ${result.regret.toFixed(1)}`);
+        for (const { pairs } of result.comparisons) for (const p of pairs) {
+          t.diagnostic(`runs ${p.left.join(',')} vs ${p.right.join(',')} · predicted gap ${p.forecast.toFixed(1)} · observed ${p.actual.toFixed(1)} · ${p.direction}`);
+        }
+      }
+    }
     const metrics = ratingMetrics(errors);
     const statRmse = Math.sqrt(mean(errors.map((r) => r.stats ** 2)));
     const comparison = group === 'setup' ? compareRatings(metrics.plans, benchmark.setup) : null;
