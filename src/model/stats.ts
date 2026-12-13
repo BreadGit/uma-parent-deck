@@ -1,6 +1,6 @@
 import { STATS, perStat, type Card, type EventStatFit, type Character, type Focus, type ScenarioModel, type StatIndex, type StatModel, type StatValues, type TraineeEvent, type UnlinkedShare } from '../types.ts';
 import type { Settings } from '../settings.ts';
-import { winAllChance, type RaceWins } from './races.ts';
+import { raceWinKey, winAllChance, type RaceWins } from './races.ts';
 import { BLUE_GENERATION_BANDS, SCENARIO_LINK_CHAR } from './rules.ts';
 import { EFFECT, passives, uniqueExtras, spModelFor } from './support-effects.ts';
 
@@ -116,9 +116,12 @@ const traineeEventMemo = new WeakMap<Character, { wins?: RaceWins; stats: StatVa
 
 function statEventChance(event: TraineeEvent, wins?: RaceWins): number {
   if (event.kind === 'story' || event.kind === 'choice') return 1;
-  if (event.kind !== 'secret' || !wins || event.conditions?.length !== 1) return 0;
-  const condition = event.conditions[0]!;
-  return condition.type === 'win_all' ? winAllChance(condition.races, wins) : 0;
+  if (event.kind !== 'secret' || !wins || !event.conditions?.length) return 0;
+  if (!event.conditions.every((c) => c.type === 'win' || c.type === 'win_all')) return 0;
+  if (event.choices[0]?.outcomes.some((outcome) => outcome.some((r) => r.t === 'sc' || r.t === 'pl'))) return 0;
+  const races = event.conditions.flatMap((c) => c.races);
+  const required = new Map(races.map((r) => [raceWinKey(r.raceId, r.year), r]));
+  return required.size >= 2 ? winAllChance([...required.values()], wins) : 0;
 }
 
 export function traineeEventStats(trainee: Character, wins?: RaceWins): StatValues {

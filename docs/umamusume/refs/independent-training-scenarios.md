@@ -278,16 +278,16 @@ for the debut and the three scenario races, against 183,019 for the same deck in
 ## Grandmasters training turns and trainee events
 
 The [calibration logs](../grandmasters-calibration-runs.json) and
-[real runs](../grandmasters-real-runs.json) contain 20 Grandmasters runs with Progenitors and
+[real runs](../grandmasters-real-runs.json) contain 26 Grandmasters runs with Progenitors and
 Guides. Their integer card stats are consistent with a fixed rate per stat, card and limit break
-multiplied by 76 minus logged races and rounded down. Runs 1, 12 and 15 of the real runs fit
-with one additional turn removed. They record Skin Outbreak or Migraine removed. Among integer
+multiplied by 76 minus logged races and rounded down. Calibration run 1 and real runs 1, 12,
+15 and 22 fit with one additional turn removed. They record Skin Outbreak or Migraine removed. Among integer
 totals from 65 to 89, only 76 works across the repeated measurements, including when using
 just real runs 1 to 12. The condition may coincide with a lost turn for another reason.
 
 The [trainee event data](../../../data/characters.json) list a bonus for winning Satsuki Sho,
 the Japanese Derby and Kikuka Sho in the Classic year. Kitasan Black's “Three Cheers for the
-Triple Crown Festival!” lists 10 of each stat and two levels of Keeping the Lead. All six
+Triple Crown Festival!” lists 10 of each stat and two levels of Keeping the Lead. All nine
 Kitasan runs record those wins and a level 2 hint for Keeping the Lead. Seiun Sky's “Landed
 That Triple Crown!” lists 5 speed and 5 power. The logs combine event stats into a single row
 and cannot establish the size of an individual reward in independent training.

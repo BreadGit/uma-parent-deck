@@ -1006,8 +1006,11 @@ influenced the choice of weights.
 The fit removes the listed stat rewards of story events, power from choice events, and the
 [bonuses for winning a set of races](umamusume/refs/independent-training-scenarios.md#grandmasters-training-turns-and-trainee-events)
 from the logged Events row before regression. It counts the first option and averages its
-outcomes and alternative reward amounts equally. For a secret event it requires exactly one
-`win_all` condition. Fitting uses recorded wins, excluding lost races. Prediction adds back
+outcomes and alternative reward amounts equally. For secret events the estimate covers sets of
+at least two distinct races, counting different years separately. The requirements must all be
+`win` or `win_all`. It skips conditional or placement branches within the listed rewards
+(`sc` or `pl`) because the alternatives can appear together in one outcome.
+Fitting uses recorded wins, excluding lost races. Prediction adds back
 the same rewards using the product of the required races' projected win probabilities. An
 unscheduled race gives zero. With no trainee selected the planner uses the mean contribution
 across real runs. The estimate assumes those events award the listed stats in independent

@@ -62,6 +62,26 @@ class ScenarioCalibrationTests(unittest.TestCase):
         self.assertEqual(trainee_event_stats(character, {(1, 2), (2, None)}), [10] * 5)
         self.assertEqual(trainee_event_stats(dict(events=[dict(event, conditions=[])]), set()), [0] * 5)
 
+    def test_secret_stat_bonus_requires_the_whole_set_of_wins(self):
+        wins = {(1, 2), (1, 3), (2, None)}
+        conditions = [dict(type='win', races=[dict(raceId=r, year=y)]) for r, y in sorted(wins)]
+
+        def power(required, marker=None):
+            rewards = [dict(t='po', v='+10')]
+            if marker:
+                rewards.insert(0, dict(t=marker))
+            event = dict(kind='secret', conditions=required, choices=[dict(outcomes=[rewards])])
+            return trainee_event_stats(dict(events=[event]), wins)[2]
+
+        self.assertEqual(power(conditions), 10)
+        self.assertEqual(power([*conditions[:1], dict(type='win_all', races=[dict(raceId=1, year=3), dict(raceId=2)])]), 10)
+        self.assertEqual(power([*conditions, dict(type='date')]), 0)
+        self.assertEqual(power(conditions[:1] * 2), 0)
+        for marker in ('sc', 'pl'):
+            self.assertEqual(power(conditions, marker), 0)
+        wins.remove((1, 3))
+        self.assertEqual(power(conditions), 0)
+
     def test_recovers_the_multipliers_the_runs_were_built_from(self):
         runs = [run('a', 28, True), run('b', 8, True), run('c', 28, False, ([220, 0, 0, 0, 0], 3000)), run('other', 28, True, scenario=3)]
         result = self.calibrate(runs)

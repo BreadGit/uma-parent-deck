@@ -65,7 +65,7 @@ def event_sp_race_bonus(event_sp, reference):
 
 
 def trainee_event_stats(character, wins=None):
-    """Story and choice rewards by default, or only the win-all bonuses earned by a recorded agenda."""
+    """Story and choice rewards by default, or only multi-race bonuses earned by a recorded agenda."""
     total = [0.0] * len(STATS)
     for event in character['events']:
         if not event['choices']:
@@ -75,9 +75,12 @@ def trainee_event_stats(character, wins=None):
                 continue
         else:
             conditions = event.get('conditions', [])
-            if event['kind'] != 'secret' or len(conditions) != 1 or conditions[0]['type'] != 'win_all':
+            if event['kind'] != 'secret' or any(c['type'] not in ('win', 'win_all') for c in conditions):
                 continue
-            if not all((race['raceId'], race.get('year')) in wins for race in conditions[0]['races']):
+            if any(r['t'] in ('sc', 'pl') for outcome in event['choices'][0]['outcomes'] for r in outcome):
+                continue
+            required = {(r['raceId'], r.get('year')) for c in conditions for r in c['races']}
+            if len(required) < 2 or not required.issubset(wins):
                 continue
         outcomes = event['choices'][0]['outcomes']
         for outcome in outcomes:

@@ -116,6 +116,23 @@ test('story stats and choice power use the top option and average outcomes and r
   assert.deepEqual(traineeEventStats({ ...characters[0]!, events }), [2.5, 2.5, 5 + 2.5 + 15, 2.5, 2.5], 'the case analysis/test_scenario_calibration.py gives the fit');
 });
 
+test('secret event stats count distinct required wins across conditions, including separate years', () => {
+  const first = { raceId: 1, year: 2 }, second = { raceId: 1, year: 3 }, third = { raceId: 2 };
+  const wins = new Map([['1|2', 0.5], ['1|3', 0.8], ['2', 1]]);
+  const bonus = (conditions: Character['events'][number]['conditions'], marker?: string) => traineeEventStats({
+    ...characters[0]!, events: [{ kind: 'secret', index: 1, conditions,
+      choices: [{ outcomes: [[...(marker ? [{ t: marker }] : []), { t: 'po', v: '+10' }]] }] }],
+  }, wins)[2];
+  const separate = [first, second, third].map((race) => ({ type: 'win' as const, races: [race] }));
+  assert.equal(bonus(separate), 4);
+  assert.equal(bonus([...separate, { type: 'win_all', races: [first, second] }]), 4);
+  assert.equal(bonus([...separate, { type: 'date' }]), 0);
+  assert.equal(bonus(separate.slice(0, 1)), 0);
+  for (const marker of ['sc', 'pl']) assert.equal(bonus(separate, marker), 0);
+  wins.delete('1|3');
+  assert.equal(bonus(separate), 0);
+});
+
 test('event interpolation uses its measured race counts rather than fixed 23/28 anchors', () => {
   const model: StatModel = { ...data.model, growthEffect: 0, sigma: [0, 0, 0, 0, 0],
     eventBase: { '10': [100, 200, 300, 400, 500], '20': [200, 400, 600, 800, 1000] },
