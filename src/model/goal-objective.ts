@@ -80,11 +80,17 @@ export function scoreGoal(goal: ResolvedGoal, sources: GoalSources, basis: GoalR
     return (blue ? basis.blueRank : basis.rank).reduce((p, weight, band) => p + weight * indices.reduce((v, i) => v * atLeastStarsChance(bands[band]!.rates, goal.required[i]!.stars), 1), 0);
   };
   const approximate = forms.components.some((c) => c.distribution.approximate);
+  return scoreIntersections(goal, pink, approximate, basis.blue > 0, (indices, blue, preferred) =>
+    generation(preferred === undefined ? indices : [...indices, goal.required.length + preferred]) * quality(indices, blue));
+}
+
+export function scoreIntersections(goal: ResolvedGoal, pink: PinkEstimate, approximate: boolean, bluePossible: boolean,
+  joint: (indices: number[], blue: boolean, preferred?: number) => number): GoalScore {
   const make = (indices: number[], blue: boolean): GoalScore => {
-    const chance = generation(indices) * quality(indices, blue);
+    const chance = joint(indices, blue);
     let preferred = 0;
     if (chance > 0) for (let i = 0; i < goal.preferred.length; i++) {
-      preferred += generation([...indices, goal.required.length + i]) * quality(indices, blue) * preferredWeight(goal.preferred[i]!.priority) / chance;
+      preferred += joint(indices, blue, i) * preferredWeight(goal.preferred[i]!.priority) / chance;
     }
     const hasPink = pink.upperProbability > 0;
     return { count: indices.length + Number(blue) + Number(hasPink), total: goal.required.length + 2,
@@ -95,8 +101,8 @@ export function scoreGoal(goal: ResolvedGoal, sources: GoalSources, basis: GoalR
   const full = make(all, true);
   if (full.comparison > 0) return full;
   // Remove individually zero requirements before exploring conflicts. Fifty independent families stay cheap.
-  const possible = all.filter((i) => generation([i]) * quality([i], false) > 0);
-  let frontier = [{ indices: possible, blue: basis.blue > 0 }];
+  const possible = all.filter((i) => joint([i], false) > 0);
+  let frontier = [{ indices: possible, blue: bluePossible }];
   const seen = new Set<string>(), successes: { score: GoalScore; key: string; statPower: number }[] = [];
   let visited = 0, bounded = false;
   while (frontier.length) {
@@ -119,7 +125,7 @@ export function scoreGoal(goal: ResolvedGoal, sources: GoalSources, basis: GoalR
   }
   if (!successes.length) {
     bounded = true;
-    const blue = basis.blue > 0;
+    const blue = bluePossible;
     let retained: number[] = [], score = make(retained, blue);
     for (const i of possible.slice(0, GREEDY_SUBSET_CHECKS)) {
       const next = make([...retained, i], blue);

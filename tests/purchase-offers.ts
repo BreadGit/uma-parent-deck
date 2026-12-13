@@ -22,7 +22,7 @@ function events(group: EventSource[]): Outcome[] {
   const resolved = resolveEventSources(group);
   for (const { event, roll } of resolved) for (const reward of roll.outcomes.flat(2)) {
     const source = group.find((s) => s.event.key === event.key && s.event.optionIndex === event.optionIndex && s.skillId === reward.skillId)!;
-    levels.set(reward, reward.hintLevels ?? sourceHintLevels(source));
+    levels.set(reward, source.kind === 'scenario' ? sourceHintLevels(source) : reward.hintLevels ?? sourceHintLevels(source));
   }
   const draw = (rewards: SkillReward[]) => {
     const choices = rewards.flatMap((r) => hinted(r.skillId, levels.get(r)!, r.share));

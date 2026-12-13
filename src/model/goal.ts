@@ -83,7 +83,7 @@ function statSamples(count: number): number[][] {
 let cumulative = new Float64Array(0);
 const sampledRatings = new WeakMap<readonly StatMass[], Map<string, { mass: number; ratings: number[] }>>();
 /** Neighboring decks often share stat distributions. Reuse their deterministic draws across skill budgets. */
-function ratingSamples(outcomes: readonly StatMass[], dimension: number, count: number, band = -1) {
+export function ratingSamples(outcomes: readonly StatMass[], dimension: number, count: number, band = -1) {
   let cached = sampledRatings.get(outcomes);
   if (!cached) { cached = new Map(); sampledRatings.set(outcomes, cached); }
   const key = `${dimension}:${count}:${band}`;
