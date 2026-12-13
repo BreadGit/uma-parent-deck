@@ -18,7 +18,7 @@ function pythonUnavailable(): string | null {
 }
 
 export function runPython(t: TestContext, args: string[]) {
-  const required = process.env.CI || process.env.npm_lifecycle_event === 'evaluate:rating';
+  const required = process.env.CI || ['evaluate:rating', 'evaluate:cards'].includes(process.env.npm_lifecycle_event ?? '');
   assert.ok(!required || !process.env.SKIP_ANALYSIS, 'This check requires Python analysis');
   if (process.env.SKIP_ANALYSIS) return t.skip('SKIP_ANALYSIS is set (npm run test:quick)');
   const reason = pythonUnavailable();

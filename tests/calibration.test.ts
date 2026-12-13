@@ -745,3 +745,63 @@ if (process.env.npm_lifecycle_event === 'evaluate:purchases') test('Purchase sea
   const plans = [9, 18, 28].map((races) => replay(must(grandmasters.find((r) => r.races === races))));
   await benchmarkSearch(data, plans, calibration, spError, (line) => console.log(line));
 });
+
+if (process.env.npm_lifecycle_event === 'evaluate:cards') test('Card transfer experiments', async (t) => {
+  const output = runPython(t, ['analysis/card_transfer.py']);
+  assert.ok(output);
+  const experiment: import('./card-transfer.ts').Experiment = JSON.parse(output);
+  const { adjustments, forecast } = await import('./card-transfer.ts');
+  for (const [key, result] of Object.entries(experiment.report)) t.diagnostic(`${key} · ${JSON.stringify(result)}`);
+  t.diagnostic(`Real deck profiles with deck-dependent uniques · ${experiment.conditionalDecks}`);
+  const rows = purchasedRows();
+  const scenario = must(scenarioModel(data.model, GRANDMASTERS));
+  const variants = ['current', 'deck', 'bounded', 'transfer', 'spread', 'masked', 'neighbors', 'maskedSpread'] as const;
+  const updates = rows.map((row) => {
+    const { plan, cards } = replayReal(row.run, false);
+    const delta = adjustments(experiment, row.id, plan, cards);
+    const budget = (change: number) => {
+      const skill = estimateSkillRating(plan.deckResult.deck, plan.ctx, plan.pred.sp + change, plan.apt);
+      const predicted = skill.score * DEFAULT_SETTINGS.skillRatingShare;
+      return { ...row, predicted, ratio: row.logged / predicted };
+    };
+    const spError = plan.pred.sp - row.run.skillPoints;
+    return { row, transfer: budget(delta.sp), masked: budget(delta.maskedSp), spError, adjustedError: spError + delta.sp };
+  });
+  for (const metric of ['spError', 'adjustedError'] as const) {
+    t.diagnostic(`${metric} · total SP RMSE ${Math.sqrt(mean(updates.map((r) => r[metric] ** 2))).toFixed(2)}`);
+  }
+  const decks = experiment.folds.filter((f) => f.group === 'deck');
+  for (const group of ['setup', 'character', 'deck']) {
+    const results = experiment.folds.filter((f) => f.group === group).flatMap(({ held, fit, offsets, bounded }) => {
+      const model = { ...data.model, scenarios: { ...data.model.scenarios, [GRANDMASTERS]: { ...scenario, ...fit } } };
+      const training = updates.filter(({ row }) => !held.includes(row.id));
+      return updates.filter(({ row }) => held.includes(row.id)).map((item) => {
+        const { row } = item;
+        const { plan, cards } = replayReal(row.run, false, model);
+        const delta = adjustments(experiment, row.id, plan, cards);
+        const skills = (k: 'row' | 'transfer' | 'masked') => heldOutPurchased(item[k], training.map((v) => v[k]));
+        return { row, values: variants.map((variant) => {
+          const masked = variant === 'masked' || variant === 'neighbors' || variant === 'maskedSpread';
+          const shift = variant === 'deck' ? must(offsets[row.id]) : variant === 'bounded' ? must(bounded[row.id])
+            : masked ? variant === 'neighbors' ? delta.retained : delta.formula : undefined;
+          const variance = variant === 'spread' ? delta.variance : variant === 'maskedSpread' ? delta.maskedVariance : undefined;
+          const score = skills(masked ? 'masked' : variant === 'transfer' ? 'transfer' : 'row');
+          return { setup: row.setup, focus: row.run.focus, ...forecast(plan, row.run.rating, score, shift, variance) };
+        }) };
+      });
+    });
+    assert.deepEqual(results.map(({ row }) => row.id).sort(), benchmark.purchasingRuns.slice().sort());
+    const metrics = variants.map((_, i) => ratingMetrics(results.map((r) => r.values[i]!)));
+    for (const [i, m] of metrics.entries()) {
+      const baseIndex = variants[i] === 'neighbors' || variants[i] === 'maskedSpread' ? variants.indexOf('masked') : 0;
+      const base = metrics[baseIndex]!;
+      const worstDeck = Math.min(...decks.map((deck) => {
+        const others = results.filter((r) => !deck.held.includes(r.row.id));
+        return ratingMetrics(others.map((r) => r.values[baseIndex]!)).crps - ratingMetrics(others.map((r) => r.values[i]!)).crps;
+      }));
+      const delta = compareRatings(m.plans, Object.fromEntries(base.plans.map((p) => [p.key, p.crps])));
+      assert.ok([m.crps, m.meanError, m.bias, m.rmse, delta.remainingGain].every(Number.isFinite));
+      t.diagnostic(`${group} ${variants[i]} · CRPS ${m.crps.toFixed(3)} · plan MAE ${m.meanError.toFixed(2)} · bias ${m.bias.toFixed(2)} · RMSE ${m.rmse.toFixed(2)} · worst gain omitting a setup ${delta.remainingGain.toFixed(3)} or a deck ${worstDeck.toFixed(3)}`);
+    }
+  }
+});

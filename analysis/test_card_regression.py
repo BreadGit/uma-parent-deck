@@ -1,6 +1,7 @@
 """Check validation boundaries and regression behavior on independent examples."""
 import unittest
 import numpy as np
+from card_transfer import hidden_levels, transfer
 from card_regression import fit, grouped_folds, card_errors, neighbor_offsets
 
 
@@ -55,6 +56,29 @@ class CardRegressionTests(unittest.TestCase):
         fitted = fit([dict(cardId=1, role='speed.primary', initial=0, y=10, values={'bond': 0})], ('bond',))
         with self.assertRaisesRegex(ValueError, 'no training cards'):
             fitted.predict([dict(cardId=2, role='wit.primary', initial=0, y=20, values={'bond': 0})])
+
+    def test_hidden_level_uses_only_other_levels_and_adjusts_across_an_unlock(self):
+        card = dict(effectsByLb=[{}, {'1': 5}, {'1': 10}])
+        rows = [dict(id=1, card=card, lb=lb, actual=np.full(6, obs), ordinary=np.full(6, baseline))
+                for lb, obs, baseline in [(0, 10, 3), (1, 9999, 7), (2, 22, 11)]]
+        middle = list(hidden_levels(rows))[1]
+        self.assertTrue(middle['bracketed'] and middle['unlock'])
+        np.testing.assert_allclose(middle['current'], 14)
+        np.testing.assert_allclose(middle['interpolate'], 16)
+
+    def test_transfer_ignores_all_levels_of_the_held_card_and_real_outcomes(self):
+        def row(cid, value, real, lb=4):
+            reference = dict(actual=np.full(6, 20.), current=np.full(6, 30.), neighbors=np.full(6, 40.))
+            return dict(id=cid, lb=lb, real=real, typ='speed', te=5, initial=np.zeros(5), spb=0,
+                        ref=reference, actual=np.full(6, value), turns=48, races=28)
+        pairs = [row(1, 999, False), row(1, 888, True, 2), row(2, 10, False), row(2, 777, True)]
+        results = [r for r in transfer(pairs) if r['id'] == 1]
+        self.assertEqual(len(results), 2)
+        for r in results:
+            np.testing.assert_allclose(r['current'], 10)
+            np.testing.assert_allclose(r['effects'], 10)
+            np.testing.assert_allclose(r['formula'][:5], 15)
+            np.testing.assert_allclose(r['neighbors'][:5], 20)
 
     def test_error_metric_gives_each_card_one_weight(self):
         rows = [dict(cardId=1, role='primary', y=10)] * 5 + [dict(cardId=2, role='primary', y=10)]

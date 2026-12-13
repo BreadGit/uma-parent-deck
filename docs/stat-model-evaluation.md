@@ -112,10 +112,9 @@ held-out cards, despite the overall improvement. The single group card improves 
 
 The app therefore keeps the simpler SP formula for pal/group cards, refitted on eligible data. `sp.fittedTypes` lists
 the support types that use the expanded formula; `sp.fallback` contains its
-coefficients. Pal/group SP does not receive the new starting-bond or recovery terms. This is
-a conservative deployment restriction, not a newly validated hybrid model. The published
-all-card comparison remains the exploratory selector's result, not a claimed improvement for
-this restricted deployment. Eligible exact observations take priority over either formula.
+coefficients. Pal/group SP does not receive the new starting-bond or recovery terms.
+The [unmeasured card checks](#unmeasured-cards-and-unfamiliar-decks) evaluate the restricted
+formula separately. Eligible exact observations take priority over either formula.
 
 Specialty Priority, Wit Friendship Recovery and hint attributes did not survive the stat
 selector, although they did survive the SP selector. The stat regression has no active
@@ -124,7 +123,16 @@ and just one card with Failure Protection or Energy Cost Reduction. Minigame Eff
 has no qualifying examples. Those cases are marked `insufficient-data`, not evidence of no
 impact. Coverage is recorded separately for stats and SP.
 
-## Similar cards
+## Unmeasured cards and unfamiliar decks
+
+Run `npm run evaluate:cards` with the fit dependencies. The [card experiments](../analysis/card_transfer.py)
+refit the formulas inside each training split. The [rating replay](../tests/card-transfer.ts) uses
+the [same held-out groups and skill purchase heuristic](#rating-checks-with-runs-held-out) for
+each candidate. When an SP forecast changes, the purchase correction also refits on training runs.
+The comparisons reuse existing records, so the results include the effect of selecting which
+changes to keep.
+
+### Similar cards
 
 For an unmeasured Speed or Wit support, the planner adds a small correction to each primary
 and secondary stat. At fit time, find the five closest distinct measured cards of the same
@@ -157,6 +165,30 @@ card and limit break in the recorded decks, keeping unmatched slots as in the or
 With this partial masking, setup-held-out CRPS moved from 250.15 to 250.42 and plan mean absolute
 error from 337.91 to 336.32. The card results support better stat estimates. The rating results
 show no clear gain.
+
+### Other candidates kept out of the planner
+
+- **Limit breaks.** Hide each measured level in turn. Fit without the entire card, then reveal
+  only its other levels for the adjustment. Interpolating the errors above and below the hidden
+  level lowered stat RMSE from 3.60 to 3.57 and SP RMSE from 24.20 to 24.04. Only three stat
+  supports had a measured level on both sides. The report also isolates changes across unlocks.
+- **Scenario conversion.** Withhold each card from the linked calibration rows. Check copying
+  initial stats separately, rounding a per-turn estimate and fitting adjustments from type,
+  training, initial stats and SP bonus. The last adjustment lowered per-card SP RMSE from
+  9.01 to 8.76, improving at 9 and 18 races but worsening at 28. The SP adjustment moved total
+  SP RMSE from 67.98 to 67.44 and reduced setup CRPS by 0.51. Only five distinct cards
+  informed the conversion fit.
+- **Deck composition.** Fit residual Events stats by same-type pairs, starting bond, training
+  and deck-dependent uniques, weighting each distinct feature combination equally. Setup CRPS
+  improved to 231.74 and deck CRPS to 288.07. Character-held-out rating RMSE rose from 398.1
+  to 408.2 and the CRPS gain reversed after omitting one setup. Restricting features to their
+  training ranges still raised that RMSE to 408.0. The four real deck compositions include
+  no examples of the tested deck-dependent uniques.
+- **Uncertainty.** Estimate squared errors for direct rates, transferred rows, shifted levels
+  and formulas inside or outside the training range of same-role inputs. Add the corresponding
+  variances to the stat and skill spreads, treating errors as independent and converting SP at
+  the plan's predicted purchased rating per SP. This can double-count variation already present
+  in the shared spreads. Setup CRPS rose to 244.65 and the masked check worsened too.
 
 ## Deck effects and observed references
 
