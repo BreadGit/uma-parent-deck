@@ -1,7 +1,7 @@
 import { isGold, isNormal, type Card, type CardEvent, type Character, type Data, type EventCondition, type RaceRef, type Reward, type Skill, type TraineeEvent } from '../types.ts';
 import type { Settings } from '../settings.ts';
 import { EFFECT, passives } from './support-effects.ts';
-import { raceWinKey, type RaceWins } from './races.ts';
+import { raceWinKey, winAllChance, type RaceWins } from './races.ts';
 import { GOLD_ROLL_BY_STAT, INSPIRATION_EVENTS, LINEAGE_MAX_PER_SIDE, LINEAGE_SLOTS, PARENTS, GRANDMASTERS, GRANDMASTERS_GODDESS_EVENT, GRANDMASTERS_REWARD_SKILLS, HINT_LEVEL_MAX, SCENARIO_COMPLETION_SKILLS, STARS_PER_SPARK_MAX, UMAS_PER_PARENT_SIDE } from './rules.ts';
 import { affinityMultiplier } from './inherit.ts';
 
@@ -321,8 +321,8 @@ function atLeast(n: number, ps: number[]): number {
 }
 export function conditionChance(c: EventCondition, wins: RaceWins, settings: Settings): number {
   switch (c.type) {
-    case 'win': return c.races.reduce((a, r) => a * winOf(r, wins), 1);
-    case 'win_all': return c.races.reduce((a, r) => a * winOf(r, wins), 1);
+    case 'win':
+    case 'win_all': return winAllChance(c.races, wins);
     case 'win_any': return 1 - c.races.reduce((a, r) => a * (1 - winOf(r, wins)), 1);
     case 'win_n_of': return atLeast(c.n, c.races.map((r) => winOf(r, wins)));
     case 'participate': return scheduled(c.race, wins) ? 1 : 0;

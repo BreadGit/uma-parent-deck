@@ -47,6 +47,11 @@ code simpler.
 
 This tool prioritizes useful estimates and convenient data entry. Support partial input where the
 model can produce a meaningful result, and make consequential assumptions or limitations clear.
+Improve rank estimates using the inputs the planner already has. Avoid adding parent white-spark
+entry or screenshot reading for rank estimation.
+Judge rank predictions by both the average rating and the spread of possible outcomes. Use the
+[held-out rating checks](docs/stat-model-evaluation.md#rating-checks-with-runs-held-out) when
+comparing models.
 
 Recommend one usable deck from the trainee, inventory and goal. The planner weighs alternatives
 internally. Let the user refine the result through the existing settings and skill list without

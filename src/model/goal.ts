@@ -120,10 +120,8 @@ export function statGoalMoments(input: GoalStats, goal: ResolvedGoal, ssThreshol
     pSS: basis.pSS, approximateRank: basis.approximateRank };
 }
 
-/** Shared rank weights let every required subset and preferred intersection reuse the same outcomes. */
-export function goalRankBands(input: GoalStats, goal: ParentGoal, ssThreshold: number, settings: Settings = DEFAULT_SETTINGS, sampleCount = FINAL_GOAL_SAMPLES): GoalRankBands {
-  const bands = whiteGenerationBands(settings);
-  const result: GoalRankBands = { blue: 0, rank: bands.map(() => 0), blueRank: bands.map(() => 0), pSS: 0, approximateRank: 0 };
+/** The rank distribution is an equal mixture of these scores with the skill spread on each. */
+export function rankSamples(input: GoalStats, sampleCount = FINAL_GOAL_SAMPLES) {
   const masses = perStat((_, i) => statMasses(input.rawMean[i], input.sd[i], input.caps?.[i], input.rawUnits));
   const count = input.sd.every((sd) => sd === 0) ? 0 : sampleCount;
   const draws = count === 0 ? 1 : count;
@@ -133,6 +131,15 @@ export function goalRankBands(input: GoalStats, goal: ParentGoal, ssThreshold: n
     return ratings;
   });
   const scores = Array.from({ length: draws }, (_, n) => statRatings.reduce((sum, ratings) => sum + ratings[n]!, input.skillPoints));
+  return { masses, count, statRatings, scores };
+}
+
+/** Shared rank weights let every required subset and preferred intersection reuse the same outcomes. */
+export function goalRankBands(input: GoalStats, goal: ParentGoal, ssThreshold: number, settings: Settings = DEFAULT_SETTINGS, sampleCount = FINAL_GOAL_SAMPLES): GoalRankBands {
+  const bands = whiteGenerationBands(settings);
+  const result: GoalRankBands = { blue: 0, rank: bands.map(() => 0), blueRank: bands.map(() => 0), pSS: 0, approximateRank: 0 };
+  const { masses, count, statRatings, scores } = rankSamples(input, sampleCount);
+  const draws = scores.length;
   for (const score of scores) {
     const below = (limit: number) => input.skillSd > 0 ? phi((limit - score) / input.skillSd) : Number(score < limit);
     result.pSS += (1 - below(ssThreshold)) / draws;

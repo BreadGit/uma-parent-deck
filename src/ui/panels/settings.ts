@@ -6,6 +6,7 @@ import { exportInventory, importInventory } from '../../inventory.ts';
 import { downloadText } from '../../download.ts';
 import { errorMessage, RARITIES } from '../../types.ts';
 import { LIMIT_BREAKS, MAX_LB } from '../../model/rules.ts';
+import { cardTurns } from '../../model/stats.ts';
 import { data, store, update, view } from '../context.ts';
 import { setSetting } from '../actions.ts';
 import { LABEL, TITLE } from '../copy.ts';
@@ -18,7 +19,7 @@ import { tip } from '../tooltip.ts';
 const help = (key: keyof Settings) => settingHelp(key, store.settings.scenarioId);
 const settingText = (v: unknown) => Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v);
 /** A blank number field shows the value the model falls back to. */
-const placeholder = (key: keyof Settings) => (key === 'totalTurnsOverride' ? data.model.races.totalTurns.toFixed(1) : '');
+const placeholder = (key: keyof Settings) => (key === 'totalTurnsOverride' ? cardTurns(data.model, store.settings.scenarioId).toFixed(1) : '');
 const overrideLabel = (lb: number | null) => lb === null ? LABEL.useInventory : `Assume all LB${lb}${lb === MAX_LB ? ' (MLB)' : ''}`;
 
 function field(f: SettingField) {

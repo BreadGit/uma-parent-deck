@@ -53,7 +53,17 @@ export interface Settings {
  * user's Grandmasters runs that bought skills: their count, mean and range, rounded to whole percentages.
  * calibration.test.ts recomputes it.
  */
-export const SKILL_RATING_SHARE_RECORD = { runs: 11, mean: 0.96, low: 0.86, high: 1.1 } as const;
+export const SKILL_RATING_SHARE_RECORD = { runs: 16, mean: 0.96, low: 0.86, high: 1.1 } as const;
+
+export const GRANDMASTERS_SKILL_RATING_BY_RACES = { min: 12, max: 28, multiplierAtMin: 1.15849, multiplierPerRace: -0.01308 } as const;
+
+export function skillRatingShareForRun(settings: Pick<Settings, 'scenarioId' | 'skillRatingShare'>, races: number): number {
+  const { scenarioId, skillRatingShare } = settings;
+  if (scenarioId !== GRANDMASTERS) return skillRatingShare;
+  const { min, max, multiplierAtMin, multiplierPerRace } = GRANDMASTERS_SKILL_RATING_BY_RACES;
+  const withinFit = Math.max(min, Math.min(max, races));
+  return skillRatingShare * (multiplierAtMin + multiplierPerRace * (withinFit - min));
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   goalTieTolerance: 0.02,
@@ -206,17 +216,17 @@ const blueRollPhrase = `${blueRolls.slice(0, -1).join(', ')}, and ${blueRolls.at
 type PerScenario = Record<number, string>;
 const groupMeasured = (event: string) => `The only measurement is Progenitors and Guides in Grandmasters, where 5 of 5 logged runs gave ${event}.`;
 const concertUnmeasured = 'Nobody has measured it in Our Grand Concert.';
-const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the value fitted from the 28-race and 23-race measurements. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
+const totalTurns = (scaled: string, sp: string) => `Total career turns used to scale ${scaled} by races run, as (T - races) / (T - ${RACES_REFERENCE}).${sp} Blank uses the scenario's default for cards. An override also changes the number of turns used to estimate training hints. Values of ${RACES_REFERENCE} or less are rejected because they would divide by zero or flip the sign.`;
 const aprilBond = (fansCounted: string, evidence: string) => `The unique skill gains a level at three fan checks: Senior early February (60,000 fans), early April (70,000 fans and a green bond with the chairperson) and late December (120,000 fans); dirt-oriented trainees need 40,000 / 60,000 / 80,000. Fans include ${fansCounted}. Finales arrive too late for these checks. The April bond check is not predicted, so this is the chance it passes: it passed in ${evidence} whose rating shows the unique skill level (docs/umamusume/refs/independent-training-scenarios.md).`;
 
 function skillRatingShareHelp(): PerScenario {
   const { runs, mean, low, high } = SKILL_RATING_SHARE_RECORD;
   const percent = (share: number) => `${Math.round(share * 100)}%`;
-  const what = 'The part of the best-case rating of bought skills that a run is expected to get, as a fraction. The best case spends all estimated SP on the skills that add the most rating per SP; a run also buys skills for its races. The unique skill\'s rating is not scaled, and 1 gives the best case.';
+  const what = 'Scales the modeled rating from purchased skills. The model spends estimated SP on the best value it finds, and actual hints, prices and purchases vary. The unique skill is scored separately.';
   const measured = (logged: string) => `The default, ${mean}, is the mean over ${runs} of the user's logged ${logged} that bought skills, which got ${percent(low)} to ${percent(high)} of the best case for their setup.`;
   return {
     [OUR_GRAND_CONCERT]: `${what} ${measured('runs in another scenario')} ${concertUnmeasured}`,
-    [GRANDMASTERS]: `${what} ${measured('Grandmasters runs')}`,
+    [GRANDMASTERS]: `${what} ${measured('Grandmasters runs')} The final share also varies with total races, including finales. The adjustment uses replays of the same runs with white-spark lineage blank and holds at the nearest measured count outside ${GRANDMASTERS_SKILL_RATING_BY_RACES.min} to ${GRANDMASTERS_SKILL_RATING_BY_RACES.max} races.`,
   };
 }
 
@@ -271,7 +281,7 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
     [GRANDMASTERS]: aprilBond('earlier calendar placing rewards with the deck Fan Bonus', 'all eight logged runs'),
   },
   lossPenalty: 'Total stat points removed per expected race loss, spread over the five stats. The effect of losses and conditions like Skin Outbreak has not been measured.',
-  skillScoreSd: 'Uncertainty (standard deviation) of the skill part of the rank score. The initial estimate allowed roughly two skills either way.',
+  skillScoreSd: 'Extra uncertainty in the rank score, in rating points (one standard deviation). This allows for differences in skill purchases and errors in the predicted run. It combines with the estimated stat spread when calculating the SS chance.',
   skillRatingShare: skillRatingShareHelp(),
   totalTurnsOverride: {
     [OUR_GRAND_CONCERT]: totalTurns('card stats and SP', ''),

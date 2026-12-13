@@ -17,13 +17,18 @@ function pythonUnavailable(): string | null {
   return unavailable;
 }
 
-/** Runs one `analysis/test_*.py` module and fails the node test with its output when it fails. */
-export function runAnalysisTests(t: TestContext, pattern: string) {
-  assert.ok(!process.env.CI || !process.env.SKIP_ANALYSIS, 'CI must run the analysis tests');
+export function runPython(t: TestContext, args: string[]) {
+  const required = process.env.CI || process.env.npm_lifecycle_event === 'evaluate:rating';
+  assert.ok(!required || !process.env.SKIP_ANALYSIS, 'This check requires Python analysis');
   if (process.env.SKIP_ANALYSIS) return t.skip('SKIP_ANALYSIS is set (npm run test:quick)');
   const reason = pythonUnavailable();
-  if (process.env.CI) assert.equal(reason, null, 'CI requires Python analysis dependencies');
+  if (required && reason) assert.fail(reason);
   if (reason) return t.skip(reason);
-  const result = spawnSync('python3', ['-m', 'unittest', 'discover', '-s', 'analysis', '-p', pattern], { encoding: 'utf8' });
+  const result = spawnSync('python3', args, { encoding: 'utf8' });
   assert.equal(result.status, 0, result.error?.message ?? `${result.stdout}\n${result.stderr}`);
+  return result.stdout;
+}
+
+export function runAnalysisTests(t: TestContext, pattern: string) {
+  runPython(t, ['-m', 'unittest', 'discover', '-s', 'analysis', '-p', pattern]);
 }

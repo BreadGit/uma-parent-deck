@@ -1,5 +1,5 @@
 import { STATS, isNormalOrGold, perStat, type Card, type Character, type Data, type Inventory, type PerStat, type StatValues } from '../types.ts';
-import type { InventoryOverrides, Settings } from '../settings.ts';
+import { skillRatingShareForRun, type InventoryOverrides, type Settings } from '../settings.ts';
 import { goalFamily, goalWithTargets, type ParentGoal, type PinkSpark, type ResolvedGoal, type WhiteTarget } from './goal-input.ts';
 import { startingAptitudes } from './pink-inherit.ts';
 import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimate, type GoalEstimate, type GoalStats } from './goal.ts';
@@ -728,7 +728,7 @@ const canonicalDeck = <T extends { card: Card; lb: number }>(deck: T[]): T[] => 
 
 /** Independent of the prioritized list, so one prediction serves every list order tried. */
 function predictCandidateStats(deck: { card: Card; lb: number }[], ctx: Ctx, expectedLosses: number) {
-  return predictDeck(deck, ctx.trainee, ctx.races, ctx.settings.focus, expectedLosses, ctx.data.model, ctx.settings, ctx.fansBefore ?? (() => 0));
+  return predictDeck(deck, ctx.trainee, ctx.races, ctx.settings.focus, expectedLosses, ctx.data.model, ctx.settings, ctx.fansBefore ?? (() => 0), ctx.raceWins);
 }
 
 function predictCandidate(deck: { card: Card; lb: number }[], input: RunInput, ctx: Ctx, apt: Aptitudes, pred: Prediction, prepared: ReturnType<typeof preparePrediction>) {
@@ -746,8 +746,9 @@ function predictCandidate(deck: { card: Card; lb: number }[], input: RunInput, c
   const skillRating = estimateSkillRating(deck, ctx, pred.sp, apt);
   // Fan thresholds follow the character's own aptitude table, not the aptitudes after inheritance.
   const uniqueLevel = trainee ? uniqueSkillLevel(stars, trainee.aptitudes, fansBefore, settings) : 0;
-  const skillPoints = skillPointsOf(skillRating.score, trainee, stars, uniqueLevel, settings.skillRatingShare);
-  return { pred, parentGains, inherited, rawFinalMean, rawFinalSd, purchases, skillRating, statCaps, uniqueLevel, skillPoints };
+  const skillRatingShare = skillRatingShareForRun(settings, ctx.races);
+  const skillPoints = skillPointsOf(skillRating.score, trainee, stars, uniqueLevel, skillRatingShare);
+  return { pred, parentGains, inherited, rawFinalMean, rawFinalSd, purchases, skillRating, statCaps, uniqueLevel, skillPoints, skillRatingShare };
 }
 
 function goalStatsOf(prediction: ReturnType<typeof predictCandidate>, settings: Settings): GoalStats {
@@ -757,14 +758,14 @@ function goalStatsOf(prediction: ReturnType<typeof predictCandidate>, settings: 
 
 /** Display summaries are only needed after selecting a deck. */
 function finishPrediction(prediction: ReturnType<typeof predictCandidate>, input: RunInput, ctx: Ctx, pSS: number): DeckPrediction {
-  const { uniqueLevel, skillPoints: _skillPoints, ...base } = prediction;
+  const { uniqueLevel, skillPoints: _skillPoints, skillRatingShare, ...base } = prediction;
   const { rawFinalMean, rawFinalSd, statCaps, skillRating } = base;
   const { data, settings, trainee } = ctx;
   const masses = perStat((_, i) => statMasses(rawFinalMean[i], rawFinalSd[i], statCaps?.cap[i], true));
   const moments = perStat((_, i) => statMoments(masses[i]));
   const finalMean = perStat((_, i) => moments[i].mean), finalSd = perStat((_, i) => moments[i].sd);
   const statChances = perStat((_, i) => ({ mid: Math.min(1, moments[i].above(BLUE_STAR_BANDS.mid)), high: Math.min(1, moments[i].above(BLUE_STAR_BANDS.high)) }));
-  const rank = { ...rankMoments(masses, skillRating.score, trainee, clampStars(trainee, input.traineeStars), uniqueLevel, data, settings), pSS };
+  const rank = { ...rankMoments(masses, skillRating.score, trainee, clampStars(trainee, input.traineeStars), uniqueLevel, data, { skillRatingShare, skillScoreSd: settings.skillScoreSd }), pSS };
   return { ...base, finalMean, finalSd, statChances, rank };
 }
 

@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit-html';
 import type { Card } from '../types.ts';
-import { referenceObservation, type Contribution } from '../model/stats.ts';
+import { cardStatRates, scenarioModel, referenceObservation, type Contribution } from '../model/stats.ts';
 import type { EffectCoverage } from '../model/support-effects.ts';
 import { data, store } from './context.ts';
 
@@ -13,6 +13,7 @@ const affectsContribution = (effect: EffectCoverage) => effect.outcomes.some((ou
 export const observedDeckEffect = (effect: EffectCoverage) => effect.deckDependent && affectsContribution(effect);
 
 export function basisLabel(card: Card, lb: number, source: Contribution['source']) {
+  if (cardStatRates(card, lb, scenarioModel(data.model, store.settings.scenarioId))) return `Measured stats · LB${lb}`;
   if (source === 'model') return 'Model estimate';
   const observed = referenceObservation(card, lb, data.model, store.settings.scenarioId);
   return source === 'observed' ? `Observed · LB${lb}` : `Adjusted · from LB${observed?.lb ?? lb}`;
@@ -30,6 +31,9 @@ export function basisTip(card: Card, lb: number, source: Contribution['source'],
     ? [`Uses community results at LB${observed.lb} from ${observed.source === 'loopacord' ? 'at least ' : ''}${observed.runs} logged runs (${observed.source}).`,
       ...(source === 'observed+model' ? [`Estimates LB${lb} by applying the model's predicted difference between LB${observed.lb} and LB${lb}.`] : [])]
     : ['Estimated from this card\'s support effects. No qualifying recorded results are available for this card.'];
+  if (cardStatRates(card, lb, scenarioModel(data.model, store.settings.scenarioId))) {
+    lines.unshift(`Stats use this card's measured gains per training turn at LB${lb}. The following estimate is for SP.`);
+  }
   const groups = new Map<string, string[]>();
   const add = (label: string, effect: EffectCoverage) => {
     const detail = effect.description && effect.description === card.unique?.text ? effect.description : undefined;

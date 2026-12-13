@@ -1,15 +1,17 @@
 import { STATS, perStat, type Card, type EventStatFit, type Character, type Focus, type ScenarioModel, type StatIndex, type StatModel, type StatValues, type TraineeEvent, type UnlinkedShare } from '../types.ts';
 import type { Settings } from '../settings.ts';
+import { winAllChance, type RaceWins } from './races.ts';
 import { BLUE_GENERATION_BANDS, SCENARIO_LINK_CHAR } from './rules.ts';
-
 import { EFFECT, passives, uniqueExtras, spModelFor } from './support-effects.ts';
 
-/** Total career turns for the race scaling. SETTING_SPEC keeps an override above the reference race count. */
 export function totalTurns(model: StatModel, settings: Settings): number {
   return settings.totalTurnsOverride ?? model.races.totalTurns;
 }
+export function cardTurns(model: StatModel, scenarioId: number): number {
+  return scenarioModel(model, scenarioId)?.cardTurns ?? model.races.totalTurns;
+}
 export function raceScale(races: number, model: StatModel, settings: Settings): number {
-  const T = totalTurns(model, settings);
+  const T = settings.totalTurnsOverride ?? cardTurns(model, settings.scenarioId);
   const scale = Math.max(0, T - races) / (T - model.races.reference);
   if (!Number.isFinite(scale)) throw new Error(`race scale is not finite (total turns ${T}, reference ${model.races.reference})`);
   return scale;
@@ -106,45 +108,49 @@ function atRaces(measured: Record<string, number>, races: number): number {
 /** Measured Events rows (the fitted scenario's stats, every scenario's skill points) are read at a race count held to this range, on the line through the nearest measured counts. */
 const eventRaces = (races: number) => Math.max(8, Math.min(40, races));
 
-const TRAINEE_EVENT_KINDS: ReadonlySet<TraineeEvent['kind']> = new Set(['story', 'choice']);
 const STAT_REWARDS: Record<string, StatIndex> = { sp: 0, st: 1, po: 2, gu: 3, in: 4 };
 const EVERY_STAT_REWARD = '5s';
-const traineeEventMemo = new WeakMap<Character, StatValues>();
+const traineeEventMemo = new WeakMap<Character, { wins?: RaceWins; stats: StatValues }>();
 
-/**
- * The stats a trainee's own story and choice events give, from each event's top option, the one a run takes unless a
- * prioritized skill is on another, with the option's outcomes counted as equally likely, as are the amounts of a reward
- * such as "+5/+20".
- */
-export function traineeEventStats(trainee: Character): StatValues {
+function statEventChance(event: TraineeEvent, wins?: RaceWins): number {
+  if (event.kind === 'story' || event.kind === 'choice') return 1;
+  if (event.kind !== 'secret' || !wins || event.conditions?.length !== 1) return 0;
+  const condition = event.conditions[0]!;
+  return condition.type === 'win_all' ? winAllChance(condition.races, wins) : 0;
+}
+
+export function traineeEventStats(trainee: Character, wins?: RaceWins): StatValues {
   const memo = traineeEventMemo.get(trainee);
-  if (memo) return memo;
+  if (memo && memo.wins === wins) return memo.stats;
   const total: StatValues = [0, 0, 0, 0, 0];
   for (const event of trainee.events) {
-    const outcomes = TRAINEE_EVENT_KINDS.has(event.kind) ? event.choices[0]?.outcomes ?? [] : [];
+    const chance = statEventChance(event, wins);
+    if (!chance) continue;
+    const outcomes = event.choices[0]?.outcomes ?? [];
     for (const reward of outcomes.flat()) {
       const stats: StatIndex[] = reward.t === EVERY_STAT_REWARD ? [0, 1, 2, 3, 4] : reward.t in STAT_REWARDS ? [STAT_REWARDS[reward.t]!] : [];
       if (!stats.length) continue;
       const amounts = String(reward.v).split('/').map(Number);
-      for (const i of stats) total[i] += amounts.reduce((a, b) => a + b, 0) / amounts.length / outcomes.length;
+      const gain = chance * amounts.reduce((a, b) => a + b, 0) / amounts.length / outcomes.length;
+      for (const i of stats) if (event.kind !== 'choice' || i === 2) total[i] += gain;
     }
   }
-  traineeEventMemo.set(trainee, total);
+  traineeEventMemo.set(trainee, { wins, stats: total });
   return total;
 }
 
 /** What a scenario's Events fit adds for the trainee's own events: her event stats on the fitted stats, or the real runs' mean without a trainee. */
-export function fittedTraineeEvents(fit: EventStatFit, trainee: Character | null): StatValues {
+export function fittedTraineeEvents(fit: EventStatFit, trainee: Character | null, wins?: RaceWins): StatValues {
   if (!trainee) return fit.trainee.withoutTrainee;
-  const own = traineeEventStats(trainee);
+  const own = traineeEventStats(trainee, wins);
   return perStat((s, i) => (fit.trainee.stats.includes(s) ? own[i] : 0));
 }
 
 /** A scenario's fitted Events row at a race count, under a focus its runs used or, for another, Balanced times that focus's multipliers, with the trainee's own events. */
-function fittedEventStats(fit: EventStatFit, trainee: Character | null, races: number, focus: Focus, model: StatModel): StatValues {
+function fittedEventStats(fit: EventStatFit, trainee: Character | null, races: number, focus: Focus, model: StatModel, wins?: RaceWins): StatValues {
   const held = Math.max(fit.races[0], Math.min(fit.races[1], races));
   const offset = fit.focus[focus];
-  const own = fittedTraineeEvents(fit, trainee);
+  const own = fittedTraineeEvents(fit, trainee, wins);
   return perStat((_, i) => {
     const balanced = fit.intercept[i] + fit.perRace[i] * held;
     return Math.max(0, (offset ? balanced + offset[i] : balanced * model.focus[focus][i]) + own[i]);
@@ -156,9 +162,9 @@ function fittedEventStats(fit: EventStatFit, trainee: Character | null, races: n
  * adds the trainee's own events on the stats it fits them on; the fitted scenario scales its measured rows by the
  * trainee's growth and the focus multipliers.
  */
-export function eventStats(trainee: Character | null, races: number, focus: Focus, model: StatModel, settings: Settings): StatValues {
+export function eventStats(trainee: Character | null, races: number, focus: Focus, model: StatModel, settings: Settings, wins?: RaceWins): StatValues {
   const fit = scenarioModel(model, settings.scenarioId)?.eventStats;
-  if (fit) return fittedEventStats(fit, trainee, races, focus, model);
+  if (fit) return fittedEventStats(fit, trainee, races, focus, model, wins);
   const growth: StatValues = trainee?.growth ?? [0, 0, 0, 0, 0];
   const { low, high, weight } = raceSegment(model.eventBase, eventRaces(races));
   return perStat((_, i) => (model.eventBase[low]![i] + (model.eventBase[high]![i] - model.eventBase[low]![i]) * weight)
@@ -211,25 +217,25 @@ export function focusedCardStats(stats: StatValues, focus: Focus, model: StatMod
   return perStat((_, i) => stats[i] * (mul?.[i] ?? 1));
 }
 
-/** What multiplies a card's reference row in this run: the race count, the scenario, and a deck without its linked card. */
-export function runScale(card: Card, linked: boolean, races: number, model: StatModel, settings: Settings): { stats: number; sp: number } {
-  const scale = raceScale(races, model, settings);
-  const scenario = scenarioModel(model, settings.scenarioId);
-  const missing = linked ? undefined : unlinkedShare(model, settings.scenarioId);
-  if (!scenario) return { stats: scale * (missing?.stats ?? 1), sp: scale * (missing?.sp ?? 1) };
-  const ownRow = scenario.linkedCardRows.some((o) => o.cardId === card.id);
-  const sp = atRaces(scenario.cardSp, races) / (ownRow ? atRaces(scenario.cardSp, model.races.reference) : 1);
-  return { stats: scale * (ownRow ? 1 : scenario.cardStats) * (missing?.stats ?? 1), sp: sp * (missing?.sp ?? 1) };
+export function cardStatRates(card: Card, lb: number, scenario?: ScenarioModel): StatValues | undefined {
+  return scenario?.cardStatRates[`${card.id}:${lb}`];
 }
 
-/** A card's reference row and its contribution in this run. Unique effects that depend on the deck or the agenda use `deck` and `fansBefore`. */
 export function runContribution(card: Card, lb: number, deck: DeckInput[], races: number, model: StatModel, settings: Settings, fansBefore?: (slot: number) => number, linked = hasLinkedCard(deck, settings)): { reference: Contribution; stats: StatValues; sp: number } {
   const reference = cardContribution(card, lb, model, uniqueExtras(card, lb, model, { deck, fansBefore }), settings.scenarioId);
-  const scale = runScale(card, linked, races, model, settings);
-  return { reference, stats: perStat((_, i) => reference.stats[i] * scale.stats), sp: reference.sp * scale.sp };
+  const scenario = scenarioModel(model, settings.scenarioId);
+  const missing = linked ? undefined : unlinkedShare(model, settings.scenarioId);
+  const scale = raceScale(races, model, settings);
+  const rates = cardStatRates(card, lb, scenario);
+  const ownRow = scenario?.linkedCardRows.some((o) => o.cardId === card.id);
+  const turns = scenario ? (scenario.cardTurns - model.races.reference) * scale : 0;
+  const statScale = scale * (scenario && !ownRow ? scenario.cardStats : 1);
+  const stats = perStat((_, i) => (rates ? Math.floor(rates[i] * turns) : reference.stats[i] * statScale) * (missing?.stats ?? 1));
+  const spScale = scenario ? atRaces(scenario.cardSp, races) / (ownRow ? atRaces(scenario.cardSp, model.races.reference) : 1) : scale;
+  return { reference, stats, sp: reference.sp * spScale * (missing?.sp ?? 1) };
 }
 
-export function predictDeck(deck: DeckInput[], trainee: Character | null, races: number, focus: Focus, expectedLosses: number, model: StatModel, settings: Settings, fansBefore?: (slot: number) => number): Prediction {
+export function predictDeck(deck: DeckInput[], trainee: Character | null, races: number, focus: Focus, expectedLosses: number, model: StatModel, settings: Settings, fansBefore?: (slot: number) => number, wins?: RaceWins): Prediction {
   let cardStats: StatValues = perStat(() => 0);
   let cardSp = 0;
   for (const d of deck) {
@@ -237,7 +243,7 @@ export function predictDeck(deck: DeckInput[], trainee: Character | null, races:
     cardStats = perStat((_, i) => cardStats[i] + c.stats[i]);
     cardSp += c.sp;
   }
-  const events = eventStats(trainee, races, focus, model, settings);
+  const events = eventStats(trainee, races, focus, model, settings, wins);
   const focused = focusedCardStats(cardStats, focus, model, settings.scenarioId);
   const penalty = settings.lossPenalty * expectedLosses;
   const mean = perStat((_, i) => Math.max(0, focused[i] + events[i] - penalty / STATS.length));

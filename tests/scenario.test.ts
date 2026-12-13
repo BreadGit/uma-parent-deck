@@ -54,10 +54,11 @@ test('Grandmasters scales a referenced card by its own factors and leaves Our Gr
   const { card, lb } = must(others.find((d) => referenceObservation(d.card, d.lb, data.model)?.lb === d.lb), 'a card with a reference at LB4');
   const row = cardContribution(card, lb, data.model);
   for (const races of [9, 18, reference]) {
-    const scale = raceScale(races, data.model, masters);
+    const scale = raceScale(races, data.model, concert);
+    const mastersScale = (gm.cardTurns - races) / (gm.cardTurns - reference);
     const inConcert = runContribution(card, lb, concertDeck, races, data.model, concert);
     const inMasters = runContribution(card, lb, linkedDeck, races, data.model, masters);
-    row.stats.forEach((v, i) => { close(inConcert.stats[i]!, v * scale, 'concert stat'); close(inMasters.stats[i]!, v * scale * gm.cardStats, 'masters stat'); });
+    row.stats.forEach((v, i) => { close(inConcert.stats[i]!, v * scale, 'concert stat'); close(inMasters.stats[i]!, v * mastersScale * gm.cardStats, 'masters stat'); });
     close(inConcert.sp, row.sp * scale, 'concert SP');
     close(inMasters.sp, row.sp * gm.cardSp[races]!, 'masters SP');
   }
@@ -65,12 +66,29 @@ test('Grandmasters scales a referenced card by its own factors and leaves Our Gr
   close(between, (gm.cardSp[18]! + gm.cardSp[reference]!) / 2, 'card SP midway between two measured race counts');
 });
 
+test('measured training rates use the exact limit break and preserve the turn override and unlinked share', () => {
+  const gm = must(scenarioModel(data.model, GRANDMASTERS));
+  const card = must(data.cardById.get(20005));
+  const rates = must(gm.cardStatRates['20005:4']);
+  const row = (races: number, deck = linkedDeck, settings = masters) => runContribution(card, 4, deck, races, data.model, settings);
+  assert.deepEqual(row(23).stats, [26, 60, 135, 26, 26]);
+  assert.deepEqual(row(gm.cardTurns).stats, [0, 0, 0, 0, 0]);
+  assert.equal(gm.cardStatRates['20005:3'], undefined);
+  const adjusted = row(23, linkedDeck, { ...masters, totalTurnsOverride: 78 });
+  for (const [i, rate] of rates.entries()) {
+    assert.equal(adjusted.stats[i], Math.floor(rate * (gm.cardTurns - data.model.races.reference) * 55 / 50));
+    close(row(23, others).stats[i]!, row(23).stats[i]! * gm.unlinked!.stats, 'linked rate adjusted once');
+  }
+  assert.equal(adjusted.sp, row(23).sp);
+});
+
 test('the Grandmasters linked card uses its own rows at every limit break, in Grandmasters only', () => {
   const gm = must(scenarioModel(data.model, GRANDMASTERS)), reference = data.model.races.reference;
   for (const row of gm.linkedCardRows) {
     assert.deepEqual(cardContribution(linkCard, row.lb, data.model, {}, GRANDMASTERS), { stats: row.stats, sp: row.sp, source: 'observed', runs: row.runs });
     const run = runContribution(linkCard, row.lb, [{ card: linkCard, lb: row.lb }, ...others.slice(1)], 18, data.model, masters);
-    row.stats.forEach((v, i) => close(run.stats[i]!, v * raceScale(18, data.model, masters), 'linked card stat'));
+    const rates = gm.cardStatRates[`${row.cardId}:${row.lb}`];
+    row.stats.forEach((v, i) => close(run.stats[i]!, rates ? Math.floor(rates[i]! * (gm.cardTurns - 18)) : v * raceScale(18, data.model, masters), 'linked card stat'));
     close(run.sp, row.sp * gm.cardSp[18]! / gm.cardSp[reference]!, 'linked card SP');
   }
   assert.equal(cardContribution(linkCard, 1, data.model, {}, GRANDMASTERS).source, 'observed+model');
