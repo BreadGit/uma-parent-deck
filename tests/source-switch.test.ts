@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GAMETORA, GAMETORA_MANIFEST, requestOnce } from '../scripts/source-request.ts';
@@ -228,29 +228,69 @@ test('a clean run leaves a switch-off record it did not write in place', async (
   assert.equal(await readLocalSwitch(file), undefined);
 });
 
-test('a run refused while another is running never changes how the other leaves the switch', async (t) => {
+const turns = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(setImmediate); };
+
+test('of two runs started at once one is refused, and the other finishes as it would alone', async (t) => {
   const { dir } = await temp(t);
-  const turns = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(setImmediate); };
-  for (let round = 0; round < 300; round++) {
+  for (let round = 0; round < 100; round++) {
     const file = join(dir, `${round}.json`);
-    const fails = round % 2 === 1;
-    const attempt = async () => {
-      const run = await SourceRun.start({ file, now: () => NOW });
-      await turns(round % 12);
-      if (fails) await run.fail('GameTora asked to wait', NOW + 3 * DAY_MS);
-      return run.finish();
-    };
-    const results = await Promise.allSettled([attempt(), turns(round % 7).then(() => SourceRun.start({ file, now: () => NOW }))]);
-    const [first, second] = results;
-    if (first.status === 'fulfilled' && second.status === 'fulfilled') continue; // the first finished before the second started
-    const refused = results.find((r) => r.status === 'rejected')!;
-    assert.ok(refused.reason instanceof SwitchOff, `round ${round}: ${refused.reason}`);
-    if (first.status === 'rejected') continue;
-    assert.equal(first.value, !fails, `round ${round}: the running fetch finishes as it would alone`);
-    const off = await readLocalSwitch(file);
-    assert.deepEqual(off && [off.reason, off.retryAfter], fails ? ['GameTora asked to wait', '2026-12-09T00:00:00.000Z'] : undefined, `round ${round}`);
+    const results = await Promise.allSettled([0, round % 10].map((wait) => turns(wait).then(() => SourceRun.start({ file, now: () => NOW }))));
+    const started = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    const refused = results.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
+    assert.deepEqual([started.length, refused.length], [1, 1], `round ${round}`);
+    assert.ok(refused[0] instanceof SwitchOff, `round ${round}: ${refused[0]}`);
+    assert.equal(await started[0]!.finish(), true, `round ${round}`);
+    assert.equal(await readLocalSwitch(file), undefined, `round ${round}`);
   }
+});
+
+test('a run refused while another is ending never changes how the other leaves the switch', async (t) => {
+  const { dir } = await temp(t);
+  const refusedWhile = { finishing: 0, failing: 0 };
+  for (let round = 0; round < 400; round++) {
+    const file = join(dir, `${round}.json`);
+    const ending = round % 2 ? 'failing' : 'finishing';
+    const run = await SourceRun.start({ file, now: () => NOW });
+    const other = SourceRun.start({ file, now: () => NOW }).then((started) => started, (error: unknown) => error);
+    await turns((round >> 1) % 12);
+    if (ending === 'failing') await run.fail('GameTora asked to wait', NOW + 3 * DAY_MS);
+    assert.equal(await run.finish(), ending === 'finishing', `round ${round}`);
+    const second = await other;
+    if (second instanceof SourceRun) {
+      assert.equal(ending, 'finishing', `round ${round}: no run starts after a failure`);
+      assert.equal(await second.finish(), true, `round ${round}`);
+    } else {
+      assert.ok(second instanceof SwitchOff, `round ${round}: ${second}`);
+      refusedWhile[ending]++;
+    }
+    const off = await readLocalSwitch(file);
+    assert.deepEqual(off && [off.reason, off.retryAfter], ending === 'failing' ? ['GameTora asked to wait', '2026-12-09T00:00:00.000Z'] : undefined, `round ${round}`);
+  }
+  assert.ok(refusedWhile.finishing > 0 && refusedWhile.failing === 200, JSON.stringify(refusedWhile));
   assert.deepEqual((await readdir(dir)).filter((name) => name.endsWith('.tmp')), []);
+});
+
+test('a run whose record is read cut short while a refused run adds a failure time still finishes', async (t) => {
+  const { file } = await temp(t);
+  const run = await SourceRun.start({ file, now: () => NOW });
+  const before = (await readFile(file)).length;
+  await assert.rejects(SourceRun.start({ file, now: () => NOW }), SwitchOff);
+  const handle = await open(file, 'r');
+  const cut = t.mock.method(Object.getPrototypeOf(handle), 'read', async (buffer: Buffer) => ({ buffer, bytesRead: (await readFile(file)).copy(buffer, 0, 0, before) }), { times: 1 });
+  await handle.close();
+  assert.equal(await run.finish(), true);
+  assert.equal(cut.mock.callCount(), 1, 'its first read was cut short');
+  assert.equal(await readLocalSwitch(file), undefined);
+});
+
+test('a write-protected record keeps its reason and Retry-After when a run is refused', async (t) => {
+  const { file } = await temp(t);
+  await mkdir(join(file, '..'), { recursive: true });
+  const off = JSON.stringify({ since: AT, reason: 'GameTora asked to wait', failedAt: AT, retryAfter: new Date(NOW + 7 * DAY_MS).toISOString() });
+  await writeFile(file, off, { mode: 0o444 });
+  await assert.rejects(SourceRun.start({ file, now: () => NOW }), /GameTora asked to wait.* at 2026-12-13T00:00:00\.000Z or later/);
+  assert.equal(await readFile(file, 'utf8'), off);
+  assert.equal((await resumeLocal({ file, now: () => NOW + DAY_MS })).on, false);
 });
 
 test('resume waits a day from the failure, or for a later Retry-After, and an unknown failure time counts from now', async (t) => {

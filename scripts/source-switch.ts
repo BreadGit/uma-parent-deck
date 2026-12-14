@@ -7,7 +7,7 @@
 // Usage: node scripts/source-switch.ts [--resume]
 
 import { randomUUID } from 'node:crypto';
-import { link, mkdir, open, readFile, rename, rm, type FileHandle } from 'node:fs/promises';
+import { link, mkdir, open, rename, rm, type FileHandle } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { errorMessage, isPlainObject } from '../src/types.ts';
@@ -55,19 +55,28 @@ export class SourceStopped extends Error {}
 export const localSwitchFile = () => process.env.UMA_SOURCE_SWITCH
   || path.join(process.env.XDG_STATE_HOME || path.join(homedir(), '.local', 'state'), 'uma', 'source-requests-off.json');
 
+const unreadable = (file: string, error: unknown) => new Error(`the switch ${file} cannot be read (${errorMessage(error)})`);
+const MAX_RECORD_BYTES = 1 << 20;
+/** The record in an open switch file. A refused run may be adding a failure time, so a record read cut short is read once more. */
+async function readRecord(file: string, handle: FileHandle): Promise<Off> {
+  const read = async () => {
+    const { buffer, bytesRead } = await handle.read(Buffer.alloc(MAX_RECORD_BYTES), 0, MAX_RECORD_BYTES, 0);
+    return validateOff(JSON.parse(buffer.toString('utf8', 0, bytesRead)));
+  };
+  try { return await read().catch(read); }
+  catch (error) { throw unreadable(file, error); }
+}
+
 /** The local switch: undefined while on, the record while off. A file that cannot be read is an error. */
 export async function readLocalSwitch(file = localSwitchFile()): Promise<Off | undefined> {
-  let text: string;
-  try { text = await readFile(file, 'utf8'); }
+  let handle: FileHandle;
+  try { handle = await open(file, 'r'); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw new Error(`the switch ${file} cannot be read (${errorMessage(error)})`);
+    throw unreadable(file, error);
   }
-  return parseLocal(file, text);
-}
-function parseLocal(file: string, text: string): Off {
-  try { return validateOff(JSON.parse(text)); }
-  catch (error) { throw new Error(`the switch ${file} cannot be read (${errorMessage(error)})`); }
+  try { return await readRecord(file, handle); }
+  finally { await handle.close(); }
 }
 
 const recordText = (off: Off) => `${JSON.stringify(off, null, 1)}\n`;
@@ -98,16 +107,14 @@ const rewriteLocal = (file: string, off: Off) => writeLocal(file, off, rename);
  */
 async function offWithFailure(file: string, now: number): Promise<Off & { failedAt: string } | undefined> {
   let handle: FileHandle;
-  try { handle = await open(file, 'r+'); }
+  try { handle = await open(file, 'r+').catch(() => open(file, 'r')); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    const recorded = { since: iso(now), reason: `the switch ${file} cannot be read (${errorMessage(error)})`, failedAt: iso(now) };
-    await rewriteLocal(file, recorded).catch(() => {});
-    return recorded;
+    return { since: iso(now), reason: unreadable(file, error).message, failedAt: iso(now) };
   }
   try {
     let off: Off;
-    try { off = parseLocal(file, await handle.readFile('utf8')); }
+    try { off = await readRecord(file, handle); }
     catch (error) { off = { since: iso(now), reason: errorMessage(error) }; }
     if (off.failedAt) return off as Off & { failedAt: string };
     const recorded = { ...off, failedAt: iso(now) };
