@@ -1,7 +1,6 @@
 {
- "since": "2026-12-13T15:53:47.113Z",
- "reason": "the refresh stopped with an error: npm run check:data exited 1",
- "failedAt": "2026-12-13T15:55:35.396Z",
- "run": "https://github.com/BreadGit/uma-parent-deck/actions/runs/49130522733",
- "on": false
+ "on": false,
+ "since": "2026-12-14T16:05:41.369Z",
+ "reason": "the run https://github.com/BreadGit/uma-parent-deck/actions/runs/49330130898 started at 2026-12-14T16:05:41.369Z and has not finished cleanly",
+ "run": "https://github.com/BreadGit/uma-parent-deck/actions/runs/49330130898"
 }
