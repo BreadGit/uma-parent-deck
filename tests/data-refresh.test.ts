@@ -95,5 +95,5 @@ test('fetched text cannot issue workflow commands in the steps that print it', (
   }
   const deploy = job('deploy');
   assert.match(deploy, /cp scripts\/no-workflow-commands\.sh "\$RUNNER_TEMP\/no-workflow-commands\.sh"[\s\S]*git checkout --quiet "\$tag"/, 'the filter is copied before the release is checked out');
-  assert.match(deploy, /run: bash "\$RUNNER_TEMP\/no-workflow-commands\.sh" bash -c 'npm test && npm run build && npm run test:browsers'/);
+  assert.match(deploy, /run: bash "\$RUNNER_TEMP\/no-workflow-commands\.sh" bash -c 'npm run fit && npm test && npm run build && npm run test:browsers'/, "the release's own code fits the stat model it is tested and deployed with");
 });

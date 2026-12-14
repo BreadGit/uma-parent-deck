@@ -135,8 +135,9 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup
         if: steps.release.outputs.tag != ''
-      - if: steps.release.outputs.tag != ''
-        run: bash "$RUNNER_TEMP/no-workflow-commands.sh" bash -c 'npm test && npm run build && npm run test:browsers'
+      - name: Refit and validate the data with the release's code
+        if: steps.release.outputs.tag != ''
+        run: bash "$RUNNER_TEMP/no-workflow-commands.sh" bash -c 'npm run fit && npm test && npm run build && npm run test:browsers'
       - if: steps.release.outputs.tag != ''
         id: promotion
         run: node "$RUNNER_TEMP/uma-deploy.mts" --require-latest --tag "$TAG" --message "Data refresh ${SHA::7} on $TAG"

@@ -52,9 +52,10 @@ Pages** asks for one on first use. CI deploys to that subdomain.
 the refreshed snapshot differs, it commits the data to `main` and deploys it onto the latest `v*`
 release's code, so production carries the newest data without waiting for a release. The tests and
 the build gate both steps: `main` receives only data that passes them against `main`, and the deploy
-happens only when they and the browser suites pass against the released code. Data the released code
-rejects stays on `main` and ships with the next release; the run summary says which happened. A
-failed refresh leaves the site and `main` unchanged. The data checks are the tests behind
+happens only when they and the browser suites pass against the released code. The deploy first refits
+the stat model with the release's own code, because the one on `main` may come from unreleased model
+changes. Data the released code rejects stays on `main` and ships with the next release; the run
+summary says which happened. A failed refresh leaves the site and `main` unchanged. The data checks are the tests behind
 `npm run check:data` in [package.json](../package.json). A push made with the workflow's token starts
 no CI run, so the workflow's own validation stands in for it. A run started with the workflow's
 manual **Run workflow** button refreshes even when the manifest shows no change, but it still asks for
