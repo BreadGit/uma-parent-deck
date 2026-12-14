@@ -247,12 +247,24 @@ test('of two runs started at once one is refused, and the other finishes as it w
 test('a run refused while another is ending never changes how the other leaves the switch', async (t) => {
   const { dir } = await temp(t);
   const refusedWhile = { finishing: 0, failing: 0 };
-  for (let round = 0; round < 400; round++) {
+  const refusals: number[] = [];
+  for (let i = 0; i < 9; i++) {
+    const file = join(dir, `timed-${i}.json`);
+    await SourceRun.start({ file, now: () => NOW });
+    const begun = performance.now();
+    await assert.rejects(SourceRun.start({ file, now: () => NOW }), SwitchOff);
+    refusals.push(performance.now() - begun);
+  }
+  const refusalMs = refusals.sort((a, b) => a - b)[4]!;
+  for (let round = 0; round < 104; round++) {
     const file = join(dir, `${round}.json`);
     const ending = round % 2 ? 'failing' : 'finishing';
     const run = await SourceRun.start({ file, now: () => NOW });
     const other = SourceRun.start({ file, now: () => NOW }).then((started) => started, (error: unknown) => error);
-    await turns((round >> 1) % 12);
+    // The run ends at each twelfth of the time a refusal takes, and in the last step once the other run is refused.
+    const step = (round >> 1) % 13;
+    if (step === 12) await other;
+    else for (const until = performance.now() + refusalMs * step / 12; performance.now() < until;) await turns(1);
     if (ending === 'failing') await run.fail('GameTora asked to wait', NOW + 3 * DAY_MS);
     assert.equal(await run.finish(), ending === 'finishing', `round ${round}`);
     const second = await other;
@@ -266,7 +278,7 @@ test('a run refused while another is ending never changes how the other leaves t
     const off = await readLocalSwitch(file);
     assert.deepEqual(off && [off.reason, off.retryAfter], ending === 'failing' ? ['GameTora asked to wait', '2026-12-09T00:00:00.000Z'] : undefined, `round ${round}`);
   }
-  assert.ok(refusedWhile.finishing > 0 && refusedWhile.failing === 200, JSON.stringify(refusedWhile));
+  assert.ok(refusedWhile.finishing >= 4 && refusedWhile.failing === 52, JSON.stringify(refusedWhile));
   assert.deepEqual((await readdir(dir)).filter((name) => name.endsWith('.tmp')), []);
 });
 
