@@ -13,9 +13,10 @@ suite('editor browser regressions', { concurrency: Number(process.env.BROWSER_TE
     const observed = page.locator('[data-basis="30028"]');
     const basisTip = (id) => page.locator(`[data-basis="${id}"] .tip`).getAttribute('data-tip');
     const rowHeight = () => observed.locator('xpath=ancestor::tr').boundingBox().then((box) => box.height);
-    assert.equal(await observed.locator('[data-basis-label]').innerText(), 'Observed · LB4');
+    assert.equal(await observed.locator('[data-basis-label]').innerText(), 'Measured stats · LB4');
     await observed.locator('.tip').focus();
     const tooltip = page.locator('#tooltip.show');
+    assert.match(await tooltip.innerText(), /measured gains per training turn at LB4\. The following estimate is for SP/);
     assert.match(await tooltip.innerText(), /community results at LB4 from at least 10 logged runs/);
     assert.match(await tooltip.innerText(), /Not separately modelled: .*Race Bonus \(stats\)/);
     assert.ok(await rowHeight() < 60, 'the Basis tip does not change the row height');
