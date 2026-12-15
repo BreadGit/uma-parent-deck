@@ -4,7 +4,7 @@
  "license": "CC BY-SA 4.0",
  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
  "value": "skill_data.grade_value from the game database, as umamusu.wiki publishes it",
- "fetchedAt": "2026-12-14T16:07:01.203Z",
+ "fetchedAt": "2026-12-15T16:42:18.560Z",
  "ratings": {
   "10071": {
    "base": 240,
@@ -357,6 +357,10 @@
   "100781": {
    "base": 340,
    "nameJp": "風光る"
+  },
+  "100851": {
+   "base": 340,
+   "nameJp": "至上であれ"
   },
   "100871": {
    "base": 340,
@@ -2406,6 +2410,14 @@
    "base": 217,
    "nameJp": "しとやかな足取り"
   },
+  "202541": {
+   "base": 508,
+   "nameJp": "威風堂々"
+  },
+  "202542": {
+   "base": 217,
+   "nameJp": "プレッシャー"
+  },
   "202551": {
    "base": 633,
    "nameJp": "神速"
@@ -2413,6 +2425,10 @@
   "202552": {
    "base": 263,
    "nameJp": "快速"
+  },
+  "202571": {
+   "base": 508,
+   "nameJp": "未来を拓く奇跡"
   },
   "210011": {
    "base": 633,
@@ -3517,6 +3533,14 @@
   "107801211": {
    "base": 633,
    "nameJp": "神渡し"
+  },
+  "108501111": {
+   "base": 633,
+   "nameJp": "華麗であれ"
+  },
+  "108501211": {
+   "base": 633,
+   "nameJp": "常に最たる輝きを"
   },
   "108701111": {
    "base": 394,

@@ -1,7 +1,7 @@
 {
  "source": "https://umamusu.wiki/Game:List_of_Skills",
  "license": "CC BY-SA 4.0",
- "fetchedAt": "2026-12-14T16:07:01.203Z",
+ "fetchedAt": "2026-12-15T16:42:18.560Z",
  "ratings": {
   "10071": {
    "base": 240,
@@ -7468,6 +7468,18 @@
    "nameJp": "神渡し",
    "evolvesFrom": 202411,
    "fetchedAt": "2026-12-06T23:26:08.173Z"
+  },
+  "108501111": {
+   "base": 633,
+   "nameJp": "華麗であれ",
+   "evolvesFrom": 202541,
+   "fetchedAt": "2026-12-15T16:42:27.066Z"
+  },
+  "108501211": {
+   "base": 633,
+   "nameJp": "常に最たる輝きを",
+   "evolvesFrom": 202401,
+   "fetchedAt": "2026-12-15T16:42:35.631Z"
   },
   "108701111": {
    "base": 394,

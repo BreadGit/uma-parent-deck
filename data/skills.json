@@ -2348,10 +2348,12 @@
    "dbf",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "If the skill user ran calmly, moderately surge ahead and very slightly intimidate the first 4 runners when positioned toward the back at the start of late-race."
  },
@@ -10543,6 +10545,7 @@
    100301,
    101201,
    103701,
+   108501,
    101801,
    102401
   ],
@@ -11513,6 +11516,7 @@
    106102,
    103502,
    101602,
+   108501,
    103501,
    106101
   ],
@@ -12960,7 +12964,8 @@
   ],
   "innateChars": [
    103002,
-   103802
+   103802,
+   108501
   ],
   "eventChars": [
    105602,
@@ -13405,7 +13410,8 @@
   ],
   "eventChars": [
    105301,
-   108701
+   108701,
+   108501
   ],
   "desc": "Slightly increase velocity on a straight. (Sprint)"
  },
@@ -13496,7 +13502,8 @@
    108701
   ],
   "eventChars": [
-   103802
+   103802,
+   108501
   ],
   "desc": "Slightly increase velocity on a corner. (Sprint)"
  },
@@ -13996,6 +14003,7 @@
    104201,
    101902,
    106501,
+   108501,
    106201
   ],
   "desc": "Slightly increase velocity on a corner. (Mile)"
@@ -16652,6 +16660,7 @@
   "eventChars": [
    104801,
    103502,
+   108501,
    103501
   ],
   "desc": "Slightly increase velocity on a straight. (Late Surger)"
@@ -16750,6 +16759,7 @@
    104002,
    103702,
    105101,
+   108501,
    103501
   ],
   "eventChars": [
@@ -18399,7 +18409,9 @@
    101601,
    105001
   ],
-  "eventChars": [],
+  "eventChars": [
+   108501
+  ],
   "desc": "Moderately increase performance when no other runners have the heart of a lone wolf."
  },
  {
@@ -19573,7 +19585,8 @@
    105301
   ],
   "eventChars": [
-   106102
+   106102,
+   108501
   ],
   "desc": "When positioned toward the back on the final corner, slightly increase velocity. (Mile)"
  },
@@ -21163,7 +21176,9 @@
   "eventCards": [
    30114
   ],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "Increase acceleration when trying to pass another runner from the back late-race. (Sprint/Mile)"
  },
@@ -21189,7 +21204,9 @@
    30132
   ],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "Slightly increase acceleration when trying to pass another runner from the back late-race. (Sprint/Mile)"
  },
@@ -21879,17 +21896,19 @@
    "btw",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "When positioned midpack or further back on the final corner, slightly decrease the velocity of 3 runners ahead and 3 behind. Increase skill user's velocity. (Late Surger)"
  },
  {
   "id": 202542,
-  "name": "Pressure",
-  "altName": null,
+  "name": "Creeping Pressure",
+  "altName": "Pressure",
   "nameJp": "プレッシャー",
   "rarity": 1,
   "cost": 190,
@@ -21902,10 +21921,12 @@
    "btw",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "When positioned midpack or further back on the final corner, minimally decrease the velocity of 3 runners ahead and 3 behind. Slightly increase skill user's velocity. (Late Surger)"
  },
@@ -22012,7 +22033,7 @@
    "sho",
    "l_2"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
   "innateChars": [],
@@ -43900,10 +43921,12 @@
    "btw",
    "f_c"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "When positioned midpack or further back on the final corner, slightly decrease the velocity of 3 runners ahead and 3 behind. Greatly increase own velocity. (Late Surger)"
  },
@@ -43923,7 +43946,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "Short・At a random point on the Final Corner, if you're not in the front, your speed will increase greatly; if you haven't panicked during the race at all, it will increase tremendously"
  },
@@ -43943,10 +43968,12 @@
    "l_3",
    "mil"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108501
+  ],
   "eventChars": [],
   "desc": "Increase acceleration and slightly intimidate runners ahead when trying to pass from toward the back late-race. (Sprint/Mile)"
  },

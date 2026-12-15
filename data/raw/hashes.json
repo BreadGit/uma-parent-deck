@@ -1,9 +1,9 @@
 {
  "support-cards": "4838f609",
  "support_effects": "ca447e53",
- "skills": "1df2db14",
- "character-cards": "5ca8da46",
- "characters": "66935c79",
+ "skills": "41a359db",
+ "character-cards": "20e331ef",
+ "characters": "bb50e899",
  "races": "51478888",
  "ura-races": "5d8f7b78",
  "scenarios": "e2336325",
@@ -19,6 +19,6 @@
  "status-effects": "ece72022",
  "training_events/scenario": "f10784a1",
  "ura-objectives": "87cfe970",
- "training_events/char": "dbcd13cc",
- "en/missions/limited": "9ddbf14f"
+ "training_events/char": "f319fae2",
+ "en/missions/limited": "27abf734"
 }

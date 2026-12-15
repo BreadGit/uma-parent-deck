@@ -36,7 +36,7 @@
   },
   "inputs": {
    "data/cards.json": "8ceed8af32b35d06de5767039ef8558d26c30fdacba7325c7c2dd89c5c7ac566",
-   "data/characters.json": "99975fb8a3d6e0695cb13488ba2c1c64caa18e16432f5b34907a16f29832b5ed",
+   "data/characters.json": "30d7f30abaec2af47219302a718665c24ec0a67a41bfd693142f7abca32b75d5",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
    "analysis/fit_stat_model.py": "7753ffed22768b132f4342cebed2df875c41418f797feb30cdfd47bd3b7d6f71",
