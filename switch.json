@@ -1,5 +1,6 @@
 {
- "on": true,
- "since": "2026-12-16T13:25:16.975Z",
- "run": "https://github.com/BreadGit/uma-parent-deck/actions/runs/49807205595"
+ "on": false,
+ "since": "2026-12-17T03:09:55.229Z",
+ "reason": "the run https://github.com/BreadGit/uma-parent-deck/actions/runs/49965265022 started at 2026-12-17T03:09:55.229Z and has not finished cleanly",
+ "run": "https://github.com/BreadGit/uma-parent-deck/actions/runs/49965265022"
 }
