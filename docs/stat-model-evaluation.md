@@ -1472,3 +1472,9 @@ same rule picks between the builder's decks with and without each linked card.
 Exploration retains its strongest required-goal candidate alongside candidates favored by the
 preferred-skill tradeoff, so preferred skills do not steer every path away from a promising deck.
 The final comparison still uses the configured tolerance.
+
+Search uses the training focus the user chose. A September 2026 study of choosing the focus
+automatically, over 600 synthetic cases, ended with the prototype removed; its write-up and data
+are in `docs/training-focus/` at `6f9f6eb`. With the model of that time, Sprint had the smallest
+worst-case loss in Parent goal estimate across the parent goal templates and Stamina did best on
+Stamina-only blue goals; the default stayed Stamina.
