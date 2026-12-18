@@ -13,26 +13,21 @@ Changes to the inventory scanner also run `npm run test:scanner`.
 Run heavy verification commands one at a time on the laptop. Each command handles its own parallelism;
 launching unit, browser, and build checks together compounds CPU and memory use.
 
-The smoke test drives headless Chromium through the main flows and checks for horizontal overflow at
-390, 768, 1280, 1440, 1680 and 1920 px in both themes. Reserve the browser regression suite for large
-changes or review before a release. Large changes include work spanning several user
-flows or substantial changes to shared planning, persistence, or worker behavior. Routine isolated
-changes use the checks above and direct verification of the affected behavior; changing a browser
-interaction alone does not require the regression suite.
+`npm run smoke` drives the main flows in headless Chromium and checks for horizontal overflow at six
+widths in both themes. Reserve the browser regression suite (`npm run test:e2e`, which includes smoke)
+for large changes, meaning work spanning several user flows or substantial changes to shared planning,
+persistence or worker behavior, and for review before a release. Changing a browser interaction alone
+does not require it. When smoke already passed on the same code and server, run the other files of
+`test:e2e` from `package.json` instead of repeating it.
 
-`npm run test:e2e` runs smoke, the browser regressions, scroll-anchor and scanner checks in parallel. When those
-regressions are warranted, run it once instead of also running smoke separately. If smoke already
-passed on the same code and server, run the rest of its files from `package.json` to avoid repeating it.
+Browser checks need a running dev or preview server on port 5173, or set `URL`. They stop when the
+server's build hash differs from this checkout, because a server for another worktree answers on the
+same port with other code. Set `SCREENSHOT_PATH=''` to skip the smoke screenshot or set a temporary
+path to inspect it.
 
-Browser checks need a running dev or preview server. They default to port 5173; set `URL` for another
-address. Set `SCREENSHOT_PATH=''` to skip the smoke screenshot or set a temporary path to inspect it.
-Smoke and the regressions first compare the dev server's build hash with this checkout and stop when
-they differ, because a server for another worktree answers on the same port with other code.
-
-For a one-off browser check, run `node tests/scratch.mjs <script.mjs>`, `--eval '<expression>'` or
-`--shot <path.png>`: it supplies `page` and the test helpers, so the script can live in `/tmp` and
-needs no imports. A script elsewhere cannot import `playwright` itself; do not copy scratch files into
-the tree to work around that. Take field ids and `data-*` attributes from `src/ui`, not from memory,
+For a one-off browser check, use `node tests/scratch.mjs` (usage at the top of the file). A script
+outside the repository cannot import `playwright` itself; do not copy scratch files into the tree to
+work around that. Take field ids and `data-*` attributes from `src/ui`, not from memory,
 before waiting on a selector: a miss costs a 30-second timeout.
 
 Code should be self documenting, with tests covering expected behaviors.
@@ -87,31 +82,23 @@ help icon and the same pin and close behavior for every tooltip. Prevent invalid
 removing shortcuts or accessibility features to avoid mistakes. Merges and rewrites keep the behavior
 of both sides; report any behavior removed.
 
-Keep the cards being worked on together when sorting Card ranking. Show pins and the suggested
-deck first, then mark where sorting begins with a small sort label and a thin line. Reserve the
-accent rule for the panel itself. Selecting the same header reverses the order. Each newly
-selected column starts highest first, even when the last one was ascending. Keep the table at
-the same scroll position when reversing the order or switching columns.
+In Card ranking, keep the cards being worked on together: pins and the suggested deck first, then a
+small sort label and a thin line where sorting begins. Reserve the accent rule for the panel itself.
+A newly selected column starts highest first, the same header reverses it, and the table keeps its
+scroll position (`tests/card-ranking.test.ts`, `tests/regressions-editor.mjs`).
 
-An action's label and tooltip describe the current plan and what the action does; they do not forecast its
-side effects. Make each action one edit to saved state. On click, take the latest save and work out what
-the edit changes in the action's scope. Estimates that follow from that scope change without a dialog and
-are not listed. For example, the prioritized skills dialog covers Parent goal, the list, the deck, skills'
-sources and the parent goal chance, while rank score, the SS or better chance, SP cost and spark estimates
-follow, so a plain add or remove still applies at once. Apply it at once when the only change in scope is
-the one its label names, an add, swap or Parent goal edit gets its skill something, no deck search that
-could change the deck would run, and the label still fits the latest save. Otherwise show the changes in a
-dialog with Apply and Cancel, and change nothing until the user confirms; Apply works the changes out again
-on the state it then writes to and saves only if they are still the ones listed. For example, a prioritized
-skills swap that costs another skill its event lists that loss before applying, and keeps an extra another
-tab saved since. A change counts when the page would show it differently: the parent goal chance asks only
-when its headline value or range changes, so attempt counts may move without a dialog, and a source's
-chance counts when Target coverage would write it differently. A dialog names a source, its event and
-option, and its chance with the same functions as the panels that show it. A remove asks when another
-skill gains from it. When the cards change, the dialog lists the action's own skills, every form of the targets and listed
-skills, and the panel's skills that lose a source, sums the rest in one line, and lists them all under a
-Show all toggle. Parent goal
-chips are offered without checking that they help; the dialog says when one gets its skill nothing.
+An action's label and tooltip describe the current plan and what the action does, not its side
+effects. Each action is one edit to saved state, worked out on the latest save when clicked. Apply it
+at once when the label still fits that save, the only change in the action's scope is the one its
+label names, an add, swap or Parent goal edit gets its skill something, and no deck search that could
+change the deck would run. Estimates that follow from the scope, such as rank score, the SS or better
+chance, SP cost and spark estimates, change without a dialog. Otherwise list the changes in a dialog
+with Apply and Cancel and change nothing until the user confirms; Apply saves only if the changes are
+still the ones listed. A change counts when the page would show it differently, and a dialog
+describes sources and chances with the same functions as the panels that show them. A remove asks
+when another skill gains from it. Parent goal chips are offered without checking that they help; the
+dialog says when one gets its skill nothing. `tests/priority-actions.test.ts` covers each action's
+scope, what counts as a change and what the dialog lists.
 
 Follow these principles across the project. Keep implemented defaults and calculations in their
 defining code. Keep external game evidence, provenance, and uncertainty in `docs/umamusume/`, and
@@ -120,57 +107,40 @@ a dated source record remains evidence even when the implementation uses a diffe
 
 ## Development server
 
-Keep a development server running for this project so the user can review it from a phone or another
-device on the same local network. At the start of a work session, check for an existing project server
-and reuse it. If none is running, start `npm run dev` from the project root and leave it running after
-the task finishes, unless the user asks otherwise.
+Keep a development server running so the user can review the project from a phone or another device
+on the local network. At the start of a work session, reuse the checkout's server or start one, and
+leave it running after the task unless the user asks otherwise.
 
-Port 5173 is for the main checkout. Each git worktree uses its own port, 5174 or higher, unless its own
-instructions name one: reuse the server already running for that worktree, or start one on the lowest free
-port. Before reusing a server, confirm it
-belongs to the checkout you are working in: find its directory with `readlink /proc/<pid>/cwd` (the pid is
-in `ss -ltnp`). In a worktree, run `npm ci` first (a fresh worktree has no `node_modules`), start
-`npm run dev -- --port <n> --strictPort`, and pass `URL=http://localhost:<n>/` to the browser checks.
-Run the server as a systemd user service so it outlives the agent session, named after the checkout
-directory:
-`systemd-run --user --unit="uma-dev-$(basename "$PWD")" --same-dir --setenv=PATH="$PATH" -p Restart=on-failure npm run dev -- --port <n> --strictPort`.
-Poll it with `curl`. Its output is in `journalctl --user -u uma-dev-<dir>`; restart it with
-`systemctl --user restart uma-dev-<dir>`. If the unit name is taken by a stopped or failed unit, run
-`systemctl --user reset-failed uma-dev-<dir>` first. Do not `pkill` vite, since the running server is the
-one the user reviews from.
-
-The preview browser tools (`preview_open`, `preview_navigate`) cannot reach `localhost`. Navigate with
-`{kind: 'environment-port', port: <n>}`, which resolves to the LAN address, and confirm the returned
-title is `Uma parent deck` before evaluating anything: `preview_open` reports success while the tab sits
-on a Chrome error page.
-
-`npm run dev` already uses `vite --host` to listen on all interfaces. Preserve that default. Do not add
-`--host 127.0.0.1` or `--host localhost` unless the user explicitly requests access only from this computer.
-If an existing project server listens only on loopback, restart it with `npm run dev`. Verify an HTTP
-response at the machine's LAN address and report the network URL printed by Vite,
-`http://<this machine's LAN IP>:<port>`, so the user can open it from another device.
+- **Ports.** 5173 is for the main checkout. Each git worktree uses its own port, 5174 or higher, unless
+  its own instructions name one; start a new server on the lowest free port. Before reusing a server,
+  confirm it belongs to your checkout with `readlink /proc/<pid>/cwd` (the pid is in `ss -ltnp`). A
+  fresh worktree needs `npm ci` first. Pass `URL=http://localhost:<n>/` to the browser checks.
+- **Service.** Run the server as a systemd user service named after the checkout so it outlives the
+  agent session:
+  `systemd-run --user --unit="uma-dev-$(basename "$PWD")" --same-dir --setenv=PATH="$PATH" -p Restart=on-failure npm run dev -- --port <n> --strictPort`.
+  Its output is in `journalctl --user -u uma-dev-<dir>`. If a stopped or failed unit holds the name,
+  run `systemctl --user reset-failed uma-dev-<dir>` first. Do not `pkill` vite, since the running
+  server is the one the user reviews from.
+- **Network.** `npm run dev` listens on all interfaces (`vite --host`). Keep that unless the user asks
+  for access only from this computer, and restart a loopback-only server with `npm run dev`. Check
+  that the LAN address answers and report the network URL Vite prints.
+- **Preview tools.** `preview_open` and `preview_navigate` cannot reach `localhost`. Navigate with
+  `{kind: 'environment-port', port: <n>}` and confirm the title is `Uma parent deck` before evaluating
+  anything: `preview_open` reports success while the tab sits on a Chrome error page.
 
 ## Layout
 
 Game information is curated and vendored in `docs/umamusume/`. This directory is for game information only, including mechanics, guides, and reference datasets. Check it before stating a game rule, and also search online unless it answers the question definitively. Keep project architecture, implementation notes, and plans outside this directory. Game terms are defined in `docs/umamusume/GLOSSARY.md`; tool terms are defined in `docs/GLOSSARY.md`.
 
-- `src/model/`: pure game and tool logic, no DOM. `run.ts` has `planRun()`, the whole pipeline from the
-  user's choices to the plan the page shows; `sparks.ts` finds skill sources, `deck.ts` and `goal-deck.ts`
-  build and search decks, `goal.ts` evaluates parent goals. Named game constants in `rules.ts`; tunable estimates with
-  their provenance in `src/settings.ts` (`SETTING_HELP` there is the user-facing source note, and
-  `SETTING_SPEC` is what each value accepts).
-- `src/state.ts`: the one persisted object and the one migration path from every older shape. Nothing
-  else touches localStorage.
-- `src/ui/`: lit-html templates. `context.ts` holds the data, the store, view state and the memoized plan;
-  panels change persisted state only through `update()`. One module per panel under `panels/`;
-  `plan-worker.ts` runs deck search off the main thread.
-- `src/scanner/`: the screenshot inventory scanner, embedded in the planner from the Inventory panel and standalone in `scanner.html`; `session.ts` is the shared flow, which reads support-card screenshots in a worker
-  and exports `inventory.json`. It shares styles, copy and form helpers with `src/ui/` but not the planner's data or state.
-- `tests/`: `model.test.ts` has a test per rule, `run.test.ts` covers the pipeline and the family-aware
-  ordering, `state.test.ts` covers migration and setting specs, `data.test.ts` checks `data/*.json` shape
-  and references (run it after a fetch or a refit), `calibration.test.ts` replays each logged run in
-  `docs/umamusume/grandmasters-calibration-runs.json` against the model (add a run there, then `npm run fit`).
-  Tests are type-checked with the app.
+- `src/model/` is pure game and tool logic with no DOM; `planRun()` in `run.ts` is the whole pipeline
+  from the user's choices to the plan the page shows. Named game constants go in `rules.ts`, tunable
+  estimates with their provenance in `src/settings.ts` (`SETTING_HELP` is the user-facing source note).
+- `src/state.ts` holds the one persisted object and the one migration path from every older shape.
+  Nothing else touches localStorage.
+- In `src/ui/`, panels change persisted state only through `update()` in `context.ts`.
+- `src/scanner/` shares styles, copy and form helpers with `src/ui/` but not the planner's data or state.
+- A logged run goes in its record under `docs/umamusume/`, followed by `npm run fit`;
+  `tests/calibration.test.ts` replays every record. Tests are type-checked with the app.
 
 ## lit-html
 
@@ -179,38 +149,35 @@ root. An element a handler writes to directly (the threshold `<output>`) is boun
 (`.value=`), not by a child expression. Boolean attributes use `?open=` and `?disabled=`. Every field
 that mirrors state (inputs the user types into and every `<select>`) binds `.value=${live(...)}`: a `<select>`
 the user has changed ignores later `?selected` changes on its options, so one that lit reuses for a different
-card or stat keeps a stale value (the deck LB dropdowns did). Render a list whose rows carry fields with
+card or stat keeps a stale value. Render a list whose rows carry fields with
 `repeat()` keyed by identity, so a row that changes identity gets a new element. Build `<option>` lists with
 `options()` from `src/ui/form.ts`: it keys options by value, so a placeholder that disappears does not shift the
 selected index onto a different entry. Read event values through `selectValue()`, `inputValue()` and `isChecked()`
-rather than casting `e.target`. Panels in `src/ui/app.ts` use `trackedPanel()` from `src/ui/context.ts`, which records the `view`
-fields a panel reads and re-renders it only when one of them, the plan or the persisted state changes. Writing a
-`view` field schedules that render; see `src/ui/context.ts` for when to render at once.
-Write user-facing text where it is shown, except the prioritized skills panel's, which is in
-`src/ui/priority-text.ts` without DOM code so node tests can check it against the plan; how a skill's source and its chance read there, in its tooltips and in Target coverage comes from `src/model/source-names.ts` and `src/ui/source-text.ts`. `src/ui/copy.ts` holds the panel titles and control labels that
-other modules' text names, so renaming one updates every mention. Confirmations and notices use `src/ui/dialog.ts`, not
-`window.confirm` or `alert`. Interactive elements may carry `data-tip` for hover and focus help, and only
-non-interactive elements pin the tooltip on click. The smoke test's
-`assertFieldsMatchState` compares every state-bound field with the saved state; call it after any new
-interaction. Keep the
-`data-*` attributes on interactive elements: the smoke test selects by them.
+rather than casting `e.target`. A panel re-renders only when a `view` field it reads, the plan or the
+persisted state changes (`trackedPanel()` in `src/ui/context.ts`, which also says when to render at once).
+
+Write user-facing text where it is shown. The prioritized skills panel's text is the exception: it is
+in `src/ui/priority-text.ts`, without DOM code, so node tests can check it against the plan. Source and
+chance wording comes from `src/model/source-names.ts` and `src/ui/source-text.ts`, and `src/ui/copy.ts`
+holds the panel titles and control labels other text names. Confirmations and notices use
+`src/ui/dialog.ts`, not `window.confirm` or `alert`. Interactive elements may carry `data-tip` for
+hover and focus help; only non-interactive elements pin the tooltip on click. Call the smoke test's
+`assertFieldsMatchState` after any new interaction, and keep the `data-*` attributes on interactive
+elements, since the smoke test selects by them.
 
 Styling: colours come from CSS variables in the two theme blocks at the top of `src/style.css`, nothing
-else. A theme block may set variables; it may not restyle a base class such as `.tag` (that override
-outranks every variant and has bitten us twice). No inline styles in templates; add a utility class.
+else. A theme block may set variables; it may not restyle a base class such as `.tag`, because that
+override outranks every variant. No inline styles in templates; add a utility class.
 
-Data: `npm run fetch` is the automatic game data update (the scheduled Update game data workflow runs it)
-and the only thing that talks to the data sources. It updates all game data the tool vendors, skill data
-included: GameTora's data and umamusu.wiki's skill ratings. A new game data source joins it, with a load policy
-in `scripts/source-request.ts`, sends every request through `send` in `scripts/source-host.ts` within a source run (`scripts/source-switch.ts`), and caches its responses in `data/raw`. Rating values are the game's own, taken from a
-published copy of the game database, and never rest on a site's or a person's own judgement: skill ratings, for
-example, are the game's `skill_data.grade_value` as umamusu.wiki publishes it (CC BY-SA 4.0, credited in the page
-footer), and the tool makes no requests to GameWith. `npm run recover:data` rebuilds
-`data/*.json` from `data/raw` without a request, refits the stat model and runs `npm run check:data`, as
-`npm run fetch` does after downloading. After another data change, run `npm run fit` and `npm run check:data`.
-Names shown in the tool are the official Global names wherever the data has one: skills use `name` with
-GameTora's translation as `altName`, and a support card uses GameTora's `name_en_gl` over its `char_name`
-(Progenitors and Guides, not Ancestors & Guides).
+Data: `npm run fetch` updates all vendored game data and is the only thing that talks to the data
+sources ([data sources](docs/data-quality.md), [scheduled update](docs/deployment.md)). A new source
+joins it, with a load policy in `scripts/source-request.ts`, sends every request through `send` in
+`scripts/source-host.ts` within a source run (`scripts/source-switch.ts`), and caches its responses in
+`data/raw`. Rating values are the game's own, from a published copy of the game database, and never
+rest on a site's or a person's own judgement; the tool makes no requests to GameWith.
+`npm run recover:data` rebuilds `data/*.json` from `data/raw` without a request. After another data
+change, run `npm run fit` and `npm run check:data`. Names shown in the tool are the official Global
+names wherever the data has one (Progenitors and Guides, not Ancestors & Guides).
 
 ## Commits
 
