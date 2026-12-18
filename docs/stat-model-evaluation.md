@@ -490,8 +490,8 @@ would depend on one trainee.
 Historical results: the original-sample figures and the search timings were measured at
 `bf783ae` (2026-12-12), and the expanded-sample figures at `39a32d0` (2026-12-13).
 
-The [recommendation plan](deck-recommendation-plan.md) sets the checks for using purchases
-in Parent goal. The budget model runs offline. The planner still uses the
+The deck recommendation plan, kept in the specs repository under `uma/deck-recommendation`,
+sets the checks for using purchases in Parent goal. The budget model runs offline. The planner still uses the
 [existing spending estimate](#skill-purchases-and-rating) and assumes obtainable target
 forms are purchased when calculating spark odds.
 
