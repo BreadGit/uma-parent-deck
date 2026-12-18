@@ -6,8 +6,8 @@ previous formulas. It writes the retained coefficients and evaluation results to
 with `python3 -m unittest discover -s analysis -p test_card_regression.py` and as part of `npm test`,
 where they skip with a notice when Python or those packages are missing.
 
-The formulas estimate contributions at the reference 28 races. Existing race-count and focus
-scaling applies afterward. This change does not simulate turns or change the race-count scaling.
+The formulas estimate contributions at the reference 28 races. Race-count and focus scaling
+apply afterward.
 
 ## Measurement extraction and eligibility
 
@@ -302,7 +302,9 @@ the result to `scenarios` in `data/stat-model.json`. The evidence and the per-ru
   runs and gave Sprint 32 more speed than Balanced, where the paired real runs show 32 less
   ([the Events row](#the-events-row)). The fitted row is the Events row as the Training Log shows
   it, focus included, and carries no growth term: Kitasan Black's run showed none
-  ([real runs](#real-runs)). A run without a recorded
+  ([real runs](#real-runs)), although the
+  [umaguide independent training page](umamusume/refs/umaguide-independent-training.md) says event
+  stats depend on the trainee's growth bonuses. A run without a recorded
   focus counts as Balanced; only the 53-race runs did not record theirs. Outside the fitted race
   counts (9 to 53) the row is held at the nearest end. A new run in the records enters at the next
   `npm run fit`.
@@ -402,7 +404,8 @@ limits what these scores can establish about future runs.
 
 #### Six new careers and their frozen forecasts
 
-The forecasts below use the planner at `a66fc1e`, before fitting anything to runs 18–23.
+Historical results. The forecasts below use the planner at `a66fc1e` (2026-12-12), before
+fitting anything to runs 18–23.
 They use the same inputs as the scorecard. Each ± value is one predicted standard deviation.
 Averaging CRPS across the three plans gives 275.98. This checks six new outcomes, including
 a repeat of run 15's plan. It does not measure how well a refit predicts an unfamiliar trainee.
@@ -431,6 +434,9 @@ forecast was 61 high for card SP and 6 low for Events SP. All four 28-race runs 
 purchases share this trainee and agenda, so they cannot isolate an effect of race count.
 
 #### Checks on the expanded sample
+
+Historical results, measured at `39a32d0` (2026-12-13) when runs 18–23 joined the fit.
+`npm run evaluate:rating` reports the current figures.
 
 Each column below holds out whole groups. The first line uses the existing method, with all
 real-run fits rebuilt on each training subset. The other lines test alternative fits on the same splits.
@@ -480,6 +486,9 @@ purchases missed SS and all four were El Condor Pasa. A separate adjustment to S
 would depend on one trainee.
 
 #### Budgeted purchases and deck decisions
+
+Historical results: the original-sample figures and the search timings were measured at
+`bf783ae` (2026-12-12), and the expanded-sample figures at `39a32d0` (2026-12-13).
 
 The [recommendation plan](deck-recommendation-plan.md) sets the checks for using purchases
 in Parent goal. The budget model runs offline. The planner still uses the
@@ -548,7 +557,7 @@ instability both rule out switching the live estimates and search.
 
 #### Earlier comparison of card and Events fits
 
-The following comparison covers `c2beaed` through `97b0936`.
+Historical results for the change from `c2beaed` to `97b0936` (2026-12-11).
 
 | Held out | Previous stat rating RMSE | Revised stat rating RMSE | Previous total rating RMSE | Revised total rating RMSE |
 | --- | ---: | ---: | ---: | ---: |
@@ -576,34 +585,49 @@ consistently across groups.
 
 ### Real runs
 
-Twenty-three runs by the user with trainees other than the calibration runs' Oguri Cap
-([the record](umamusume/grandmasters-real-runs.json)): Seiun Sky at 4★, front runner, in ten of
-them, Kitasan Black in run 10, El Condor Pasa in runs 12 and 21–23 and Kitasan Black [Crane's Ambition]
-in runs 13–20. Both card and Events rows inform the [scenario fit](#scenario-calibration).
-See [rating checks with runs held out](#rating-checks-with-runs-held-out) for the current comparison.
-The purchases inform the [skill calibration](#skill-purchases-and-rating).
-Runs 1 to 4 share a deck with two of the calibration deck's cards (Agnes Digital
-and Progenitors and Guides) and 25% Race Bonus.
-Run 5 changed four cards for 63% Race Bonus. Run 6 used the first deck with three more G1 races.
-Run 7 repeated the first deck and agenda with Wisdom of the Sea as a second prioritized skill.
-Run 8 repeated run 4.
-Run 9 used the first deck with the game's default agenda of eight G1 races, 12 logged, and bought no skills.
-Run 10 used the first deck with a third trainee (Kitasan Black at 3★, front runner) on 17 G1 races and one G2, 22 logged.
-Run 11 repeated run 9 and bought skills.
-Run 12 used the first deck with a fourth trainee (El Condor Pasa at 4★, pace chaser) on 22 G1 races, one G2 and one G3, 28 logged.
-Runs 13 and 14 used a third deck, four power cards, one speed card and Progenitors and Guides with no guts card, for a fifth trainee (Kitasan Black [Crane's Ambition] at 3★, front runner) on 18 G1 races and one G2, 23 logged.
-Run 15 repeated runs 13 and 14 on the first deck, with Progenitors and Guides at limit break 1.
-Runs 16 and 17 repeated runs 13 and 14 with Shinko Windy, a guts card, for Hishi Amazon, a power card.
-Runs 18–19 replaced Marvelous Sunday in run 13 with Maruzensky. Run 19's confirmation screen
-is missing, so its focus and priorities are assumed to match run 18. Run 20 repeated run 15's
-deck. Its individual race entries are assumed from the scheduled count and career record.
-Career Info and the owned card show level 35 for Progenitors and Guides with the cap raised
-to 40. The replay uses level 35 despite the Training Log showing 40. Runs 21–23 repeated
-run 12 with Progenitors and Guides at level 40. See the [forecasts before refitting](#six-new-careers-and-their-frozen-forecasts).
-Runs 1 to 3, 5 to 7 and 9 to 23 used the Sprint focus and runs 4 and 8 the Balanced focus.
-The tables below are snapshots at the time each batch was logged. The earlier tables use the
-base share. Runs 13–17 include the race adjustment and the planner's full list of priorities.
-The separate race adjustment fit leaves white-spark lineage blank from the start.
+The user's 23 Grandmasters careers ([the record](umamusume/grandmasters-real-runs.json)), with
+trainees other than the calibration runs' Oguri Cap. Their card and Events rows inform the
+[scenario fit](#scenario-calibration) and their purchases the
+[skill calibration](#skill-purchases-and-rating). [Rating checks with runs held out](#rating-checks-with-runs-held-out)
+give the current comparison, and runs 18–23 also have [forecasts made before refitting](#six-new-careers-and-their-frozen-forecasts).
+
+The first deck shares two cards with the calibration deck (Agnes Digital and Progenitors and
+Guides) and has 25% Race Bonus. The Crane deck has four power cards, one speed card and
+Progenitors and Guides, with no guts card. Runs 4 and 8 used the Balanced focus; every other run
+used Sprint.
+
+| Runs | Trainee | Setup |
+|---|---|---|
+| 1–4 | Seiun Sky at 4★, front runner | First deck, 17 G1 races, 21 logged |
+| 5 | Seiun Sky | Four cards changed for 63% Race Bonus, same agenda |
+| 6 | Seiun Sky | First deck with three more G1 races, 24 logged |
+| 7 | Seiun Sky | Runs 1–3 with Wisdom of the Sea as a second prioritized skill |
+| 8 | Seiun Sky | Repeat of run 4 |
+| 9 | Seiun Sky | First deck on the game's default agenda of eight G1 races, 12 logged; bought no skills |
+| 10 | Kitasan Black at 3★, front runner | First deck, 17 G1 races and one G2, 22 logged |
+| 11 | Seiun Sky | Repeat of run 9, buying skills |
+| 12 | El Condor Pasa at 4★, pace chaser | First deck, 22 G1 races, one G2 and one G3, 28 logged |
+| 13–14 | Kitasan Black [Crane's Ambition] at 3★, front runner | Crane deck, 18 G1 races and one G2, 23 logged |
+| 15 | Kitasan Black [Crane's Ambition] | Runs 13–14 on the first deck, Progenitors and Guides at limit break 1 |
+| 16–17 | Kitasan Black [Crane's Ambition] | Runs 13–14 with Shinko Windy, a guts card, for Hishi Amazon, a power card |
+| 18–19 | Kitasan Black [Crane's Ambition] | Run 13 with Maruzensky for Marvelous Sunday |
+| 20 | Kitasan Black [Crane's Ambition] | Run 15's deck |
+| 21–23 | El Condor Pasa | Run 12 with Progenitors and Guides at level 40 |
+
+Data exceptions:
+
+- Run 19's confirmation screen is missing, so its focus and priorities are assumed to match run 18.
+- Run 20's individual race entries are assumed from the scheduled count and career record. Career
+  Info and the owned card show level 35 for Progenitors and Guides with the cap raised to 40. The
+  replay uses level 35 despite the Training Log showing 40.
+
+#### Predictions and findings when each batch was logged
+
+Historical results. Each table is the prediction when its runs were logged: runs 1–12 at
+`e7f5cb2` (2026-12-07), runs 13–15 at `257bf22` and runs 16–17 at `c2beaed` (both 2026-12-11).
+Later refits change these predictions; `tests/calibration.test.ts` replays the current fit. The
+tables for runs 1–12 use the base share. Those for runs 13–17 include the race adjustment and the
+planner's full list of priorities. The race adjustment fit leaves white-spark lineage blank.
 The full-lineage replay uses the parents' blue sparks from their screenshots and enters the skill sparks of both parents and their legacy origins (35 skill families) as lineage
 and ranks skills with each setup's prioritized list (Wet Conditions ○, Wisdom of the Sea as well in
 run 7, and Medium Corners ○ and Corner Adept ○ as well in runs 13–20), as the runs did. The base-share check leaves out two lineage families the planner would add for their events. Race sparks that hint a skill are left out: the
@@ -827,9 +851,8 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
   731/165/472/280/324: speed, stamina and guts within 10 of the log, wit 19 below and power 10
   below, 0.4 predicted standard deviations. The same fit without the trainee's own events gives
   power 1,085 ± 24, 99 below, 4.1 standard deviations, all of it in the Events row: 382 against the
-  472 logged, the most power of the twelve rows, where the card rows are within 5 a stat.
-- Her own story and choice events give 115 power, against 27 for Seiun Sky, 10 for Kitasan Black
-  and 48 for Oguri Cap, the calibration runs' trainee ([the Events row](#the-events-row)).
+  472 logged, the most power of the twelve rows, where the card rows are within 5 a stat. Her own
+  events give the most power of the logged trainees ([the Events row](#the-events-row)).
 - Run 12's skill points are 1.8% high, its Events skill points 0.3% low and its fans 1.0% high.
 - Run 12 is rated 17,437 against 17,725 ± 502 predicted, 0.6 standard deviations high. The stat
   score is 2 above the predicted 11,571, and the 21 other skills are worth 5,014 against 5,298
@@ -861,8 +884,8 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
   races. The run bought no skills, so its rating, 15,287, is its stat score and the unique skill
   alone.
 - Runs 9 and 11 with the six runs of this deck at 21 races (runs 1 to 4, 7 and 8) give 48.8 Events
-  skill points a race, 39.0 before the bonus, and run 6 against runs 1 to 4 gives 38.4; the rule's
-  45.3 is above both. From 12 to 24 races the log rises 47.8 a race and the prediction 49.6. Run 9
+  skill points a race, 39.0 before the bonus, and run 6 against runs 1 to 4 gives 38.4, with about
+  8.5 either side; the rule's 45.3 is above both. From 12 to 24 races the log rises 47.8 a race and the prediction 49.6. Run 9
   alone gives 53.2 a race, 42.6 before the bonus.
 - Run 8 repeated run 4 and the two Balanced Events rows differ by stat more than the Sprint rows
   of runs 1 to 3 do: 835/243/355/233/317 and 800/183/417/215/311, 60 apart in stamina and 62 in
@@ -884,9 +907,7 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
 - Run 6 tested the race count: the first deck and focus with three more G1 races, 24 logged.
   Against the mean of runs 1 to 4 the log moved the way the model moves and by a little less: card
   stats 88 lower where the model takes 103, Events skill points 144 higher where it adds 170, fans
-  52,199 higher where it adds 60,991. The test holds each of the three changes to within 25%. The
-  Events skill points give 38.4 a race before the bonus, with about 8.5 either side, against the
-  45.3 the rule uses.
+  52,199 higher where it adds 60,991. The test holds each of the three changes to within 25%.
 - Run 6's card rows are 1.4% above the prediction, each card by at most 7 in a stat, against 0.9%
   in runs 2 to 5; the test's mark on the card total for a real run is 1.5%.
 - Run 6's Events row did not lose the speed the career stats take for more races. They lower Seiun
@@ -914,8 +935,7 @@ in runs 1 to 12 and 15 to 17; runs 13 and 14 are inside on fans and 3.2% and 3.0
   skill point mark with a correct model; the test holds each run's card skill points to 9% and the
   mean of runs 1 to 3 to 3%.
 - Events skill points are within 2.5% in runs 1 to 4.
-- The focus moves only the Events row. The card rows of runs 4 and 8 equal those of runs 2 and 3
-  in every cell, so the planner leaves the card rows of a Grandmasters run unchanged by the focus.
+- The card rows of runs 4 and 8 (Balanced) equal those of runs 2 and 3 (Sprint) in every cell.
   Our Grand Concert's Sprint multipliers would move them +3/-21/+16/+15/+7 at 21 races, and the
   final stamina of the four Sprint runs with the first deck at 21 races would be 558 predicted
   against 579, 565, 618 and 570 logged; it is 580 without them. Over the twelve runs the mean final
@@ -998,60 +1018,54 @@ variance grows in proportion to the number of those turns. A run with R logged r
 gets weight `1 / (76 − R)`. This gives the two 53-race records more influence on the slope.
 The data are too sparse to verify the variance assumption directly.
 
-Against the unweighted fit in the [original rating benchmark](#rating-checks-with-runs-held-out), this
-improved setup-held-out CRPS for 9 of 11 plans. The eight plans from runs 1 to 12 improved
+When the weight was adopted at `bf11f56` (2026-12-11), against the unweighted fit in the
+[original rating benchmark](#rating-checks-with-runs-held-out), it improved setup-held-out CRPS for 9 of 11 plans. The eight plans from runs 1 to 12 improved
 from 260.8 to 257.1. The three from runs 13 to 17 worsened from 210.2 to 210.8. Both groups
 influenced the choice of weights.
 
-The fit removes the listed stat rewards of story events, power from choice events, and the
-[bonuses for winning a set of races](umamusume/refs/independent-training-scenarios.md#grandmasters-training-turns-and-trainee-events)
-from the logged Events row before regression. It counts the first option and averages its
-outcomes and alternative reward amounts equally. For secret events the estimate covers sets of
+The fit removes the trainee's own events from the logged Events row before regression
+(`trainee_event_stats` in `analysis/scenario_calibration.py`), and the planner adds back the
+chosen trainee's (`traineeEventStats` in `src/model/stats.ts`), so the term has no fitted
+coefficient. It takes the listed stat rewards of story events, power from choice events, and the
+[bonuses for winning a set of races](umamusume/refs/independent-training-scenarios.md#grandmasters-training-turns-and-trainee-events).
+Story and choice events give 115 power for El Condor Pasa, 27 for Seiun Sky, 10 for Kitasan Black
+and 48 for Oguri Cap [Starlight Beat], the calibration runs' trainee. For secret events the estimate covers sets of
 at least two distinct races, counting different years separately. The requirements must all be
 `win` or `win_all`. It skips conditional or placement branches within the listed rewards
 (`sc` or `pl`) because the alternatives can appear together in one outcome.
 Fitting uses recorded wins, excluding lost races. Prediction adds back
 the same rewards using the product of the required races' projected win probabilities. An
 unscheduled race gives zero. With no trainee selected the planner uses the mean contribution
-across real runs. The estimate assumes those events award the listed stats in independent
-training. Taking every choice reward on all five stats raised setup-held-out rating RMSE from
-410 to 426.
+across real runs. Taking every choice reward on all five stats raised setup-held-out rating RMSE
+from 410 to 426. The term rests on these assumptions:
+
+- Those events award the listed stats in independent training.
+- Story events play in every career ([glossary](umamusume/GLOSSARY.md)); every choice event is
+  taken to fire as well, which no record shows.
+- Each event counts at its top option, the one an independent training run takes unless a
+  prioritized skill is on another
+  ([event choices](umamusume/refs/independent-training-prioritized-skills.md#event-choices)). The
+  planner keeps the top option when the prioritized list names a skill on a lower option, because
+  its stat prediction does not depend on the list. No logged run's list named a skill on a lower
+  option of its trainee's events.
+- The game does not publish outcome odds, so each outcome of the option, and each amount of a
+  reward such as "+5/+20", counts as equally likely.
+- Outings, which need the run to take her out, are left out.
 
 #### Earlier power-only fit
 
-The following analysis and tables describe the power-only fit before runs 13 to 17 joined it.
-The [real runs](#real-runs) section covers the next five runs and their effect on that fit. Leaving one run out moves its own prediction by at most 31 in a stat, in
-runs 4 and 8, the only real Balanced runs: without one of them the other alone sets the Balanced
+Historical results from `e7f5cb2` (2026-12-07), over runs 1 to 12, when the trainee term applied
+to power only and left out secret events. With no trainee chosen the planner then took the real
+runs' mean power, 33. Leaving one run out moved its own prediction by at most 31 in a stat, in
+runs 4 and 8, the only real Balanced runs: without one of them the other alone set the Balanced
 level.
 
-Power also carries the trainee's own events. The fit takes from each run's power what its
-trainee's story and choice events give (`trainee_event_stats` in
-`analysis/scenario_calibration.py`), and the planner adds back the chosen trainee's
-(`traineeEventStats` in `src/model/stats.ts`), so the term has no fitted coefficient. Each event
-counts at its top option, the one an independent training run takes unless a prioritized skill is
-on another ([event choices](umamusume/refs/independent-training-prioritized-skills.md#event-choices)),
-with the option's outcomes, and the amounts of a reward such as "+5/+20", counted as equally
-likely. That gives 115 power for El Condor Pasa, 27 for Seiun Sky, 10 for Kitasan Black and 48 for
-Oguri Cap [Starlight Beat], the calibration runs' trainee. With no trainee chosen the planner takes
-the real runs' mean, 33. The term rests on these assumptions:
-
-- Story events play in every career ([glossary](umamusume/GLOSSARY.md)); every choice event is
-  taken to fire as well, which no record shows.
-- The game does not publish outcome odds, so each outcome of an option counts equally.
-- The planner keeps the top option's power when the prioritized list names a skill on a lower
-  option, because its stat prediction does not depend on the list. No logged run's list named a
-  skill on a lower option of its trainee's events.
-- Outings, which need the run to take her out, and secret events, which need agenda wins, are left
-  out.
-
-Only power takes the term. Applied to every stat, the same events predict the left-out trainees'
-runs better in speed, guts and the total, but worse in stamina and wit (the last rows of the second
-table), and the term is kept only on stats it predicts no worse: Kitasan Black's give 18 more
-speed and 18 more stamina than Seiun Sky's, where run 10 logged 1 more speed and 6 less stamina
-than the four Sprint runs with Seiun Sky it repeats, and El Condor Pasa's give 22 less wit, where
-run 12 logged the 345 wit of the five Sprint rows with this deck at 21 and 22 races. So a trainee
-whose events give much more speed, stamina, guts or wit than the logged trainees' is predicted at
-their level in those stats.
+Applied to every stat, the same events predicted the left-out trainees' runs better in speed, guts
+and the total, but worse in stamina and wit (the last rows of the second table), so the term was
+then kept only on stats it predicted no worse: Kitasan Black's give 18 more speed and 18 more
+stamina than Seiun Sky's, where run 10 logged 1 more speed and 6 less stamina than the four Sprint
+runs with Seiun Sky it repeats, and El Condor Pasa's give 22 less wit, where run 12 logged the 345
+wit of the five Sprint rows with this deck at 21 and 22 races.
 
 The table gives each real run's Events row error, predicted minus logged, by stat, with the total's
 error in brackets. Run left out refits without that run; setup left out refits without every run of
@@ -1120,8 +1134,7 @@ final stats by stat, with and without the trainee term and with the term on ever
   races.
 - The calibration runs, with Oguri Cap and other decks, sit -81/+15/0/+9/+1 from the real runs'
   level at the same race count, focus and trainee term; without the term their power sat 17
-  above. Without their own level the two groups shared one, the Sprint offset took up their
-  difference, and Sprint got 32 more speed than Balanced.
+  above ([scenario calibration](#scenario-calibration) explains their separate level).
 - With both Balanced real runs left out, no real run separates the real runs' level from the
   Sprint offset, so the fit falls back to one level for every run, and misses run 4's speed by 99
   and run 8's by 64. Runs 4 and 8 differ from each other more than the Sprint runs do
@@ -1131,11 +1144,6 @@ final stats by stat, with and without the trainee term and with the term on ever
   Concert's Sprint multipliers move the Balanced row at 21 races by +7/-17/+11/+11/+11. The fitted
   offset is 3.1 times that in stamina, 5.0 in guts, 3.0 in wit and 1.4 in power, and has the other
   sign in speed.
-- The growth rates: Our Grand Concert's workbook runs favour a factor above zero
-  ([workbook run calibration](#workbook-run-calibration)), and the
-  [umaguide independent training page](umamusume/refs/umaguide-independent-training.md) says event
-  stats depend on the trainee's growth bonuses. Run 10 shows no such effect in Grandmasters
-  ([real runs](#real-runs)).
 - The predicted spread of a final stat (`finalSd` in `src/model/run.ts`) is the run-to-run spread
   within one trainee and stays so: with the trainee term, each trainee's runs left out are within
   2.3 predicted standard deviations in every final stat, against 4.1 without it.
@@ -1197,7 +1205,7 @@ amount and each row's Race Bonus are `eventSpRaceBonus` in `data/stat-model.json
 - **Events stats** take no Race Bonus adjustment. That they do not depend on the deck is a modelling
   assumption; the records do not test it.
 
-Career skill points, predicted against logged. Calibration runs 1, 2, 3 and 5 are in the fit; run 6 and the
+Career skill points, predicted against logged, measured at `59d5bb6` (2026-12-05). Calibration runs 1, 2, 3 and 5 are in the fit; run 6 and the
 real runs are not, and the amounts come from the baselines alone, not from these residuals.
 
 | Run | Scenario | Races | Race Bonus | Logged | Without Race Bonus | With Race Bonus |
@@ -1229,38 +1237,24 @@ share, base hint rate, Hint Frequency and hint scale. Pickups follow a Poisson c
 with that mean, and each pickup selects uniformly from the card's hint pool. For mean `lambda`
 and pool size `n`, a skill's availability is `1 - exp(-lambda / n)`. The implementation uses
 `expm1` to retain very small positive probabilities. A one-skill pool can still yield no hints.
-This replaces treating the mean pickup count as a fixed number of draws, which overstated
-availability when pickup counts vary. It also makes independent per-skill hint counts consistent
-with the uniform-pool Poisson assumption.
+Treating the mean pickup count as a fixed number of draws would overstate availability when
+pickup counts vary.
 
-This is a probability-model correction, not a fit to new independent-training measurements.
-The existing rates remain assumptions. Facility selection, competition between cards, stat
+The rates are assumptions. Facility selection, competition between cards, stat
 rewards in place of skills, and whether priorities affect training-hint pickup need measurement.
 Hint availability affects target acquisition and Rank; it does not change a fixed deck's earned
 SP prediction. The rank estimate prices skills at the hint levels their sources give
 ([hint discounts in the rank estimate](#hint-discounts-in-the-rank-estimate)); the displayed cost
 stays full price.
 
-To check how those assumptions affect a recommendation, use the same share code, exported
-inventory and settings that the app uses. In Inventory & settings, open Advanced settings and
-choose **Export settings** to download the complete `settings.json` snapshot:
-
-```sh
-node scripts/hint-sensitivity.ts --run '<share URL or code>' --inventory /path/to/inventory.json --settings /path/to/settings.json
-```
-
-Share codes include the scenario, training focus and win threshold, but no advanced settings. The script requires
-either `--settings` or an explicit `--default-settings`; it never silently assumes defaults. A settings
-file must contain every current setting with a valid value; missing, unknown or invalid fields are
-rejected. Export it again after settings change. The share's scenario, focus and win threshold
-override those fields in the snapshot (codes before share format 7 carry no scenario), matching a share import in the app. The JSON report includes the effective
-`baselineSettings` and whether they came from a file or defaults.
-
-The default multipliers are `0.5,1,2` relative to that baseline's hint scale. They are stress-test
-scenarios, not measured confidence bounds. The JSON compares fresh recommendations and also
+`node scripts/hint-sensitivity.ts` checks how those assumptions affect a recommendation; `--help`
+gives its arguments. It takes the app's share code, an exported inventory and the `settings.json`
+from **Export settings** under Advanced settings in Inventory & settings, since share codes carry no
+advanced settings. Its hint-scale multipliers are stress-test scenarios, not measured confidence
+bounds. The JSON compares fresh recommendations and also
 rescores the unchanged baseline deck, separating changed card selection from changed estimates.
 It reports the search objective separately from the displayed chance, which follows the added extras.
-Use `--multipliers 0.75,1,1.25` for a narrower comparison. A changed winner indicates sensitivity;
+A changed winner indicates sensitivity;
 an unchanged winner over these scenarios does not prove robustness to every source of uncertainty.
 
 For calibration, record every completed run in a batch, including runs with no desired hints.
@@ -1299,9 +1293,9 @@ for its setup and prioritized list (`replayReal` in `tests/calibration.test.ts`)
 and range from the record and fails when the setting's source figures differ. The runs bought skills for their
 races as well as for rating, and the estimate misses skills they held
 ([real runs](#real-runs)), so the share holds both on average. It does not change which skills the
-estimate buys. At 0.96, the mean of runs 1 to 12, the prediction was 16 above their logged skill
-parts on average, with a standard deviation of 350 over those eleven runs and a root mean square of
-334.
+estimate buys. At `257bf22` (2026-12-11) the share was 0.96 as the mean of runs 1 to 12, and the
+prediction's root mean square error over the skill parts of the eleven that bought skills was 334
+([real runs](#real-runs) has the other figures).
 
 Grandmasters also adjusts the share by total races, including the finales. The fit uses the same
 22 purchasing runs with their recorded prioritized skills and blue sparks and with white-spark lineage
@@ -1366,8 +1360,7 @@ ownership independently of stat outcomes and spending efficiency. The skill-scor
 represents uncertainty in spending efficiency; target-form rating variance is not added to it.
 
 Skill-point variation, unknown sources and correlations between hint pickup and training
-remain calibration limits. The old points-per-SP and innate-share settings no longer apply;
-state migration preserves other choices and clears cached recommendations.
+remain calibration limits.
 
 The deck suggester evaluates these corrections for each candidate, during both screening
 and final comparison. Its objective is the chance of completing the selected parent goal.
@@ -1435,8 +1428,8 @@ Rank prices each form at the hint levels its modeled sources give (`ratingFromCo
   (272, 289, 306 and 323 over the four paths). The level spread differs, which matters only when
   other hints push the total past level 3, where the steps shrink to 5%.
 
-Effect on the predicted rank score, as best-case skill rating: the rank score now counts these
-gains at the share of the best case ([skill purchases and rating](#skill-purchases-and-rating)),
+Effect on the predicted rank score, as best-case skill rating, measured at `6472fba`
+(2026-12-05): the rank score counts these gains at the share of the best case ([skill purchases and rating](#skill-purchases-and-rating)),
 0.96 by default. With the real runs' deck and trainee and no lineage, the agendas give 14, 20,
 21 and 28 races because of Seiun Sky's own goal races; the Oguri Cap calibration replays give 9, 18
 and 28. Each figure is the change from discounts alone; the April unique-skill check adds 85 to each
