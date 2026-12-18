@@ -75,6 +75,9 @@ The maximum is therefore Lv4 at 3★ and Lv6 at 5★.
 [Altema's unique-skill guide](https://altema.jp/umamusume/koyuskill) confirms the reset and
 star-specific maximum levels. The in-career checks are listed in
 [Grand Concert's unique-skill level-ups](gametora-our-grand-concert.md#unique-skill-level-ups).
+The Christmas check comes before the Arima Kinen on the same Senior late December turn, so that
+race's fans do not count toward it, as a
+[playthrough with screenshots (2023-01-09)](https://kubinaga1230.hatenablog.com/entry/2023/01/09/174600) shows.
 
 ## Skill rating and aptitude buckets
 

@@ -80,8 +80,6 @@ SP = dict(base=float(sp_constants['other']), wit=float(sp_constants['wit'] - sp_
           friend=float(sp_constants['friend'] - sp_constants['other']), skillPointBonus=float(sp_slopes['spb']),
           effectSlopes={str(EFFECTS[key]): float(value) for key, value in sp_slopes.items()
                         if key not in SP_BASE and abs(value) > 1e-8})
-# Sparse pal/group data does not support deploying the broader SP formula there.
-# Keep the previous formula as a conservative restriction after model evaluation.
 sp_baseline = fit(records(qualifying, passives, UNIQUE_RAMP_SHARE, 'sp'), SP_BASE, UNIQUE_RAMP_SHARE)
 sp_baseline_constants = dict(zip(sp_baseline.roles, sp_baseline.constants))
 SP['fittedTypes'] = STATS
