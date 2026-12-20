@@ -110,11 +110,15 @@ function rating(text: string): number {
   return Number(text);
 }
 
-const TABLE_HEADER = '<table class="wikitable sortable mw-collapsible"><tbody><tr><th>Icon</th><th>Skill Names</th><th>Description</th><th>Skill Points</th><th>Eval. Points</th><th>Point Ratio</th></tr>';
+/** The text after an opening tag's name and attributes: `piece` starts after the tag name, then has a space and attributes or nothing before `>`. */
+const afterOpenTag = (piece: string) => /^(?: [^<>]*)?>/.exec(piece) ? piece.slice(piece.indexOf('>') + 1) : null;
+const TABLE_OPEN = '<table class="wikitable sortable mw-collapsible"';
+const TABLE_HEADER = '<tbody><tr><th>Icon</th><th>Skill Names</th><th>Description</th><th>Skill Points</th><th>Eval. Points</th><th>Point Ratio</th></tr>';
+const SKILL_LINK_OPEN = `<a rel="mw:WikiLink" href="${UMAMUSU_WIKI.skillPageBase}`;
 /** Each skill link in a fragment as [id, link text]. Linear time. */
-const skillLinks = (fragment: string) => between(fragment, '<a href="/Game:Skills/', '</a>')
+const skillLinks = (fragment: string) => between(fragment, SKILL_LINK_OPEN, '</a>')
   .map((piece) => /^(\d+)" title="Game:Skills\/\1">([\s\S]*)$/.exec(piece)).filter((m) => m !== null);
-const countSkillLinks = (html: string) => html.match(/\bhref\s*=\s*["']?\/Game:Skills\//gi)?.length ?? 0;
+const countSkillLinks = (html: string) => html.match(/\bhref\s*=\s*["']?(?:https?:\/\/umamusu\.wiki)?\/Game:Skills\//gi)?.length ?? 0;
 
 /**
  * The evaluation points of every row of the wiki's list of skills, by skill id. Every table must have the known
@@ -127,9 +131,10 @@ export function parseSkillList(html: string): Record<string, WikiRating> {
   if (!tables.length) throw new Error('the page has no skill table');
   const out: Record<string, WikiRating> = {};
   for (const table of tables) {
-    if (!table.startsWith(TABLE_HEADER)) throw new Error(`unfamiliar table ${JSON.stringify(table.slice(0, 200))}`);
-    if (table.indexOf('</tbody></table>') < 0) throw new Error('a skill table does not end');
-    const body = table.slice(TABLE_HEADER.length, table.indexOf('</tbody></table>'));
+    const content = table.startsWith(TABLE_OPEN) ? afterOpenTag(table.slice(TABLE_OPEN.length)) : null;
+    if (!content?.startsWith(TABLE_HEADER)) throw new Error(`unfamiliar table ${JSON.stringify(table.slice(0, 200))}`);
+    if (content.indexOf('</tbody></table>') < 0) throw new Error('a skill table does not end');
+    const body = content.slice(TABLE_HEADER.length, content.indexOf('</tbody></table>'));
     const rows = body.split('</tr>').slice(0, -1);
     if (body.split('</tr>').at(-1) !== '') throw new Error('a skill table has text after its last row');
     if (!rows.length) throw new Error('a skill table has no rows');
@@ -152,6 +157,7 @@ export function parseSkillList(html: string): Record<string, WikiRating> {
   return out;
 }
 
+const INFO_OPEN = '<div class="skill-info-container"', HEADER_OPEN = '<div class="skill-page-header"';
 const INFO_TABLE_START = /^\s*<table class="wikitable uma-theme">\s*<caption>Skill Info<\/caption>\s*<tbody>/;
 /** A row's heading and cell: `<tr><th>…</th><td>…</td>` and nothing else but spaces, or null. Linear time. */
 function rowCells(part: string): [string, string] | null {
@@ -165,7 +171,7 @@ function rowCells(part: string): [string, string] | null {
 }
 /** The cells of an evolved skill page's info table by row heading. The table and each row must be closed. */
 function infoRows(page: string): Map<string, string> {
-  const tables = between(page, '<div class="skill-info-container">', '</tbody></table>').filter((piece) => INFO_TABLE_START.test(piece));
+  const tables = between(page, INFO_OPEN, '</tbody></table>').map(afterOpenTag).filter((piece) => piece !== null && INFO_TABLE_START.test(piece));
   if (tables.length !== 1) throw new Error('the page does not have one complete skill info table');
   const parts = tables[0]!.replace(INFO_TABLE_START, '').split('</tr>');
   if (parts.pop()!.trim()) throw new Error('the skill info table has text after its last row');
@@ -186,7 +192,8 @@ function infoRows(page: string): Map<string, string> {
  */
 export function parseSkillPage(html: string, id: number, fetchedAt: string, roster?: Roster): WikiEvolved {
   const page = wikiPage(html, `${UMAMUSU_WIKI.skillPageName}${id}`);
-  const header = between(page, '<div class="skill-page-header">', '<div class="skill-info-container">')[0];
+  const headers = between(page, HEADER_OPEN, INFO_OPEN);
+  const header = headers.length === 1 ? afterOpenTag(headers[0]!) : null;
   if (!header) throw new Error('the page has no skill header');
   const italic = between(header, '<i>', '</i>'), bold = between(header, '<p><b>', '</b>')[0];
   if (italic.length > 1) throw new Error('the skill header has more than one Japanese name');
@@ -195,7 +202,7 @@ export function parseSkillPage(html: string, id: number, fetchedAt: string, rost
   const points = /^<b>(-?\d+)<\/b>(?:\s|$)/.exec(pointsCell);
   if (!points || (pointsCell.match(/<(?:b|strong)[\s>]/gi)?.length ?? 0) !== 1) throw new Error('the page does not show one evaluation value');
   const fromCell = rows.get('Evolves From') ?? '';
-  const from = [...fromCell.matchAll(/<a href="\/Game:Skills\/(\d+)" title="Game:Skills\/\1">[^<]+<\/a>/g)];
+  const from = [...between(fromCell, SKILL_LINK_OPEN, '</a>').map((piece) => /^(\d+)" title="Game:Skills\/\1">[^<]+$/.exec(piece)).filter((m) => m !== null)];
   if (from.length !== 1 || countSkillLinks(fromCell) !== 1) throw new Error('the page does not name one skill it evolves from');
   if (!isGameIdKey(from[0]![1]!)) throw new Error(`${from[0]![1]} is not a skill id`);
   const entry = { base: rating(points[1]!), nameJp: skillName(italic[0] ?? bold ?? ''), evolvesFrom: Number(from[0]![1]), fetchedAt };

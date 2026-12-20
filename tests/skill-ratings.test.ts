@@ -22,6 +22,8 @@ const BREAKAWAY = 102001211, ESCAPE_ARTIST = 200541;
 const AT = '2026-12-06T00:00:00.000Z';
 const NOW = Date.parse(AT);
 const DAY = 86_400_000;
+const skillLinkOpen = (id: number | string) => `<a rel="mw:WikiLink" href="${UMAMUSU_WIKI.skillPageBase}${id}" title="Game:Skills/${id}">`;
+const skillLink = (id: number | string, text: string) => `${skillLinkOpen(id)}${text}</a>`;
 
 test('the list of skills gives every row\'s evaluation points and Japanese name by skill id', () => {
   const list = parseSkillList(listFixture);
@@ -44,7 +46,7 @@ test('the list parser refuses a page that is not the list of skills or has a cha
     ['a renamed column', listFixture.replace('<th>Eval. Points</th>', '<th>Rating</th>'), /unfamiliar table/],
     ['points that are not a whole number', listFixture.replace(firstRow, firstRow.replace('<td>174</td>', '<td>17.4</td>')), /unfamiliar row/],
     ['a missing cell', listFixture.replace(firstRow, firstRow.replace('<td>0.87</td>', '')), /unfamiliar row/],
-    ['two skill links', listFixture.replace(firstRow, firstRow.replace('</b><br />', '</b><a href="/Game:Skills/1" title="Game:Skills/1">x</a><br />')), /unfamiliar row/],
+    ['two skill links', listFixture.replace(firstRow, firstRow.replace('</b><br/>', `</b>${skillLink(1, 'x')}<br/>`)), /unfamiliar row/],
     ['a disagreeing repeat', listFixture.replace(firstRow, firstRow + firstRow.replace('<td>174</td>', '<td>175</td>')), /listed twice/],
     ['an empty name', listFixture.replace(firstRow, firstRow.replace('<i>右回り◎</i>', '<i> </i>')), /name is empty/],
     ['an unknown entity', listFixture.replace(firstRow, firstRow.replace('右回り◎', '右回り&bogus;')), /entity/],
@@ -73,27 +75,28 @@ test('an evolved skill\'s page gives its evaluation points, Japanese name and th
 
 test('a parser takes exactly one visible score and one visible parent link', () => {
   assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><b>345</b> <b>633</b>'), BREAKAWAY, AT), /one evaluation value/, 'two bold numbers');
-  const link = `<a href="/Game:Skills/${ESCAPE_ARTIST}" title="Game:Skills/${ESCAPE_ARTIST}">Escape Artist</a>`;
+  const link = skillLink(ESCAPE_ARTIST, 'Escape Artist');
   assert.throws(() => parseSkillPage(pageFixture.replace(link, `<!-- ${link} -->Escape Artist`), BREAKAWAY, AT), /one skill it evolves from/,
     'the only parent link is inside a comment');
-  assert.throws(() => parseSkillPage(pageFixture.replace(link, `${link}<a href="/Game:Skills/200011" title="Game:Skills/200011">x</a>`), BREAKAWAY, AT), /one skill it evolves from/);
+  assert.throws(() => parseSkillPage(pageFixture.replace(link, `${link}${skillLink(200011, 'x')}`), BREAKAWAY, AT), /one skill it evolves from/);
   assert.equal(parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><!-- <b>345</b> --><b>633</b>'), BREAKAWAY, AT).base, 633, 'a commented-out value is not seen');
 });
 
 test('a bold value in <strong> counts, and a link or value inside a script is not seen', () => {
   assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b> ', '<td><b>633</b> <strong>700</strong> '), BREAKAWAY, AT), /one evaluation value/);
-  const link = `<a href="/Game:Skills/${ESCAPE_ARTIST}" title="Game:Skills/${ESCAPE_ARTIST}">Escape Artist</a>`;
+  const link = skillLink(ESCAPE_ARTIST, 'Escape Artist');
   assert.throws(() => parseSkillPage(pageFixture.replace(link, `<script>document.write('${link}')</script>Escape Artist`), BREAKAWAY, AT), /one skill it evolves from/,
     'the only parent link is inside a script');
   assert.throws(() => parseSkillPage(pageFixture.replace('<td><b>633</b>', '<td><script>"<b>345</b>"</script><b>633</b>'), BREAKAWAY, AT), /one evaluation value/,
     'a script before the value');
-  const row = firstRow.replace(/<a href="\/Game:Skills\/200011" title="Game:Skills\/200011">([\s\S]*?)<\/a>/, '<script>"<a href=\\"/Game:Skills/200011\\" title=\\"Game:Skills/200011\\">$1</a>"</script>');
+  const listLink = skillLink(200011, 'Right-Handed ◎');
+  const row = firstRow.replace(listLink, `<script>${JSON.stringify(listLink)}</script>`);
   assert.notEqual(row, firstRow);
   assert.throws(() => parseSkillList(listFixture.replace(firstRow, row)), /unfamiliar row/, 'a list row whose link is inside a script');
 });
 
 test('the page parsers take linear time on hostile pages', () => {
-  const hostile = ['<'.repeat(60_000), `<a href="/Game:Skills/1" title="Game:Skills/1">${'x'.repeat(10)}`.repeat(3_000), '<i>'.repeat(30_000),
+  const hostile = ['<'.repeat(60_000), `${skillLinkOpen(1)}${'x'.repeat(10)}`.repeat(3_000), '<i>'.repeat(30_000),
     '<div class="skill-page-header">'.repeat(3_000), '<div class="skill-info-container"><table class="wikitable uma-theme"><caption>Skill Info</caption><tbody>'.repeat(1_000),
     '<script'.repeat(10_000), '<span class="text">'.repeat(5_000), `${'<tr><th>'.repeat(3_000)}${'</th><td>'.repeat(3_000)}`, '<p><b>'.repeat(10_000), '<div'.repeat(15_000)];
   const parses: [string, (h: string) => unknown][] = [
@@ -425,7 +428,7 @@ test('a bot check, a changed page, a missing list, a server error, no answer or 
 });
 
 const missingPage = (id: number) => pageFixture.replaceAll(String(BREAKAWAY), String(id)).replace(/"wgArticleId":\d+/, '"wgArticleId":0')
-  .replace('<div class="skill-page-header">', '<div class="noarticletext mw-content-ltr"><p>There is currently no text in this page.</p></div><div class="skill-page-header">');
+  .replace('<div class="skill-page-header"', '<div class="noarticletext mw-content-ltr"><p>There is currently no text in this page.</p></div><div class="skill-page-header"');
 
 test('a cleanly missing evolved page is asked for again by a later refresh, without stopping the others', async (t) => {
   const { files, run, json, switchState, setAnswer } = await setup(t);
@@ -637,7 +640,7 @@ test('a page with a bot prompt, a cut-off table or a link outside its cell is no
   assert.throws(() => parseSkillList(listFixture.slice(0, listFixture.lastIndexOf('<table'))), /does not end/, 'a list cut off between tables');
   assert.throws(() => parseSkillList(listFixture.replace(/<\/html>\s*$/, '<!--</html>')), /does not end/, 'a comment left open hides the end');
 
-  const link = `<a href="/Game:Skills/${ESCAPE_ARTIST}" title="Game:Skills/${ESCAPE_ARTIST}">`;
+  const link = skillLinkOpen(ESCAPE_ARTIST);
   const cut = pageFixture.slice(0, pageFixture.indexOf(link) + link.length - 10);
   assert.throws(() => parseSkillPage(cut, BREAKAWAY, AT), /does not end/, 'cut off inside the Evolves From link');
   assert.throws(() => parseSkillPage(`${cut}</html>`, BREAKAWAY, AT), /one complete skill info table/, 'cut off, with an end added');
