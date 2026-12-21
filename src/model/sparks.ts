@@ -349,12 +349,11 @@ function countShare(ev: TraineeEvent, wins: RaceWins, settings: Settings): ((ski
   if (!branches || counted?.type !== 'win_n_of') return undefined;
   const atLeast = (n: number) => conditionChance({ ...counted, n }, wins, settings);
   const fired = atLeast(counted.n);
-  return (skillId) => {
-    const range = branches.skills[skillId];
-    if (!range) return null;
+  const shares = new Map(Object.entries(branches.skills).map(([id, range]) => {
     const p = atLeast(range.min) - (range.max === undefined ? 0 : atLeast(range.max + 1));
-    return { share: fired > 0 ? p / fired : 0, note: `only with ${range.min}${range.max === undefined ? ' or more' : ` to ${range.max}`} wins` };
-  };
+    return [Number(id), { share: fired > 0 ? p / fired : 0, note: `only with ${range.min}${range.max === undefined ? ' or more' : ` to ${range.max}`} wins` }];
+  }));
+  return (skillId) => shares.get(skillId) ?? null;
 }
 function traineeEventRate(ev: TraineeEvent, wins: RaceWins, settings: Settings): number {
   if (ev.kind === 'secret') return (ev.conditions ?? []).reduce((a, c) => a * conditionChance(c, wins, settings), 1);

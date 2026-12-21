@@ -190,8 +190,9 @@ const branchGates = (branch: PageReward[]) => branch.filter((r) => r.t === 'sc' 
  * When an event's branches need rising counts of one of its own conditions (Oath: 7 G1 wins, and 9 for a second skill),
  * the range of counts its one count-dependent skill needs. A branch applies from its count up to the next branch's,
  * whether or not it gives a skill, and an option without count branches gives its skills at every count. Undefined when
- * no skill depends on a count. The model draws each skill on its own, so more than one count-dependent skill, a raised
- * count beside other conditions, a gap in a skill's counts, or options that disagree stop the import.
+ * no skill depends on a count. The model draws each skill on its own, so more than one count-dependent skill, a random
+ * skill or alternative outcomes beside count branches, a raised count beside other conditions, a gap in a skill's
+ * counts, or options that disagree stop the import.
  */
 export function countBranchSkills(event: { n?: unknown; c?: { r?: PageReward[] }[] }, conditions: unknown[][]): CountBranches | undefined {
   const fail = (why: string) => { throw new Error(`event ${String(event.n)}: ${why}; decide how to score it before importing`); };
@@ -201,7 +202,7 @@ export function countBranchSkills(event: { n?: unknown; c?: { r?: PageReward[] }
       const n = gateCount(c, gate);
       return n === null ? [] : [{ i, n, raised: n > Number(c.at(-1)) }];
     }));
-    return { skills: branchSkills(branch), gates, counts };
+    return { skills: branchSkills(branch), gates, counts, drawn: branch.some((r) => r.t === 'sr' || isOutcomeBreak(r)) };
   }));
   const raised = options.flat().flatMap((b) => b.counts.filter((c) => c.raised));
   if (!raised.length) return undefined;
@@ -215,6 +216,7 @@ export function countBranchSkills(event: { n?: unknown; c?: { r?: PageReward[] }
   for (const branches of options) {
     const used = branches.filter((b) => b.skills.length || b.gates.length);
     if (!used.some((b) => b.counts.some((c) => c.raised))) { for (const id of used.flatMap((b) => b.skills)) put(id, { min: own }); continue; }
+    if (branches.some((b) => b.drawn)) fail('an option with count branches has a random skill or alternative outcomes');
     if (used.some((b) => b.gates.length !== 1 || b.counts.length !== 1 || b.counts[0]!.i !== condition)) fail('a raised count sits beside other conditions');
     const counts = [...new Set(used.map((b) => b.counts[0]!.n))].sort((a, b) => a - b);
     for (const id of new Set(used.flatMap((b) => b.skills))) {

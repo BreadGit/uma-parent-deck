@@ -152,6 +152,9 @@ test('the skill on a count branch needs the counts from its branch up to the nex
   assert.throws(() => countBranchSkills(event([gate(9), { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'result_good' }, { t: 'sk', d: 2 }]), own), /beside other conditions/);
   assert.throws(() => countBranchSkills(event([{ t: 'sc', d: ['date'] }, gate(7), { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sc', d: ['date'] }, gate(9), { t: 'sk', d: 2 }]), own),
     /beside other conditions/, 'a raised count with another condition in its branch');
+  for (const [name, drawn] of [['a random skill', { t: 'sr', d: [{ d: 1 }, { d: 2 }] }], ['alternative outcomes', [{ t: 'sk', d: 1 }, { t: 'di' }, { t: 'sk', d: 2 }]]] as const) {
+    assert.throws(() => countBranchSkills(event([gate(7), { t: 'sk', d: 1 }, { t: 'nl' }, gate(9), ...[drawn].flat()]), own), /random skill or alternative outcomes/, name);
+  }
 });
 
 test('Global release boundary changes force review of the historical-period assumption', () => {
