@@ -175,52 +175,58 @@ function gateCount(condition: unknown[], gate: unknown[]): number | null {
 }
 const coversGate = (condition: unknown[], gate: unknown[]) => JSON.stringify(condition) === JSON.stringify(gate) || gateCount(condition, gate) !== null;
 
-/** An event's option rewards split at `nl` into branches; the branches that give a skill, with their skills and conditions. */
-function skillBranches(choice: { r?: PageReward[] }): { skills: number[]; gates: unknown[] }[] {
+/** An event option's rewards split at `nl` into branches. */
+function optionBranches(choice: { r?: PageReward[] }): PageReward[][] {
   const branches: PageReward[][] = [[]];
   for (const r of choice.r ?? []) if (r.t === 'nl') branches.push([]); else branches.at(-1)!.push(r);
-  return branches.map((branch) => ({
-    skills: branch.flatMap((r) => r.t === 'sk' ? [Number(r.d)] : r.t === 'sr' && Array.isArray(r.d) ? r.d.map((x: { d: unknown }) => Number(x.d)) : []),
-    gates: branch.filter((r) => r.t === 'sc' || r.t.startsWith('result_')).map((r) => r.t === 'sc' ? r.d : [r.t]),
-  })).filter((b) => b.skills.length);
+  return branches;
 }
+const branchSkills = (branch: PageReward[]) =>
+  branch.flatMap((r) => r.t === 'sk' ? [Number(r.d)] : r.t === 'sr' && Array.isArray(r.d) ? r.d.map((x: { d: unknown }) => Number(x.d)) : []);
+/** A branch's conditions: `sc` carries one, `result_*` a race result. */
+const branchGates = (branch: PageReward[]) => branch.filter((r) => r.t === 'sc' || r.t.startsWith('result_')).map((r) => r.t === 'sc' ? r.d : [r.t]);
 
 /**
- * When an event's skill branches need rising counts of one of its own conditions (Oath: 7 G1 wins, and 9 for a second
- * skill), the range of counts each skill needs. A branch applies from its count up to the next branch's. Skills every
- * count gives are left out; undefined when no branch raises a count. A count branch beside other branches, or a skill
- * whose counts have a gap, stops the import.
+ * When an event's branches need rising counts of one of its own conditions (Oath: 7 G1 wins, and 9 for a second skill),
+ * the range of counts its one count-dependent skill needs. A branch applies from its count up to the next branch's,
+ * whether or not it gives a skill, and an option without count branches gives its skills at every count. Undefined when
+ * no skill depends on a count. The model draws each skill on its own, so more than one count-dependent skill, a raised
+ * count beside other conditions, a gap in a skill's counts, or options that disagree stop the import.
  */
 export function countBranchSkills(event: { n?: unknown; c?: { r?: PageReward[] }[] }, conditions: unknown[][]): CountBranches | undefined {
   const fail = (why: string) => { throw new Error(`event ${String(event.n)}: ${why}; decide how to score it before importing`); };
-  let condition: number | undefined;
+  const options = (event.c ?? []).map((choice) => optionBranches(choice).map((branch) => {
+    const gates = branchGates(branch);
+    const counts = gates.flatMap((gate) => !Array.isArray(gate) ? [] : conditions.flatMap((c, i) => {
+      const n = gateCount(c, gate);
+      return n === null ? [] : [{ i, n, raised: n > Number(c.at(-1)) }];
+    }));
+    return { skills: branchSkills(branch), gates, counts };
+  }));
+  const raised = options.flat().flatMap((b) => b.counts.filter((c) => c.raised));
+  if (!raised.length) return undefined;
+  const condition = raised[0]!.i, own = Number(conditions[condition]!.at(-1));
   const ranges = new Map<number, { min: number; max?: number }>();
-  for (const choice of event.c ?? []) {
-    const branches = skillBranches(choice).map((b) => {
-      const counts = b.gates.flatMap((gate) => conditions.flatMap((c, i) => {
-        const n = Array.isArray(gate) ? gateCount(c, gate) : null;
-        return n === null ? [] : [{ i, n }];
-      }));
-      return { ...b, count: counts.length === 1 && b.gates.length === 1 ? counts[0]! : null };
-    });
-    if (!branches.some((b) => b.count && b.count.n > Number(conditions[b.count.i]!.at(-1)))) continue;
-    if (branches.some((b) => !b.count || b.count.i !== branches[0]!.count?.i)) fail('a count branch sits beside a branch with other conditions');
-    if (condition !== undefined && condition !== branches[0]!.count!.i) fail('options count different conditions');
-    condition = branches[0]!.count!.i;
-    const counts = [...new Set(branches.map((b) => b.count!.n))].sort((a, b) => a - b);
-    for (const id of new Set(branches.flatMap((b) => b.skills))) {
-      const given = counts.map((n) => branches.some((b) => b.count!.n === n && b.skills.includes(id)));
+  const put = (id: number, range: { min: number; max?: number }) => {
+    const seen = ranges.get(id);
+    if (seen && (seen.min !== range.min || seen.max !== range.max)) fail(`skill ${id} needs different counts in different options`);
+    ranges.set(id, range);
+  };
+  for (const branches of options) {
+    const used = branches.filter((b) => b.skills.length || b.gates.length);
+    if (!used.some((b) => b.counts.some((c) => c.raised))) { for (const id of used.flatMap((b) => b.skills)) put(id, { min: own }); continue; }
+    if (used.some((b) => b.gates.length !== 1 || b.counts.length !== 1 || b.counts[0]!.i !== condition)) fail('a raised count sits beside other conditions');
+    const counts = [...new Set(used.map((b) => b.counts[0]!.n))].sort((a, b) => a - b);
+    for (const id of new Set(used.flatMap((b) => b.skills))) {
+      const given = counts.map((n) => used.some((b) => b.counts[0]!.n === n && b.skills.includes(id)));
       const first = given.indexOf(true), last = given.lastIndexOf(true);
       if (given.slice(first, last + 1).includes(false)) fail(`skill ${id} is given for counts with a gap between them`);
-      const range = { min: counts[first]!, ...(last < counts.length - 1 ? { max: counts[last + 1]! - 1 } : {}) };
-      const seen = ranges.get(id);
-      if (seen && (seen.min !== range.min || seen.max !== range.max)) fail(`skill ${id} needs different counts in different options`);
-      ranges.set(id, range);
+      put(id, { min: counts[first]!, ...(last < counts.length - 1 ? { max: counts[last + 1]! - 1 } : {}) });
     }
   }
-  if (condition === undefined) return undefined;
-  const own = Number(conditions[condition]!.at(-1));
-  return { condition, skills: Object.fromEntries([...ranges].filter(([, r]) => r.min > own || r.max !== undefined)) };
+  const limited = [...ranges].filter(([, r]) => r.min > own || r.max !== undefined);
+  if (limited.length > 1) fail('more than one skill depends on the count');
+  return limited.length ? { condition, skills: Object.fromEntries(limited) } : undefined;
 }
 
 /**
@@ -235,13 +241,11 @@ export function skillBranchConditions(event: { n?: unknown; c?: { r?: PageReward
   const fail = (why: string) => { throw new Error(`event ${String(event.n)}: ${why}; decide how to score it before importing`); };
   let found: unknown[][] | null = null;
   for (const choice of event.c ?? []) {
-    const branches: PageReward[][] = [[]];
-    for (const r of choice.r ?? []) if (r.t === 'nl') branches.push([]); else branches.at(-1)!.push(r);
-    for (const branch of branches) {
-      if (!branch.some((r) => r.t === 'sk' || r.t === 'sr')) continue;
+    for (const branch of optionBranches(choice)) {
+      if (!branchSkills(branch).length) continue;
       const places = branch.find((r) => r.t === 'pl');
       if (places && JSON.stringify(places.d) !== '[1]') fail(`skill reward on the ${JSON.stringify(places.d)} place branch`);
-      const gates = branch.filter((r) => r.t === 'sc' || r.t.startsWith('result_')).map((r) => r.t === 'sc' ? r.d : [r.t]);
+      const gates = branchGates(branch);
       if (!gates.every(Array.isArray)) fail('a branch condition is not a list');
       const open = (gates as unknown[][]).filter((gate) => !conditions.some((c) => coversGate(c, gate)));
       if (places && !conditions.some(scoredAsWin)) {

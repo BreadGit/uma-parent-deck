@@ -81,20 +81,21 @@ test('a post-race event is labelled a race event and scored from the agenda like
   assert.ok(Math.abs(src.pObtain - ev.conditions!.reduce((a, c) => a * conditionChance(c, w, settings), 1)) < 1e-9 && src.pObtain > 0);
 });
 
-test('a skill on a count branch of a secret event gets the chance of its counts, the rest the chance the event fires', () => {
+test('the skill on a count branch of a secret event gets the chance of its counts, the rest the chance the event fires', () => {
   const runnings = Array.from({ length: 10 }, (_, i) => ({ raceId: 1001 + i, year: 3 }));
   const atLeast = (n: number) => conditionChance({ type: 'win_n_of', n, races: runnings }, w, settings);
   const w = wins(runnings.map((r) => [raceWinKey(r.raceId, r.year), 0.8]));
-  const [both, nine, sevenOrEight] = [200332, 200492, 200331];
+  const [both, nine] = [200332, 200492];
   const oath: TraineeEvent = { kind: 'secret', index: 1, name: 'Oath', conditions: [{ type: 'win_n_of', n: 7, races: runnings }],
-    choices: [{ outcomes: [[{ t: 'sk', d: both }, { t: 'sk', d: sevenOrEight }, { t: 'nl' }, { t: 'sk', d: both }, { t: 'sk', d: nine }]] }],
-    countBranches: { condition: 0, skills: { [nine]: { min: 9 }, [sevenOrEight]: { min: 7, max: 8 } } } };
-  const sources = traineeEventSources({ ...sw, events: [oath], eventSkills: [] }, w, settings, data);
+    choices: [{ outcomes: [[{ t: 'sk', d: both }, { t: 'nl' }, { t: 'sk', d: both }, { t: 'sk', d: nine }]] }], countBranches: { condition: 0, skills: { [nine]: { min: 9 } } } };
+  const kris = { ...sw, events: [oath], eventSkills: [] };
+  const sources = traineeEventSources(kris, w, settings, data);
   const chance = (id: number) => must(sources.find((s) => s.skillId === id)).pObtain;
   assert.ok(Math.abs(chance(both) - atLeast(7)) < 1e-9, `the skill both branches give: ${chance(both)}`);
   assert.ok(Math.abs(chance(nine) - atLeast(9)) < 1e-9 && chance(nine) < chance(both), `9 or more wins: ${chance(nine)}`);
-  assert.ok(Math.abs(chance(sevenOrEight) - (atLeast(7) - atLeast(9))) < 1e-9, `7 or 8 wins: ${chance(sevenOrEight)}`);
   assert.match(must(sources.find((s) => s.skillId === nine)).detail, /only with 9 or more wins/);
+  const eight = traineeEventSources(kris, wins(runnings.slice(0, 8).map((r) => [raceWinKey(r.raceId, r.year), 0.8])), settings, data);
+  assert.deepEqual(eight.map((s) => s.skillId), [both], 'with 8 G1s on the agenda the 9-win skill is not a source');
 });
 
 test('a first-place skill after beating a rival needs the race won, so an agenda without the race cannot give it', () => {

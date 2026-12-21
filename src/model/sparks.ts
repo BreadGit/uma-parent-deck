@@ -268,6 +268,7 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
   });
   perChoice.forEach(({ nOut, perSkill, roll, flagged, levels }, ci) => {
     for (const [id, { p, rolled }] of perSkill) {
+      if (skillShare?.(id)?.share === 0) continue;
       const inAll = perChoice.every((c) => c.perSkill.has(id)), giving = roll.outcomes.filter((outcome) => outcome.some((draw) => draw.some((r) => r.skillId === id))).length;
       const how = [giving < nOut ? `${['one', 'two', 'three'][giving - 1] ?? giving} of ${nOut} outcomes` : '', skillShare?.(id)?.note ?? '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : '',
         extra.chain?.exits?.length ? 'an earlier stage can end the chain' : ''].filter(Boolean).join(', ');

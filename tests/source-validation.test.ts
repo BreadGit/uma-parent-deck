@@ -135,18 +135,23 @@ test('event rewards split into outcomes at either break marker, and a skill bran
   assert.throws(() => skillBranchConditions(event([{ t: 'pl', d: [2] }, { t: 'sr', d: [{ d: 1 }] }]), none), /place branch/);
 });
 
-test('skills on count branches each need the counts from their first branch up to the branch after their last', () => {
+test('the skill on a count branch needs the counts from its branch up to the next, and shapes the model cannot score stop the import', () => {
   const gate = (n: number) => ({ t: 'sc', d: ['gn_race_w', 100, n] });
   const branches = (...list: [number, number[]][]) => list.flatMap(([n, skills], i) => [...(i ? [{ t: 'nl' }] : []), gate(n), ...skills.map((d) => ({ t: 'sk', d }))]);
   const event = (...choices: { t: string; d?: unknown }[][]) => ({ n: 'Oath', c: choices.map((r) => ({ r })) });
   const own = [['date'], ['gn_race_w', 100, 7]];
-  assert.deepEqual(countBranchSkills(event(branches([7, [1]], [9, [1, 2]], [12, [3]])), own),
-    { condition: 1, skills: { 1: { min: 7, max: 11 }, 2: { min: 9, max: 11 }, 3: { min: 12 } } });
+  assert.deepEqual(countBranchSkills(event(branches([7, [1]], [9, [1, 2]], [12, [1]])), own), { condition: 1, skills: { 2: { min: 9, max: 11 } } });
+  assert.deepEqual(countBranchSkills(event(branches([7, [1]], [9, []])), own), { condition: 1, skills: { 1: { min: 7, max: 8 } } }, 'a branch without a skill still ends the one before it');
   assert.deepEqual(countBranchSkills(event(branches([7, [1]], [9, [1, 2]]), branches([9, [2]])), own), { condition: 1, skills: { 2: { min: 9 } } }, 'options that agree');
+  assert.equal(countBranchSkills(event(branches([7, [1]], [9, [1]])), own), undefined, 'no skill depends on the count');
+  assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [1, 2]], [12, [3]])), own), /more than one skill depends on the count/);
+  assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [1, 2]]), [{ t: 'sk', d: 2 }]), own), /different counts in different options/, 'an option that gives the skill at every count');
   assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [2]], [12, [1]])), own), /gap/);
   assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [2]]), branches([9, [1]])), own), /different counts in different options/);
   assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [1, 2]]), branches([7, [1]], [9, [3]])), own), /different counts in different options/, 'a skill every count gives in one option and only some in another');
-  assert.throws(() => countBranchSkills(event([gate(9), { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'result_good' }, { t: 'sk', d: 2 }]), own), /beside a branch/);
+  assert.throws(() => countBranchSkills(event([gate(9), { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'result_good' }, { t: 'sk', d: 2 }]), own), /beside other conditions/);
+  assert.throws(() => countBranchSkills(event([{ t: 'sc', d: ['date'] }, gate(7), { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sc', d: ['date'] }, gate(9), { t: 'sk', d: 2 }]), own),
+    /beside other conditions/, 'a raised count with another condition in its branch');
 });
 
 test('Global release boundary changes force review of the historical-period assumption', () => {
