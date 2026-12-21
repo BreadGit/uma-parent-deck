@@ -156,12 +156,22 @@ const scoredAsWin = (c: unknown[]) => ['win', 'obj_win', 'pick_and_win'].include
 /** Page conditions whose first argument is the race the event follows. */
 const RACE_CONDITIONS = new Set(['beat_rival', 'lose_to_rival', 'rival_wins', 'rival_draw', 'participate', 'obj_participate', 'race_place', 'obj_race_place']);
 
+/** Whether an event condition already scores a branch condition: the same condition, or the same with a higher final count. */
+function coversGate(condition: unknown[], gate: unknown[]): boolean {
+  if (JSON.stringify(condition) === JSON.stringify(gate)) return true;
+  const [need, have] = [condition.at(-1), gate.at(-1)];
+  return condition.length === gate.length && typeof need === 'number' && typeof have === 'number' && have > need
+    && JSON.stringify(condition.slice(0, -1)) === JSON.stringify(gate.slice(0, -1));
+}
+
 /**
  * The conditions under which a page event gives its skills, beyond the event's own `conditions`. An option's rewards
  * split at `nl` into branches; markers in a branch say when it applies: `sc` carries a condition, `result_*` a race
  * result, and `pl` the finishing places. A first-place branch needs a win of the race the event follows, unless the
- * event's conditions are already scored as one. Skill branches that need different things, a later place, or a first
- * place with no race named stop the import.
+ * event's conditions are already scored as one. A branch condition the event already has adds nothing. One that raises
+ * the count of an event condition (9 G1 wins where the event needs 7) is scored through that condition, so the
+ * branch's outcome share stands in for the higher count. Skill branches that still need different things, a later
+ * place, or a first place with no race named stop the import.
  */
 export function skillBranchConditions(event: { n?: unknown; c?: { r?: PageReward[] }[] }, conditions: unknown[][]): unknown[][] {
   const fail = (why: string) => { throw new Error(`event ${String(event.n)}: ${why}; decide how to score it before importing`); };
@@ -175,13 +185,14 @@ export function skillBranchConditions(event: { n?: unknown; c?: { r?: PageReward
       if (places && JSON.stringify(places.d) !== '[1]') fail(`skill reward on the ${JSON.stringify(places.d)} place branch`);
       const gates = branch.filter((r) => r.t === 'sc' || r.t.startsWith('result_')).map((r) => r.t === 'sc' ? r.d : [r.t]);
       if (!gates.every(Array.isArray)) fail('a branch condition is not a list');
+      const open = (gates as unknown[][]).filter((gate) => !conditions.some((c) => coversGate(c, gate)));
       if (places && !conditions.some(scoredAsWin)) {
         const race = conditions.find((c) => RACE_CONDITIONS.has(String(c[0])))?.[1];
         if (race == null) fail('first-place skill reward with no race named');
-        gates.push(['win', race]);
+        open.push(['win', race]);
       }
-      if (found && JSON.stringify(found) !== JSON.stringify(gates)) fail('skill branches have different conditions');
-      found = gates as unknown[][];
+      if (found && JSON.stringify(found) !== JSON.stringify(open)) fail('skill branches have different conditions');
+      found = open;
     }
   }
   return found ?? [];

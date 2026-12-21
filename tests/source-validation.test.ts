@@ -114,6 +114,13 @@ test('event rewards split into outcomes at either break marker, and a skill bran
   assert.deepEqual(skillBranchConditions(event([{ t: 'result_good' }, { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'result_bad' }, { t: 'sp' }]), none), [['result_good']]);
   assert.deepEqual(skillBranchConditions(event([{ t: 'sc', d: ['a'] }, { t: 'sk', d: 1 }], [{ t: 'sc', d: ['a'] }, { t: 'sk', d: 2 }]), none), [['a']], 'options that need the same thing agree');
   assert.throws(() => skillBranchConditions(event([{ t: 'sc', d: ['a'] }, { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sk', d: 2 }]), none), /different conditions/);
+  const oath = event([{ t: 'sc', d: ['gn_race_w', 100, 7] }, { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sc', d: ['gn_race_w', 100, 9] }, { t: 'sk', d: 1 }, { t: 'sk', d: 2 }]);
+  assert.deepEqual(skillBranchConditions(oath, [['gn_race_w', 100, 7]]), [], 'a higher count of the event\'s own condition is scored through it');
+  assert.throws(() => skillBranchConditions(oath, none), /different conditions/);
+  assert.throws(() => skillBranchConditions(event([{ t: 'sc', d: ['gn_race_w', 100, 9] }, { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sc', d: ['gn_race_w', 200, 9] }, { t: 'sk', d: 2 }]), [['gn_race_w', 100, 7]]),
+    /different conditions/, 'a count of another grade is a different condition');
+  assert.throws(() => skillBranchConditions(event([{ t: 'sc', d: ['gn_race_w', 100, 5] }, { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sk', d: 2 }]), [['gn_race_w', 100, 7]]),
+    /different conditions/, 'a lower count is not implied by the event\'s condition');
   assert.throws(() => skillBranchConditions(event([{ t: 'pl', d: [1] }, { t: 'rr' }, { t: 'nl' }, { t: 'pl', d: [2, 3] }, { t: 'sk', d: 1 }]), none), /\[2,3\] place branch/);
   assert.throws(() => skillBranchConditions(event([{ t: 'pl', d: [2] }, { t: 'sr', d: [{ d: 1 }] }]), none), /place branch/);
 });
