@@ -35,7 +35,12 @@ export type EventCondition =
  * happen when the run takes her out, and secret events fire once their conditions are met. `afterRace` marks an
  * event that plays after a race, usually on a result.
  */
-export interface TraineeEvent { kind: 'story' | 'choice' | 'outing' | 'secret'; index: number; name?: string; choices: EventChoice[]; conditions?: EventCondition[]; afterRace?: true }
+export interface TraineeEvent {
+  kind: 'story' | 'choice' | 'outing' | 'secret'; index: number; name?: string; choices: EventChoice[]; conditions?: EventCondition[]; afterRace?: true;
+  countBranches?: CountBranches;
+}
+/** Skills a secret event gives only for some counts of its `win_n_of` condition at index `condition`, with the range of counts each needs. */
+export interface CountBranches { condition: number; skills: Record<number, { min: number; max?: number }> }
 
 export interface UniqueEffect { type: number; value: number; value_1?: number; value_2?: number; value_3?: number; value_4?: number }
 export interface Card {

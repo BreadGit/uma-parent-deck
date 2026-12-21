@@ -1,4 +1,4 @@
-import { isPlainObject, type EventCondition, type RaceRef } from '../src/types.ts';
+import { isPlainObject, type CountBranches, type EventCondition, type RaceRef } from '../src/types.ts';
 import { OUR_GRAND_CONCERT, SLOTS_PER_YEAR } from '../src/model/rules.ts';
 import { raceWinKey } from '../src/model/races.ts';
 
@@ -93,8 +93,18 @@ const CROWNS: Record<string, [string, number][]> = {
   autumn_triple_crown_senior: [['Tenno Sho (Autumn)', 3], ['Japan Cup', 3], ['Arima Kinen', 3]],
 };
 
-/** What a condition's race references resolve against: raw race instances, calendar G1 race ids by name, and the trainee's goal races as race win keys. */
-export interface ConditionRaces { instances: Map<number, Record<string, any>>; raceIdByName: Map<string, number>; goalRaces: Set<string> }
+/**
+ * What a condition's race references resolve against: raw race instances, calendar G1 race ids by name, the trainee's
+ * goal races as race win keys, and every G1 running she can win, on the calendar or among her goals.
+ */
+export interface ConditionRaces { instances: Map<number, Record<string, any>>; raceIdByName: Map<string, number>; goalRaces: Set<string>; g1Runnings: RaceRef[] }
+
+/** Each calendar G1 running and each G1 goal of the trainee, once per race and career year. */
+export function g1Runnings(calendar: { raceId: number; year: number }[], goals: { slot: number; races: { raceId: number; grade: number }[] }[]): RaceRef[] {
+  const goalRaces = goals.flatMap((g) => g.races.filter((r) => r.grade === G1_GRADE).map((r) => ({ raceId: r.raceId, year: Math.floor(g.slot / SLOTS_PER_YEAR) + 1 })));
+  const runnings = [...calendar.map((r) => ({ raceId: r.raceId, year: r.year })), ...goalRaces];
+  return [...new Map(runnings.map((r) => [raceWinKey(r.raceId, r.year), r])).values()];
+}
 
 /** Race win keys of a trainee's goals, for one year and for any year. */
 export function goalRaceKeys(goals: { slot: number; races: { raceId: number }[] }[]): Set<string> {
@@ -135,6 +145,7 @@ export function normalizeCondition(cond: unknown[], races: ConditionRaces): Even
     case 'win_all': { const r = refs((args[0] ?? []) as unknown[]); return r ? { type: 'win_all', races: r } : unknown; }
     // n = 0 counts wins for the event's branches, which the model cannot tell apart.
     case 'win_n_of': { const n = Number(args[0]), r = n >= 1 ? refs((args[1] ?? []) as unknown[]) : null; return r ? { type: 'win_n_of', n, races: r } : unknown; }
+    case 'gn_race_w': { const n = Number(args[1]); return args[0] === G1_GRADE && n >= 1 && n <= races.g1Runnings.length ? { type: 'win_n_of', n, races: races.g1Runnings } : unknown; }
     case 'date': case 'date_range': return { type: 'date' }; // a timing condition: always satisfiable
     case 'between_dates': return args[2] == null || (Array.isArray(args[2]) && args[2].at(-1) === '0+') ? { type: 'date' } : unknown;
     default: {
@@ -156,22 +167,69 @@ const scoredAsWin = (c: unknown[]) => ['win', 'obj_win', 'pick_and_win'].include
 /** Page conditions whose first argument is the race the event follows. */
 const RACE_CONDITIONS = new Set(['beat_rival', 'lose_to_rival', 'rival_wins', 'rival_draw', 'participate', 'obj_participate', 'race_place', 'obj_race_place']);
 
-/** Whether an event condition already scores a branch condition: the same condition, or the same with a higher final count. */
-function coversGate(condition: unknown[], gate: unknown[]): boolean {
-  if (JSON.stringify(condition) === JSON.stringify(gate)) return true;
+/** The count a branch condition needs when it is an event condition with the same or a higher final count, else null. */
+function gateCount(condition: unknown[], gate: unknown[]): number | null {
   const [need, have] = [condition.at(-1), gate.at(-1)];
-  return condition.length === gate.length && typeof need === 'number' && typeof have === 'number' && have > need
-    && JSON.stringify(condition.slice(0, -1)) === JSON.stringify(gate.slice(0, -1));
+  return condition.length === gate.length && typeof need === 'number' && typeof have === 'number' && have >= need
+    && JSON.stringify(condition.slice(0, -1)) === JSON.stringify(gate.slice(0, -1)) ? have : null;
+}
+const coversGate = (condition: unknown[], gate: unknown[]) => JSON.stringify(condition) === JSON.stringify(gate) || gateCount(condition, gate) !== null;
+
+/** An event's option rewards split at `nl` into branches; the branches that give a skill, with their skills and conditions. */
+function skillBranches(choice: { r?: PageReward[] }): { skills: number[]; gates: unknown[] }[] {
+  const branches: PageReward[][] = [[]];
+  for (const r of choice.r ?? []) if (r.t === 'nl') branches.push([]); else branches.at(-1)!.push(r);
+  return branches.map((branch) => ({
+    skills: branch.flatMap((r) => r.t === 'sk' ? [Number(r.d)] : r.t === 'sr' && Array.isArray(r.d) ? r.d.map((x: { d: unknown }) => Number(x.d)) : []),
+    gates: branch.filter((r) => r.t === 'sc' || r.t.startsWith('result_')).map((r) => r.t === 'sc' ? r.d : [r.t]),
+  })).filter((b) => b.skills.length);
+}
+
+/**
+ * When an event's skill branches need rising counts of one of its own conditions (Oath: 7 G1 wins, and 9 for a second
+ * skill), the range of counts each skill needs. A branch applies from its count up to the next branch's. Skills every
+ * count gives are left out; undefined when no branch raises a count. A count branch beside other branches, or a skill
+ * whose counts have a gap, stops the import.
+ */
+export function countBranchSkills(event: { n?: unknown; c?: { r?: PageReward[] }[] }, conditions: unknown[][]): CountBranches | undefined {
+  const fail = (why: string) => { throw new Error(`event ${String(event.n)}: ${why}; decide how to score it before importing`); };
+  let condition: number | undefined;
+  const ranges = new Map<number, { min: number; max?: number }>();
+  for (const choice of event.c ?? []) {
+    const branches = skillBranches(choice).map((b) => {
+      const counts = b.gates.flatMap((gate) => conditions.flatMap((c, i) => {
+        const n = Array.isArray(gate) ? gateCount(c, gate) : null;
+        return n === null ? [] : [{ i, n }];
+      }));
+      return { ...b, count: counts.length === 1 && b.gates.length === 1 ? counts[0]! : null };
+    });
+    if (!branches.some((b) => b.count && b.count.n > Number(conditions[b.count.i]!.at(-1)))) continue;
+    if (branches.some((b) => !b.count || b.count.i !== branches[0]!.count?.i)) fail('a count branch sits beside a branch with other conditions');
+    if (condition !== undefined && condition !== branches[0]!.count!.i) fail('options count different conditions');
+    condition = branches[0]!.count!.i;
+    const counts = [...new Set(branches.map((b) => b.count!.n))].sort((a, b) => a - b);
+    for (const id of new Set(branches.flatMap((b) => b.skills))) {
+      const given = counts.map((n) => branches.some((b) => b.count!.n === n && b.skills.includes(id)));
+      const first = given.indexOf(true), last = given.lastIndexOf(true);
+      if (given.slice(first, last + 1).includes(false)) fail(`skill ${id} is given for counts with a gap between them`);
+      const range = { min: counts[first]!, ...(last < counts.length - 1 ? { max: counts[last + 1]! - 1 } : {}) };
+      const seen = ranges.get(id);
+      if (seen && (seen.min !== range.min || seen.max !== range.max)) fail(`skill ${id} needs different counts in different options`);
+      ranges.set(id, range);
+    }
+  }
+  if (condition === undefined) return undefined;
+  const own = Number(conditions[condition]!.at(-1));
+  return { condition, skills: Object.fromEntries([...ranges].filter(([, r]) => r.min > own || r.max !== undefined)) };
 }
 
 /**
  * The conditions under which a page event gives its skills, beyond the event's own `conditions`. An option's rewards
  * split at `nl` into branches; markers in a branch say when it applies: `sc` carries a condition, `result_*` a race
  * result, and `pl` the finishing places. A first-place branch needs a win of the race the event follows, unless the
- * event's conditions are already scored as one. A branch condition the event already has adds nothing. One that raises
- * the count of an event condition (9 G1 wins where the event needs 7) is scored through that condition, so the
- * branch's outcome share stands in for the higher count. Skill branches that still need different things, a later
- * place, or a first place with no race named stop the import.
+ * event's conditions are already scored as one. A branch condition the event already has adds nothing, and one that
+ * raises the count of an event condition (9 G1 wins where the event needs 7) is scored per skill by countBranchSkills.
+ * Skill branches that still need different things, a later place, or a first place with no race named stop the import.
  */
 export function skillBranchConditions(event: { n?: unknown; c?: { r?: PageReward[] }[] }, conditions: unknown[][]): unknown[][] {
   const fail = (why: string) => { throw new Error(`event ${String(event.n)}: ${why}; decide how to score it before importing`); };

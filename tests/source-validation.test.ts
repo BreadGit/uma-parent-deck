@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { must } from './helpers.ts';
 import { readFileSync } from 'node:fs';
-import { decodeRewards, eventOnGlobal, goalRaceKeys, isOutcomeBreak, normalizeCondition, normalizeReward, skillBranchConditions, staticEventOnGlobal, validateGlobalPeriod, type ConditionRaces } from '../scripts/event-import.ts';
+import { countBranchSkills, decodeRewards, eventOnGlobal, g1Runnings, goalRaceKeys, isOutcomeBreak, normalizeCondition, normalizeReward, skillBranchConditions, staticEventOnGlobal, validateGlobalPeriod, type ConditionRaces } from '../scripts/event-import.ts';
 import { reconcileSources, validatePageRevisions, validateSourceTables, type NormalizedTables, type PageSources, type SourceTables } from '../scripts/source-validation.ts';
 import { pageRevision, pageInputs, PAGE_SOURCE_FILES, type PageRevision } from '../scripts/page-cache.ts';
 
@@ -77,7 +77,11 @@ test('page conditions resolve objective, placing and date forms against G1s and 
   const instances = new Map([[101901, { race_id: 1019, grade: 100, name_en: 'Japan Cup' }], [202601, { race_id: 2026, grade: 200, name_en: 'Mainichi Okan' }], [303401, { race_id: 3034, grade: 300, name_en: 'Hakodate Sprint S.' }],
     [100501, { race_id: 1005, grade: 100, name_en: 'Satsuki Sho' }], [102801, { race_id: 1028, grade: 100, name_en: 'Satsuki Sho' }], [102501, { race_id: 1025, grade: 100, name_en: 'Takarazuka Kinen' }]]);
   const calendar = new Map([['Japan Cup', 1019], ['Satsuki Sho', 1005], ['Tokyo Yushun (Japanese Derby)', 1010], ['Kikuka Sho', 1015], ['Takarazuka Kinen', 1012]]);
-  const races: ConditionRaces = { instances, raceIdByName: calendar, goalRaces: goalRaceKeys([{ slot: 66, races: [{ raceId: 2026 }] }, { slot: 35, races: [{ raceId: 3034 }] }, { slot: 59, races: [{ raceId: 1025 }] }]) };
+  const goals = [{ slot: 66, races: [{ raceId: 2026, grade: 200 }] }, { slot: 35, races: [{ raceId: 3034, grade: 300 }] }, { slot: 59, races: [{ raceId: 1025, grade: 100 }] }, { slot: 70, races: [{ raceId: 1019, grade: 100 }] }];
+  const runnings = g1Runnings([{ raceId: 1019, year: 3 }, { raceId: 1005, year: 2 }, { raceId: 1005, year: 3 }], goals);
+  assert.deepEqual(runnings, [{ raceId: 1019, year: 3 }, { raceId: 1005, year: 2 }, { raceId: 1005, year: 3 }, { raceId: 1025, year: 3 }],
+    'each calendar G1 running and each G1 goal, a goal on the calendar once');
+  const races: ConditionRaces = { instances, raceIdByName: calendar, goalRaces: goalRaceKeys(goals), g1Runnings: runnings };
   const win = (raceId: number, year?: number) => ({ type: 'win', races: [year ? { raceId, year } : { raceId }] });
   assert.deepEqual(normalizeCondition(['obj_win', '101901|3'], races), win(1019, 3));
   assert.deepEqual(normalizeCondition(['obj_race_place', '101901|3', [1, 3]], races), win(1019, 3), 'a placing range that includes first counts as a win');
@@ -98,6 +102,10 @@ test('page conditions resolve objective, placing and date forms against G1s and 
   assert.deepEqual(normalizeCondition(['win_n_of', 1, [101901, '202601|3']], races), { type: 'win_n_of', n: 1, races: [{ raceId: 1019 }, { raceId: 2026, year: 3 }] });
   assert.equal(normalizeCondition(['win_n_of', 0, [101901]], races).type, 'unknown', 'a win count that only picks a branch cannot be scored');
   assert.deepEqual(normalizeCondition(['beat_rival', '101901|3', 1014], races), { type: 'unknown', raw: ['beat_rival', '101901|3', 1014] });
+  assert.deepEqual(normalizeCondition(['gn_race_w', 100, 2], races), { type: 'win_n_of', n: 2, races: runnings }, 'a count of G1 wins counts every G1 running she can win');
+  assert.equal(normalizeCondition(['gn_race_w', 200, 2], races).type, 'unknown', 'only G1s are on the agenda');
+  assert.equal(normalizeCondition(['gn_race_w', 100, 5], races).type, 'unknown', 'more wins than G1 runnings');
+  assert.equal(normalizeCondition(['gn_race_w', 'g', 1], races).type, 'unknown');
 });
 
 test('event rewards split into outcomes at either break marker, and a skill branch adds its own conditions', () => {
@@ -122,7 +130,23 @@ test('event rewards split into outcomes at either break marker, and a skill bran
   assert.throws(() => skillBranchConditions(event([{ t: 'sc', d: ['gn_race_w', 100, 5] }, { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'sk', d: 2 }]), [['gn_race_w', 100, 7]]),
     /different conditions/, 'a lower count is not implied by the event\'s condition');
   assert.throws(() => skillBranchConditions(event([{ t: 'pl', d: [1] }, { t: 'rr' }, { t: 'nl' }, { t: 'pl', d: [2, 3] }, { t: 'sk', d: 1 }]), none), /\[2,3\] place branch/);
+  assert.equal(countBranchSkills(firstPlace, [['obj_race_place', '101901|3', [1, 3]]]), undefined, 'no branch raises a count');
+  assert.deepEqual(countBranchSkills(oath, [['gn_race_w', 100, 7]]), { condition: 0, skills: { 2: { min: 9 } } }, 'the skill in both branches needs only the event\'s count');
   assert.throws(() => skillBranchConditions(event([{ t: 'pl', d: [2] }, { t: 'sr', d: [{ d: 1 }] }]), none), /place branch/);
+});
+
+test('skills on count branches each need the counts from their first branch up to the branch after their last', () => {
+  const gate = (n: number) => ({ t: 'sc', d: ['gn_race_w', 100, n] });
+  const branches = (...list: [number, number[]][]) => list.flatMap(([n, skills], i) => [...(i ? [{ t: 'nl' }] : []), gate(n), ...skills.map((d) => ({ t: 'sk', d }))]);
+  const event = (...choices: { t: string; d?: unknown }[][]) => ({ n: 'Oath', c: choices.map((r) => ({ r })) });
+  const own = [['date'], ['gn_race_w', 100, 7]];
+  assert.deepEqual(countBranchSkills(event(branches([7, [1]], [9, [1, 2]], [12, [3]])), own),
+    { condition: 1, skills: { 1: { min: 7, max: 11 }, 2: { min: 9, max: 11 }, 3: { min: 12 } } });
+  assert.deepEqual(countBranchSkills(event(branches([7, [1]], [9, [1, 2]]), branches([9, [2]])), own), { condition: 1, skills: { 2: { min: 9 } } }, 'options that agree');
+  assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [2]], [12, [1]])), own), /gap/);
+  assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [2]]), branches([9, [1]])), own), /different counts in different options/);
+  assert.throws(() => countBranchSkills(event(branches([7, [1]], [9, [1, 2]]), branches([7, [1]], [9, [3]])), own), /different counts in different options/, 'a skill every count gives in one option and only some in another');
+  assert.throws(() => countBranchSkills(event([gate(9), { t: 'sk', d: 1 }, { t: 'nl' }, { t: 'result_good' }, { t: 'sk', d: 2 }]), own), /beside a branch/);
 });
 
 test('Global release boundary changes force review of the historical-period assumption', () => {

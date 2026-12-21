@@ -243,15 +243,19 @@ export function eventSources(card: Card, settings: Settings, data: Data): EventS
 
 /**
  * One source per skill per option. Outcomes are assumed equally likely, since the game does not publish their odds.
- * The stat rewards of the options not taken are not modelled.
+ * The stat rewards of the options not taken are not modelled. `skillShare` scales a skill's share of every outcome, for
+ * a skill the event gives only in some of the cases it fires in, with a note on when it is given.
  */
-function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, owner: string, keyPrefix: string, settings: Settings, data: Data, extra: Partial<EventSource> = {}): EventSource[] {
+function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, owner: string, keyPrefix: string, settings: Settings, data: Data, extra: Partial<EventSource> = {},
+  skillShare?: (skillId: number) => { share: number; note: string } | null): EventSource[] {
   const out: EventSource[] = [];
   const nChoices = ev.choices.length;
   const name = `${label} ${ev.index}${ev.name ? ` "${ev.name}"` : ''}`;
   const perChoice = ev.choices.map((choice) => {
     const nOut = choice.outcomes.length;
-    const roll = decodeEventRoll({ pFire, outcomes: choice.outcomes }, data, settings);
+    const decoded = decodeEventRoll({ pFire, outcomes: choice.outcomes }, data, settings);
+    const roll = skillShare ? { ...decoded, outcomes: decoded.outcomes.map((outcome) => outcome.map((draw) => draw.map((reward) =>
+      ({ ...reward, share: reward.share * (skillShare(reward.skillId)?.share ?? 1) })))) } : decoded;
     const perSkill = new Map<number, { p: number; rolled: boolean }>();
     for (const reward of roll.outcomes.flat(2)) {
       const cur = perSkill.get(reward.skillId);
@@ -265,7 +269,7 @@ function scanEvent(ev: CardEvent | TraineeEvent, pFire: number, label: string, o
   perChoice.forEach(({ nOut, perSkill, roll, flagged, levels }, ci) => {
     for (const [id, { p, rolled }] of perSkill) {
       const inAll = perChoice.every((c) => c.perSkill.has(id)), giving = roll.outcomes.filter((outcome) => outcome.some((draw) => draw.some((r) => r.skillId === id))).length;
-      const how = [giving < nOut ? `${['one', 'two', 'three'][giving - 1] ?? giving} of ${nOut} outcomes` : '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : '',
+      const how = [giving < nOut ? `${['one', 'two', 'three'][giving - 1] ?? giving} of ${nOut} outcomes` : '', skillShare?.(id)?.note ?? '', rolled ? 'gold rolled against the white form' : '', flagged.includes(id) ? 'source reward flag not evaluated' : '',
         extra.chain?.exits?.length ? 'an earlier stage can end the chain' : ''].filter(Boolean).join(', ');
       out.push({ kind: ev.kind, skillId: id, gold: false, circle: false, pObtain: pFire * p, hintLevels: levels(id), isChoice: nChoices > 1 && !inAll,
         event: { key: `${keyPrefix}:${ev.kind}:${ev.index}`, label: `${owner}'s ${name.charAt(0).toLowerCase()}${name.slice(1)}`, option: nChoices > 1 && !inAll ? `option ${ci + 1}` : '', optionIndex: ci },
@@ -335,6 +339,22 @@ export function conditionChance(c: EventCondition, wins: RaceWins, settings: Set
   }
 }
 const TRAINEE_EVENT_LABEL: Record<TraineeEvent['kind'], string> = { story: 'Story event', choice: 'Choice event', outing: 'Outing', secret: 'Secret event' };
+/**
+ * For a skill a secret event gives only for some counts of one of its conditions, the chance of those counts once the
+ * event fires: Oath needs 7 G1 wins and gives its second skill from 9, so that skill's share is P(9+) / P(7+).
+ */
+function countShare(ev: TraineeEvent, wins: RaceWins, settings: Settings): ((skillId: number) => { share: number; note: string } | null) | undefined {
+  const branches = ev.countBranches, counted = branches && ev.conditions?.[branches.condition];
+  if (!branches || counted?.type !== 'win_n_of') return undefined;
+  const atLeast = (n: number) => conditionChance({ ...counted, n }, wins, settings);
+  const fired = atLeast(counted.n);
+  return (skillId) => {
+    const range = branches.skills[skillId];
+    if (!range) return null;
+    const p = atLeast(range.min) - (range.max === undefined ? 0 : atLeast(range.max + 1));
+    return { share: fired > 0 ? p / fired : 0, note: `only with ${range.min}${range.max === undefined ? ' or more' : ` to ${range.max}`} wins` };
+  };
+}
 function traineeEventRate(ev: TraineeEvent, wins: RaceWins, settings: Settings): number {
   if (ev.kind === 'secret') return (ev.conditions ?? []).reduce((a, c) => a * conditionChance(c, wins, settings), 1);
   return ev.kind === 'outing' ? settings.charOutingRate : settings.charStoryEventRate;
@@ -356,7 +376,7 @@ function computeTraineeEventSources(trainee: Character, wins: RaceWins, settings
     for (const c of ev.choices) for (const o of c.outcomes) for (const id of outcomeSkillShares(o, data, settings).keys()) offered.add(id);
     const rate = traineeEventRate(ev, wins, settings);
     if (rate <= 0) continue;
-    out.push(...scanEvent(ev, rate, ev.afterRace ? 'Race event' : TRAINEE_EVENT_LABEL[ev.kind], trainee.name, 'trainee', settings, data));
+    out.push(...scanEvent(ev, rate, ev.afterRace ? 'Race event' : TRAINEE_EVENT_LABEL[ev.kind], trainee.name, 'trainee', settings, data, {}, countShare(ev, wins, settings)));
   }
   // Skills GameTora lists for her events that no decoded event gives: usually an alternate outfit's events, whose
   // page is not fetched, so a placeholder rate applies.

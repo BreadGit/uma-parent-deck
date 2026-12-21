@@ -12,10 +12,10 @@ import type { Expect } from './source-request.ts';
 import { fetchEventPages } from './fetch-event-names.ts';
 import { exists, readJson, readJsonOr, writeFileAtomic, writeJson } from './json-file.ts';
 import { normalizeSupportEffects, normalizeSupportMechanics, validateSupportCards } from './support-import.ts';
-import { CHAR_PAGE_GROUPS, G1_GRADE, decodeRewards, eventOnGlobal, goalRaceKeys, isOutcomeBreak, normalizeCondition, normalizeReward, skillBranchConditions, staticEventOnGlobal, validateGlobalPeriod, type ConditionRaces } from './event-import.ts';
+import { CHAR_PAGE_GROUPS, G1_GRADE, countBranchSkills, decodeRewards, eventOnGlobal, g1Runnings, goalRaceKeys, isOutcomeBreak, normalizeCondition, normalizeReward, skillBranchConditions, staticEventOnGlobal, validateGlobalPeriod, type ConditionRaces } from './event-import.ts';
 import { reconcileSources, validatePageRevisions, validateSourceTables, type PageSources, type Row } from './source-validation.ts';
 import { normalizeMissionCatalog } from './mission-import.ts';
-import { isNormalOrGold } from '../src/types.ts';
+import { isNormalOrGold, type CountBranches } from '../src/types.ts';
 import { SLOT_COUNT } from '../src/model/rules.ts';
 
 /** GameTora's static feed tables by key. Each has its own schema, so their rows stay untyped, as in source-validation.ts. */
@@ -221,7 +221,7 @@ const GROUP_KIND: Record<(typeof CHAR_PAGE_GROUPS)[number], CharEventKind> = { n
  * option count), so those come from `outfitPage`.
  */
 function normalizeCharEvents(pageEvents: Row | undefined, outfitPage: Row | undefined, races: ConditionRaces) {
-  const out: (ReturnType<typeof decodePageEvent> & { conditions?: Row[]; afterRace?: true })[] = [];
+  const out: (ReturnType<typeof decodePageEvent> & { conditions?: Row[]; countBranches?: CountBranches; afterRace?: true })[] = [];
   const counters = { story: 0, choice: 0, outing: 0, secret: 0 };
   const push = (raw: Row | null | undefined, groupKind: CharEventKind, afterRace: boolean) => {
     if (!raw || typeof raw !== 'object') return;
@@ -230,13 +230,18 @@ function normalizeCharEvents(pageEvents: Row | undefined, outfitPage: Row | unde
     // A history snapshot may omit the conditions, which then stay those of the current event.
     const own: unknown[][] = ev.conditions ?? raw.conditions ?? [];
     const listed = [...own, ...skillBranchConditions(ev, own)];
-    const conditions = listed.length ? listed : null;
+    const conditions = listed.length ? listed.map((c: unknown[]) => normalizeCondition(c, races)) : null;
+    const countBranches = countBranchSkills(ev, own);
+    if (countBranches && conditions?.[countBranches.condition]?.type !== 'win_n_of') {
+      throw new Error(`event ${String(ev.n)}: its skill branches need counts of a condition the model cannot count; decide how to score it before importing`);
+    }
     const kind = conditions ? 'secret' : groupKind;
     const event = decodePageEvent(ev, kind, ++counters[kind]);
     out.push({
       ...event,
       ...(afterRace ? { afterRace: true as const } : {}),
-      ...(conditions ? { conditions: conditions.map((c: unknown[]) => normalizeCondition(c, races)) } : {}),
+      ...(conditions ? { conditions } : {}),
+      ...(countBranches ? { countBranches } : {}),
     });
   };
   for (const group of CHAR_PAGE_GROUPS) for (const raw of pageEvents?.[group] ?? []) push(raw, GROUP_KIND[group], group === 'race');
@@ -244,7 +249,7 @@ function normalizeCharEvents(pageEvents: Row | undefined, outfitPage: Row | unde
   return out;
 }
 
-function normalizeCharacters(raw: RawTables, charEvents: PageSources['charEvents'], charEventsByCard: PageSources['charEventsByCard'], races: { name: string; raceId: number }[]) {
+function normalizeCharacters(raw: RawTables, charEvents: PageSources['charEvents'], charEventsByCard: PageSources['charEventsByCard'], races: { name: string; raceId: number; year: number }[]) {
   const instances = new Map(raw.races.map((r) => [r.id, r]));
   const raceIdByName = new Map(races.map((r) => [r.name, r.raceId]));
   const goalsByChar = new Map();
@@ -287,7 +292,8 @@ function normalizeCharacters(raw: RawTables, charEvents: PageSources['charEvents
       eventSkills: ids(c.skills_event),
       uniqueSkills: ids(c.skills_unique),
       // shared events from the character's page; the outfit's own events from its page (the base outfit's page is the character's)
-      events: normalizeCharEvents(charEvents[c.char_id], charEventsByCard[c.card_id] ?? charEvents[c.char_id], { instances, raceIdByName, goalRaces: goalRaceKeys(goalsByChar.get(c.char_id) ?? []) }),
+      events: normalizeCharEvents(charEvents[c.char_id], charEventsByCard[c.card_id] ?? charEvents[c.char_id],
+        { instances, raceIdByName, goalRaces: goalRaceKeys(goalsByChar.get(c.char_id) ?? []), g1Runnings: g1Runnings(races, goalsByChar.get(c.char_id) ?? []) }),
       goals: goalsByChar.get(c.char_id) ?? [],
     });
   }
