@@ -4,7 +4,7 @@
  "license": "CC BY-SA 4.0",
  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
  "value": "skill_data.grade_value from the game database, as umamusu.wiki publishes it",
- "fetchedAt": "2026-12-20T02:08:34.834Z",
+ "fetchedAt": "2026-12-22T02:05:25.468Z",
  "ratings": {
   "10071": {
    "base": 240,
@@ -357,6 +357,10 @@
   "100781": {
    "base": 340,
    "nameJp": "風光る"
+  },
+  "100831": {
+   "base": 340,
+   "nameJp": "Mission: Triumph"
   },
   "100851": {
    "base": 340,
@@ -2426,6 +2430,14 @@
    "base": 263,
    "nameJp": "快速"
   },
+  "202561": {
+   "base": 508,
+   "nameJp": "一発必中"
+  },
+  "202562": {
+   "base": 217,
+   "nameJp": "ロックオン"
+  },
   "202571": {
    "base": 508,
    "nameJp": "未来を拓く奇跡"
@@ -3533,6 +3545,14 @@
   "107801211": {
    "base": 633,
    "nameJp": "神渡し"
+  },
+  "108301111": {
+   "base": 633,
+   "nameJp": "質実剛健"
+  },
+  "108301211": {
+   "base": 633,
+   "nameJp": "革命をもたらす威容"
   },
   "108501111": {
    "base": 633,

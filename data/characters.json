@@ -180316,6 +180316,1757 @@
   ]
  },
  {
+  "cardId": 108301,
+  "charId": 1083,
+  "name": "Symboli Kris S",
+  "title": "[Onyx Soldier]",
+  "rarity": 3,
+  "releaseEn": "2026-12-20",
+  "aptitudes": {
+   "turf": "A",
+   "dirt": "G",
+   "sprint": "G",
+   "mile": "E",
+   "medium": "A",
+   "long": "A",
+   "front": "G",
+   "pace": "A",
+   "late": "A",
+   "end": "D"
+  },
+  "growth": [
+   0,
+   15,
+   15,
+   0,
+   0
+  ],
+  "baseStats": [
+   85,
+   95,
+   102,
+   84,
+   84
+  ],
+  "twoStarStats": null,
+  "threeStarStats": null,
+  "fourStarStats": [
+   94,
+   106,
+   114,
+   93,
+   93
+  ],
+  "fiveStarStats": [
+   104,
+   117,
+   125,
+   102,
+   102
+  ],
+  "innateSkills": [
+   200042,
+   202562,
+   202422
+  ],
+  "awakeningSkills": [
+   201692,
+   202421,
+   200592,
+   202561
+  ],
+  "eventSkills": [
+   201412,
+   201112,
+   201172,
+   200332,
+   200492,
+   200602
+  ],
+  "uniqueSkills": [
+   100831
+  ],
+  "events": [
+   {
+    "kind": "story",
+    "index": 1,
+    "name": "Premonitions",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 2,
+    "name": "Fatalism",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 3,
+    "name": "Absolute Determination",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 4,
+    "name": "Discord",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 5,
+    "name": "Trial",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 1,
+    "name": "Oath",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sc",
+         "d": [
+          "gn_race_w",
+          100,
+          7
+         ]
+        },
+        {
+         "t": "st",
+         "v": "+10"
+        },
+        {
+         "t": "po",
+         "v": "+10"
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 200332
+        },
+        {
+         "t": "nl"
+        },
+        {
+         "t": "sc",
+         "d": [
+          "gn_race_w",
+          100,
+          9
+         ]
+        },
+        {
+         "t": "st",
+         "v": "+15"
+        },
+        {
+         "t": "po",
+         "v": "+15"
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 200332
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 200492
+        }
+       ]
+      ]
+     }
+    ],
+    "conditions": [
+     {
+      "type": "win_n_of",
+      "n": 7,
+      "races": [
+       {
+        "raceId": 1022,
+        "year": 1
+       },
+       {
+        "raceId": 1021,
+        "year": 1
+       },
+       {
+        "raceId": 1024,
+        "year": 1
+       },
+       {
+        "raceId": 1108,
+        "year": 1
+       },
+       {
+        "raceId": 1004,
+        "year": 2
+       },
+       {
+        "raceId": 1005,
+        "year": 2
+       },
+       {
+        "raceId": 1007,
+        "year": 2
+       },
+       {
+        "raceId": 1009,
+        "year": 2
+       },
+       {
+        "raceId": 1010,
+        "year": 2
+       },
+       {
+        "raceId": 1011,
+        "year": 2
+       },
+       {
+        "raceId": 1012,
+        "year": 2
+       },
+       {
+        "raceId": 1102,
+        "year": 2
+       },
+       {
+        "raceId": 1013,
+        "year": 2
+       },
+       {
+        "raceId": 1110,
+        "year": 2
+       },
+       {
+        "raceId": 1015,
+        "year": 2
+       },
+       {
+        "raceId": 1014,
+        "year": 2
+       },
+       {
+        "raceId": 1016,
+        "year": 2
+       },
+       {
+        "raceId": 1105,
+        "year": 2
+       },
+       {
+        "raceId": 1103,
+        "year": 2
+       },
+       {
+        "raceId": 1104,
+        "year": 2
+       },
+       {
+        "raceId": 1017,
+        "year": 2
+       },
+       {
+        "raceId": 1019,
+        "year": 2
+       },
+       {
+        "raceId": 1018,
+        "year": 2
+       },
+       {
+        "raceId": 1020,
+        "year": 2
+       },
+       {
+        "raceId": 1023,
+        "year": 2
+       },
+       {
+        "raceId": 1106,
+        "year": 2
+       },
+       {
+        "raceId": 1107,
+        "year": 3
+       },
+       {
+        "raceId": 1001,
+        "year": 3
+       },
+       {
+        "raceId": 1003,
+        "year": 3
+       },
+       {
+        "raceId": 1002,
+        "year": 3
+       },
+       {
+        "raceId": 1006,
+        "year": 3
+       },
+       {
+        "raceId": 1109,
+        "year": 3
+       },
+       {
+        "raceId": 1008,
+        "year": 3
+       },
+       {
+        "raceId": 1011,
+        "year": 3
+       },
+       {
+        "raceId": 1012,
+        "year": 3
+       },
+       {
+        "raceId": 1101,
+        "year": 3
+       },
+       {
+        "raceId": 1013,
+        "year": 3
+       },
+       {
+        "raceId": 1110,
+        "year": 3
+       },
+       {
+        "raceId": 1016,
+        "year": 3
+       },
+       {
+        "raceId": 1105,
+        "year": 3
+       },
+       {
+        "raceId": 1103,
+        "year": 3
+       },
+       {
+        "raceId": 1104,
+        "year": 3
+       },
+       {
+        "raceId": 1017,
+        "year": 3
+       },
+       {
+        "raceId": 1019,
+        "year": 3
+       },
+       {
+        "raceId": 1018,
+        "year": 3
+       },
+       {
+        "raceId": 1020,
+        "year": 3
+       },
+       {
+        "raceId": 1023,
+        "year": 3
+       },
+       {
+        "raceId": 1106,
+        "year": 3
+       },
+       {
+        "raceId": 1029,
+        "year": 2
+       }
+      ]
+     }
+    ],
+    "countBranches": {
+     "condition": 0,
+     "skills": {
+      "200492": {
+       "min": 9
+      }
+     }
+    }
+   },
+   {
+    "kind": "story",
+    "index": 6,
+    "name": "Master Trainer",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+10"
+        },
+        {
+         "t": "se",
+         "d": 10,
+         "r": true
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 7,
+    "name": "End of the World",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "5s",
+         "v": "+5"
+        },
+        {
+         "t": "pt",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 8,
+    "name": "My Water...",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "mo",
+         "v": "-1"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 9,
+    "name": "Lost Property",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "mo",
+         "v": "-1"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 10,
+    "name": "Paying the Price",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "mo",
+         "v": "-1"
+        },
+        {
+         "t": "po",
+         "v": "-5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 11,
+    "name": "A Meditative Break",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "5s",
+         "v": "+5"
+        },
+        {
+         "t": "pt",
+         "v": "+30"
+        },
+        {
+         "t": "mo",
+         "v": "+2"
+        },
+        {
+         "t": "se",
+         "d": 7,
+         "r": true
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "story",
+    "index": 12,
+    "name": "The Mission Always Comes First",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+15"
+        },
+        {
+         "t": "mo",
+         "v": "-1"
+        },
+        {
+         "t": "gu",
+         "v": "-5"
+        }
+       ],
+       [
+        {
+         "t": "en",
+         "v": "+15"
+        },
+        {
+         "t": "gu",
+         "v": "-5"
+        },
+        {
+         "t": "se",
+         "d": 2
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 1,
+    "name": "Silent Guardian",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 2,
+    "name": "Starring Top Road, Directed By Kris S",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "-5"
+        },
+        {
+         "t": "gu",
+         "v": "+15"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+5"
+        },
+        {
+         "t": "in",
+         "v": "+5"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 3,
+    "name": "The Best Way to Return a Favor",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "mo",
+         "v": "+1"
+        },
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 201412
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 4,
+    "name": "Charge! Battle of the Bargain Hunters",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+10"
+        },
+        {
+         "t": "po",
+         "v": "+10"
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 201112
+        }
+       ],
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "st",
+         "v": "+10"
+        },
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+20"
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 201172
+        }
+       ],
+       [
+        {
+         "t": "en",
+         "v": "-10"
+        },
+        {
+         "t": "st",
+         "v": "+20"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 5,
+    "name": "Bentos on a Mission",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "en",
+         "v": "+10"
+        },
+        {
+         "t": "pt",
+         "v": "+5"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [],
+       [
+        {
+         "t": "en",
+         "v": "+30"
+        },
+        {
+         "t": "pt",
+         "v": "+10"
+        }
+       ],
+       [
+        {
+         "t": "en",
+         "v": "+30"
+        },
+        {
+         "t": "pt",
+         "v": "+10"
+        },
+        {
+         "t": "sp",
+         "v": "-5"
+        },
+        {
+         "t": "po",
+         "v": "+5"
+        },
+        {
+         "t": "se",
+         "d": 4
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 1,
+    "name": "Conversion Confusion",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 2,
+    "name": "Concept of Kawaii",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 3,
+    "name": "Backup Buddy",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 4,
+    "name": "Queen of the Animal Kingdom",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "outing",
+    "index": 5,
+    "name": "Coach-Like Qualities",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+10"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "in",
+         "v": "+10"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 2,
+    "name": "After the Debut: Beginnings",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          null
+         ],
+         "d": "goal_debut"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "obj_participate",
+       "debut"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 3,
+    "name": "Goal Achieved: Raison d'être",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "d": "goal_non_race"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "clear_objective",
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 4,
+    "name": "After the Aoba Sho: Waypoint",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          5
+         ],
+         "d": "goal_g23"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 2016
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 5,
+    "name": "After the Japanese Derby: Break Free",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 2016
+       }
+      ]
+     },
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1010
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 6,
+    "name": "After the Japanese Derby: Strength",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "do_not_win",
+       201601
+      ]
+     },
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1010
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 7,
+    "name": "After the Japanese Derby: Zeal",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          2,
+          5
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "obj_race_place",
+       101001,
+       [
+        2,
+        5
+       ]
+      ]
+     },
+     {
+      "type": "unknown",
+      "raw": [
+       "rival_wins",
+       101001,
+       1084
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 8,
+    "name": "After the Japanese Derby: Fork in the Road",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          2,
+          5
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "obj_race_place",
+       101001,
+       [
+        2,
+        5
+       ]
+      ]
+     },
+     {
+      "type": "unknown",
+      "raw": [
+       "rival_draw",
+       101001,
+       1084
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 9,
+    "name": "After the Tenno Sho (Autumn): Adventure",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        },
+        {
+         "t": "sk",
+         "v": "+1",
+         "d": 200602
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1029,
+        "year": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 10,
+    "name": "After the Arima Kinen: Excellence",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          3
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1023,
+        "year": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 11,
+    "name": "After the Takarazuka Kinen: Hesitation",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1,
+          3
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1012,
+        "year": 3
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 12,
+    "name": "After the Tenno Sho (Autumn): Fervor",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1016,
+        "year": 3
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 13,
+    "name": "After the Japan Cup: Certainty",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1019,
+        "year": 3
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 14,
+    "name": "After the Japan Cup: Disruption",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          2,
+          3
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "obj_race_place",
+       "101901|3",
+       [
+        2,
+        3
+       ]
+      ]
+     },
+     {
+      "type": "unknown",
+      "raw": [
+       "rival_wins",
+       "101901|3",
+       1107
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 15,
+    "name": "After the Japan Cup: Truth",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          2,
+          3
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "unknown",
+      "raw": [
+       "obj_race_place",
+       "101901|3",
+       [
+        2,
+        3
+       ]
+      ]
+     },
+     {
+      "type": "unknown",
+      "raw": [
+       "rival_draw",
+       "101901|3",
+       1107
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "secret",
+    "index": 16,
+    "name": "After the Arima Kinen: New Dawn",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "rr",
+         "v": [
+          1
+         ],
+         "d": "goal_g1"
+        }
+       ]
+      ]
+     }
+    ],
+    "afterRace": true,
+    "conditions": [
+     {
+      "type": "win",
+      "races": [
+       {
+        "raceId": 1023,
+        "year": 3
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 6,
+    "name": "The Color of Honor",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "sp",
+         "v": "+20"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 7,
+    "name": "Special Disciplinary Protection Ambassador",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "gu",
+         "v": "+20"
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+20"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "choice",
+    "index": 8,
+    "name": "Japanese Comedy",
+    "choices": [
+     {
+      "outcomes": [
+       [
+        {
+         "t": "po",
+         "v": "+10"
+        },
+        {
+         "t": "in",
+         "v": "+10"
+        },
+        {
+         "t": "se",
+         "d": 10,
+         "r": true
+        }
+       ]
+      ]
+     },
+     {
+      "outcomes": [
+       [
+        {
+         "t": "st",
+         "v": "+10"
+        },
+        {
+         "t": "in",
+         "v": "+10"
+        },
+        {
+         "t": "se",
+         "d": 10,
+         "r": true
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "goals": [
+   {
+    "slot": 11,
+    "required": 0,
+    "races": [
+     {
+      "raceId": 9250,
+      "name": "Junior Make Debut",
+      "distance": 2000,
+      "surface": "turf",
+      "grade": 900,
+      "fansNeeded": 0,
+      "fansGain": 700
+     }
+    ]
+   },
+   {
+    "slot": 31,
+    "required": 5,
+    "races": [
+     {
+      "raceId": 2016,
+      "name": "Aoba Sho",
+      "distance": 2400,
+      "surface": "turf",
+      "grade": 200,
+      "fansNeeded": 1800,
+      "fansGain": 5400
+     }
+    ]
+   },
+   {
+    "slot": 33,
+    "required": 5,
+    "races": [
+     {
+      "raceId": 1010,
+      "name": "Tokyo Yushun (Japanese Derby)",
+      "distance": 2400,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 6000,
+      "fansGain": 20000
+     }
+    ]
+   },
+   {
+    "slot": 43,
+    "required": 1,
+    "races": [
+     {
+      "raceId": 1029,
+      "name": "Tenno Sho (Autumn)",
+      "distance": 2000,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 20000,
+      "fansGain": 15000
+     }
+    ]
+   },
+   {
+    "slot": 47,
+    "required": 3,
+    "races": [
+     {
+      "raceId": 1023,
+      "name": "Arima Kinen",
+      "distance": 2500,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 25000,
+      "fansGain": 30000
+     }
+    ]
+   },
+   {
+    "slot": 59,
+    "required": 3,
+    "races": [
+     {
+      "raceId": 1012,
+      "name": "Takarazuka Kinen",
+      "distance": 2200,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 20000,
+      "fansGain": 15000
+     }
+    ]
+   },
+   {
+    "slot": 67,
+    "required": 1,
+    "races": [
+     {
+      "raceId": 1016,
+      "name": "Tenno Sho (Autumn)",
+      "distance": 2000,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 20000,
+      "fansGain": 15000
+     }
+    ]
+   },
+   {
+    "slot": 69,
+    "required": 3,
+    "races": [
+     {
+      "raceId": 1019,
+      "name": "Japan Cup",
+      "distance": 2400,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 25000,
+      "fansGain": 30000
+     }
+    ]
+   },
+   {
+    "slot": 71,
+    "required": 1,
+    "races": [
+     {
+      "raceId": 1023,
+      "name": "Arima Kinen",
+      "distance": 2500,
+      "surface": "turf",
+      "grade": 100,
+      "fansNeeded": 25000,
+      "fansGain": 30000
+     }
+    ]
+   }
+  ]
+ },
+ {
   "cardId": 108501,
   "charId": 1085,
   "name": "Daiichi Ruby",

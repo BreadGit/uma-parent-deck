@@ -1,7 +1,7 @@
 {
  "source": "https://umamusu.wiki/Game:List_of_Skills",
  "license": "CC BY-SA 4.0",
- "fetchedAt": "2026-12-20T02:08:34.834Z",
+ "fetchedAt": "2026-12-22T02:05:25.468Z",
  "ratings": {
   "10071": {
    "base": 240,
@@ -7552,6 +7552,18 @@
    "nameJp": "神渡し",
    "evolvesFrom": 202411,
    "fetchedAt": "2026-12-06T23:26:08.173Z"
+  },
+  "108301111": {
+   "base": 633,
+   "nameJp": "質実剛健",
+   "evolvesFrom": 202421,
+   "fetchedAt": "2026-12-22T02:05:33.592Z"
+  },
+  "108301211": {
+   "base": 633,
+   "nameJp": "革命をもたらす威容",
+   "evolvesFrom": 202561,
+   "fetchedAt": "2026-12-22T02:05:41.742Z"
   },
   "108501111": {
    "base": 633,

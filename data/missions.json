@@ -1,6 +1,230 @@
 {
- "fetchedAt": "2026-12-20T02:08:25.106Z",
+ "fetchedAt": "2026-12-22T02:05:13.073Z",
  "events": [
+  {
+   "id": 307,
+   "name": "Spring G1 Celebration Missions, Part 1: Satsuki Sho",
+   "start": 1799766000000,
+   "end": 1800370799000,
+   "missions": [
+    {
+     "id": "1001581",
+     "text": "Satsuki Sho: Complete a Career playthrough having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1799766000000,
+     "end": 1800370799000
+    },
+    {
+     "id": "1001582",
+     "text": "Satsuki Sho: Complete 2 Career playthroughs having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1799766000000,
+     "end": 1800370799000
+    },
+    {
+     "id": "1001583",
+     "text": "Satsuki Sho: Win the Yayoi Sho in a Career playthrough",
+     "raceInstanceIds": [
+      200601
+     ],
+     "start": 1799766000000,
+     "end": 1800370799000
+    },
+    {
+     "id": "1001584",
+     "text": "Satsuki Sho: Place top 3 in the Spring Stakes in Career",
+     "raceInstanceIds": [
+      201001
+     ],
+     "start": 1799766000000,
+     "end": 1800370799000
+    },
+    {
+     "id": "1001585",
+     "text": "Satsuki Sho: Win the Satsuki Sho in a Career playthrough",
+     "raceInstanceIds": [
+      100501
+     ],
+     "start": 1799766000000,
+     "end": 1800370799000
+    },
+    {
+     "id": "1001586",
+     "text": "Satsuki Sho: Complete all special missions",
+     "raceInstanceIds": [],
+     "start": 1799766000000,
+     "end": 1800370799000
+    }
+   ]
+  },
+  {
+   "id": 306,
+   "name": "Spring G1 Celebration Missions, Part 1: Oka Sho",
+   "start": 1799161200000,
+   "end": 1799765999000,
+   "missions": [
+    {
+     "id": "1001571",
+     "text": "Oka Sho: Complete a Career playthrough having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1799161200000,
+     "end": 1799765999000
+    },
+    {
+     "id": "1001572",
+     "text": "Oka Sho: Complete 2 Career playthroughs having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1799161200000,
+     "end": 1799765999000
+    },
+    {
+     "id": "1001573",
+     "text": "Oka Sho: Win the Tulip Sho in a Career playthrough",
+     "raceInstanceIds": [
+      301801
+     ],
+     "start": 1799161200000,
+     "end": 1799765999000
+    },
+    {
+     "id": "1001574",
+     "text": "Oka Sho: Win the Fillies' Revue in a Career playthrough",
+     "raceInstanceIds": [
+      200801
+     ],
+     "start": 1799161200000,
+     "end": 1799765999000
+    },
+    {
+     "id": "1001575",
+     "text": "Oka Sho: Win the Oka Sho in a Career playthrough",
+     "raceInstanceIds": [
+      100401
+     ],
+     "start": 1799161200000,
+     "end": 1799765999000
+    },
+    {
+     "id": "1001576",
+     "text": "Oka Sho: Complete all special missions",
+     "raceInstanceIds": [],
+     "start": 1799161200000,
+     "end": 1799765999000
+    }
+   ]
+  },
+  {
+   "id": 305,
+   "name": "Spring G1 Celebration Missions, Part 1: Osaka Hai",
+   "start": 1798556400000,
+   "end": 1799161199000,
+   "missions": [
+    {
+     "id": "1001561",
+     "text": "Osaka Hai: Complete a Career playthrough having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1798556400000,
+     "end": 1799161199000
+    },
+    {
+     "id": "1001562",
+     "text": "Osaka Hai: Complete 2 Career playthroughs having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1798556400000,
+     "end": 1799161199000
+    },
+    {
+     "id": "1001563",
+     "text": "Osaka Hai: Win the Nakayama Kinen in a Career playthrough",
+     "raceInstanceIds": [
+      200501
+     ],
+     "start": 1798556400000,
+     "end": 1799161199000
+    },
+    {
+     "id": "1001564",
+     "text": "Osaka Hai: Win the Kinko Sho in a Career playthrough",
+     "raceInstanceIds": [
+      200701
+     ],
+     "start": 1798556400000,
+     "end": 1799161199000
+    },
+    {
+     "id": "1001565",
+     "text": "Osaka Hai: Win the Osaka Hai in a Career playthrough",
+     "raceInstanceIds": [
+      100301
+     ],
+     "start": 1798556400000,
+     "end": 1799161199000
+    },
+    {
+     "id": "1001566",
+     "text": "Osaka Hai: Complete all special missions",
+     "raceInstanceIds": [],
+     "start": 1798556400000,
+     "end": 1799161199000
+    }
+   ]
+  },
+  {
+   "id": 304,
+   "name": "Spring G1 Celebration Missions, Part 1: Takamatsunomiya Kinen",
+   "start": 1797976800000,
+   "end": 1798556399000,
+   "missions": [
+    {
+     "id": "1001551",
+     "text": "Takamatsunomiya Kinen: Complete a Career playthrough having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1797976800000,
+     "end": 1798556399000
+    },
+    {
+     "id": "1001552",
+     "text": "Takamatsunomiya Kinen: Complete 2 Career playthroughs having cleared all Career goals",
+     "raceInstanceIds": [],
+     "start": 1797976800000,
+     "end": 1798556399000
+    },
+    {
+     "id": "1001553",
+     "text": "Takamatsunomiya Kinen: Win the Hankyu Hai in a Career playthrough",
+     "raceInstanceIds": [
+      301701
+     ],
+     "start": 1797976800000,
+     "end": 1798556399000
+    },
+    {
+     "id": "1001554",
+     "text": "Takamatsunomiya Kinen: Win the Ocean Stakes in Career",
+     "raceInstanceIds": [
+      301901
+     ],
+     "start": 1797976800000,
+     "end": 1798556399000
+    },
+    {
+     "id": "1001555",
+     "text": "Takamatsunomiya Kinen: Win the Takamatsunomiya Kinen in a Career playthrough",
+     "raceInstanceIds": [
+      100201
+     ],
+     "start": 1797976800000,
+     "end": 1798556399000
+    },
+    {
+     "id": "1001556",
+     "text": "Takamatsunomiya Kinen: Complete all special missions",
+     "raceInstanceIds": [],
+     "start": 1797976800000,
+     "end": 1798556399000
+    }
+   ]
+  },
   {
    "id": 278,
    "name": "G1 Celebration Missions: February Stakes",

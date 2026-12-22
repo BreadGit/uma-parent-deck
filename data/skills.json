@@ -2308,10 +2308,12 @@
    "slo",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108301
+  ],
   "eventChars": [],
   "desc": "Increase velocity when positioned midpack on a straight around halfway through the race or later. If it's downhill, increase velocity continuously."
  },
@@ -6843,7 +6845,9 @@
    10005,
    10067
   ],
-  "innateChars": [],
+  "innateChars": [
+   108301
+  ],
   "eventChars": [
    100101,
    100102,
@@ -9309,6 +9313,7 @@
    103601,
    100103,
    106802,
+   108301,
    103201
   ],
   "desc": "Slightly increase velocity on a corner with skilled turning."
@@ -10470,6 +10475,7 @@
    100802,
    100902,
    101602,
+   108301,
    100801,
    100901,
    103501
@@ -11324,6 +11330,7 @@
    102101,
    103702,
    103502,
+   108301,
    101101,
    103501
   ],
@@ -11424,6 +11431,7 @@
    104901,
    100802,
    102702,
+   108301,
    100801,
    102401,
    102701,
@@ -14623,7 +14631,8 @@
    105002,
    102901,
    104201,
-   105802
+   105802,
+   108301
   ],
   "desc": "Slightly increase velocity on a corner. (Medium)"
  },
@@ -15082,7 +15091,8 @@
    102501,
    106701,
    103502,
-   106702
+   106702,
+   108301
   ],
   "desc": "Slightly increase velocity on a straight. (Long)"
  },
@@ -16925,6 +16935,7 @@
   "eventChars": [
    101102,
    104002,
+   108301,
    101101
   ],
   "desc": "Slightly increase velocity on an uphill. (Late Surger)"
@@ -18731,7 +18742,8 @@
   ],
   "innateChars": [
    104002,
-   106701
+   106701,
+   108301
   ],
   "eventChars": [
    101102,
@@ -21292,7 +21304,8 @@
    30118
   ],
   "innateChars": [
-   106702
+   106702,
+   108301
   ],
   "eventChars": [],
   "desc": "Moderately expend endurance to increase acceleration when positioned midpack or further back in the last spurt. (Late, Long)"
@@ -21326,7 +21339,8 @@
    10089
   ],
   "innateChars": [
-   106702
+   106702,
+   108301
   ],
   "eventChars": [],
   "desc": "Moderately expend endurance to slightly increase acceleration when positioned midpack or further back in the last spurt. (Late, Long)"
@@ -21991,10 +22005,12 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108301
+  ],
   "eventChars": [],
   "desc": "Increase velocity when positioned toward the back upon approaching late-race. (Long)"
  },
@@ -22013,10 +22029,12 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108301
+  ],
   "eventChars": [],
   "desc": "Slightly increase velocity when positioned toward the back upon approaching late-race. (Long)"
  },
@@ -43755,10 +43773,12 @@
    "lng",
    "btw"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108301
+  ],
   "eventChars": [],
   "desc": "Moderately expend endurance to increase acceleration when in midpack or further back in the last spurt. If at Nakayama Racecourse, slightly recover endurance instead of expending it. (Late, Long)"
  },
@@ -43776,10 +43796,12 @@
    "l_1",
    "lng"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   108301
+  ],
   "eventChars": [],
   "desc": "Increase velocity and slightly recover endurance when positioned toward the back upon approaching late-race. (Medium/Long)"
  },
