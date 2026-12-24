@@ -5,7 +5,7 @@ import type { WhiteTarget } from '../model/goal-input.ts';
 import type { WishlistEntry, WishlistEvent } from '../model/deck.ts';
 import { defaultOption } from '../model/sparks.ts';
 import { PRIORITIZED_SKILLS_MAX } from '../model/rules.ts';
-import { chanceRange } from './chance-text.ts';
+import { chanceRange } from '../model/chance-text.ts';
 import { TITLE } from './copy.ts';
 import type { ChangeList } from './dialog.ts';
 import { eventName, placeText, sourceChance } from './source-text.ts';

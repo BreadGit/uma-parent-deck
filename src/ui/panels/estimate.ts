@@ -29,7 +29,7 @@ function goalLimits(c: RunPlan): string[] {
   }
   if (limits.length) return limits;
   if (r.upperProbability === 0) return ['The model found no outcome with every required spark together, even though each has an individual chance. Shared event choices can prevent joint success; large sampled groups can also miss rare outcomes.'];
-  if (r.pink.lowerProbability !== r.pink.upperProbability) return ['Pink eligibility is uncertain, so the complete goal is shown as an estimate with a range. A zero low end does not mean the goal is impossible. Review the pink aptitude explanation below.'];
+  if (r.pink.lowerProbability !== r.pink.upperProbability) return ['Pink eligibility is uncertain, so the complete goal is a best estimate. A low end of 0% does not mean the goal is impossible. Review the pink aptitude explanation below.'];
   const candidates = [
     { name: `Blue at ${g.blueStars}★ or better`, p: r.blue, detail: g.blueStars === 3 ? ` A 3★ blue spark needs at least ${BLUE_GENERATION_BANDS[1].min} in the selected stat, with better odds at ${BLUE_GENERATION_BANDS[2].min}.` : ' Both the chosen stat and its stars must match your goal.' },
     { name: g.pink.length === 1 ? `${pinkName} at ${g.pink[0]!.stars}★ or better` : pinkName, p: r.pink.probability, detail: g.pink[0]?.aptitude === 'any' ? ' Any accepts every eligible aptitude; the star requirement still applies.' : ' The aptitude must finish at A/S, then be selected from the eligible aptitudes and roll enough stars.' },
@@ -102,11 +102,11 @@ function attempts(chance: ChanceBounds) {
   return html`<div class="goal-attempts">${[0.5, 0.75, 0.95].map((confidence) => html`<div><b>${confidence * 100}% chance${confidence === 0.5 ? tip('Attempts count final spark rolls, including rerolls. The estimate treats them as independent with the same odds.') : nothing}</b><span data-goal-attempts=${confidence}>${text(confidence)}</span></div>`)}</div>`;
 }
 
-const RANGE_TIP = ' The range in parentheses covers how many grades pink sparks might add during the run, which is not published. It does not cover model error or luck.';
+const RANGE_TIP = ' A range in parentheses covers how many grades pink sparks might add during the run, which is not published. It does not cover model error or luck.';
 
 export function renderGoalResult(c: RunPlan) {
   const chance = chanceOf(c), shown = chance && chanceParts(chance);
-  return panel({ title: 'Parent goal estimate', kind: 'result', tip: `The chance that one run's final spark roll gives every required spark, and how many runs that takes at three confidence levels. ${TITLE.details} below explains what limits it.${shown?.range ? RANGE_TIP : ''}` }, html`<div data-goal-result>
+  return panel({ title: 'Parent goal estimate', kind: 'result', tip: `The chance that one run's final spark roll gives every required spark, and how many runs that takes at three confidence levels. ${TITLE.details} below explains what limits it.${chance && chance.lowerProbability !== chance.upperProbability ? RANGE_TIP : ''}` }, html`<div data-goal-result>
     ${chance && shown ? html`<div class="goal-total" data-goal-probability><div>${withRange(shown.estimate, shown.range)}</div><span class="small muted">Chance per final spark roll that the parent gets every required spark</span></div>
       ${attempts(chance)}` : html`<p class="muted" data-goal-probability>Complete the goal inputs for a combined estimate.</p>`}
   </div>`);

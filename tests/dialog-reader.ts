@@ -3,7 +3,7 @@
 // src/model/edit-effects.ts works the effects out: every claim must hold on the page after, and every difference the
 // page shows must be claimed, by the label for a silent apply or by the dialog.
 import assert from 'node:assert/strict';
-import { probability } from '../src/ui/chance-text.ts';
+import { probability } from '../src/model/chance-text.ts';
 
 /** What the page shows that an action can change. `sources` maps a skill's name to the chance of each place it is credited from. */
 export interface PageView {

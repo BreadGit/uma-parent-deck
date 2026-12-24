@@ -515,7 +515,17 @@ suite('goals browser regressions', { concurrency: Number(process.env.BROWSER_TES
     await openDetails(page);
     assert.match(await page.locator('[data-goal-limits]').innerText(), /Pink eligibility is uncertain/);
     assert.match(await page.locator('[data-goal-attempts="0.5"]').innerText(), /^\d+ \(\d+ – \d+\) attempts$/);
+    const helpTip = page.locator('section.panel:has([data-goal-result]) .panel-head .tip');
+    assert.match(await helpTip.getAttribute('data-tip'), /range in parentheses/);
+    await page.click('[data-action="toggle-pink-sparks"]');
+    await page.selectOption('[data-goal-stars="pink"]', '3');
+    await page.selectOption('[data-goal-stars="blue"]', '1');
+    for (const slot of [2, 3]) await page.selectOption(`[data-pink-lineage="${slot}"]`, '');
+    await page.waitForFunction(() => !document.querySelector('[data-goal-probability]').innerText.includes('('));
+    assert.match(await page.locator('[data-goal-attempts="0.95"]').innerText(), /\(\d+ – \d+\)/);
+    assert.match(await helpTip.getAttribute('data-tip'), /range in parentheses/, 'attempts can still show a range the headline rounds away');
     await page.click('[data-action="reset-pink-sparks"]');
+    assert.doesNotMatch(await helpTip.getAttribute('data-tip'), /range in parentheses/);
     await page.selectOption('[data-apt="dirt"]', 'C');
     await page.selectOption('[data-apt="sprint"]', 'D');
     await target(page, 'Groundwork');

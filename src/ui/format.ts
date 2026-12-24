@@ -3,8 +3,8 @@ import { isGold, STATS, type Card, type Character, type Skill, type Stat } from 
 import { APTITUDE_LABELS, type PinkGoal } from '../model/goal-input.ts';
 import { data } from './context.ts';
 import { tip } from './tooltip.ts';
-import { probability } from './chance-text.ts';
-export { chanceParts, chanceRange, probability } from './chance-text.ts';
+import { probability } from '../model/chance-text.ts';
+export { chanceParts, chanceRange, probability } from '../model/chance-text.ts';
 
 /** Race win chances come in 5% steps, so they show whole percentages. */
 export const pct = (x: number) => `${(x * 100).toFixed(0)}%`;

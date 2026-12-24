@@ -1,6 +1,7 @@
 import { STATS, isNormalOrGold, perStat, type Card, type Character, type Data, type Inventory, type PerStat, type StatValues } from '../types.ts';
 import { skillRatingShareForRun, type InventoryOverrides, type Settings } from '../settings.ts';
 import { goalFamily, goalWithTargets, type ParentGoal, type PinkSpark, type ResolvedGoal, type WhiteTarget } from './goal-input.ts';
+import { chanceRange } from './chance-text.ts';
 import { startingAptitudes } from './pink-inherit.ts';
 import { evaluateParentGoal, FINAL_GOAL_SAMPLES, goalRankBands, pinkGoalsEstimate, type GoalEstimate, type GoalStats } from './goal.ts';
 import { builderChoice, deckOptions, deckStatPower, describeDeck, evaluate as evaluateSources, linkedNote, rankCards, withNote, type DeckOption, traineeCoverage, wishlistCandidates, type CardScore, type Ctx, type DeckResult, type Existing, type WishlistEntry, type WishlistEvent } from './deck.ts';
@@ -782,16 +783,11 @@ export function predictRunDeck(deck: { card: Card; lb: number }[], input: RunInp
 }
 
 const CHANCE_TIE_TEXT = `chances within ${GOAL_CHANCE_TIE * 100} points and ${GOAL_CHANCE_TIE_SHARE * 100}% of each other count as equal`;
-const percent = (p: number, extra: number) => p === 0 ? '0%' : p < 0.00001 ? '<0.001%' : `${(p * 100).toFixed((p < 0.001 ? 3 : p < 0.01 ? 2 : 1) + extra)}%`;
-const chanceText = (s: GoalScore, extra: number) => {
-  const [low, estimate, high] = [s.lowerProbability, s.probability, s.upperProbability].map((p) => percent(p, extra));
-  return low === high ? estimate! : `${estimate!.startsWith('<') ? '' : '~'}${estimate} (${low} – ${high})`;
-};
 /** Two goal scores' chances, as the page shows them, with as many more digits as it takes to tell them apart. */
 export function goalChances(a: GoalScore, b: GoalScore): [string, string] {
   let digits = 0;
-  while (digits < 3 && chanceText(a, digits) === chanceText(b, digits)) digits++;
-  return [chanceText(a, digits), chanceText(b, digits)];
+  while (digits < 3 && chanceRange(a, digits) === chanceRange(b, digits)) digits++;
+  return [chanceRange(a, digits), chanceRange(b, digits)];
 }
 function goalReason(withIt: GoalScore, without: GoalScore, chosen: boolean, byStats: boolean, settings: Settings): string {
   if (withIt.count !== without.count) {

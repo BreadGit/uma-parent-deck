@@ -13,7 +13,7 @@ import type { WishlistEntry } from '../src/model/deck.ts';
 import type { Inventory } from '../src/types.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
 import type { ChanceBounds } from '../src/model/goal.ts';
-import { chanceRange, probability } from '../src/ui/chance-text.ts';
+import { chanceRange, probability } from '../src/model/chance-text.ts';
 import { placeText } from '../src/model/source-names.ts';
 import { sourceChance } from '../src/ui/source-text.ts';
 import { actionLabel, addTip, adviceText, comesWithText, confirmText, effectLines, EMPTY_LIST, entryName, heldChipTip, keptOffTip, lostWarning, panelNames, REASONS, swapTip, type TextContext } from '../src/ui/priority-text.ts';

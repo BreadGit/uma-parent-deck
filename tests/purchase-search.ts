@@ -10,7 +10,7 @@ import { GRANDMASTERS, OUR_GRAND_CONCERT } from '../src/model/rules.ts';
 import { creditedSources, creditedTargets } from '../src/model/skill-purchases.ts';
 import { lineageCount } from '../src/model/sparks.ts';
 import { isLegalRunSelection, planRun, type DeckSelection, type RunPlan, type SearchFinalist } from '../src/model/run.ts';
-import { chanceRange } from '../src/ui/chance-text.ts';
+import { chanceRange } from '../src/model/chance-text.ts';
 import { searchCases } from './search-fixtures.ts';
 import { purchaseGoal, type PurchaseGoal } from './purchase-goal.ts';
 import type { fitPurchaseResidual } from './purchase-fit.ts';
