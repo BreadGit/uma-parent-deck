@@ -27,7 +27,7 @@ const integer = (v: unknown): v is number => nonnegative(v) && Number.isInteger(
 const ids = (v: unknown): v is number[] => Array.isArray(v) && v.every(isGameId);
 const score = (v: unknown): v is GoalScore => isPlainObject(v)
   && integer(v.count) && integer(v.total) && v.count <= v.total
-  && ['comparison', 'probability', 'upperProbability', 'preferred'].every((key) => nonnegative(v[key]))
+  && ['comparison', 'lowerProbability', 'probability', 'upperProbability', 'preferred'].every((key) => nonnegative(v[key]))
   && ids(v.whiteIds) && ['blue', 'pink', 'approximate', 'subsetApproximate'].every((key) => typeof v[key] === 'boolean');
 
 /** A cache is disposable. Malformed entries never enter the run-state migration path. */

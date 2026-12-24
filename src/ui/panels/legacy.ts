@@ -22,7 +22,7 @@ const GRADES_AND_PINK_SPARKS = [
   'The agenda uses the starting surface and distance grades. These grades already include starting increases from parent sparks.',
   "Raising a grade above the trainee's base estimates the minimum pink stars behind it. Grades outside the starting-inheritance range are planning overrides and keep the pink lineage unchanged.",
   'Dimmed grade choices need slots used by other pink sparks. Selecting one reassigns the weakest other sparks and adjusts the affected aptitudes, never below their base.',
-  'Parent goals use the pink sparks to estimate mid-run increases. Unknown below-B eligibility produces a probability range. S is reached only during a career.',
+  'Parent goals use the pink sparks to estimate mid-run increases. An aptitude that starts below B gives an estimate with a range, because how many grades a spark adds during the run is not published. S is reached only during a career.',
 ];
 
 const BLUE_PER_PARENT = 'Blue per parent';

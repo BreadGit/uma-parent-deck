@@ -18,6 +18,7 @@ For current behavior, inspect the [model](../src/model/) and [UI](../src/ui/).
   can outweigh one higher-weight spark.
 - **Complete-goal chance**: the estimated probability that every required condition holds on the same
   parent. It is not the sum of target chances. Shared event rewards and the final rank affect it.
+  When a pink aptitude starts below B it is an estimate with a [low and high end](umamusume/refs/aptitude-inheritance.md#activation-versus-final-grade).
 - **Attempt**: one final spark roll, including the initial result or a reroll. The displayed counts
   assume independent attempts with the same odds, even though a reroll keeps the trained parent.
 - **Inferred pink spark**: an estimated pink spark chosen to explain a starting aptitude increase.

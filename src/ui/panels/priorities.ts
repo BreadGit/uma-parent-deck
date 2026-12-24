@@ -86,7 +86,7 @@ const NOTICES = {
   gone: 'This change no longer applies to the run and deck the page shows now. Nothing was changed.',
   changed: 'The page changed while this was open, so applying it would no longer change what it listed. Nothing was changed.',
 };
-const SHOWN: Shown = { chance: (c) => chanceRange(c.low, c.high), source: sourceChance };
+const SHOWN: Shown = { chance: chanceRange, source: sourceChance };
 /**
  * What an action whose label read `shown` does to the latest save and the page it shows now: the action as it now
  * applies, the targets and extras it saves, and the dialog to show first, or null to apply at once. It asks when the

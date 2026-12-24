@@ -5,14 +5,15 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, type Settings } from '../src/settings.ts';
 import { DEFAULT_GOAL, emptyPinkLineage } from '../src/model/goal-input.ts';
 import { actionId, applyEdit, deckFixed, editedInput, heldItems, deckSearchChange, panelActions, planRun, type ExtraStatus, type PanelAction, type PriorityList, type RunInput, type RunPlan } from '../src/model/run.ts';
-import { actionOutcome, editEffects, type ChanceRange, type DeckCard, type Effect, type Shown } from '../src/model/edit-effects.ts';
+import { actionOutcome, editEffects, chanceOf, type DeckCard, type Effect, type Shown } from '../src/model/edit-effects.ts';
 import { creditedSources, creditedTargets } from '../src/model/skill-purchases.ts';
 import { isEventSource, resolveTarget, type SkillSource } from '../src/model/sparks.ts';
 import { checkSeen, type PageView } from './dialog-reader.ts';
 import type { WishlistEntry } from '../src/model/deck.ts';
 import type { Inventory } from '../src/types.ts';
 import { GRANDMASTERS } from '../src/model/rules.ts';
-import { chanceRange } from '../src/ui/chance-text.ts';
+import type { ChanceBounds } from '../src/model/goal.ts';
+import { chanceRange, probability } from '../src/ui/chance-text.ts';
 import { placeText } from '../src/model/source-names.ts';
 import { sourceChance } from '../src/ui/source-text.ts';
 import { actionLabel, addTip, adviceText, comesWithText, confirmText, effectLines, EMPTY_LIST, entryName, heldChipTip, keptOffTip, lostWarning, panelNames, REASONS, swapTip, type TextContext } from '../src/ui/priority-text.ts';
@@ -48,7 +49,7 @@ const lostOf = (list: PriorityList, name: string) => must(list.unlisted.find((u)
 const actionFor = (list: PriorityList, kind: PanelAction['kind'], name: string) => must(panelActions(list).find((a) => a.kind === kind && (list.entries.get(a.key)?.skillId === id(name) || a.kind === 'goal' && a.edit.id === id(name))), `${kind} for ${name}`);
 const name = (skillId: number) => data.skillById.get(skillId)!.name;
 /** The parent goal chance as the page's headline writes it. */
-const shown = (c: ChanceRange) => chanceRange(c.low, c.high);
+const shown = chanceRange;
 /** Chances as the page writes them: the headline's and Target coverage's. */
 const SHOWN: Shown = { chance: shown, source: sourceChance };
 
@@ -82,10 +83,10 @@ function viewOf(plan: RunPlan, run: RunInput, families: ReturnType<typeof credit
     bySkill.set(place, (bySkill.get(place) ?? 0) + src.pObtain);
     sources.set(name(src.skillId), bySkill);
   }
-  const g = plan.goalEstimate;
+  const chance = chanceOf(plan);
   return { list: plan.priorities.listed.map(entryName), extras: run.addedExtras.map(name), orderKept: !!plan.priorities.goalOrderKept,
     targets: run.targets.map((x) => ({ name: t.names.family(x.id), role: x.role, stars: x.stars, priority: x.priority })),
-    deck: plan.deckResult.deck.map(cardText), chance: g.probability === null ? null : chanceRange(g.probability, g.upperProbability ?? g.probability), sources };
+    deck: plan.deckResult.deck.map(cardText), chance: chance && chanceRange(chance), sources };
 }
 /** The skills an action is for: the extra it adds, removes or swaps in and the one it swaps out, or every skill of the target family it edits. */
 function ownSkills(plan: RunPlan, action: PanelAction) {
@@ -233,20 +234,21 @@ test('the dialog names the parent goal chance an edit changes', () => {
   const s = setup(SWEEP, [['Maverick ○', 'required']]), withGoal = { ...s, input: { ...s.input, goal: blue } };
   const lucky = click(withGoal, 'goal', 'Lucky Seven');
   const chance = must(lucky.effects.find((e) => e.kind === 'goal-chance'), 'a goal-chance effect');
-  assert.ok(chance.after.low < chance.before.low, 'a required target with no source lowers the chance');
+  assert.ok(chance.after.probability < chance.before.probability, 'a required target with no source lowers the chance');
   assert.ok(lucky.dialog);
   assert.match(lucky.lines.join('\n'), /^The parent goal chance drops from [\d.]+% to [\d.]+%\.$/m);
   assert.ok(lucky.lines.includes('Adds Lucky Seven to Parent goal as a required target at 2★+, at the end of Parent goal\'s required targets.'), 'a new required target joins the end of the required group');
   const state = { saved: withGoal.input, list: lucky.plan.priorities, sources: new Map(), deck: [] };
-  const range = editEffects({ ...state, chance: { low: 0, high: 0.051 } }, { ...state, chance: { low: 0, high: 0.063 } }, lucky.action, SHOWN);
-  assert.deepEqual(range, [{ kind: 'goal-chance', before: { low: 0, high: 0.051 }, after: { low: 0, high: 0.063 } }], 'a range that moves only at its top end is a change');
-  assert.deepEqual(effectLines(textOf(withGoal, lucky.plan.priorities), range), ['The parent goal chance rises from between 0% and 5.1% to between 0% and 6.3%.']);
+  const narrow = { lowerProbability: 0, probability: 0.025, upperProbability: 0.051 }, wide = { ...narrow, upperProbability: 0.063 };
+  const range = editEffects({ ...state, chance: narrow }, { ...state, chance: wide }, lucky.action, SHOWN);
+  assert.deepEqual(range, [{ kind: 'goal-chance', before: narrow, after: wide }], 'a range that moves only at its top end is a change');
+  assert.deepEqual(effectLines(textOf(withGoal, lucky.plan.priorities), range), ['The parent goal chance rises from ~2.5% (0% – 5.1%) to ~2.5% (0% – 6.3%).']);
 });
 
 test('a goal chance change asks only when the headline the page shows changes', () => {
   const fixedSpread = { ...gm, skillScoreSd: 240 };
   const s = setup(SWEEP, [['Maverick ○', 'required']], [], fixedSpread), blue = { ...s, input: { ...s.input, goal: { ...structuredClone(DEFAULT_GOAL), blueStats: ['speed' as const], blueStars: 3 } } };
-  const plan = planOf(blue), exactly = (c: ChanceRange) => `${c.low} ${c.high}`;
+  const plan = planOf(blue), exactly = (c: ChanceBounds) => `${c.lowerProbability} ${c.upperProbability}`;
   const adds = panelActions(plan.priorities).filter((a) => a.kind === 'add').map((a) => ({ exact: actionOutcome(plan, blue.input, a, onDeck(plan, fixedSpread), { ...SHOWN, chance: exactly }), page: actionOutcome(plan, blue.input, a, onDeck(plan, fixedSpread), SHOWN) }));
   assert.ok(adds.some(({ exact }) => exact.effects.some((e) => e.kind === 'goal-chance')), 'listing an extra moves the chance through the rank estimate');
   for (const { page } of adds) for (const e of page.effects) if (e.kind === 'goal-chance') assert.notEqual(shown(e.before), shown(e.after));
@@ -418,7 +420,7 @@ test('the deck change names the limit break and the borrowed card, not only whic
 test('the dialog quotes the parent goal chance exactly as the headline shows it', () => {
   const { s, plan } = pinnedMixed(30137), { dialog } = checkAction(s, plan, actionFor(plan.priorities, 'goal', 'Lucky Seven'), MIXED, true);
   const edited = planRun({ ...s.input, ...editedInput(s.input, actionFor(plan.priorities, 'goal', 'Lucky Seven').edit) }, gm, MIXED, data, { previous: selectionOf(plan), search: false });
-  const headline = (p: RunPlan) => chanceRange(p.goalEstimate.probability!, p.goalEstimate.upperProbability ?? p.goalEstimate.probability!);
+  const headline = (p: RunPlan) => chanceRange(must(chanceOf(p), 'a complete goal'));
   assert.ok(must(dialog).items.includes(`The parent goal chance drops from ${headline(plan)} to ${headline(edited)}.`), must(dialog).items.join('\n'));
   assert.match(headline(edited), /^0\.00\d%$/, 'below 0.1% the headline shows three decimals, and so does the dialog');
 });
@@ -474,7 +476,7 @@ test('a source chance reads in the dialog as Target coverage writes it, so outco
   const s = setup(SWEEP, [['Levelheaded', 'preferred'], ['Lucky Seven', 'preferred'], ['Maverick ○', 'preferred', 3]]), plan = planOf(s);
   const move = click(s, 'goal', 'Maverick ○'), maverick = must(move.after.targets.find((x) => x.familyIds.has(id('Maverick ○'))));
   const covered = must(move.after.deckResult.coverage.get(maverick.id)?.find((src) => isEventSource(src) && src.event.optionIndex === 1), 'the chain event 1 option 2 source in Target coverage');
-  assert.ok(move.lines.includes(`Maverick ○: gets Sweep Tosho's chain event 1 "Some Very Green Friends", option 2 (${chanceRange(covered.pObtain, covered.pObtain)} chance).`), move.lines.join('\n'));
+  assert.ok(move.lines.includes(`Maverick ○: gets Sweep Tosho's chain event 1 "Some Very Green Friends", option 2 (${probability(covered.pObtain)} chance).`), move.lines.join('\n'));
   const source = (p: number): SkillSource => ({ ...covered, pObtain: p });
   const base = { saved: s.input, list: plan.priorities, deck: [], chance: null }, t = textOf(s, plan.priorities);
   const text = (p: number) => effectLines(t, editEffects({ ...base, sources: new Map() }, { ...base, sources: new Map([[maverick.id, [source(p)]]]) }, move.action, SHOWN));

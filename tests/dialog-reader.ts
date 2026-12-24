@@ -89,8 +89,8 @@ function readSourceLine(line: string) {
   return { skill: m[1]!, claims };
 }
 const cardsIn = (text: string) => items(text, String.raw` \(((?:owned|borrowed) at LB\d)\)`).map((m) => `${m[1]} (${m[2]})`);
-/** The goal chance as the headline writes it, from the dialog's `x` or `between x and y`. */
-const headline = (text: string) => { const m = text.match(new RegExp(`^between (${CHANCE}) and (${CHANCE})$`)); return m ? `${m[1]} to ${m[2]}` : text; };
+/** The goal chance as the headline writes it: `x`, or `~x (low – high)` while it is uncertain. */
+const GOAL_CHANCE = String.raw`~?${CHANCE}(?: \(${CHANCE} – ${CHANCE}\))?`;
 
 /**
  * Checks what the user saw for an action against the page before and after Apply. `where` describes the setup for
@@ -178,9 +178,9 @@ export function checkSeen(seen: Seen, shownBefore: PageView, shownAfter: PageVie
       else if ((m = line.match(new RegExp(`^Moves (.+?) to (.+) in ${GOAL}\\.$`)))) { const t = targets.find((x) => x.name === m![1]); if (knowsTargets) assert.ok(t, say(`${m[1]} is a target`)); if (t) targets = placeAt(targets, t, m[2]!, say); }
       else if ((m = line.match(/^Sets (.+)'s priority to (\d+) instead of (\d+)\.$/))) targets = targets.map((t) => { if (t.name !== m![1]) return t; if (knowsTargets) assert.equal(t.priority, Number(m![3]), say(`${t.name} was at priority ${m![3]}`)); return { ...t, priority: Number(m![2]) }; });
       else if ((m = line.match(/^The deck (gains|loses|then uses|then has) (.+)\.$/))) deck = readDeck(deck, m[1]!, m[2]!, say);
-      else if ((m = line.match(new RegExp(`^The parent goal chance (drops|rises|changes) from (between ${CHANCE} and ${CHANCE}|${CHANCE}) to (between ${CHANCE} and ${CHANCE}|${CHANCE})\\.$`)))) {
-        assert.equal(headline(m[2]!), before.chance, say('the chance it starts from is the one the page showed'));
-        chance = headline(m[3]!);
+      else if ((m = line.match(new RegExp(`^The parent goal chance (drops|rises|changes) from (${GOAL_CHANCE}) to (${GOAL_CHANCE})\\.$`)))) {
+        assert.equal(m[2]!, before.chance, say('the chance it starts from is the one the page showed'));
+        chance = m[3]!;
       } else if (/^More than \d+ required targets then compete for events, so the tool keeps them in Parent goal's order\.$/.test(line)) { assert.ok(!before.orderKept, say('the order was not kept before')); orderKept = true; }
       else {
         const { skill, claims } = readSourceLine(line);

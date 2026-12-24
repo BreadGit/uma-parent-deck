@@ -1,9 +1,9 @@
-import { STATS, STAT_INDEXES, APTITUDE_KEYS, perStat, type AptKey, type StatValues } from '../types.ts';
+import { STATS, STAT_INDEXES, APTITUDE_KEYS, APT_GRADES, perStat, type AptKey, type Grade, type StatValues } from '../types.ts';
 import type { Ctx, DeckResult } from './deck.ts';
 import { DEFAULT_SETTINGS, whiteGenerationBands, type Settings } from '../settings.ts';
 import { affinityMultiplier } from './inherit.ts';
 import { APTITUDE_LABELS, type ParentGoal, type PinkGoal, type ResolvedGoal, type PinkSpark } from './goal-input.ts';
-import { BLUE_GENERATION_BANDS, PINK_GENERATION_RATES, INSPIRATION_EVENTS, LINEAGE_SLOTS } from './rules.ts';
+import { BLUE_GENERATION_BANDS, PINK_ACTIVATION_POINTS, PINK_GENERATION_RATES, PINK_SPARK_START_STARS, INSPIRATION_EVENTS, LINEAGE_SLOTS } from './rules.ts';
 import type { Aptitudes } from './races.ts';
 import { hasWhiteSpark, lineageCount, resolveTarget, type Target } from './sparks.ts';
 import { jointSkillForms, projectForms, whiteGenerationMoments, type FormDistribution } from './goal-skills.ts';
@@ -18,48 +18,87 @@ export function attemptsFor(p: number, confidence: number): number {
   return Math.ceil(Math.log1p(-confidence) / Math.log1p(-p));
 }
 
-export interface PinkEstimate { probability: number; upperProbability: number; warnings: string[]; eligibility: { aptitude: AptKey; probability: number | null }[]; alternatives?: (PinkGoal & { probability: number; upperProbability: number })[] }
+/** A chance with the range unpublished game odds leave it in. All three are equal when nothing is uncertain. */
+export interface ChanceBounds { lowerProbability: number; probability: number; upperProbability: number }
+export interface PinkEstimate extends ChanceBounds { warnings: string[]; eligibility: ({ aptitude: AptKey } & ChanceBounds)[]; alternatives?: (PinkGoal & ChanceBounds)[] }
 export function pinkEstimate(apt: Aptitudes, target: PinkGoal['aptitude'], stars: number, lineage: (PinkSpark | null)[], affinity: number, rates = DEFAULT_SETTINGS.pinkInspirationRates): PinkEstimate {
   return pinkGoalsEstimate(apt, [{ aptitude: target, stars }], lineage, affinity, rates);
 }
 
-/** Enumerate shared eligibility scenarios so alternatives with different thresholds have consistent bounds. */
-export function pinkGoalsEstimate(apt: Aptitudes, goals: PinkGoal[], lineage: (PinkSpark | null)[], affinity: number, rates = DEFAULT_SETTINGS.pinkInspirationRates): PinkEstimate {
-  const eligibility = APTITUDE_KEYS.map((key) => {
-    if (apt[key] === 'A' || apt[key] === 'S') return { aptitude: key, probability: 1 };
-    const matching = lineage.filter((p): p is PinkSpark => p?.aptitude === key);
-    if (!matching.length) return { aptitude: key, probability: 0 };
-    if (apt[key] !== 'B') return { aptitude: key, probability: null };
-    const miss = matching.reduce((p, spark) => p * (1 - Math.min(1, rates[spark.stars - 1]! * affinityMultiplier({ affinity }))) ** INSPIRATION_EVENTS, 1);
-    return { aptitude: key, probability: 1 - miss };
-  });
-  const unknown = eligibility.filter((e) => e.probability === null);
-  const warnings = unknown.map((e) => `${APTITUDE_LABELS[e.aptitude]} starts below B with matching pink sparks. The range allows it to finish either below A or at A/S.`);
-  const alternatives = goals.map((g) => ({ ...g, probability: Infinity, upperProbability: 0 }));
-  let probability = Infinity, upperProbability = 0;
-  for (let scenario = 0; scenario < 2 ** unknown.length; scenario++) {
-    const chances = eligibility.map((e) => e.probability ?? Number(!!(scenario & (1 << unknown.indexOf(e)))));
-    const contributions = goals.map(() => 0);
-    const visit = (i: number, mass: number, selected: number[]) => {
-      if (mass === 0) return;
-      if (i < chances.length) {
-        visit(i + 1, mass * (1 - chances[i]!), selected);
-        visit(i + 1, mass * chances[i]!, [...selected, i]);
-        return;
-      }
-      if (!selected.length) return;
-      goals.forEach((g, j) => {
-        const share = g.aptitude === 'any' ? 1 : Number(selected.some((k) => eligibility[k]!.aptitude === g.aptitude)) / selected.length;
-        contributions[j]! += mass * share * atLeastStarsChance(PINK_GENERATION_RATES, g.stars);
-      });
-    };
-    visit(0, 1, []);
-    const total = contributions.reduce((sum, p) => sum + p, 0);
-    probability = Math.min(probability, total);
-    upperProbability = Math.max(upperProbability, total);
-    alternatives.forEach((g, i) => { g.probability = Math.min(g.probability, contributions[i]!); g.upperProbability = Math.max(g.upperProbability, contributions[i]!); });
+const certain = (p: number): ChanceBounds => ({ lowerProbability: p, probability: p, upperProbability: p });
+
+/** Chance of `steps` or more grade increases over the inspiration events from sparks that each activate at one of `procs` per event and add one of `points`, equally likely. */
+function gradeRiseChance(procs: number[], steps: number, points: readonly number[]): number {
+  let totals = [1];
+  for (const p of procs) {
+    const next = Array<number>(totals.length + Math.max(...points)).fill(0);
+    totals.forEach((mass, total) => {
+      next[total]! += mass * (1 - p);
+      for (const n of points) next[total + n]! += mass * p / points.length;
+    });
+    totals = next;
   }
-  return { probability, upperProbability, warnings: probability === upperProbability ? [] : warnings, eligibility, alternatives };
+  const rises = PINK_SPARK_START_STARS.map(() => 0);
+  totals.forEach((mass, total) => { rises[PINK_SPARK_START_STARS.filter((minimum) => total >= minimum).length - 1]! += mass; });
+  let reached = Array.from({ length: steps + 1 }, (_, left) => Number(left === 0));
+  for (let event = 0; event < INSPIRATION_EVENTS; event++) {
+    const before = reached;
+    reached = before.map((_, left) => rises.reduce((sum, mass, rise) => sum + mass * before[Math.max(0, left - rise)]!, 0));
+  }
+  return reached[steps]!;
+}
+
+/** Chance that an aptitude finishes at A or S. Below B it depends on the unpublished points per activation: the bounds take every activation at the fewest and at the most points. */
+function eligibilityChance(grade: Grade, sparks: PinkSpark[], affinity: number, rates: readonly number[]): ChanceBounds {
+  const steps = APT_GRADES.indexOf('A') - APT_GRADES.indexOf(grade);
+  if (steps <= 0) return certain(1);
+  if (!sparks.length) return certain(0);
+  const procs = sparks.map((spark) => Math.min(1, rates[spark.stars - 1]! * affinityMultiplier({ affinity })));
+  const chance = (points: readonly number[]) => gradeRiseChance(procs, steps, points);
+  if (steps === 1) return certain(chance(PINK_ACTIVATION_POINTS.slice(0, 1)));
+  return { lowerProbability: chance(PINK_ACTIVATION_POINTS.slice(0, 1)), probability: chance(PINK_ACTIVATION_POINTS), upperProbability: chance(PINK_ACTIVATION_POINTS.slice(-1)) };
+}
+
+/** Each goal's chance of being the pink spark at its stars, given each aptitude's chance of being eligible. */
+function pinkShares(goals: PinkGoal[], eligible: { aptitude: AptKey; chance: number }[]): number[] {
+  const shares = goals.map(() => 0);
+  const visit = (i: number, mass: number, selected: AptKey[]) => {
+    if (mass === 0) return;
+    const next = eligible[i];
+    if (next) {
+      visit(i + 1, mass * (1 - next.chance), selected);
+      visit(i + 1, mass * next.chance, [...selected, next.aptitude]);
+      return;
+    }
+    if (!selected.length) return;
+    goals.forEach((g, j) => {
+      const share = g.aptitude === 'any' ? 1 : Number(selected.includes(g.aptitude)) / selected.length;
+      shares[j]! += mass * share * atLeastStarsChance(PINK_GENERATION_RATES, g.stars);
+    });
+  };
+  visit(0, 1, []);
+  return shares;
+}
+
+/** The estimate, and its range over every combination of low and high eligibility, shared by all goals: a rival aptitude's rise lowers a goal's chance. */
+export function pinkGoalsEstimate(apt: Aptitudes, goals: PinkGoal[], lineage: (PinkSpark | null)[], affinity: number, rates = DEFAULT_SETTINGS.pinkInspirationRates): PinkEstimate {
+  const eligibility = APTITUDE_KEYS.map((aptitude) => ({ aptitude, ...eligibilityChance(apt[aptitude], lineage.filter((p): p is PinkSpark => p?.aptitude === aptitude), affinity, rates) }));
+  const uncertain = eligibility.filter((e) => e.lowerProbability !== e.upperProbability);
+  const sum = (shares: number[]) => shares.reduce((total, p) => total + p, 0);
+  const estimate = pinkShares(goals, eligibility.map((e) => ({ aptitude: e.aptitude, chance: e.probability })));
+  const total = certain(sum(estimate)), alternatives = goals.map((g, i) => ({ ...g, ...certain(estimate[i]!) }));
+  // Roundoff between scenarios is not a range.
+  const widen = (c: ChanceBounds, p: number) => {
+    if (Math.abs(p - c.probability) <= c.probability * 1e-12) return;
+    c.lowerProbability = Math.min(c.lowerProbability, p); c.upperProbability = Math.max(c.upperProbability, p);
+  };
+  if (uncertain.length) for (let scenario = 0; scenario < 2 ** uncertain.length; scenario++) {
+    const shares = pinkShares(goals, eligibility.map((e) => ({ aptitude: e.aptitude, chance: scenario & (1 << uncertain.indexOf(e)) ? e.upperProbability : e.lowerProbability })));
+    widen(total, sum(shares));
+    alternatives.forEach((g, i) => widen(g, shares[i]!));
+  }
+  const warnings = uncertain.map((e) => `${APTITUDE_LABELS[e.aptitude]} starts below B with matching pink sparks. How many grades a spark adds during the run is not published, so its chance of finishing at A/S is an estimate with a range.`);
+  return { ...total, warnings: total.lowerProbability === total.upperProbability ? [] : warnings, eligibility, alternatives };
 }
 
 /** Rank samples for a full-fidelity goal estimate: the deck shown and the search's finalists. */
@@ -176,6 +215,8 @@ export function goalRankBands(input: GoalStats, goal: ParentGoal, ssThreshold: n
 
 export interface GoalWhiteEstimate { target: Target; available: number; probability: number }
 export interface GoalEstimate {
+  /** The three chances are null while the goal inputs are incomplete. */
+  lowerProbability: number | null;
   probability: number | null;
   upperProbability: number | null;
   issues: string[];
@@ -208,9 +249,9 @@ export function evaluateParentGoal(goal: ResolvedGoal, pinkLineage: (PinkSpark |
   if (skills.approximate) notes.push('A large group of linked skill sources uses a fixed sample approximation. Very rare joint outcomes may be missed.');
   if (deck.conflicts.length) notes.push('Some goal skills compete for event choices. This estimate follows the current prioritized-skill order.');
   if (moments.approximateRank > 0.001) notes.push(`${(100 * moments.approximateRank).toFixed(1)}% of predicted ranks use Crazyfellow's additional below-B or UE star-rate estimates.`);
+  const complete = (pinkChance: number) => issues.length ? null : skills.all * moments.blueAllWhiteStars * pinkChance;
   return {
-    probability: issues.length ? null : skills.all * moments.blueAllWhiteStars * pink.probability,
-    upperProbability: issues.length ? null : skills.all * moments.blueAllWhiteStars * pink.upperProbability,
+    lowerProbability: complete(pink.lowerProbability), probability: complete(pink.probability), upperProbability: complete(pink.upperProbability),
     issues, notes, blue: moments.blue, pink, allAvailable: skills.allAvailable, pSS: moments.pSS,
     required: required.map((target, i) => ({ target, available: skills.available[i]!, probability: skills.each[i]! * moments.whiteStars[goal.required.findIndex((r) => r.id === target.id)]! })),
     preferred: preferred.map((target) => {

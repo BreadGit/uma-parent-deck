@@ -78,6 +78,22 @@ is not generally the chance of reaching A. For example, the guide describes C to
 large activation, or C to B at the first event followed by B to A at the second. Computing an
 exact probability for these paths needs the missing point distribution.
 
+The guide has the points of one event add up and raise the grade by the starting-increase
+thresholds: 1, 4, 7 and 10 points for one to four grades. Its examples are C to A in one event
+from at least 4 points, C to S from at least 7, and two low rolls in the same event reaching
+only B. The author calls this a theory inferred from play, not measured data.
+
+The planner's estimate rests on these modeling assumptions, not observations:
+
+- Every activation adds 1 to 5 points with equal chance, for every star count. The guide's bias
+  toward larger values at higher stars would raise the estimate.
+- Points add up within an event, and the grades gained add up across the two events.
+- The low end of the range takes 1 point for every activation and the high end 5, so it holds for
+  any distribution over 1 to 5. It is not a confidence interval.
+
+At assumed individual affinity 150, C with three matching 3-star sparks reaches A in an estimated
+31.4% of runs, with a range from 10.9% to 55.1%.
+
 ## Final pink-spark selection
 
 A B-to-A increase adds another eligible pink type, so even an increase in a competing aptitude

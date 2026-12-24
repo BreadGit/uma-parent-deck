@@ -116,7 +116,7 @@ const fixedGoal = (budget: number, chance = 1): PurchaseGoal => {
   return { budget, available: chance, targets: [family(1, 100), family(2, 100)],
     coverage: new Map([1, 2].map((id) => [id, [event(id, rewards, 1, chance)]])), apt: null, copies: [0, 0],
     goal: { ...DEFAULT_GOAL, blueStars: 1, required: [1, 2].map((id) => ({ id, stars: 1 })), preferred: [] },
-    pink: { probability: 1, upperProbability: 1, warnings: [], eligibility: [] },
+    pink: { lowerProbability: 1, probability: 1, upperProbability: 1, warnings: [], eligibility: [] },
     settings: DEFAULT_SETTINGS, stats: { rawMean: [900, 800, 950, 540, 870], sd: [0, 0, 0, 0, 0], skillPoints: 1000, skillSd: 0 }, ssMin: 17500 };
 };
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-10, `${a} vs ${b}`);
@@ -139,9 +139,9 @@ test('rare shared rewards count once, with Preferred sparks conditional on succe
   const x = fixedGoal(180, .00001);
   x.goal.required.pop();
   x.goal.preferred = [{ id: 2, priority: 1 }];
-  x.pink.probability = 0;
+  x.pink.lowerProbability = 0;
   const result = purchaseGoal(x, 128);
-  assert.equal(result.probability, 0);
+  assert.equal(result.lowerProbability, 0);
   close(result.upperProbability!, .00001 * DEFAULT_SETTINGS.whiteSparkRate);
   close(result.score!.preferred, DEFAULT_SETTINGS.whiteSparkRate / 2);
   close(result.score!.comparison, result.upperProbability!);

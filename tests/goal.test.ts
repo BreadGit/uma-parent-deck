@@ -5,7 +5,7 @@ import { loadData } from '../src/data.ts';
 import { DEFAULT_SETTINGS, whiteGenerationBands } from '../src/settings.ts';
 import { DEFAULT_RUN, migrate, defaultState, STATE_VERSION } from '../src/state.ts';
 import { DEFAULT_GOAL, emptyPinkLineage, sanitizePinkLineage, sanitizeGoal, goalFamily, goalWithTargets, type ResolvedGoal } from '../src/model/goal-input.ts';
-import { goalRankBands, attemptsFor, pinkEstimate, pinkGoalsEstimate, atLeastStarsChance, statGoalMoments, evaluateParentGoal, type GoalStats } from '../src/model/goal.ts';
+import { goalRankBands, attemptsFor, pinkEstimate, pinkGoalsEstimate, atLeastStarsChance, statGoalMoments, evaluateParentGoal, type ChanceBounds, type GoalStats } from '../src/model/goal.ts';
 import { jointSkillForms, whiteGenerationMoments } from '../src/model/goal-skills.ts';
 import { decodeEventRoll, hasWhiteSpark, isDebuff, lineageSources, resolveTarget, pruneConflicts, type EventSource, type SkillSource } from '../src/model/sparks.ts';
 import { BLUE_GENERATION_BANDS, PINK_GENERATION_RATES } from '../src/model/rules.ts';
@@ -163,14 +163,49 @@ test('empty pink slots count as zero sparks and partial lineage gives an estimat
   assert.equal(evaluateTraineeGoal(goal, partial, grades, ctx, stats, ['Incomplete deck']).probability, null);
 });
 
-test('unsupported jumps bound target eligibility and competitor dilution', () => {
-  const result = pinkEstimate(apt(), 'end', 2, [{ aptitude: 'end', stars: 3 }, ...lineage().slice(1)], 150);
-  assert.equal(result.probability, 0);
-  close(result.upperProbability, .4);
-  assert.match(result.warnings.join(' '), /below B/);
-  const turf = pinkEstimate(apt(), 'turf', 2, [{ aptitude: 'end', stars: 3 }, ...lineage().slice(1)], 150);
-  close(turf.probability, .4);
-  close(turf.upperProbability, .8);
+const bounds = (c: ChanceBounds) => [c.lowerProbability, c.probability, c.upperProbability];
+const closeAll = (actual: number[], expected: number[]) => { assert.equal(actual.length, expected.length); actual.forEach((p, i) => close(p, expected[i]!)); };
+
+test('an aptitude below B gives an estimate within the range its hidden activation points allow', () => {
+  // One 3★ spark at 150 affinity activates at 12.5% per event. C needs two grades: one grade in each event at the
+  // fewest points, or one activation at the most. With 1 to 5 points equally likely, 4 or 5 give two grades at once.
+  const one = [{ aptitude: 'end' as const, stars: 3 }, ...lineage().slice(1)], p = .125, single = p * .6;
+  const reach = [p ** 2, 1 - (1 - p) ** 2 - 2 * (1 - p) * single, 1 - (1 - p) ** 2];
+  const c = { ...apt(), end: 'C' as const };
+  const end = pinkEstimate(c, 'end', 2, one, 150);
+  closeAll(bounds(end), reach.map((q) => q * .4));
+  assert.match(end.warnings.join(' '), /End Closer starts below B/);
+  closeAll(bounds(end.eligibility.find((e) => e.aptitude === 'end')!), reach);
+  // The same uncertainty lowers a rival aptitude's chance.
+  closeAll(bounds(pinkEstimate(c, 'turf', 2, one, 150)), reach.map((q) => .8 - q * .4).reverse());
+  const any = pinkEstimate(c, 'any', 2, one, 150);
+  closeAll(bounds(any), [.8, .8, .8]);
+  assert.equal(any.lowerProbability, any.upperProbability, 'an uncertain aptitude that cannot change the goal gives no range');
+  assert.deepEqual(any.warnings, []);
+});
+
+test('points from one event add up before they raise a grade', () => {
+  // Two certain activations per event at zero affinity: 2 points an event at the fewest, 10 at the most.
+  const two = [{ aptitude: 'end' as const, stars: 3 }, { aptitude: 'end' as const, stars: 3 }], always = [1, 1, 1];
+  const reach = (grade: Grade) => bounds(pinkEstimate({ ...apt(), end: grade }, 'end', 1, two, 0, always).eligibility.find((e) => e.aptitude === 'end')!);
+  assert.equal(reach('C')[0], 1, 'one grade per event');
+  assert.equal(reach('D')[0], 0);
+  assert.equal(reach('G')[2], 1, 'four grades, then the last two');
+});
+
+test('eligibility falls with the starting grade and an unreachable grade has no range', () => {
+  const one = [{ aptitude: 'end' as const, stars: 3 }, ...lineage().slice(1)];
+  const chances = (['B', 'C', 'D', 'E', 'F', 'G'] as const).map((grade) => pinkEstimate({ ...apt(), end: grade }, 'end', 2, one, 150));
+  chances.forEach((c, i) => {
+    assert.ok(c.lowerProbability <= c.probability && c.probability <= c.upperProbability, `${bounds(c)}`);
+    if (i) bounds(c).forEach((p, k) => assert.ok(p <= bounds(chances[i - 1]!)[k]!, `${p} at step ${i}`));
+  });
+  // One activation raises two grades at most, so a lone spark covers four over two events.
+  assert.ok(chances[3]!.upperProbability > 0);
+  for (const c of chances.slice(4)) { assert.deepEqual(bounds(c), [0, 0, 0]); assert.deepEqual(c.warnings, []); }
+});
+
+test('a certain aptitude shares the pink roll with every other aptitude at A', () => {
   const allA = Object.fromEntries(APTITUDE_KEYS.map((k) => [k, 'A'])) as Record<AptKey, Grade>;
   close(pinkEstimate(allA, 'end', 2, emptyPinkLineage(), 150).probability!, .08, 1e-10);
 });
@@ -488,8 +523,7 @@ test('pink alternatives add exclusive outcomes and share uncertainty scenarios',
   close(impossible.probability, .8);
   // Unknown Mile can dilute the stronger Turf result. Both bounds use one shared eligibility set.
   const uncertain = pinkGoalsEstimate({ ...apt(), mile: 'C' }, goals, [{ aptitude: 'mile', stars: 3 }], 150);
-  close(uncertain.probability, .45);
-  close(uncertain.upperProbability, .8);
+  closeAll(bounds(uncertain), [.234375, .103125, .015625].map((q) => .8 - .35 * q));
   assert.ok(uncertain.warnings.length, 'uncertain mile eligibility warns');
   for (const g of goals) {
     const single = pinkEstimate(grades, g.aptitude, g.stars, [], 150);

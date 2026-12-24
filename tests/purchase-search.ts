@@ -95,7 +95,7 @@ function runSearch(data: Data, setup: Setup, fit: Fit, spError: number, name: st
   assert.equal(short[0]!.key, baseline);
   const brief = (r: ReturnType<typeof rerank>) => {
     const index = pool.findIndex((c) => c.key === r.best.key);
-    return r.fallback ? 'fallback' : `#${index + 1}/${r.order} ${chanceRange(r.best.score.probability, r.best.score.upperProbability)}`;
+    return r.fallback ? 'fallback' : `#${index + 1}/${r.order} ${chanceRange(r.best.score)}`;
   };
   const summary = [], estimates = new Map<number, ReturnType<typeof rerank>>();
   let overhead = 0;

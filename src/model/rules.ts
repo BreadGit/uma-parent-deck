@@ -139,6 +139,9 @@ export const PINK_GENERATION_RATES = [0.2, 0.7, 0.1] as const;
 // Minimum total lineage stars for zero through four starting aptitude increases.
 // Source: docs/umamusume/refs/umaguide-sparks.md, Starting Aptitude table. Starting grades cap at A.
 export const PINK_SPARK_START_STARS: readonly number[] = [0, 1, 4, 7, 10];
+// Hidden points a pink spark can add when it activates at an inspiration event. One event's points raise the grade by
+// the thresholds above. Source: docs/umamusume/refs/aptitude-inheritance.md, Activation versus final grade.
+export const PINK_ACTIVATION_POINTS: readonly number[] = [1, 2, 3, 4, 5];
 export const WHITE_GENERATION_BANDS = [
   { min: 6500, rates: [0.5, 0.45, 0.05], approximate: false },
   { min: 17500, rates: [0.2, 0.7, 0.1], approximate: false },

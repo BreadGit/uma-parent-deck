@@ -95,6 +95,9 @@ the tool plans.
 Distinguish incomplete input, malformed data, and genuinely impossible outcomes. Apply validation
 appropriate to each case.
 
+Show an uncertain chance as the best estimate with its range in parentheses, such as `~2.5% (0.87% – 4.4%)`,
+with the range smaller in headline figures, and show the number alone when nothing is uncertain.
+
 Preserve valid user-entered data across unrelated edits, and do not require additional input merely to
 simplify implementation.
 

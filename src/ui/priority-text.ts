@@ -5,7 +5,7 @@ import type { WhiteTarget } from '../model/goal-input.ts';
 import type { WishlistEntry, WishlistEvent } from '../model/deck.ts';
 import { defaultOption } from '../model/sparks.ts';
 import { PRIORITIZED_SKILLS_MAX } from '../model/rules.ts';
-import { chanceRange, probability } from './chance-text.ts';
+import { chanceRange } from './chance-text.ts';
 import { TITLE } from './copy.ts';
 import type { ChangeList } from './dialog.ts';
 import { eventName, placeText, sourceChance } from './source-text.ts';
@@ -300,11 +300,10 @@ function optionsText(t: TextContext, w: WishlistEntry) {
 export const addTip = (t: TextContext, w: WishlistEntry, status: Extract<ExtraStatus, { kind: 'add' | 'full' }>) =>
   status.kind === 'full' ? fullText(entryName(w), status.lists.map((k) => nameOf(t, k)), status.free) : `Adds ${entryName(w)} to the list. It is ${optionsText(t, w)}.`;
 
-/** The parent goal chance as its headline shows it, with a range written out. */
-const shownChance = (r: { low: number; high: number }) => r.low === r.high ? chanceRange(r.low, r.high) : `between ${probability(r.low)} and ${probability(r.high)}`;
 function chanceSentence({ before, after }: Extract<Effect, { kind: 'goal-chance' }>) {
-  const way = after.low <= before.low && after.high <= before.high ? 'drops' : after.low >= before.low && after.high >= before.high ? 'rises' : 'changes';
-  return `The parent goal chance ${way} from ${shownChance(before)} to ${shownChance(after)}.`;
+  const parts = ['lowerProbability', 'probability', 'upperProbability'] as const;
+  const way = parts.every((k) => after[k] <= before[k]) ? 'drops' : parts.every((k) => after[k] >= before[k]) ? 'rises' : 'changes';
+  return `The parent goal chance ${way} from ${chanceRange(before)} to ${chanceRange(after)}.`;
 }
 /** How the deck holds a card, as its slot shows it. */
 const heldText = (c: Pick<DeckCard, 'lb' | 'borrowed'>) => c.borrowed ? `borrowed at LB${c.lb}` : `owned at LB${c.lb}`;

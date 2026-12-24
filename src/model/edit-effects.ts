@@ -1,3 +1,4 @@
+import type { ChanceBounds } from './goal.ts';
 import type { WhiteTarget } from './goal-input.ts';
 import { editedInput, type ListInput, type PanelAction, type PriorityList, type RunInput, type RunPlan } from './run.ts';
 import { creditedSources, creditedTargets, targetOf } from './skill-purchases.ts';
@@ -7,18 +8,16 @@ import { isEventSource, type SkillSource } from './sparks.ts';
  * A saved run as an edit's effects compare it: what is saved, the list it leads to, every source the estimate credits,
  * the deck's cards and the parent goal chance, null while the goal inputs are incomplete.
  */
-export interface EffectState { saved: ListInput; list: PriorityList; sources: Map<number, SkillSource[]>; deck: readonly DeckCard[]; chance: ChanceRange | null }
+export interface EffectState { saved: ListInput; list: PriorityList; sources: Map<number, SkillSource[]>; deck: readonly DeckCard[]; chance: ChanceBounds | null }
 /** A card in the deck: owned at the user's limit break, or borrowed. */
 export interface DeckCard { id: number; lb: number; borrowed: boolean }
-/** The parent goal chance: `low` to `high`, equal unless pink eligibility is uncertain. */
-export interface ChanceRange { low: number; high: number }
 /**
  * A source the estimate credits: its skill, and the event and option it comes from, or for any other source its kind and
  * the card it comes from, else its description.
  */
 export interface SourceRef { skillId: number; event?: { key: string; label: string; option: string; optionIndex: number }; kind: SkillSource['kind']; detail: string; cardName?: string }
 /** How the page writes the parent goal chance and a source's chance; a change counts only when the page writes it differently. */
-export interface Shown { chance: (chance: ChanceRange) => string; source: (p: number) => string }
+export interface Shown { chance: (chance: ChanceBounds) => string; source: (p: number) => string }
 /**
  * One thing an edit changes: a change to Parent goal's targets, to the deck's cards, to the parent goal chance, to the
  * list, to the extras the user added beyond the one the label removes, or to a source's chance, which is 0 before a
@@ -30,7 +29,7 @@ export type Effect =
   | { kind: 'target-moved'; id: number; above: number | null }
   | { kind: 'target-priority'; id: number; from: number; to: number }
   | { kind: 'deck'; added: DeckCard[]; removed: DeckCard[]; held: { id: number; from: DeckCard; to: DeckCard }[] }
-  | { kind: 'goal-chance'; before: ChanceRange; after: ChanceRange }
+  | { kind: 'goal-chance'; before: ChanceBounds; after: ChanceBounds }
   | { kind: 'extra-dropped'; key: number; listed: boolean }
   | { kind: 'extra-waiting'; key: number }
   | { kind: 'listed'; key: number }
@@ -159,7 +158,8 @@ export const gainsOwnSkill = (effects: readonly Effect[], action: PanelAction, l
 };
 
 /** A plan's parent goal chance as the page shows it, null while the goal inputs are incomplete. */
-export const chanceOf = ({ goalEstimate: { probability: low, upperProbability: high } }: RunPlan): ChanceRange | null => low === null ? null : { low, high: high ?? low };
+export const chanceOf = ({ goalEstimate: { lowerProbability, probability, upperProbability } }: RunPlan): ChanceBounds | null =>
+  lowerProbability === null || probability === null || upperProbability === null ? null : { lowerProbability, probability, upperProbability };
 /** A plan's deck, in its order. */
 export const deckCards = (plan: RunPlan): DeckCard[] => plan.deckResult.deck.map((e) => ({ id: e.card.id, lb: e.lb, borrowed: !!e.borrowed }));
 /**

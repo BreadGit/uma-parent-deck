@@ -17,9 +17,9 @@ const data = loadData();
 const settings = { ...DEFAULT_SETTINGS, whiteSparkRate: 1, whiteStarsBelowB: [0, 1, 0] };
 const goal: ResolvedGoal = { ...DEFAULT_GOAL, blueStars: 1, required: [], preferred: [] };
 const basis: GoalRankBands = { blue: 1, rank: [1, 0, 0, 0], blueRank: [1, 0, 0, 0], pSS: 0, approximateRank: 1 };
-const pink = { probability: 1, upperProbability: 1, warnings: [], eligibility: [] };
+const pink = { lowerProbability: 1, probability: 1, upperProbability: 1, warnings: [], eligibility: [] };
 const distribution = (count: number, states: [string, number][]): FormDistribution => ({ count, components: [{ indices: Array.from({ length: count }, (_, i) => i), distribution: { states: new Map(states), approximate: false } }] });
-const score = (p: number, preferred = 0, count = 2): GoalScore => ({ count, total: 2, comparison: p, probability: p, upperProbability: p, preferred, whiteIds: [], blue: true, pink: true, approximate: false, subsetApproximate: false });
+const score = (p: number, preferred = 0, count = 2): GoalScore => ({ count, total: 2, comparison: p, lowerProbability: p, probability: p, upperProbability: p, preferred, whiteIds: [], blue: true, pink: true, approximate: false, subsetApproximate: false });
 const candidate = (key: string, p: number, preferred = 0) => ({ key, score: score(p, preferred), statPower: 0 });
 
 test('relative ties stay anchored to the best chance, including rare goals and zero tolerance', () => {
@@ -75,14 +75,15 @@ test('preferred appearances retain required blue and rank coupling without an ex
 test('a zero required spark preserves the other required goals; uncertain pink is not discarded', () => {
   const g = { ...goal, required: [{ id: 10, stars: 2 }, { id: 11, stars: 2 }] };
   const sources = { copies: [0, 0], forms: distribution(2, [['10', .4], ['00', .6]]) };
-  const result = scoreGoal(g, sources, basis, { ...pink, probability: 0, upperProbability: .3 }, settings);
+  const result = scoreGoal(g, sources, basis, { ...pink, lowerProbability: 0, probability: .1, upperProbability: .3 }, settings);
   assert.deepEqual(result.whiteIds, [10]);
   assert.equal(result.count, 3);
   assert.equal(result.total, 4);
   assert.equal(result.comparison, .4);
-  assert.equal(result.probability, 0);
+  assert.equal(result.lowerProbability, 0);
+  assert.ok(Math.abs(result.probability - .04) < 1e-12, `${result.probability} != .04`);
   assert.equal(result.upperProbability, .12);
-  const impossiblePink = scoreGoal(g, sources, basis, { ...pink, probability: 0, upperProbability: 0 }, settings);
+  const impossiblePink = scoreGoal(g, sources, basis, { ...pink, lowerProbability: 0, probability: 0, upperProbability: 0 }, settings);
   assert.equal(impossiblePink.count, 2);
   assert.equal(impossiblePink.probability, .4);
 });
@@ -216,7 +217,7 @@ test('deck search trades SS white-star quality against blue odds and keeps the c
         const rank = goalRankBands({ rawMean: [ss ? ssSpeed : 1200, 0, 0, 0, 0], sd: [ss ? 1 : 0, 0, 0, 0, 0],
           skillPoints: ss ? 18000 : 8000, skillSd: 0 }, g, 17500, DEFAULT_SETTINGS);
         return { score: scoreGoal(g, { copies: [0], forms: distribution(1, [['1', 1]]) }, rank,
-          { ...pink, probability: pinkChance, upperProbability: pinkChance }, DEFAULT_SETTINGS), statPower: ss ? ssSpeed : 1200, value: rank };
+          { ...pink, lowerProbability: pinkChance, probability: pinkChance, upperProbability: pinkChance }, DEFAULT_SETTINGS), statPower: ss ? ssSpeed : 1200, value: rank };
       } })!;
   };
   // One white skill generates at .2. At B..S+, 2+ stars has probability .5; at SS+, .8.

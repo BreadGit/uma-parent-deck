@@ -269,7 +269,7 @@ export const SETTING_HELP: Partial<Record<keyof Settings, string | PerScenario>>
   goldSparkRate: 'Chance a skill you own as gold becomes a white spark at run end. Based on the mechanics document.',
   circleSparkRate: 'Chance a skill you own in its ◎ form becomes a white spark at run end. Based on Crazyfellow\'s guide.',
   whiteSparkRate: 'Chance a skill you own as white becomes a white spark at run end. Based on the mechanics document.',
-  pinkInspirationRates: 'Activation chance per inspiration event for 1/2/3-star pink sparks at zero individual affinity. Based on Crazyfellow and the inspected uma.moe model in docs/umamusume/refs/aptitude-inheritance.md. Hidden aptitude-point rolls below B remain unmeasured.',
+  pinkInspirationRates: 'Activation chance per inspiration event for 1/2/3-star pink sparks at zero individual affinity. Based on Crazyfellow and the inspected uma.moe model in docs/umamusume/refs/aptitude-inheritance.md. For an aptitude below B, each activation is assumed to add 1 to 5 hidden points with equal chance; the range runs from always 1 to always 5.',
   whiteStarsBelowB: 'Approximate 1/2/3-star white spark distribution below rank B. Based on Crazyfellow, as recorded in docs/umamusume/refs/hakuraku-spark-generation.md. Values must sum to one.',
   whiteStarsUE: 'Approximate 1/2/3-star white spark distribution at rank UE and above. Based on Crazyfellow, as recorded in docs/umamusume/refs/hakuraku-spark-generation.md. Values must sum to one.',
   whiteSparkInheritRates: 'Chance, per inspiration event, that a 1/2/3★ white spark already in the lineage gives you its hint, at 0 affinity; scaled by (1 + individual affinity/100) of the uma carrying it. Based on Polaris\'s zero-affinity data via Crazyfellow\'s guide.',

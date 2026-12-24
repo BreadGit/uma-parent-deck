@@ -784,8 +784,8 @@ export function predictRunDeck(deck: { card: Card; lb: number }[], input: RunInp
 const CHANCE_TIE_TEXT = `chances within ${GOAL_CHANCE_TIE * 100} points and ${GOAL_CHANCE_TIE_SHARE * 100}% of each other count as equal`;
 const percent = (p: number, extra: number) => p === 0 ? '0%' : p < 0.00001 ? '<0.001%' : `${(p * 100).toFixed((p < 0.001 ? 3 : p < 0.01 ? 2 : 1) + extra)}%`;
 const chanceText = (s: GoalScore, extra: number) => {
-  const low = percent(s.probability, extra), high = percent(s.upperProbability, extra);
-  return low === high ? low : `${low} to ${high}`;
+  const [low, estimate, high] = [s.lowerProbability, s.probability, s.upperProbability].map((p) => percent(p, extra));
+  return low === high ? estimate! : `${estimate!.startsWith('<') ? '' : '~'}${estimate} (${low} – ${high})`;
 };
 /** Two goal scores' chances, as the page shows them, with as many more digits as it takes to tell them apart. */
 export function goalChances(a: GoalScore, b: GoalScore): [string, string] {

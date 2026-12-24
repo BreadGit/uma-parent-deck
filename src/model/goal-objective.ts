@@ -1,16 +1,14 @@
 import { preferredWeight, type ResolvedGoal } from './goal-input.ts';
-import { atLeastStarsChance, type GoalRankBands, type PinkEstimate } from './goal.ts';
+import { atLeastStarsChance, type ChanceBounds, type GoalRankBands, type PinkEstimate } from './goal.ts';
 import { subsetGeneration, type FormDistribution } from './goal-skills.ts';
 import { lineageCount, resolveTarget } from './sparks.ts';
 import { whiteGenerationBands, type Settings } from '../settings.ts';
 import type { Ctx } from './deck.ts';
 
-export interface GoalScore {
+export interface GoalScore extends ChanceBounds {
   count: number;
   total: number;
-  comparison: number; // common positive pink factor removed, so a zero pink lower bound can still rank decks
-  probability: number;
-  upperProbability: number;
+  comparison: number; // the chance without the pink factor, which every deck shares
   preferred: number; // weighted preferred appearances conditional on the selected required subset succeeding
   whiteIds: number[];
   blue: boolean;
@@ -38,7 +36,7 @@ export const GOAL_CHANCE_TIE = 0.001;
 /** and by at most this share of the larger one, which is the same difference at a 50% chance and less below it. */
 export const GOAL_CHANCE_TIE_SHARE = 0.002;
 const chanceTied = (a: number, b: number) => Math.abs(a - b) <= Math.min(GOAL_CHANCE_TIE, GOAL_CHANCE_TIE_SHARE * Math.max(a, b));
-/** Whether two scores meet as many goal parts with equal preferred sparks and tied chances at both bounds. */
+/** Whether two scores meet as many goal parts with equal preferred sparks and tied chances, as estimated and at the top of the range. */
 export function goalChanceTied(a: GoalScore, b: GoalScore): boolean {
   return a.count === b.count && Math.abs(a.preferred - b.preferred) <= Math.max(a.preferred, b.preferred) * 1e-12
     && chanceTied(a.probability, b.probability) && chanceTied(a.upperProbability, b.upperProbability);
@@ -94,7 +92,8 @@ export function scoreIntersections(goal: ResolvedGoal, pink: PinkEstimate, appro
     }
     const hasPink = pink.upperProbability > 0;
     return { count: indices.length + Number(blue) + Number(hasPink), total: goal.required.length + 2,
-      comparison: chance, probability: chance * (hasPink ? pink.probability : 1), upperProbability: chance * (hasPink ? pink.upperProbability : 1), preferred,
+      comparison: chance, lowerProbability: chance * (hasPink ? pink.lowerProbability : 1),
+      probability: chance * (hasPink ? pink.probability : 1), upperProbability: chance * (hasPink ? pink.upperProbability : 1), preferred,
       whiteIds: indices.map((i) => goal.required[i]!.id), blue, pink: hasPink, approximate, subsetApproximate: false };
   };
   const all = goal.required.map((_, i) => i);

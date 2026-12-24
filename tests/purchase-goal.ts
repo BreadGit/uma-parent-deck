@@ -89,7 +89,7 @@ export function purchaseGoal(input: PurchaseGoal, draws: number) {
     }
   });
   const unresolved = unknown || input.approximateAvailability || (!distribution.exact && available > 0 && (!purchased || eligibleTrials < 2));
-  if (unresolved) return { available, affordable: null, probability: null, upperProbability: null, score: null };
+  if (unresolved) return { available, affordable: null, lowerProbability: null, probability: null, upperProbability: null, score: null };
   const scale = (eligible: boolean) => eligible ? (offered > 0 ? available / offered : 0)
     : (offered < 1 ? (1 - available) / (1 - offered) : 0);
   const values = [...states.values()];
@@ -106,6 +106,6 @@ export function purchaseGoal(input: PurchaseGoal, draws: number) {
   };
   const score = scoreIntersections(goal, pink, !distribution.exact, joint([], true) > 0, joint);
   const complete = joint(required.map((_, i) => i), true);
-  return { available, affordable: Math.min(available, purchased * scale(true)), probability: complete * pink.probability,
+  return { available, affordable: Math.min(available, purchased * scale(true)), lowerProbability: complete * pink.lowerProbability, probability: complete * pink.probability,
     upperProbability: complete * pink.upperProbability, score };
 }

@@ -374,10 +374,12 @@ select option.dim, .legacy-stat select.gain option.dim { color: var(--muted); }
 /* parent goal estimate */
 .goal-total { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: var(--fs-hero); font-weight: 600; margin: 8px 0; }
 .goal-total span { font-weight: 400; }
+.goal-total .range { font-size: var(--fs-lg); color: var(--muted); white-space: nowrap; }
 .goal-breakdown { width: 100%; table-layout: fixed; }
 .goal-breakdown th, .goal-breakdown td { white-space: normal; overflow-wrap: anywhere; }
 .goal-breakdown th:first-child { width: 48%; }
 .goal-attempts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.goal-attempts .range { font-size: var(--fs-sm); color: var(--muted); }
 .goal-attempts > div { display: grid; gap: 4px; background: var(--soft); border-radius: var(--radius); padding: 8px; overflow-wrap: anywhere; }
 
 /* deck */
