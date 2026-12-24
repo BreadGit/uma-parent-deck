@@ -38,6 +38,33 @@ The tool is in its early stages: only the user uses it now, and the user plans t
 audience once it is ready. Until then, old share codes and saved state may break when that keeps the
 code simpler.
 
+## Friend parents for player advice
+
+When recommending a Champions Meeting build or parent farming run, check the user's veterans
+and recent results first. Automatically search [uma.moe](https://uma.moe/database) when a
+borrow could materially improve the recommended run, such as a missing inherited acceleration,
+an aptitude threshold or a strong family for repeated farming. Also search for parents the
+user specifically requests. Skip speculative alternatives and marginal upgrades.
+
+Use one focused query per gap, with at most two automatic searches per analysis. Compare
+candidates locally. Save the filters and results, including empty results, in private JSON
+files under `~/.cache/uma-moe/` and reuse matching searches for 24 hours. Space requests at
+least five seconds apart. Stop on errors or bot checks, respect Retry-After and ask before
+retrying, paging or running a batch.
+
+For these private lookups, use `curl` with `GET https://uma.moe/search/query`. Pass the
+`X-API-Key` header on stdin with `--header @-` from `~/.config/uma-moe/api-key` on the laptop.
+Keep the key out of arguments, logs, the app and the repository. Send only search filters,
+never the user's export. Use `search_type=inheritance`,
+`page=0`, `limit=25` and `max_follower_num=999`. Use outfit card IDs for `main_parent_id`.
+Spark values are the factor ID from `data/raw/factors.json` times 100 plus stars, as in
+`main_parent_pink_sparks=3203` for a 3★ Mile parent or `pink_sparks=3406,3407,3408,3409`
+for 6–9★ Long across the family.
+
+Give the trainer ID, outfit, relevant sparks, shared G1 wins and pairing with the user's
+own veteran. Include a backup from the same results when useful. Distinguish current listings
+from past borrows and flag uncertain availability.
+
 ## Product principles
 
 This tool prioritizes useful estimates and convenient data entry. Support partial input where the
