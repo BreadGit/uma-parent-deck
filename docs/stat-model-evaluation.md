@@ -545,7 +545,7 @@ and 28 races. Screening all finalists with 128 purchase draws before refining up
 decks at 2,048 draws also recovered the expanded winner on the Front Runner lite fixture.
 The ordinary shortlist missed it because both decks showed 5.1% but earned different
 Preferred scores. Screening and refining added a median 3.4% across that fixture and the
-three [Our Grand Concert cases](../tests/search-fixtures.ts) in one low-priority laptop
+three [Our Grand Concert cases](../tests/search-fixtures.ts) in one low-priority
 run. The five-deck searches were much shorter and took roughly twice as long with that
 extra work.
 

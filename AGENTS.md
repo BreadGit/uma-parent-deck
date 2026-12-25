@@ -38,33 +38,6 @@ The tool is in its early stages: only the user uses it now, and the user plans t
 audience once it is ready. Until then, old share codes and saved state may break when that keeps the
 code simpler.
 
-## Friend parents for player advice
-
-When recommending a Champions Meeting build or parent farming run, check the user's veterans
-and recent results first. Automatically search [uma.moe](https://uma.moe/database) when a
-borrow could materially improve the recommended run, such as a missing inherited acceleration,
-an aptitude threshold or a strong family for repeated farming. Also search for parents the
-user specifically requests. Skip speculative alternatives and marginal upgrades.
-
-Use one focused query per gap, with at most two automatic searches per analysis. Compare
-candidates locally. Save the filters and results, including empty results, in private JSON
-files under `~/.cache/uma-moe/` and reuse matching searches for 24 hours. Space requests at
-least five seconds apart. Stop on errors or bot checks, respect Retry-After and ask before
-retrying, paging or running a batch.
-
-For these private lookups, use `curl` with `GET https://uma.moe/search/query`. Pass the
-`X-API-Key` header on stdin with `--header @-` from `~/.config/uma-moe/api-key`.
-Keep the key out of arguments, logs, the app and the repository. Send only search filters,
-never the user's export. Use `search_type=inheritance`,
-`page=0`, `limit=25` and `max_follower_num=999`. Use outfit card IDs for `main_parent_id`.
-Spark values are the factor ID from `data/raw/factors.json` times 100 plus stars, as in
-`main_parent_pink_sparks=3203` for a 3★ Mile parent or `pink_sparks=3406,3407,3408,3409`
-for 6–9★ Long across the family.
-
-Give the trainer ID, outfit, relevant sparks, shared G1 wins and pairing with the user's
-own veteran. Include a backup from the same results when useful. Distinguish current listings
-from past borrows and flag uncertain availability.
-
 ## Product principles
 
 This tool prioritizes useful estimates and convenient data entry. Support partial input where the
@@ -137,26 +110,9 @@ a dated source record remains evidence even when the implementation uses a diffe
 
 ## Development server
 
-Keep a development server running so the user can review the project from a phone or another device
-on the local network. At the start of a work session, reuse the checkout's server or start one, and
-leave it running after the task unless the user asks otherwise.
-
-- **Ports.** 5173 is for the main checkout. Each git worktree uses its own port, 5174 or higher, unless
-  its own instructions name one; start a new server on the lowest free port. Before reusing a server,
-  confirm it belongs to your checkout with `readlink /proc/<pid>/cwd` (the pid is in `ss -ltnp`). A
-  fresh worktree needs `npm ci` first. Pass `URL=http://localhost:<n>/` to the browser checks.
-- **Service.** Run the server as a systemd user service named after the checkout so it outlives the
-  agent session:
-  `systemd-run --user --unit="uma-dev-$(basename "$PWD")" --same-dir --setenv=PATH="$PATH" -p Restart=on-failure npm run dev -- --port <n> --strictPort`.
-  Its output is in `journalctl --user -u uma-dev-<dir>`. If a stopped or failed unit holds the name,
-  run `systemctl --user reset-failed uma-dev-<dir>` first. Do not `pkill` vite, since the running
-  server is the one the user reviews from.
-- **Network.** `npm run dev` listens on all interfaces (`vite --host`). Keep that unless the user asks
-  for access only from this computer, and restart a loopback-only server with `npm run dev`. Check
-  that the LAN address answers and report the network URL Vite prints.
-- **Preview tools.** `preview_open` and `preview_navigate` cannot reach `localhost`. Navigate with
-  `{kind: 'environment-port', port: <n>}` and confirm the title is `Uma parent deck` before evaluating
-  anything: `preview_open` reports success while the tab sits on a Chrome error page.
+`npm run dev` listens on all interfaces (`vite --host`), on port 5173 by default. Pass
+`-- --port <n> --strictPort` to run one for another worktree, which needs `npm ci` first, and
+`URL=http://localhost:<n>/` to the browser checks.
 
 ## Layout
 
