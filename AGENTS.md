@@ -10,7 +10,7 @@ Without them those tests skip with a notice in the summary rather than failing; 
 `npm run test:quick` skips them on purpose for the inner loop; run `npm test` before reporting work complete.
 Changes to the inventory scanner also run `npm run test:scanner`.
 
-Run heavy verification commands one at a time on the laptop. Each command handles its own parallelism;
+Run heavy verification commands one at a time. Each command handles its own parallelism;
 launching unit, browser, and build checks together compounds CPU and memory use.
 
 `npm run smoke` drives the main flows in headless Chromium and checks for horizontal overflow at six
@@ -53,7 +53,7 @@ least five seconds apart. Stop on errors or bot checks, respect Retry-After and 
 retrying, paging or running a batch.
 
 For these private lookups, use `curl` with `GET https://uma.moe/search/query`. Pass the
-`X-API-Key` header on stdin with `--header @-` from `~/.config/uma-moe/api-key` on the laptop.
+`X-API-Key` header on stdin with `--header @-` from `~/.config/uma-moe/api-key`.
 Keep the key out of arguments, logs, the app and the repository. Send only search filters,
 never the user's export. Use `search_type=inheritance`,
 `page=0`, `limit=25` and `max_follower_num=999`. Use outfit card IDs for `main_parent_id`.
