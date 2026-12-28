@@ -857,9 +857,8 @@ test('a goal note for part of the parent goal names how many parts it covers', (
 test('a deck option outside the bounded search can win on preferred sparks within the goal tolerance', () => {
   const scenario = { ...settings, scenarioId: GRANDMASTERS, focus: 'balanced' as const, goalTieTolerance: 0.03 };
   const input = { ...empty, traineeCardId: 100101, targets: preferredTargets(['Speed Eater', 'Final Push', 'Slipstream']) };
-  const { data: cards, inventory: owned } = december2026;
-  const suggested = planRun(input, scenario, owned, cards, { search: false });
-  const searched = planRun(input, scenario, owned, cards, { budget: 1 });
+  const suggested = planRun(input, scenario, december2026.inventory, december2026.data, { search: false });
+  const searched = planRun(input, scenario, december2026.inventory, december2026.data, { budget: 1 });
   const ids = (plan: ReturnType<typeof planRun>) => plan.deckResult.deck.map((d) => `${d.borrowed ? 'b' : 'o'}${d.card.id}@${d.lb}`).sort();
   assert.deepEqual(ids(searched), ids(suggested));
 });
