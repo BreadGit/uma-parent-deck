@@ -20,6 +20,12 @@ import type { ChainRef, Target } from '../src/model/sparks.ts';
 const data = loadData();
 const settings = { ...DEFAULT_SETTINGS, scenarioId: OUR_GRAND_CONCERT, inventoryOverrides: { R: null, SR: null, SSR: null } };
 const inventory = Object.fromEntries(data.cards.map((card) => [card.id, 4]));
+/** The cards out on Global by `date`, each owned at LB4. */
+const releasedBy = (date: string) => {
+  const cards = data.cards.filter((card) => card.releaseEn <= date);
+  return { data: { ...data, cards }, inventory: Object.fromEntries(cards.map((card) => [card.id, 4])) };
+};
+const december2026 = releasedBy('2026-12-01');
 const byName = (n: string) => must(data.skills.find((s) => s.name === n && !s.unreleasedEn), `released skill ${n}`);
 const sw = must(data.characters.find((c) => c.name === 'Special Week'));
 const empty: RunInput = { goal: structuredClone(DEFAULT_GOAL), pinkLineage: emptyPinkLineage(), targets: [], targetLineage: {}, addedExtras: [], traineeCardId: null, traineeStars: 3, aptOverrides: {}, raceOverrides: {}, pinnedIds: [], borrowFromAll: false, ignoredIds: [], borrowIgnored: false, parentSparks: [[null, null, null], [null, null, null]] };
@@ -851,8 +857,9 @@ test('a goal note for part of the parent goal names how many parts it covers', (
 test('a deck option outside the bounded search can win on preferred sparks within the goal tolerance', () => {
   const scenario = { ...settings, scenarioId: GRANDMASTERS, focus: 'balanced' as const, goalTieTolerance: 0.03 };
   const input = { ...empty, traineeCardId: 100101, targets: preferredTargets(['Speed Eater', 'Final Push', 'Slipstream']) };
-  const suggested = planRun(input, scenario, inventory, data, { search: false });
-  const searched = planRun(input, scenario, inventory, data, { budget: 1 });
+  const { data: cards, inventory: owned } = december2026;
+  const suggested = planRun(input, scenario, owned, cards, { search: false });
+  const searched = planRun(input, scenario, owned, cards, { budget: 1 });
   const ids = (plan: ReturnType<typeof planRun>) => plan.deckResult.deck.map((d) => `${d.borrowed ? 'b' : 'o'}${d.card.id}@${d.lb}`).sort();
   assert.deepEqual(ids(searched), ids(suggested));
 });
@@ -881,6 +888,6 @@ test('the goal chance a linked-card note quotes for the deck shown is the one th
 
 test('the search starts from the deck without a linked card, so its exploration is the one it had before deck options', () => {
   const goal = { ...structuredClone(DEFAULT_GOAL), blueStats: ['wit' as const], blueStars: 3 as const };
-  const plan = planRun({ ...empty, traineeCardId: 100101, goal }, { ...settings, focus: 'balanced', goalTieTolerance: 0 }, inventory, data, { budget: 1 });
+  const plan = planRun({ ...empty, traineeCardId: 100101, goal }, { ...settings, focus: 'balanced', goalTieTolerance: 0 }, december2026.inventory, december2026.data, { budget: 1 });
   assert.equal(must(plan.search).screened, 1548);
 });
