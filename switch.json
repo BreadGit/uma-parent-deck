@@ -1,6 +1,7 @@
 {
- "on": false,
  "since": "2026-12-28T02:45:30.494Z",
- "reason": "the run https://github.com/BreadGit/uma-parent-deck/actions/runs/52211797483 started at 2026-12-28T02:45:30.494Z and has not finished cleanly",
- "run": "https://github.com/BreadGit/uma-parent-deck/actions/runs/52211797483"
+ "reason": "a step of the run https://github.com/BreadGit/uma-parent-deck/actions/runs/52211797483 failed, was cancelled or ran out of time before the run finished cleanly",
+ "failedAt": "2026-12-28T02:49:00.255Z",
+ "run": "https://github.com/BreadGit/uma-parent-deck/actions/runs/52211797483",
+ "on": false
 }
