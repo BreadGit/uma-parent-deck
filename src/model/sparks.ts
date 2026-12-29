@@ -483,7 +483,7 @@ function computeScenarioOptions(data: Data, settings: Settings, present: Set<num
   const out: ScenarioOption[] = [];
   const charName = (id: number) => data.charById.get(id)?.name ?? 'linked character';
   if (settings.scenarioId === GRANDMASTERS) {
-    const key = `scenario:${GRANDMASTERS_GODDESS_EVENT.eventId}`;
+    const key = `scenario:${GRANDMASTERS}:goddess`;
     GRANDMASTERS_GODDESS_EVENT.options.forEach((o, optionIndex) => {
       const goddess = GODDESS_NAMES[optionIndex]!;
       const event = { key, label: GODDESS_EVENT_LABEL, option: `${goddess}'s option`, optionIndex };

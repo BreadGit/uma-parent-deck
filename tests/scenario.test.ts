@@ -207,15 +207,17 @@ test('the hard-coded Grandmasters events match the cached game data', () => {
   const dictionary: unknown[] = read('dict__evrew');
   type RawEvent = [number, [number, number[]][], ...unknown[]];
   const entry = must((read('training_events__scenario') as [number, ...RawEvent[][]][]).find((scenario) => scenario[0] === GRANDMASTERS));
-  const events = new Map((entry.slice(1) as RawEvent[][]).flat().map((event) => [event[0], event[1].map((choice) => choice[1].flatMap((id) => decodeRewards(dictionary, id)))] as const));
+  const events = (entry.slice(1) as RawEvent[][]).flat().map((event) => event[1].map((choice) => choice[1].flatMap((id) => decodeRewards(dictionary, id))));
   const skillsOf = (rewards: ReturnType<typeof decodeRewards>) => [...new Set(rewards.filter((r) => r.t === 'sk').map((r) => r.d))];
   const only = (skillId: number) => {
-    const found = [...events.values()].flat().filter((rewards) => skillsOf(rewards).includes(skillId));
+    const found = events.flat().filter((rewards) => skillsOf(rewards).includes(skillId));
     assert.equal(found.length, 1, `one event option hints skill ${skillId}`);
     return found[0]!;
   };
 
-  const goddess = must(events.get(GRANDMASTERS_GODDESS_EVENT.eventId));
+  const goddessEvents = events.filter((choices) => choices.some((rewards) => skillsOf(rewards).includes(GRANDMASTERS_GODDESS_EVENT.options[0]!.gold)));
+  assert.equal(goddessEvents.length, 1, 'one event offers the goddess choice');
+  const goddess = goddessEvents[0]!;
   assert.deepEqual(goddess.map((rewards) => [must(rewards.find((r) => r.t === 'char')).d, skillsOf(rewards)]), GRANDMASTERS_GODDESS_EVENT.options.map((o) => [o.charId, [o.gold, o.white]]));
   assert.deepEqual(must(only(GRANDMASTERS_REWARD_SKILLS.allRacesWon).find((r) => r.t === 'sc')).d, ['win_all', ['gur', 'wbc', 'swbc']]);
   const allWisdom = only(GRANDMASTERS_REWARD_SKILLS.allWisdom);

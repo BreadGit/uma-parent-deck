@@ -52,7 +52,6 @@ export const SCENARIO_STAT_CAPS: Record<number, StatValues> = { [OUR_GRAND_CONCE
  * wisdom levels; see refs/independent-training-scenarios.md.
  */
 export const GRANDMASTERS_GODDESS_EVENT = {
-  eventId: 6840,
   options: [{ charId: 9040, gold: 210261, white: 210262 }, { charId: 9041, gold: 210271, white: 210272 }, { charId: 9042, gold: 210281, white: 210282 }],
   hintLevels: { gold: 3, white: 1 },
 };
