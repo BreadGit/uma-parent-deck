@@ -34,9 +34,11 @@ run from its first step to its last: the switch stays off through the GameTora a
 and the data check, and goes back on only when every step succeeded. Any other ending
 leaves it off with nothing left to do: an unexpected answer, a timeout, an error, a cancelled or
 killed process, or reaching a cap. If the switch cannot be read or switched off, nothing is sent.
-While it is off, every run fails before sending anything and says since when, why if known, and how to
-resume. Resuming is allowed a day after the failure at the earliest, or at the time a site's Retry-After
-names if that is later. A failure whose time was not recorded, such as a killed fetch, counts from when
+While it is off, every run sends nothing and says since when, why if known, and how to resume; it fails,
+except a scheduled workflow run within 3 days of a recorded failure, which skips the refresh. Resuming is
+allowed a day after the failure at the earliest, or at the time a site's Retry-After names if that is later.
+The scheduled workflow allows it an hour after the failure when its fetch finished cleanly and a later step,
+such as the tests, failed. A failure whose time was not recorded, such as a killed fetch, counts from when
 the next fetch or resume finds the switch off; until then the status shows the resume time as if it
 failed now.
 

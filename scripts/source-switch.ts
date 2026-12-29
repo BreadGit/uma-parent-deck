@@ -1,8 +1,9 @@
 // The switch that stops every request to the data sources (GameTora and umamusu.wiki). A run switches it off before its
 // first request and back on only once it has finished cleanly, so any other ending leaves it off with nothing left to
-// do. While it is off, no run sends a request until someone resumes it, at the earliest a day after the failure or at
-// the time a site asked for in Retry-After. The scheduled workflow keeps its switch on a branch (workflow-switch.ts);
-// a local run keeps it in a file, which exists exactly while the switch is off.
+// do. While it is off, no run sends a request until someone resumes it, at the earliest a day after the failure (an
+// hour when the scheduled workflow records that every request finished cleanly) or at the time a site asked for in
+// Retry-After. The scheduled workflow keeps its switch on a branch (workflow-switch.ts); a local run keeps it in a
+// file, which exists exactly while the switch is off.
 //
 // Usage: node scripts/source-switch.ts [--resume]
 
@@ -13,25 +14,32 @@ import path from 'node:path';
 import { errorMessage, isPlainObject } from '../src/types.ts';
 
 export const DAY_MS = 86_400_000;
+export const HOUR_MS = 3_600_000;
 
-/** Why the switch is off: since when, the reason, when the failure happened if known, and a time a site asked to wait until. */
-export interface Off { since: string; reason: string; failedAt?: string; retryAfter?: string; run?: string }
+/**
+ * Why the switch is off: since when, the reason, when the failure happened if known, a time a site asked to wait until,
+ * and whether every request of the failed run finished cleanly.
+ */
+export interface Off { since: string; reason: string; failedAt?: string; retryAfter?: string; run?: string; requestsClean?: true }
 
 const isDate = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
-const OFF_FIELDS = ['since', 'reason', 'failedAt', 'retryAfter', 'run'];
+const OFF_FIELDS = ['since', 'reason', 'failedAt', 'retryAfter', 'run', 'requestsClean'];
 /** Checks a switch-off record; anything else is an error. */
 export function validateOff(value: unknown, extra: string[] = []): Off {
   if (!isPlainObject(value) || Object.keys(value).some((k) => ![...OFF_FIELDS, ...extra].includes(k)) || !isDate(value.since)
     || typeof value.reason !== 'string' || !value.reason || (value.failedAt !== undefined && !isDate(value.failedAt))
-    || (value.retryAfter !== undefined && !isDate(value.retryAfter)) || (value.run !== undefined && typeof value.run !== 'string')) {
-    throw new Error('expected since, reason and optionally failedAt, retryAfter and run');
+    || (value.retryAfter !== undefined && !isDate(value.retryAfter)) || (value.run !== undefined && typeof value.run !== 'string')
+    || (value.requestsClean !== undefined && value.requestsClean !== true)) {
+    throw new Error('expected since, reason and optionally failedAt, retryAfter, run and requestsClean');
   }
   return value as unknown as Off;
 }
 
-/** When requests may resume: a day after the failure, or the time a site asked for if that is later. */
+/** The wait after a failure: an hour when every request finished cleanly, otherwise a day. */
+const failureWait = (off: Off) => (off.requestsClean ? HOUR_MS : DAY_MS);
+/** When requests may resume: after the failure's wait, or the time a site asked for if that is later. */
 export const resumeAt = (off: Off & { failedAt: string }) =>
-  Math.max(Date.parse(off.failedAt) + DAY_MS, off.retryAfter ? Date.parse(off.retryAfter) : 0);
+  Math.max(Date.parse(off.failedAt) + failureWait(off), off.retryAfter ? Date.parse(off.retryAfter) : 0);
 
 /** Text as one line: control and line-separator characters become \u escapes, so fetched text cannot start a log line. */
 export const oneLine = (text: string) =>
@@ -40,8 +48,9 @@ export const oneLine = (text: string) =>
 const iso = (time: number) => new Date(time).toISOString();
 /** What the switch being off means and how to resume, for `howToResume`, which names the action. */
 export function offMessage(off: Off & { failedAt: string }, howToResume: string): string {
-  const after = off.retryAfter && Date.parse(off.retryAfter) > Date.parse(off.failedAt) + DAY_MS
-    ? `the time ${off.retryAfter} a source asked to wait until` : `a day after the failure at ${off.failedAt}`;
+  const after = off.retryAfter && Date.parse(off.retryAfter) > Date.parse(off.failedAt) + failureWait(off)
+    ? `the time ${off.retryAfter} a source asked to wait until`
+    : off.requestsClean ? `an hour after the failure at ${off.failedAt}, since every request finished cleanly` : `a day after the failure at ${off.failedAt}`;
   return oneLine(`Requests to GameTora and umamusu.wiki are switched off since ${off.since}: ${off.reason}. No request is sent until someone resumes them. ${howToResume} at ${iso(resumeAt(off))} or later, ${after}.`);
 }
 export const LOCAL_RESUME = 'To resume, run node scripts/source-switch.ts --resume';

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       resume:
-        description: Resume source requests after a failed run (allowed from a day after the failure, or later if a source asked to wait)
+        description: Resume source requests after a failed run (allowed from the time the failed run's summary gives, an hour or a day after the failure, or later if a source asked to wait)
         type: boolean
         default: false
 permissions:
@@ -16,8 +16,26 @@ concurrency:
   group: update-game-data
   cancel-in-progress: false
 jobs:
+  switch:
+    name: Check the source switch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - id: check
+        if: github.event_name == 'schedule'
+        run: scripts/no-workflow-commands.sh node scripts/workflow-switch.ts check
   refresh:
     name: Refresh main
+    needs: switch
+    if: needs.switch.result == 'success' && needs.switch.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Only this job pushes; the deploy job runs with read access.
@@ -61,7 +79,7 @@ jobs:
           paths="$(node scripts/refresh-data.ts --paths | tr '\n' ' ')"
           git add -- $paths
           git commit --quiet -m 'Update game data'
-          git pull --quiet --rebase origin main
+          git pull --quiet --rebase origin main || { git rebase --abort; exit 1; }
           git diff --quiet "${{ steps.base.outputs.sha }}" HEAD -- package-lock.json || npm ci
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "paths=$paths" >> "$GITHUB_OUTPUT"
@@ -80,6 +98,26 @@ jobs:
         if: always() && steps.switch.outcome == 'success' && steps.on.outputs.on != 'true'
         continue-on-error: true
         run: scripts/no-workflow-commands.sh node scripts/workflow-switch.ts failed
+      - name: List the fetched data to keep
+        id: kept
+        if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' && (failure() || steps.on.outputs.on != 'true') }}
+        continue-on-error: true
+        run: |
+          {
+            echo 'paths<<PATHS'
+            node scripts/refresh-data.ts --paths
+            echo PATHS
+          } >> "$GITHUB_OUTPUT"
+      - name: Keep the fetched data
+        if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' && (failure() || steps.on.outputs.on != 'true') }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fetched-data
+          path: ${{ steps.kept.outputs.paths }}
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
       - name: Explain refresh failure
         if: failure() && steps.switch.outcome == 'success'
         run: echo 'Data update failed. The published site and main are unchanged. Inspect the failed step; source/schema changes may need importer changes. Data that needs an importer change deploys only with a new release, because data deploys run on the code of the latest release.' >> "$GITHUB_STEP_SUMMARY"
@@ -91,9 +129,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Fail unless source requests are switched back on
-        if: needs.refresh.outputs.on != 'true'
+        if: needs.refresh.result != 'skipped' && needs.refresh.outputs.on != 'true'
         run: |
-          echo 'Source requests stay switched off, and scheduled runs fail until someone resumes them. The Refresh main job says why: see its first failed step and its summary.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Source requests stay switched off until someone resumes them. Scheduled runs skip the refresh until then and fail again as a reminder after a few days. The Refresh main job says why: see its first failed step and its summary.' >> "$GITHUB_STEP_SUMMARY"
           exit 1
   deploy:
     # Production runs the latest release's code with the newest data, so a refresh does not wait for a release.

@@ -80,17 +80,40 @@ test('the update workflow switches source requests off before its first request 
   assert.match(job('refresh'), /\n {6}on: \$\{\{ steps\.on\.outputs\.on \}\}\n/);
 });
 
-test('the update workflow fails while source requests stay off, without holding back the deploy, and offers a resume', () => {
+test('a scheduled run checks the switch without sending a request, and skips the refresh only when the check says so', () => {
+  const check = steps(job('switch'));
+  for (const step of check) assert.doesNotMatch(step, /refresh-data|fetch|npm /, 'the check sends no request');
+  assert.match(check.at(-1)!, /^id: check\n {8}if: github\.event_name == 'schedule'\n {8}run: scripts\/no-workflow-commands\.sh node scripts\/workflow-switch\.ts check$/, 'a manual run goes on to start, which refuses it while requests are off');
+  assert.match(job('switch'), /\n {6}skip: \$\{\{ steps\.check\.outputs\.skip \}\}\n/);
+  assert.match(job('refresh'), /\n {4}needs: switch\n {4}if: needs\.switch\.result == 'success' && needs\.switch\.outputs\.skip != 'true'\n/, 'a failed check skips the refresh too');
+});
+
+test('a refresh that leaves requests off keeps the data it fetched, after the switch has recorded why, without holding back the deploy', () => {
+  const refresh = steps(job('refresh'));
+  const record = refresh.findIndex((s) => /^name: Record why source requests stay off\n/.test(s));
+  const list = refresh.findIndex((s) => /^name: List the fetched data to keep\n/.test(s));
+  const keep = refresh.findIndex((s) => /^name: Keep the fetched data\n/.test(s));
+  assert.ok(record >= 0 && list > record && keep === list + 1);
+  for (const step of [refresh[list]!, refresh[keep]!]) {
+    assert.match(step, /\n {8}if: \$\{\{ !cancelled\(\) && steps\.refresh\.outcome != 'skipped' && \(failure\(\) \|\| steps\.on\.outputs\.on != 'true'\) \}\}\n {8}continue-on-error: true\n/,
+      'also after a tolerated request failure, which leaves every step successful');
+  }
+  assert.match(job('refresh'), /git pull --quiet --rebase origin main \|\| \{ git rebase --abort; exit 1; \}\n/, 'a failed rebase leaves the fetched snapshot, not conflict markers');
+  assert.match(refresh[list]!, /node scripts\/refresh-data\.ts --paths\n/);
+  assert.match(refresh[keep]!, /\n {10}path: \$\{\{ steps\.kept\.outputs\.paths \}\}\n {10}retention-days: 7\n {10}if-no-files-found: error\n/);
+});
+
+test('a run that leaves source requests off fails, without holding back the deploy, and offers a resume', () => {
   const sources = job('sources');
   assert.match(sources, /needs: refresh\n {4}if: always\(\)\n/);
-  assert.match(sources, /if: needs\.refresh\.outputs\.on != 'true'\n[\s\S]*exit 1$/, 'only an explicit on passes');
+  assert.match(sources, /if: needs\.refresh\.result != 'skipped' && needs\.refresh\.outputs\.on != 'true'\n[\s\S]*exit 1$/, 'a refresh that ran passes only with an explicit on');
   assert.match(job('deploy'), /needs: refresh\n {4}if: needs\.refresh\.outputs\.changed == 'true'\n/);
   assert.match(workflow, /workflow_dispatch:\n {4}inputs:\n {6}resume:\n {8}description: .+\n {8}type: boolean\n {8}default: false\n/);
   assert.doesNotMatch(workflow, /requests\/|keep-request-records|::(warning|error)/);
 });
 
 test('fetched text cannot issue workflow commands in the steps that print it', () => {
-  for (const step of steps(job('refresh'))) {
+  for (const step of [...steps(job('switch')), ...steps(job('refresh'))]) {
     if (/node scripts\/(refresh-data|workflow-switch)\.ts(?! --paths)|npm (run|test)/.test(step)) assert.match(step, /run: scripts\/no-workflow-commands\.sh /, step.split('\n')[0]!);
   }
   const deploy = job('deploy');

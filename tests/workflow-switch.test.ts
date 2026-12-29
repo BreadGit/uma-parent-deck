@@ -4,8 +4,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DAY_MS, SwitchOff } from '../scripts/source-switch.ts';
-import { SWITCH_BRANCH, SWITCH_FILE, failed, finish, readBranch, start, writeBranch } from '../scripts/workflow-switch.ts';
+import { DAY_MS, HOUR_MS, SwitchOff } from '../scripts/source-switch.ts';
+import { REMINDER_AFTER_MS, SWITCH_BRANCH, SWITCH_FILE, check, failed, finish, readBranch, start, writeBranch } from '../scripts/workflow-switch.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const AT = '2026-12-06T00:00:00.000Z';
@@ -75,10 +75,63 @@ test('resume is refused before a day after the failure, or before a later Retry-
 
   const second = await repos(t);
   start({ cwd: second.clone, run: RUN_A, now: () => NOW });
+  await mkdir(join(second.localFile, '..'), { recursive: true });
+  await writeFile(second.localFile, JSON.stringify({ since: AT, reason: 'umamusu.wiki did not serve the file (HTTP 503)', failedAt: AT }));
   await failed({ cwd: second.clone, run: RUN_A, now: () => NOW, localFile: second.localFile });
-  assert.throws(() => start({ cwd: second.clone, run: RUN_B, now: () => NOW + DAY_MS - 1, resume: true }), SwitchOff);
+  assert.throws(() => start({ cwd: second.clone, run: RUN_B, now: () => NOW + DAY_MS - 1, resume: true }), SwitchOff, 'a failed request waits a day');
   start({ cwd: second.clone, run: RUN_B, now: () => NOW + DAY_MS, resume: true });
   assert.equal(second.onBranch().run, RUN_B);
+});
+
+test('a run whose requests all finished cleanly may resume an hour after it failed', async (t) => {
+  const { clone, localFile, onBranch } = await repos(t);
+  start({ cwd: clone, run: RUN_A, now: () => NOW });
+  const off = await failed({ cwd: clone, run: RUN_A, now: () => NOW, localFile });
+  assert.equal(off.requestsClean, true);
+  assert.equal(onBranch().requestsClean, true);
+  assert.throws(() => start({ cwd: clone, run: RUN_B, now: () => NOW + HOUR_MS - 1, resume: true }),
+    /^Error: Not resumed: .* Resume at 2026-12-06T01:00:00\.000Z or later, an hour after the failure at 2026-12-06T00:00:00\.000Z, since every request finished cleanly\.$/);
+  start({ cwd: clone, run: RUN_B, now: () => NOW + HOUR_MS, resume: true });
+  assert.equal(onBranch().run, RUN_B);
+
+  const unreadable = await repos(t);
+  start({ cwd: unreadable.clone, run: RUN_A, now: () => NOW });
+  await mkdir(join(unreadable.localFile, '..'), { recursive: true });
+  await writeFile(unreadable.localFile, 'garbage');
+  assert.equal((await failed({ cwd: unreadable.clone, run: RUN_A, now: () => NOW, localFile: unreadable.localFile })).requestsClean, undefined, 'a local switch that cannot be read is not clean');
+  assert.throws(() => start({ cwd: unreadable.clone, run: RUN_B, now: () => NOW + HOUR_MS, resume: true }), SwitchOff);
+
+  const killed = await repos(t);
+  start({ cwd: killed.clone, run: RUN_A, now: () => NOW });
+  await mkdir(join(killed.localFile, '..'), { recursive: true });
+  await writeFile(killed.localFile, JSON.stringify({ since: AT, reason: 'the fetch started and has not finished' }));
+  assert.equal((await failed({ cwd: killed.clone, run: RUN_A, now: () => NOW, localFile: killed.localFile })).requestsClean, undefined, 'a request process that never finished is not clean');
+  assert.throws(() => start({ cwd: killed.clone, run: RUN_B, now: () => NOW + DAY_MS - 1, resume: true }), SwitchOff);
+});
+
+test('the check skips scheduled runs quietly after a recorded failure, and fails again as a reminder', async (t) => {
+  const { clone, localFile, onBranch } = await repos(t);
+  assert.equal(check({ cwd: clone, now: () => NOW }), null, 'no branch: on');
+  start({ cwd: clone, run: RUN_A, now: () => NOW });
+  assert.equal(check({ cwd: clone, now: () => NOW }), null, 'off with no failure recorded: start records it and fails');
+  await failed({ cwd: clone, run: RUN_A, now: () => NOW, localFile });
+  const recorded = onBranch();
+  assert.match(check({ cwd: clone, now: () => NOW + HOUR_MS })!, /^Requests to GameTora and umamusu\.wiki are switched off since .* This scheduled run skipped the refresh without failing; runs fail again 3 days after the failure as a reminder\.$/);
+  assert.equal(check({ cwd: clone, now: () => NOW + REMINDER_AFTER_MS - 1, resume: true }), null, 'a resume goes on to start');
+  assert.throws(() => check({ cwd: clone, now: () => NOW + REMINDER_AFTER_MS }), (error: Error) => error instanceof SwitchOff && /^Still off after 3 days: Requests to GameTora/.test(error.message));
+  assert.deepEqual(onBranch(), recorded, 'the check changes nothing');
+  const current = await repos(t);
+  start({ cwd: current.clone, run: RUN_A });
+  await failed({ cwd: current.clone, run: RUN_A, localFile: current.localFile });
+  const output = join(current.dir, 'output'), summary = join(current.dir, 'summary.md');
+  const env = { ...process.env, GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '2', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary };
+  const command = spawnSync(process.execPath, [join(ROOT, 'scripts', 'workflow-switch.ts'), 'check'], { cwd: current.clone, env, encoding: 'utf8' });
+  assert.equal(command.status, 0, command.stderr);
+  assert.equal(await readFile(output, 'utf8'), 'skip=true\n');
+  assert.match(await readFile(summary, 'utf8'), /^\*\*Source requests:\*\* Requests to GameTora .* skipped the refresh without failing/);
+  start({ cwd: clone, run: RUN_B, now: () => NOW + HOUR_MS, resume: true });
+  await finish({ cwd: clone, run: RUN_B, localFile });
+  assert.equal(check({ cwd: clone, now: () => NOW + REMINDER_AFTER_MS }), null, 'on again');
 });
 
 test('finish switches nothing on unless every request process left the local switch on and the branch holds this run\'s off', async (t) => {
@@ -95,7 +148,7 @@ test('finish switches nothing on unless every request process left the local swi
 
   await failed({ cwd: clone, run: RUN_A, now: () => NOW + 60_000, localFile });
   assert.deepEqual(onBranch(), { on: false, since: AT, reason: `a step of the run ${RUN_A} failed, was cancelled or ran out of time before the run finished cleanly`,
-    failedAt: '2026-12-06T00:01:00.000Z', run: RUN_A }, 'with no failure recorded locally, the time the step ran');
+    failedAt: '2026-12-06T00:01:00.000Z', run: RUN_A, requestsClean: true }, 'with no failure recorded locally, the time the step ran');
   await assert.rejects(failed({ cwd: clone, run: RUN_B, localFile }), /switched off by another run/);
 });
 
@@ -131,7 +184,7 @@ test('the start command fails the step with the message and summary while the sw
   assert.match(await readFile(summary, 'utf8'), /^\*\*Source requests:\*\* Requests to GameTora and umamusu\.wiki are switched off since/);
   const unknown = spawnSync(process.execPath, [join(ROOT, 'scripts', 'workflow-switch.ts'), 'start', '--resum'], { cwd: clone, env, encoding: 'utf8' });
   assert.equal(unknown.status, 1);
-  assert.match(unknown.stderr, /^Error: Unknown command\. Usage: node scripts\/workflow-switch\.ts start \[--resume\] \| finish \| failed\n/);
+  assert.match(unknown.stderr, /^Error: Unknown command\. Usage: node scripts\/workflow-switch\.ts check \[--resume\] \| start \[--resume\] \| finish \| failed\n/);
   const help = spawnSync(process.execPath, [join(ROOT, 'scripts', 'workflow-switch.ts'), '--help'], { cwd: clone, encoding: 'utf8' });
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^Usage: /);

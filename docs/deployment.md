@@ -73,14 +73,21 @@ The workflow's switch is `switch.json` on the `source-requests` branch, which ho
 never merged; its history shows each run that switched requests off and back on. `scripts/workflow-switch.ts`
 switches it off before the `--due` check and back on after the push, only when every step succeeded and
 no request process of the run left its local switch off. Any other ending leaves it off: a failed step
-between the two, a timeout, a cancelled run, a rejected push to `main`. A later step records why, when it can. A separate
+between the two, a timeout, a cancelled run, a rejected push to `main`. A later step records why, when it can, and
+whether every request of the run finished cleanly. A separate
 **Check the data sources** job then fails the run, so a run that leaves the switch off always fails; it
 does not hold back the deploy, so the data of a run whose wiki requests stopped, which the refresh keeps, still ships.
-While the switch is off, scheduled runs fail at **Switch source requests off**, and their summary says why and when
-requests may resume. To resume, run the workflow by hand with **Resume source requests** ticked once
-that time has passed; the run then refreshes as a manual run does. A branch that does not exist counts
-as on, so deleting it switches requests on without the wait. The workflow's token must be allowed to
-push that branch.
+A run that got as far as the refresh and leaves the switch off also uploads the data it fetched as the `fetched-data` artifact, kept
+for 7 days: `gh run download <run id> -n fetched-data` puts it in place, so a fix can be tested on it before resuming.
+
+While the switch is off after a recorded failure, scheduled runs (not manual ones) end at **Check the source switch** without failing,
+and its summary says why and when requests may resume; from 3 days after the failure they fail there as a reminder.
+A run that finds the switch off with no failure recorded, as after a runner died, fails at **Switch source requests
+off** and records the time. To resume, run the workflow by hand with **Resume source requests** ticked once requests
+may resume: an hour after the failure when the fetch (`npm run refresh:data`) finished cleanly and a later step
+failed, as when only `npm test` failed, otherwise a day after it, or later if a source sent Retry-After. The run then refreshes as a manual run does. A branch that does
+not exist counts as on, so deleting it switches requests on without the wait. The workflow's token must be allowed
+to push that branch.
 
 Known limits of the workflow's switch, accepted as they are:
 
@@ -92,7 +99,7 @@ Known limits of the workflow's switch, accepted as they are:
 - Re-running a workflow run from before the branch switch was introduced does not consult it.
 
 GitHub can start scheduled runs hours late, which only delays a refresh. An outage or a refresh the
-importer rejects shows as a failed run until someone resumes requests.
+importer rejects shows as one failed run, then as the reminder, until someone resumes requests.
 
 GitHub can
 [disable scheduled workflows after 60 days without repository activity](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow);

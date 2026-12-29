@@ -4,12 +4,14 @@
 
 import { execFileSync } from 'node:child_process';
 import { appendFile } from 'node:fs/promises';
-import { SwitchOff, oneLine, offMessage, readLocalSwitch, resumeAt, runMain, validateOff, type Off } from './source-switch.ts';
+import { DAY_MS, SwitchOff, oneLine, offMessage, readLocalSwitch, resumeAt, runMain, validateOff, type Off } from './source-switch.ts';
 import { errorMessage, isPlainObject } from '../src/types.ts';
 
 export const SWITCH_BRANCH = 'source-requests';
 export const SWITCH_FILE = 'switch.json';
 export const WORKFLOW_RESUME = 'To resume, run the Update game data workflow by hand with “Resume source requests” ticked';
+/** How long scheduled runs skip quietly after a recorded failure before they fail again as a reminder. */
+export const REMINDER_AFTER_MS = 3 * DAY_MS;
 
 /** The branch's switch: on since a time, or off with its record. */
 export type BranchSwitch = { on: true; since?: string; run?: string } | (Off & { on: false });
@@ -69,6 +71,20 @@ function withFailureTime(cwd: string, off: Off, tip: string, now: number): { off
 }
 
 /**
+ * Whether a scheduled run should skip the refresh without failing: the switch is off with a recorded failure less than
+ * REMINDER_AFTER_MS ago. Returns the notice for the run's summary, or null when the run goes on to `start`, which
+ * refuses it or switches requests off. Throws as a reminder once the failure is older, and when the switch cannot be read.
+ */
+export function check({ cwd = process.cwd(), now = Date.now, resume = false }: Omit<WorkflowOptions, 'run'> & { resume?: boolean }): string | null {
+  if (resume) return null;
+  const { state } = readBranch(cwd);
+  if (state.on || !state.failedAt) return null;
+  const off = state as Off & { failedAt: string };
+  if (now() - Date.parse(off.failedAt) >= REMINDER_AFTER_MS) throw new SwitchOff(oneLine(`Still off after ${REMINDER_AFTER_MS / DAY_MS} days: ${offMessage(off, WORKFLOW_RESUME)}`));
+  return oneLine(`${offMessage(off, WORKFLOW_RESUME)} This scheduled run skipped the refresh without failing; runs fail again ${REMINDER_AFTER_MS / DAY_MS} days after the failure as a reminder.`);
+}
+
+/**
  * Switches the branch's switch off for run `run` before its first request. Throws SwitchOff while it is off, unless
  * `resume` and the resume time has passed. Throws when the switch cannot be read or written.
  */
@@ -96,10 +112,14 @@ export async function finish({ cwd = process.cwd(), run, now = Date.now, localFi
   writeBranch(cwd, { on: true, since: iso(now()), run }, tip, `Switch source requests back on after ${run}`);
 }
 
-/** Records on the branch why run `run` did not finish cleanly, keeping the switch off. Returns the record. */
+/**
+ * Records on the branch why run `run` did not finish cleanly, keeping the switch off. When the local switch shows that
+ * every request process finished cleanly, the record says so, which shortens the wait before a resume. Returns the record.
+ */
 export async function failed({ cwd = process.cwd(), run, now = Date.now, localFile }: WorkflowOptions): Promise<Off & { failedAt: string }> {
   let local: Off | undefined;
   try { local = await readLocalSwitch(localFile); } catch (error) { local = { since: iso(now()), reason: errorMessage(error) }; }
+  const requestsClean = local === undefined;
   const { state, tip } = readBranch(cwd);
   if (!state.on && state.run !== run) throw new Error('the switch was switched off by another run, so it is left as it is');
   const off = {
@@ -108,12 +128,14 @@ export async function failed({ cwd = process.cwd(), run, now = Date.now, localFi
     failedAt: local?.failedAt ?? iso(now()),
     ...(local?.retryAfter ? { retryAfter: local.retryAfter } : {}),
     run,
+    ...(requestsClean ? { requestsClean: true as const } : {}),
   };
   writeBranch(cwd, { ...off, on: false }, tip, `Record why source requests stay off after ${run}`);
   return off;
 }
 
-const USAGE = `Usage: node scripts/workflow-switch.ts start [--resume] | finish | failed
+const USAGE = `Usage: node scripts/workflow-switch.ts check [--resume] | start [--resume] | finish | failed
+check [--resume]  prints skip=true to GITHUB_OUTPUT when a scheduled run should skip the refresh without failing, because requests are off after a recorded failure; fails once that failure is ${REMINDER_AFTER_MS / DAY_MS} days old. Makes no change.
 start [--resume]  switches requests off before the run's first request, or fails while they are off; --resume lets the run go ahead once the resume time has passed.
 finish            switches them back on, once every request process of the run left the local switch on.
 failed            records on the ${SWITCH_BRANCH} branch why the run did not finish cleanly; requests stay off.
@@ -130,7 +152,20 @@ if (import.meta.main) {
     const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repository, GITHUB_RUN_ID: id } = process.env;
     if (!server || !repository || !id) throw new Error('GITHUB_SERVER_URL, GITHUB_REPOSITORY and GITHUB_RUN_ID name the run; this command runs in the workflow.');
     const run = `${server}/${repository}/actions/runs/${id}`;
-    if (command === 'start' && (rest.length === 0 || (rest.length === 1 && rest[0] === '--resume'))) {
+    if (command === 'check' && (rest.length === 0 || (rest.length === 1 && rest[0] === '--resume'))) {
+      let notice: string | null;
+      try {
+        notice = check({ resume: rest[0] === '--resume' });
+      } catch (error) {
+        await summary(errorMessage(error));
+        throw error;
+      }
+      if (notice) {
+        console.log(notice);
+        await summary(notice);
+        if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'skip=true\n');
+      }
+    } else if (command === 'start' && (rest.length === 0 || (rest.length === 1 && rest[0] === '--resume'))) {
       try {
         start({ run, resume: rest[0] === '--resume' });
       } catch (error) {
