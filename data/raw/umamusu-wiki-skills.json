@@ -1,7 +1,7 @@
 {
  "source": "https://umamusu.wiki/Game:List_of_Skills",
  "license": "CC BY-SA 4.0",
- "fetchedAt": "2026-12-27T08:44:23.411Z",
+ "fetchedAt": "2026-12-30T03:06:44.308Z",
  "ratings": {
   "10071": {
    "base": 240,
@@ -7505,6 +7505,18 @@
    "evolvesFrom": 200174,
    "fetchedAt": "2026-12-06T23:25:04.774Z"
   },
+  "106902111": {
+   "base": 633,
+   "nameJp": "桜花爛漫一直線",
+   "evolvesFrom": 200361,
+   "fetchedAt": "2026-12-30T03:06:52.399Z"
+  },
+  "106902211": {
+   "base": 633,
+   "nameJp": "負けたくない！",
+   "evolvesFrom": 202091,
+   "fetchedAt": "2026-12-30T03:07:00.563Z"
+  },
   "107101111": {
    "base": 633,
    "nameJp": "永遠の輝き",
@@ -7516,6 +7528,18 @@
    "nameJp": "刹那への覚悟",
    "evolvesFrom": 201701,
    "fetchedAt": "2026-12-06T23:25:20.251Z"
+  },
+  "107102111": {
+   "base": 633,
+   "nameJp": "美しき燐光",
+   "evolvesFrom": 200471,
+   "fetchedAt": "2026-12-30T03:07:08.713Z"
+  },
+  "107102211": {
+   "base": 633,
+   "nameJp": "淡く儚い残照",
+   "evolvesFrom": 201103,
+   "fetchedAt": "2026-12-30T03:07:16.864Z"
   },
   "107201111": {
    "base": 633,

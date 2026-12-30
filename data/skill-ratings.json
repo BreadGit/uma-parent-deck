@@ -4,7 +4,7 @@
  "license": "CC BY-SA 4.0",
  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
  "value": "skill_data.grade_value from the game database, as umamusu.wiki publishes it",
- "fetchedAt": "2026-12-27T08:44:23.411Z",
+ "fetchedAt": "2026-12-30T03:06:44.308Z",
  "ratings": {
   "10071": {
    "base": 240,
@@ -549,6 +549,14 @@
   "110681": {
    "base": 340,
    "nameJp": "あっぱれ大盤振る舞い！"
+  },
+  "110691": {
+   "base": 340,
+   "nameJp": "咲け咲け！私！"
+  },
+  "110711": {
+   "base": 340,
+   "nameJp": "Danser le présent"
   },
   "120011": {
    "base": 340,
@@ -2442,6 +2450,14 @@
    "base": 508,
    "nameJp": "未来を拓く奇跡"
   },
+  "202581": {
+   "base": 633,
+   "nameJp": "脱兎の先へ"
+  },
+  "202582": {
+   "base": 263,
+   "nameJp": "脇目も振らず"
+  },
   "210011": {
    "base": 633,
    "nameJp": "アオハル燃焼・速"
@@ -3514,6 +3530,14 @@
    "base": 508,
    "nameJp": "けふ九重に満開です"
   },
+  "106902111": {
+   "base": 633,
+   "nameJp": "桜花爛漫一直線"
+  },
+  "106902211": {
+   "base": 633,
+   "nameJp": "負けたくない！"
+  },
   "107101111": {
    "base": 633,
    "nameJp": "永遠の輝き"
@@ -3521,6 +3545,14 @@
   "107101211": {
    "base": 633,
    "nameJp": "刹那への覚悟"
+  },
+  "107102111": {
+   "base": 633,
+   "nameJp": "美しき燐光"
+  },
+  "107102211": {
+   "base": 633,
+   "nameJp": "淡く儚い残照"
   },
   "107201111": {
    "base": 633,

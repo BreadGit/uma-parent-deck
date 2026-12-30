@@ -35,8 +35,8 @@
    "fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57"
   },
   "inputs": {
-   "data/cards.json": "8ceed8af32b35d06de5767039ef8558d26c30fdacba7325c7c2dd89c5c7ac566",
-   "data/characters.json": "95353f1d6f45acb0f4d324d8770ea419508e99b8ad537b281dacbbf35f558368",
+   "data/cards.json": "3d57a6702ea2e86c2e55808d8f13faf9c3c578a3eb972859bb182a9e2cc52db9",
+   "data/characters.json": "7cb620137bde4b3e5278f4cab4489bb5b37002d862c90b172eb4fb251ea79919",
    "docs/umamusume/loopacord-independent-training-research.xlsx": "4d2f5aa778c028deabee77c76661a8be05b31298d808ea47e64168a06484e14b",
    "docs/umamusume/fujikiseki-insights-2026-09-04.html": "f4f58167d8455160d447bd0f96e2603a60bf76f36c1c23cdaafa4654b3dc9b57",
    "analysis/fit_stat_model.py": "e1ef8c2463791f591ee51c3584f0fdf2abc425509458ff821584046220c589a3",
@@ -2542,6 +2542,41 @@
    -0.2872,
    0.0,
    -0.7482,
+   0.0,
+   0.0
+  ],
+  "30140:0": [
+   -0.5303,
+   0.0,
+   0.7112,
+   0.0,
+   0.0
+  ],
+  "30140:1": [
+   -1.6033,
+   0.0,
+   0.7319,
+   0.0,
+   0.0
+  ],
+  "30140:2": [
+   -0.7555,
+   0.0,
+   0.1213,
+   0.0,
+   0.0
+  ],
+  "30140:3": [
+   -0.3418,
+   0.0,
+   1.3386,
+   0.0,
+   0.0
+  ],
+  "30140:4": [
+   -0.3418,
+   0.0,
+   1.3386,
    0.0,
    0.0
   ],

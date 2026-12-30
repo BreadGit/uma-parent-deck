@@ -4894,10 +4894,12 @@
   "tags": [
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106902
+  ],
   "eventChars": [],
   "desc": "If the skill user engaged in a challenge mid-race, her determination to realize her dreams increases acceleration continuously when well-positioned with 650m remaining."
  },
@@ -4933,12 +4935,16 @@
   "tags": [
    "l_2",
    "l_3",
+   "f_s",
+   "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   107102
+  ],
   "eventChars": [],
   "desc": "Expend endurance to increase velocity and slightly surge ahead when well-positioned on the final straight late-race with another runner close behind."
  },
@@ -5223,6 +5229,28 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Long・If you're in the middle of the pack halfway through the race, your speed will increase and your stamina will recover; if the race is shorter than 3000 m, you won't recover any stamina, but the speed effect is stronger"
+ },
+ {
+  "id": 110901,
+  "name": "Ever Elegant, Ever Unyielding",
+  "altName": "Ever Elegant, Ever Unyielding",
+  "nameJp": "高雅たれ、不撓たれ",
+  "rarity": 5,
+  "cost": null,
+  "iconId": 20013,
+  "versions": [],
+  "tags": [
+   "l_1",
+   "nac",
+   "med",
+   "l_3"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "If you're near the front and someone is trying to overtake you during the Middle Leg, your speed will slightly increase; (Medium only) then, if someone is trying to overtake you during the Last Spurt, you will get a speed boost"
  },
  {
   "id": 110911,
@@ -5578,6 +5606,27 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Medium・If you were in the middle of the pack halfway through the race, then with 400 m remaining, your speed will greatly increase; the effect is stronger if you're in a good position when it activates"
+ },
+ {
+  "id": 111171,
+  "name": "Dreams of Dancing Across the Sky",
+  "altName": "Dreams of Dancing Across the Sky",
+  "nameJp": "舞いて踊りて天翔けの夢",
+  "rarity": 5,
+  "cost": null,
+  "iconId": 20013,
+  "versions": [],
+  "tags": [
+   "cor",
+   "nac",
+   "f_c"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "If you're not in the front at a random point on the third corner, you will get a speed boost; (2000+ m races only) then, at a random point on the Final Corner, you will get a great speed boost"
  },
  {
   "id": 111191,
@@ -6726,7 +6775,8 @@
   ],
   "eventCards": [],
   "innateChars": [
-   103101
+   103101,
+   107102
   ],
   "eventChars": [
    100101,
@@ -7025,6 +7075,7 @@
    30023,
    30034,
    30041,
+   30139,
    20018,
    10010,
    10015,
@@ -7482,6 +7533,7 @@
   "unreleasedEn": false,
   "hintCards": [
    30054,
+   30138,
    20019,
    20026,
    10047
@@ -7902,6 +7954,7 @@
    30108,
    30113,
    30117,
+   30139,
    20006,
    20008,
    20010,
@@ -9287,6 +9340,7 @@
    30028,
    30072,
    30111,
+   30138,
    30146,
    20007,
    10005,
@@ -9499,6 +9553,7 @@
    30056,
    30103,
    30118,
+   30139,
    20020,
    20054,
    10019,
@@ -9529,6 +9584,7 @@
    100802,
    100902,
    106802,
+   107102,
    104501
   ],
   "desc": "Slightly recover endurance on a corner with efficient turning."
@@ -9583,7 +9639,8 @@
   "innateChars": [
    101302,
    101601,
-   105101
+   105101,
+   106902
   ],
   "eventChars": [],
   "desc": "Increase velocity on a straight."
@@ -9613,6 +9670,7 @@
    30074,
    30089,
    30134,
+   30138,
    20007,
    20015,
    20028,
@@ -9641,6 +9699,7 @@
    101501,
    101601,
    105101,
+   106902,
    101401
   ],
   "eventChars": [
@@ -9773,6 +9832,7 @@
    30005,
    30028,
    30072,
+   30139,
    20007,
    20039,
    10007,
@@ -10031,6 +10091,7 @@
    30063,
    30073,
    30103,
+   30138,
    20005,
    20014,
    20019,
@@ -10104,6 +10165,7 @@
    30065,
    30111,
    30121,
+   30140,
    20023,
    20028,
    20046,
@@ -10197,6 +10259,7 @@
    30054,
    30103,
    30137,
+   30138,
    20019,
    20026,
    20035,
@@ -10222,7 +10285,8 @@
    102202,
    103401,
    103402,
-   105701
+   105701,
+   107102
   ],
   "desc": "Slightly increase velocity when passing another runner mid-race."
  },
@@ -10249,6 +10313,7 @@
   "innateChars": [
    105801,
    107401,
+   107102,
    105201
   ],
   "eventChars": [],
@@ -10295,6 +10360,7 @@
    101102,
    105801,
    107401,
+   107102,
    102701,
    105201
   ],
@@ -10437,6 +10503,7 @@
    30111,
    30127,
    30132,
+   30140,
    30146,
    20007,
    20028,
@@ -10451,6 +10518,7 @@
   ],
   "eventCards": [
    30005,
+   30138,
    20010,
    20039,
    10007
@@ -10529,6 +10597,7 @@
    30065,
    30072,
    30111,
+   30140,
    20007,
    20019,
    20026,
@@ -10622,6 +10691,7 @@
    30103,
    30120,
    30127,
+   30138,
    20039,
    20043,
    20048,
@@ -10770,6 +10840,7 @@
    30081,
    30107,
    30112,
+   30139,
    10004,
    10010,
    10051
@@ -11140,7 +11211,8 @@
    102201,
    100502,
    102202,
-   103802
+   103802,
+   106902
   ],
   "desc": "Slightly decrease fatigue mid-race. (Pace Chaser)"
  },
@@ -11254,6 +11326,8 @@
    102202,
    101002,
    105802,
+   106902,
+   107102,
    101401,
    104501
   ],
@@ -11398,6 +11472,7 @@
    30108,
    30114,
    30118,
+   30138,
    20039,
    20040,
    10007,
@@ -11964,7 +12039,8 @@
   "innateChars": [
    100402,
    101001,
-   101002
+   101002,
+   106902
   ],
   "eventChars": [
    100401,
@@ -12312,6 +12388,8 @@
    108701,
    102102,
    102702,
+   106902,
+   107102,
    101101,
    106601
   ],
@@ -12400,6 +12478,7 @@
    100101,
    101201,
    107201,
+   106902,
    103501
   ],
   "eventChars": [
@@ -12413,6 +12492,7 @@
    105101,
    105802,
    100902,
+   107102,
    100901
   ],
   "desc": "Slightly increase velocity and very minimally increase acceleration when pressured on the final corner or later. (Medium)"
@@ -12627,6 +12707,7 @@
    30028,
    30087,
    30127,
+   30139,
    10055,
    10076
   ],
@@ -14123,6 +14204,7 @@
    108701,
    100802,
    100902,
+   106902,
    100801,
    100901
   ],
@@ -14191,7 +14273,8 @@
   "eventChars": [
    101901,
    106901,
-   101902
+   101902,
+   106902
   ],
   "desc": "Slightly increase acceleration when passing another runner in the second half of the race. (Mile)"
  },
@@ -14492,6 +14575,7 @@
    102901,
    105802,
    104901,
+   107102,
    102701,
    103201
   ],
@@ -14524,7 +14608,8 @@
   "hintCards": [],
   "eventCards": [],
   "innateChars": [
-   103702
+   103702,
+   107102
   ],
   "eventChars": [],
   "desc": "Increase velocity on a straight. (Medium)"
@@ -14632,7 +14717,8 @@
    102901,
    104201,
    105802,
-   108301
+   108301,
+   107102
   ],
   "desc": "Slightly increase velocity on a corner. (Medium)"
  },
@@ -14744,7 +14830,9 @@
   ],
   "unreleasedEn": false,
   "hintCards": [],
-  "eventCards": [],
+  "eventCards": [
+   30140
+  ],
   "innateChars": [
    100301
   ],
@@ -14771,6 +14859,7 @@
    30003,
    30009,
    30064,
+   30140,
    20022,
    20047,
    20057,
@@ -14837,6 +14926,7 @@
    30119,
    30122,
    30127,
+   30140,
    20022,
    20034,
    20047,
@@ -14863,6 +14953,7 @@
    101402,
    106801,
    106802,
+   107102,
    101401
   ],
   "desc": "Slightly decrease fatigue when moving sideways. (Medium)"
@@ -15069,6 +15160,7 @@
    30118,
    30123,
    30131,
+   30139,
    20008,
    20058,
    10031,
@@ -15166,6 +15258,7 @@
    30110,
    30125,
    30129,
+   30139,
    20054,
    20058,
    10010,
@@ -15426,6 +15519,7 @@
    100702,
    105002,
    102102,
+   107102,
    100701
   ],
   "desc": "Slightly increase velocity and very minimally increase acceleration after passing another runner late-race. (Long)"
@@ -16089,6 +16183,7 @@
    30067,
    30101,
    30111,
+   30140,
    20047,
    10003
   ],
@@ -16183,6 +16278,7 @@
   "eventCards": [
    30071,
    30079,
+   30140,
    20017,
    20022,
    20033,
@@ -16198,7 +16294,9 @@
    101002,
    102901,
    104701,
-   102702
+   102702,
+   106902,
+   107102
   ],
   "eventChars": [
    101702,
@@ -16272,6 +16370,7 @@
   "hintCards": [
    30003,
    30065,
+   30140,
    20028,
    20047,
    10003,
@@ -17772,7 +17871,9 @@
   ],
   "eventChars": [
    106901,
-   107101
+   107101,
+   106902,
+   107102
   ],
   "desc": "Moderately increase ability to get into a good position. (Pace Chaser)"
  },
@@ -18089,6 +18190,7 @@
    30057,
    30085,
    30108,
+   30138,
    10006
   ],
   "eventCards": [
@@ -18241,6 +18343,7 @@
    30009,
    30021,
    30116,
+   30138,
    20042,
    10021
   ],
@@ -18447,6 +18550,7 @@
    30107,
    30116,
    30128,
+   30138,
    20023,
    20024,
    20030,
@@ -18486,7 +18590,8 @@
   "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [
-   30116
+   30116,
+   30138
   ],
   "innateChars": [],
   "eventChars": [],
@@ -18839,6 +18944,8 @@
    103402,
    100802,
    102702,
+   106902,
+   107102,
    100801,
    106201
   ],
@@ -18931,7 +19038,8 @@
    101002,
    104201,
    105802,
-   102102
+   102102,
+   107102
   ],
   "eventChars": [
    100301,
@@ -18946,6 +19054,7 @@
    102901,
    110001,
    100902,
+   106902,
    100901,
    102401
   ],
@@ -19049,6 +19158,7 @@
   "hintCards": [
    30100,
    30127,
+   30139,
    20054,
    20058
   ],
@@ -19064,7 +19174,8 @@
   ],
   "eventChars": [
    106901,
-   101602
+   101602,
+   106902
   ],
   "desc": "Slightly increase velocity when positioned toward the front upon approaching late-race. (Long)"
  },
@@ -19442,7 +19553,9 @@
    30090,
    30136
   ],
-  "innateChars": [],
+  "innateChars": [
+   106902
+  ],
   "eventChars": [],
   "desc": "Moderately recover endurance and increase velocity when engaging in a challenge midpack mid-race. (Medium)"
  },
@@ -19473,7 +19586,8 @@
    30134
   ],
   "innateChars": [
-   107201
+   107201,
+   106902
   ],
   "eventChars": [
    103401,
@@ -19942,7 +20056,9 @@
    30123,
    30129
   ],
-  "eventCards": [],
+  "eventCards": [
+   30139
+  ],
   "innateChars": [
    101303,
    101602
@@ -21279,7 +21395,8 @@
    107801
   ],
   "eventChars": [
-   104701
+   104701,
+   106902
   ],
   "desc": "Very slightly increase velocity for a medium duration when positioned 2nd or later and within 2 lengths of the lead just before late-race. (Pace Chaser)"
  },
@@ -21391,6 +21508,7 @@
    30123,
    30134,
    30135,
+   30140,
    30146,
    10088,
    10091
@@ -21661,7 +21779,8 @@
    30123
   ],
   "eventCards": [
-   30123
+   30123,
+   30139
   ],
   "innateChars": [
    101602
@@ -22073,9 +22192,11 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
-  "eventCards": [],
+  "eventCards": [
+   30139
+  ],
   "innateChars": [],
   "eventChars": [],
   "desc": "Recover endurance and moderately increase velocity mid-race. (Long)"
@@ -22095,8 +22216,10 @@
    "lng",
    "l_1"
   ],
-  "unreleasedEn": true,
-  "hintCards": [],
+  "unreleasedEn": false,
+  "hintCards": [
+   30139
+  ],
   "eventCards": [],
   "innateChars": [],
   "eventChars": [],
@@ -30733,6 +30856,138 @@
   "desc": "Leader・If you're in the first half of the pack at a random point on a random corner, you will get a slight speed boost"
  },
  {
+  "id": 204841,
+  "name": "Banner of a New Wind",
+  "altName": "Banner of a New Wind",
+  "nameJp": "新風の旗印",
+  "rarity": 2,
+  "cost": 160,
+  "iconId": 20012,
+  "versions": [
+   204842
+  ],
+  "tags": [
+   "med",
+   "l_1"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Medium・If you're in the first half of the pack at a random point during the Middle Leg, your speed will slightly increase"
+ },
+ {
+  "id": 204842,
+  "name": "Herald",
+  "altName": "Herald",
+  "nameJp": "先触れ",
+  "rarity": 1,
+  "cost": 160,
+  "iconId": 20011,
+  "versions": [
+   204841
+  ],
+  "tags": [
+   "med",
+   "l_1"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Medium・If you're in the first half of the pack at a random point during the Middle Leg, your speed will marginally increase"
+ },
+ {
+  "id": 204852,
+  "name": "Turf Straights ◎",
+  "altName": "Turf Straights ◎",
+  "nameJp": "芝直線◎",
+  "rarity": 1,
+  "cost": 110,
+  "iconId": 20011,
+  "versions": [
+   204853
+  ],
+  "tags": [
+   "tur",
+   "str"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Turf・At a random point on a random straight, your speed will slightly increase"
+ },
+ {
+  "id": 204853,
+  "name": "Turf Straights ○",
+  "altName": "Turf Straights ○",
+  "nameJp": "芝直線○",
+  "rarity": 1,
+  "cost": 100,
+  "iconId": 20011,
+  "versions": [
+   204852
+  ],
+  "tags": [
+   "tur",
+   "str"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Turf・At a random point on a random straight, your speed will slightly increase"
+ },
+ {
+  "id": 204862,
+  "name": "Turf Corners ◎",
+  "altName": "Turf Corners ◎",
+  "nameJp": "芝コーナー◎",
+  "rarity": 1,
+  "cost": 110,
+  "iconId": 20011,
+  "versions": [
+   204863
+  ],
+  "tags": [
+   "tur",
+   "cor"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Turf・At a random point on a random corner, your speed will slightly increase"
+ },
+ {
+  "id": 204863,
+  "name": "Turf Corners ○",
+  "altName": "Turf Corners ○",
+  "nameJp": "芝コーナー○",
+  "rarity": 1,
+  "cost": 100,
+  "iconId": 20011,
+  "versions": [
+   204862
+  ],
+  "tags": [
+   "tur",
+   "cor"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Turf・At a random point on a random corner, your speed will slightly increase"
+ },
+ {
   "id": 204892,
   "name": "Frankness",
   "altName": "Frankness",
@@ -30751,6 +31006,50 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Runner・At a random point during the Middle Leg, your speed will slightly increase; the effect is stronger if you didn't have a late start"
+ },
+ {
+  "id": 204901,
+  "name": "Running Like Clockwork",
+  "altName": "Running Like Clockwork",
+  "nameJp": "万事快調",
+  "rarity": 2,
+  "cost": 180,
+  "iconId": 20012,
+  "versions": [
+   204902
+  ],
+  "tags": [
+   "l_1",
+   "nac"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "If you're not in the front at a random point during the second half of the Middle Leg, your speed will increase"
+ },
+ {
+  "id": 204902,
+  "name": "Feels Just Right",
+  "altName": "Feels Just Right",
+  "nameJp": "手ごたえ上々",
+  "rarity": 1,
+  "cost": 180,
+  "iconId": 20011,
+  "versions": [
+   204901
+  ],
+  "tags": [
+   "l_1",
+   "nac"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "If you're not in the front at a random point during the second half of the Middle Leg, your speed will slightly increase"
  },
  {
   "id": 204911,
@@ -30907,6 +31206,48 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Betweener・Medium・At a random point during the first half of the Final Leg, your acceleration will slightly increase"
+ },
+ {
+  "id": 204951,
+  "name": "Surging Emotions",
+  "altName": "Surging Emotions",
+  "nameJp": "沸き立つ感情",
+  "rarity": 2,
+  "cost": 180,
+  "iconId": 20012,
+  "versions": [
+   204952
+  ],
+  "tags": [
+   "cha"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・At a random point during the second half of the race, you will get a speed boost"
+ },
+ {
+  "id": 204952,
+  "name": "As My Heart Desires",
+  "altName": "As My Heart Desires",
+  "nameJp": "想いのままに",
+  "rarity": 1,
+  "cost": 180,
+  "iconId": 20011,
+  "versions": [
+   204951
+  ],
+  "tags": [
+   "cha"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・At a random point during the second half of the race, you will get a slight speed boost"
  },
  {
   "id": 210011,
@@ -32239,7 +32580,7 @@
  },
  {
   "id": 300141,
-  "name": "Indomitable",
+  "name": "The Unyielding",
   "altName": "Dauntlessness",
   "nameJp": "不撓不屈",
   "rarity": 5,
@@ -42592,10 +42933,12 @@
    "str",
    "nac"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106902
+  ],
   "eventChars": [],
   "desc": "Greatly increase velocity on a straight."
  },
@@ -42612,10 +42955,12 @@
    "med",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106902
+  ],
   "eventChars": [],
   "desc": "Recover endurance and increase velocity when engaging in a challenge midpack mid-race. (Medium)"
  },
@@ -42635,7 +42980,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   106902
+  ],
   "eventChars": [],
   "desc": "Mile・If you're in the middle of the pack during the Middle Leg and someone is blocking you from the side, you will get a great speed boost"
  },
@@ -42814,10 +43161,12 @@
    "ldr",
    "l_1"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   107102
+  ],
   "eventChars": [],
   "desc": "Recover endurance and slightly increase velocity upon approaching late-race. (Pace Chaser)"
  },
@@ -42837,7 +43186,9 @@
   "unreleasedEn": true,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   107102
+  ],
   "eventChars": [],
   "desc": "Leader・At a random point during the first half of the Middle Leg, your speed will increase and your stamina will recover"
  },
@@ -42853,13 +43204,14 @@
   "tags": [
    "ldr",
    "med",
-   "l_2",
-   "l_3"
+   "str"
   ],
-  "unreleasedEn": true,
+  "unreleasedEn": false,
   "hintCards": [],
   "eventCards": [],
-  "innateChars": [],
+  "innateChars": [
+   107102
+  ],
   "eventChars": [],
   "desc": "Moderately expend endurance to massively increase velocity on a straight during the last spurt. (Pace, Medium)"
  },
@@ -43887,6 +44239,26 @@
   "desc": "Greatly increase Speed and Power when both attributes exceed a certain amount. (Mile/Medium)"
  },
  {
+  "id": 108401221,
+  "name": "Drink Deep of My Legend",
+  "altName": "Drink Deep of My Legend",
+  "nameJp": "我が神話に陶酔せよ",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 10016,
+  "versions": [],
+  "tags": [
+   "cha",
+   "cor"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・In 2400 m Tokyo races, your Speed and Power stats are increased by 60; then, if you're in the second half of the pack at a random point on the third corner, you will get a speed boost"
+ },
+ {
   "id": 108402111,
   "name": "Attack of Ares",
   "altName": "Attack of Ares",
@@ -44411,6 +44783,47 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "If you've activated any other skill during the Opening Leg, your acceleration will increase; in Mile races, it will increase greatly"
+ },
+ {
+  "id": 109002111,
+  "name": "Iris Above the Clouds",
+  "altName": "Iris Above the Clouds",
+  "nameJp": "雲上の杜若",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "run",
+   "ldr"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Runner/Leader・During the second half of the race, if you overtake someone or someone is trying to overtake you, your speed will increase"
+ },
+ {
+  "id": 109002211,
+  "name": "Wild Dance of Fiery Butterflies",
+  "altName": "Wild Dance of Fiery Butterflies",
+  "nameJp": "焔蝶乱舞",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "l_2",
+   "mil",
+   "med"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Mile/Medium・At a random point during the first half of the Final Leg, you will get a speed boost"
  },
  {
   "id": 109101111,
@@ -46442,6 +46855,45 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "During a random Middle Leg corner, you will get a small speed boost; then, on the Last Straight, your will get a small speed boost again"
+ },
+ {
+  "id": 111702111,
+  "name": "Undying Embers",
+  "altName": "Undying Embers",
+  "nameJp": "不滅の熾火",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "cha",
+   "tur"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・Turf・2000 m+・At the start of your last spurt, you will get a great speed boost"
+ },
+ {
+  "id": 111702211,
+  "name": "Swan Dance over Fields of Fire",
+  "altName": "Swan Dance over Fields of Fire",
+  "nameJp": "燎原に舞う白鳥",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "cha"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": "Chaser・At a random point during the second half of the race, you will get a great speed boost"
  },
  {
   "id": 111801111,

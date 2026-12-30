@@ -56,6 +56,9 @@
  "30135": "Gain Speed Bonus (2) when the bond gauge is at least 80",
  "30136": "Gain Guts Bonus (2) when the bond gauge is at least 80",
  "30137": "Gain Friendship Bonus (10) and Mood Effect (15) when the bond gauge is full",
+ "30138": "Gain Power Bonus (3) when the bond gauge is full",
+ "30139": "Gain Stamina Bonus (3) when the bond gauge is full",
+ "30140": "Gain Training Effectiveness (10) when the bond gauge is at least 80",
  "30145": "Gain Power Bonus (2) when the bond gauge is at least 80",
  "30146": "All support cards gain Initial Friendship Gauge (5)"
 }
