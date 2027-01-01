@@ -31,10 +31,10 @@
     "lit-html": "^3.3.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "playwright": "^1.65.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "wrangler": "4.160.1"
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "4.177.0"
   }
 }
