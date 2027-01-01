@@ -3436,6 +3436,30 @@
   "desc": "Leader/Betweener・If you're trying to overtake someone during any Middle Leg corner, your speed will slightly increase; (Medium only) then, on the next straight, you will get a speed boost"
  },
  {
+  "id": 101521,
+  "name": "",
+  "altName": null,
+  "nameJp": "一心一意",
+  "rarity": 5,
+  "cost": null,
+  "iconId": 20043,
+  "versions": [],
+  "tags": [
+   "l_2",
+   "nac",
+   "l_3",
+   "f_c",
+   "f_s",
+   "str"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
   "id": 110011,
   "name": "Dazzl'n ♪ Diver",
   "altName": "Wayakawa ♪ Marine Dive",
@@ -31250,6 +31274,114 @@
   "desc": "Chaser・At a random point during the second half of the race, you will get a slight speed boost"
  },
  {
+  "id": 204981,
+  "name": "",
+  "altName": null,
+  "nameJp": "躍進の萌芽",
+  "rarity": 2,
+  "cost": 180,
+  "iconId": 20012,
+  "versions": [
+   204982
+  ],
+  "tags": [
+   "mil",
+   "l_0",
+   "l_1"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
+  "id": 204982,
+  "name": "",
+  "altName": null,
+  "nameJp": "着実な一歩",
+  "rarity": 1,
+  "cost": 180,
+  "iconId": 20011,
+  "versions": [
+   204981
+  ],
+  "tags": [
+   "mil",
+   "l_0",
+   "l_1"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
+  "id": 204991,
+  "name": "",
+  "altName": null,
+  "nameJp": "積土成山",
+  "rarity": 2,
+  "cost": 180,
+  "iconId": 20012,
+  "versions": [
+   204992
+  ],
+  "tags": [
+   "mil"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
+  "id": 204992,
+  "name": "",
+  "altName": null,
+  "nameJp": "研鑽の果て",
+  "rarity": 1,
+  "cost": 180,
+  "iconId": 20011,
+  "versions": [
+   204991
+  ],
+  "tags": [
+   "mil"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
+  "id": 205002,
+  "name": "",
+  "altName": null,
+  "nameJp": "超集中",
+  "rarity": 1,
+  "cost": 280,
+  "iconId": 10061,
+  "versions": [],
+  "tags": [
+   "btw",
+   "tur"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
   "id": 210011,
   "name": "Burning Spirit SPD",
   "altName": "Aoharu Burning・Speed",
@@ -48044,5 +48176,67 @@
   "innateChars": [],
   "eventChars": [],
   "desc": "Mile/Medium・If you're being blocked from the side during the Middle Leg, you will get a speed boost; then, with 400 m remaining, if your base Power and Guts are both at least 1000, your speed will increase"
+ },
+ {
+  "id": 115201111,
+  "name": "",
+  "altName": null,
+  "nameJp": "木の芽時の躍動",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "l_0",
+   "l_1",
+   "mil",
+   "med"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
+  "id": 115201211,
+  "name": "",
+  "altName": null,
+  "nameJp": "一念、傾注",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "mil"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
+ },
+ {
+  "id": 115201221,
+  "name": "",
+  "altName": null,
+  "nameJp": "坂を越え丘を越え、峰を越ゆ",
+  "rarity": 6,
+  "cost": null,
+  "iconId": 20016,
+  "versions": [],
+  "tags": [
+   "med",
+   "f_c",
+   "cor"
+  ],
+  "unreleasedEn": true,
+  "hintCards": [],
+  "eventCards": [],
+  "innateChars": [],
+  "eventChars": [],
+  "desc": ""
  }
 ]
